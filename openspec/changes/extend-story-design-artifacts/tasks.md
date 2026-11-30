@@ -29,7 +29,7 @@
 ## 5. Docs and full check
 
 - [x] 5.1 Update `wiki/Story-To-Code.md` (the Design row of the files table), `wiki/viewer/Story-Skills.md`, `wiki/viewer/architecture/Data-Folder.md` and `wiki/toolkit/Toolkit-Guide.md` for the design system, the pages canvas, interaction artboards, the local `designs.json` with the `git rm --cached` note, and canvas names. Verify: `python scripts/check_docs.py` passes.
-- [ ] 5.2 Run the project's own test commands for the whole change and fix what fails. Verify: `cd viewer; npm run lint; npm run typecheck; npm test`, then `node --test <abs>/toolkit/tests/story/*.test.mjs`, then `cd toolkit; python check_toolkit.py; python -m pytest` through the toolkit's `.venv`, each with exit code 0.
+- [x] 5.2 Run the project's own test commands for the whole change and fix what fails. Verify: `cd viewer; npm run lint; npm run typecheck; npm test`, then `node --test <abs>/toolkit/tests/story/*.test.mjs`, then `cd toolkit; python check_toolkit.py; python -m pytest` through the toolkit's `.venv`, each with exit code 0.
 
 ## Workflow follow-up
 
