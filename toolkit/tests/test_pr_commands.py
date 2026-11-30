@@ -1,9 +1,52 @@
+import re
 from pathlib import Path
 
 import pytest
 
 TOOLKIT = Path(__file__).resolve().parents[1]
 PR_COMMANDS = ["write-pr.md", "update-pr.md"]
+
+MERGE_HOOK = re.compile(r"-match '([^']+)'")
+GLAB_TWIN_PREFIXES = {"gh pr edit": "glab mr update", "gh pr": "glab mr", "gh": "glab"}  # longest first
+
+BLOCKED_CALLS = [
+    "gh pr merge 5 -s -d",
+    "gh pr create --auto",
+    "glab mr merge 5 --squash",
+    "glab mr accept 5",
+    "glab mr create --auto-merge",
+    "glab mr create --when-pipeline-succeeds",
+    "glab api -X PUT projects/1/merge_requests/5/merge",
+    # a quoted full path, as the hook sees it inside JSON text
+    r'\"C:\\Program Files\\glab\\glab.exe\" mr merge 5',
+]
+ALLOWED_CALLS = [
+    "glab mr create --description-file x.md --yes",
+    "glab mr list --source-branch b",
+    "glab mr update 5 --target-branch main",
+    "gh pr list --head b",
+]
+HOST_TABLE_CALLS = [
+    "gh auth status",
+    "glab auth status --hostname <host>",
+    "gh repo view --json defaultBranchRef -q .defaultBranchRef.name",
+    "glab repo view -F json",
+    "gh pr list --head <branch> --state open",
+    "glab mr list --source-branch <branch>",
+    'gh pr create --base <base> --head <branch> --title "<title>" --body-file <path>',
+    'glab mr create --target-branch <base> --source-branch <branch> --title "<title>" --description-file <path> --yes',
+    "gh pr edit <n> --base <base>",
+    "glab mr update <n> --target-branch <base>",
+    "gh pr view",
+    "glab mr view",
+    "gh pr edit <n> --body-file <path>",
+    "glab mr update <n> --description-file <path>",
+    "gh pr merge <n> -s",
+    "glab mr merge <n> --squash",
+    "gh pr merge <n> -s -d",
+    "glab mr merge <n> --squash --remove-source-branch",
+]
+OLD_HOOK =r"gh\s+(pr\s+(merge|.*--auto)|api\b.*merge)"
 
 
 def _text(name):
@@ -106,3 +149,166 @@ def test_a_current_result_file_still_comes_before_archived_md(name):
 
 def test_both_commands_share_the_same_result_file_section():
     assert _sources_section("write-pr.md") == _sources_section("update-pr.md")
+
+
+def _host_section(name):
+    return _text(name).split("\n## Host\n", 1)[1].split("\n## Steps\n", 1)[0]
+
+
+def test_both_commands_share_the_same_host_section():
+    assert _host_section("write-pr.md") == _host_section("update-pr.md")
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_host_section_comes_right_before_the_steps(name):
+    text = _text(name)
+
+    assert text.index("\n## Host\n") < text.index("\n## Steps\n")
+    assert "\n## " not in _host_section(name)
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+@pytest.mark.parametrize("call", HOST_TABLE_CALLS)
+def test_the_host_section_names_every_call_of_the_mapping_table(name, call):
+    assert f"`{call}`" in _host_section(name)
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_host_section_never_shows_description_as_a_flag_to_use(name):
+    host = _host_section(name)
+    without_file_flag = host.replace("--description-file", "")
+
+    for line in without_file_flag.splitlines():
+        if "--description" in line:
+            assert "Never" in line, line
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_host_section_names_the_glab_install_folder_and_never_installs(name):
+    host = _host_section(name)
+
+    assert r"`C:\Program Files\glab\glab.exe`" in host
+    assert "Never install `glab`." in host
+    assert "Never add its folder to PATH" in host
+
+
+def _steps_and_summary(name):
+    return _text(name).split("\n## Steps\n", 1)[1].split("\n## PR body template\n", 1)[0].split("\n## Guidelines\n", 1)[0]
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_merge_commands_of_both_hosts_are_named_with_the_branch_rule(name):
+    steps = _steps_and_summary(name)
+
+    assert "`glab mr merge <n> --squash --remove-source-branch`" in steps
+    assert "`glab mr merge <n> --squash`" in steps
+    assert "`gh pr merge <n> -s -d`" in steps
+    assert "`gh pr merge <n> -s`" in steps
+    assert "without the branch-deleting option" in steps
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_summary_warns_about_delete_source_branch_on_gitlab(name):
+    steps = _steps_and_summary(name)
+
+    assert 'untick "Delete source branch"' in steps
+    assert "a merge request that another one is based on" in steps or "the merge request that another one is based on" in steps
+    assert "any branch the user will reuse" in steps
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_steps_use_the_host_table_not_a_bare_gh_call(name):
+    steps = _steps_and_summary(name)
+
+    assert 'the "Create" call' in steps or 'the "Update body" call' in steps
+    assert 'the "Change target" call' in steps or "`glab mr update <n> --target-branch <base>`" in steps
+    assert "Start with the Host section" in steps
+    assert "gh pr create" not in steps
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_summary_retargets_a_stack_with_glab_mr_update(name):
+    steps = _steps_and_summary(name)
+
+    assert "glab mr update <n> --target-branch <" in steps
+
+
+def test_write_pr_keeps_the_branch_of_a_stack_base_on_gitlab():
+    steps = _steps_and_summary("write-pr.md")
+
+    assert "`--remove-source-branch=false`" in steps
+    assert "is the base of another request of this run" in steps
+    assert "Add no `--remove-source-branch` option for any other request" in steps
+
+
+def test_update_pr_refreshes_a_gitlab_request_from_a_file():
+    host = _host_section("update-pr.md")
+
+    assert "`glab mr update <n> --description-file <path>`" in host
+    assert "`glab mr update <n> --target-branch <base>`" in host
+    assert 'the "Update body" call' in _steps_and_summary("update-pr.md")
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_gitlab_wording_is_stated_once_in_the_host_section(name):
+    host = _host_section(name)
+
+    assert 'call the item a "merge request" and number it `!<n>`' in host
+    assert "On GitHub, keep \"PR\" and `#<n>`" in host
+
+
+def _frontmatter(name):
+    return _text(name).split("---\n", 2)[1]
+
+
+def _hook_expression(name):
+    return MERGE_HOOK.search(_frontmatter(name)).group(1)
+
+
+def _allowed_tools(name):
+    line = next(l for l in _frontmatter(name).splitlines() if l.startswith("allowed-tools:"))
+    return re.findall(r"Bash\(([^)]*)\)", line)
+
+
+def _glab_twin(entry):
+    for prefix, twin in GLAB_TWIN_PREFIXES.items():
+        if entry.startswith(prefix) and entry[len(prefix)] in " :":
+            return twin + entry[len(prefix):]
+    raise AssertionError(entry)
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+@pytest.mark.parametrize("call", BLOCKED_CALLS)
+def test_the_hook_blocks_every_way_to_merge(name, call):
+    assert re.search(_hook_expression(name), call, re.IGNORECASE)
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+@pytest.mark.parametrize("call", ALLOWED_CALLS)
+def test_the_hook_lets_the_ordinary_calls_through(name, call):
+    assert not re.search(_hook_expression(name), call, re.IGNORECASE)
+
+
+def test_both_commands_carry_the_same_hook_expression():
+    assert _hook_expression("write-pr.md") == _hook_expression("update-pr.md")
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_every_gh_entry_has_a_glab_twin(name):
+    entries = _allowed_tools(name)
+
+    for entry in [e for e in entries if e.startswith("gh ")]:
+        assert _glab_twin(entry) in entries, f"{entry} has no glab twin"
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_no_allowed_tool_merges(name):
+    for entry in _allowed_tools(name):
+        assert not re.search(_hook_expression(name), entry, re.IGNORECASE), entry
+
+
+def test_the_old_hook_expression_misses_the_glab_calls():
+    glab_calls = [c for c in BLOCKED_CALLS if "glab" in c]
+    missed = [c for c in glab_calls if not re.search(OLD_HOOK, c, re.IGNORECASE)]
+
+    assert missed == glab_calls
