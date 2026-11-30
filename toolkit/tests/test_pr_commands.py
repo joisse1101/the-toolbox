@@ -1,9 +1,32 @@
+import re
 from pathlib import Path
 
 import pytest
 
 TOOLKIT = Path(__file__).resolve().parents[1]
 PR_COMMANDS = ["write-pr.md", "update-pr.md"]
+
+MERGE_HOOK = re.compile(r"-match '([^']+)'")
+GLAB_TWIN_PREFIXES = {"gh pr edit": "glab mr update", "gh pr": "glab mr", "gh": "glab"}  # longest first
+
+BLOCKED_CALLS = [
+    "gh pr merge 5 -s -d",
+    "gh pr create --auto",
+    "glab mr merge 5 --squash",
+    "glab mr accept 5",
+    "glab mr create --auto-merge",
+    "glab mr create --when-pipeline-succeeds",
+    "glab api -X PUT projects/1/merge_requests/5/merge",
+    # a quoted full path, as the hook sees it inside JSON text
+    r'\"C:\\Program Files\\glab\\glab.exe\" mr merge 5',
+]
+ALLOWED_CALLS = [
+    "glab mr create --description-file x.md --yes",
+    "glab mr list --source-branch b",
+    "glab mr update 5 --target-branch main",
+    "gh pr list --head b",
+]
+OLD_HOOK = r"gh\s+(pr\s+(merge|.*--auto)|api\b.*merge)"
 
 
 def _text(name):
@@ -106,3 +129,60 @@ def test_a_current_result_file_still_comes_before_archived_md(name):
 
 def test_both_commands_share_the_same_result_file_section():
     assert _sources_section("write-pr.md") == _sources_section("update-pr.md")
+
+
+def _frontmatter(name):
+    return _text(name).split("---\n", 2)[1]
+
+
+def _hook_expression(name):
+    return MERGE_HOOK.search(_frontmatter(name)).group(1)
+
+
+def _allowed_tools(name):
+    line = next(l for l in _frontmatter(name).splitlines() if l.startswith("allowed-tools:"))
+    return re.findall(r"Bash\(([^)]*)\)", line)
+
+
+def _glab_twin(entry):
+    for prefix, twin in GLAB_TWIN_PREFIXES.items():
+        if entry.startswith(prefix) and entry[len(prefix)] in " :":
+            return twin + entry[len(prefix):]
+    raise AssertionError(entry)
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+@pytest.mark.parametrize("call", BLOCKED_CALLS)
+def test_the_hook_blocks_every_way_to_merge(name, call):
+    assert re.search(_hook_expression(name), call, re.IGNORECASE)
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+@pytest.mark.parametrize("call", ALLOWED_CALLS)
+def test_the_hook_lets_the_ordinary_calls_through(name, call):
+    assert not re.search(_hook_expression(name), call, re.IGNORECASE)
+
+
+def test_both_commands_carry_the_same_hook_expression():
+    assert _hook_expression("write-pr.md") == _hook_expression("update-pr.md")
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_every_gh_entry_has_a_glab_twin(name):
+    entries = _allowed_tools(name)
+
+    for entry in [e for e in entries if e.startswith("gh ")]:
+        assert _glab_twin(entry) in entries, f"{entry} has no glab twin"
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_no_allowed_tool_merges(name):
+    for entry in _allowed_tools(name):
+        assert not re.search(_hook_expression(name), entry, re.IGNORECASE), entry
+
+
+def test_the_old_hook_expression_misses_the_glab_calls():
+    glab_calls = [c for c in BLOCKED_CALLS if "glab" in c]
+    missed = [c for c in glab_calls if not re.search(OLD_HOOK, c, re.IGNORECASE)]
+
+    assert missed == glab_calls
