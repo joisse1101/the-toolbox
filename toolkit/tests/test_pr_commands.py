@@ -192,6 +192,71 @@ def test_the_host_section_names_the_glab_install_folder_and_never_installs(name)
     assert "Never add its folder to PATH" in host
 
 
+def _steps_and_summary(name):
+    return _text(name).split("\n## Steps\n", 1)[1].split("\n## PR body template\n", 1)[0].split("\n## Guidelines\n", 1)[0]
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_merge_commands_of_both_hosts_are_named_with_the_branch_rule(name):
+    steps = _steps_and_summary(name)
+
+    assert "`glab mr merge <n> --squash --remove-source-branch`" in steps
+    assert "`glab mr merge <n> --squash`" in steps
+    assert "`gh pr merge <n> -s -d`" in steps
+    assert "`gh pr merge <n> -s`" in steps
+    assert "without the branch-deleting option" in steps
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_summary_warns_about_delete_source_branch_on_gitlab(name):
+    steps = _steps_and_summary(name)
+
+    assert 'untick "Delete source branch"' in steps
+    assert "a merge request that another one is based on" in steps or "the merge request that another one is based on" in steps
+    assert "any branch the user will reuse" in steps
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_steps_use_the_host_table_not_a_bare_gh_call(name):
+    steps = _steps_and_summary(name)
+
+    assert 'the "Create" call' in steps or 'the "Update body" call' in steps
+    assert 'the "Change target" call' in steps or "`glab mr update <n> --target-branch <base>`" in steps
+    assert "Start with the Host section" in steps
+    assert "gh pr create" not in steps
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_summary_retargets_a_stack_with_glab_mr_update(name):
+    steps = _steps_and_summary(name)
+
+    assert "glab mr update <n> --target-branch <" in steps
+
+
+def test_write_pr_keeps_the_branch_of_a_stack_base_on_gitlab():
+    steps = _steps_and_summary("write-pr.md")
+
+    assert "`--remove-source-branch=false`" in steps
+    assert "is the base of another request of this run" in steps
+    assert "Add no `--remove-source-branch` option for any other request" in steps
+
+
+def test_update_pr_refreshes_a_gitlab_request_from_a_file():
+    host = _host_section("update-pr.md")
+
+    assert "`glab mr update <n> --description-file <path>`" in host
+    assert "`glab mr update <n> --target-branch <base>`" in host
+    assert 'the "Update body" call' in _steps_and_summary("update-pr.md")
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_gitlab_wording_is_stated_once_in_the_host_section(name):
+    host = _host_section(name)
+
+    assert 'call the item a "merge request" and number it `!<n>`' in host
+    assert "On GitHub, keep \"PR\" and `#<n>`" in host
+
+
 def _frontmatter(name):
     return _text(name).split("---\n", 2)[1]
 

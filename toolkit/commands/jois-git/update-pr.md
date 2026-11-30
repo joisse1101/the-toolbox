@@ -23,13 +23,13 @@ Bring the open PR of this branch up to date.
 - The PR body rules are in the sections at the end: PR body template and Author Verification.
 - They are the same text as in `/jois-git:write-pr`.
   - Read "group" there as this one PR.
-  - Read `gh pr create` there as `gh pr edit`.
+  - Read the "Create" call there as the "Update body" call of the Host section.
 
 ## Never
 
 - Never merge.
-  - This means no `gh pr merge`, no `--auto`, no auto-merge and no merge through `gh api`.
-  - A hook blocks it.
+  - This means no `gh pr merge`, no `glab mr merge` (or its alias `glab mr accept`), no `--auto`, `--auto-merge` or `--when-pipeline-succeeds`, no auto-merge and no merge through `gh api` or `glab api`.
+  - A hook blocks all of these on both hosts.
   - The user merges.
 - Never rebase, push or edit the PR before the user types the confirmation word.
 - Never use `--force`.
@@ -94,31 +94,32 @@ The two merge rows are for the user to run. The command never runs them.
 ## Steps
 
 1. **Check.**
+   - Start with the Host section: read and classify the host, find `glab` if needed, then run the login check. Use that host's column of the Calls table for every call below.
    - Run `git branch --show-current`.
-   - Get the default branch from `gh repo view --json defaultBranchRef -q .defaultBranchRef.name`.
+   - Get the default branch with the "Default branch" call.
    - On the default branch, stop.
      - There is no PR to update. Use `/jois-git:write-pr`.
-   - Find the PR with `gh pr list --head <branch> --state open --json number,baseRefName,url`.
-   - If there is none, run `gh pr list --head <branch> --state closed --json number,baseRefName,mergedAt,url`.
-     - A closed, unmerged PR whose `baseRefName` no longer exists on `origin` was closed by GitHub when its base branch was deleted.
+   - Find the PR with the "Existing request" call for `<branch>`. Note its number, base branch and URL.
+   - If there is none, list the closed requests of `<branch>` the same way (on GitLab add `--closed`), with number, base branch, merge state and URL.
+     - A closed, unmerged PR whose base branch no longer exists on `origin` was closed by the host when its base branch was deleted.
      - The base is gone when `git ls-remote --heads origin <base>` prints nothing.
      - For such a PR, say it cannot be reopened and to use `/jois-git:write-pr`, then stop.
      - Otherwise say there is no open PR, to use `/jois-git:write-pr`, and stop.
    - Note uncommitted changes (`git status --short`). They are not in the PR.
 2. **Read.**
    - Run `git fetch`.
-   - Then run `gh pr view <n> --json number,title,body,baseRefName,url`.
+   - Then run the "View" call for `<n>` and note its number, title, body, base branch and URL.
    - Run `git log --format="%h %s" HEAD..origin/<branch>`.
      - If it shows commits the local branch lacks, say so and stop. The user reconciles them.
    - Commits to push: `git log --reverse --format="%h %s" origin/<branch>..HEAD`.
 3. **Restack?**
-   - It applies only when `baseRefName` is not the default branch.
+   - It applies only when the PR's base branch is not the default branch.
    - It applies when both of these hold:
-     - `gh pr list --head <base> --state merged --json number,baseRefName` shows a merged PR into the default branch.
+     - The "Existing request" call for `<base>`, listing merged requests (on GitLab add `--merged`), shows a merged PR into the default branch.
      - `git ls-remote --heads origin <base>` still finds the base branch.
    - A base that has an open PR, or no PR, is left alone.
    - When it applies, the new base is `origin/<default>`.
-   - Otherwise the new base is `origin/<baseRefName>`.
+   - Otherwise the new base is `origin/` plus the PR's base branch.
 4. **Read the PR's commits.**
    - Run `git log --reverse --format="%h %s" origin/<new-base>..HEAD`.
    - Then run `git diff --numstat origin/<new-base>...HEAD`.
@@ -145,13 +146,14 @@ The two merge rows are for the user to run. The command never runs them.
 7. **Compare.**
    - Write the new body to a file outside the repository with the file-writing tool.
      - Use the session's scratch directory if it names one, otherwise the OS temp directory.
-   - Save the live body next to it with `gh pr view <n> --json body -q .body > <scratch>/live-body.md`.
+   - Save the live body, from the "View" call for `<n>`, to `<scratch>/live-body.md`.
+     - Use the file-writing tool with the body from step 2.
    - Then run `git diff --no-index <scratch>/live-body.md <scratch>/new-body.md`.
    - Name any text the live body has that the template does not produce.
    - The new body drops that text unless the user says to keep it.
 8. **Present and stop.**
    - Show, in this order, what will happen after the word:
-     - The restack, if any: `git rebase --onto origin/<default> <old-base> <branch>`, `git push --force-with-lease`, `gh pr edit <n> --base <default>`.
+     - The restack, if any: `git rebase --onto origin/<default> <old-base> <branch>`, `git push --force-with-lease`, the "Change target" call to `<default>` (`gh pr edit <n> --base <default>`, or on GitLab `glab mr update <n> --target-branch <default>`).
      - Otherwise the push, if any: the commits a plain `git push` sends.
      - Whether the PR needs tests and why, in one line, so the author can reply that it does.
      - The title (old and new, or "unchanged") and the body diff.
@@ -170,7 +172,7 @@ The two merge rows are for the user to run. The command never runs them.
      - Run `git rebase --onto origin/<default> <old-base> <branch>`.
      - On a conflict, run `git rebase --abort`, leave the branch as it was, report the conflict and stop.
      - Then run `git push --force-with-lease`.
-     - Then run `gh pr edit <n> --base <default>`.
+     - Then run the "Change target" call to `<default>`.
      - This push sends the new commits too.
    - No restack and commits to push:
      - Run a plain `git push`.
@@ -179,18 +181,21 @@ The two merge rows are for the user to run. The command never runs them.
      - Write the new body, without the source tags, to the file from step 7 with the file-writing tool.
      - Never write it from a shell command and never put it inline in one.
      - The hook refuses any shell command whose text contains the merge words, and a body may contain them.
-     - Run `gh pr edit <n> --body-file <path>`.
+     - Run the "Update body" call for `<n>` with that file.
      - Add `--title "<title>"` only when the title changes.
-   - Then run `gh pr view <n> --json title,baseRefName,url` to confirm.
+   - Then run the "View" call for `<n>` to confirm the title, base branch and URL.
 10. **Summarize.**
     - Give the PR number, URL and base.
     - Say what ran (restack, push, body, title) and what did not and why.
     - The branch is unchanged and you stay on it.
     - Give the merge command for the user to run, and run none.
-      - Use `gh pr merge <n> -s -d`.
-      - Use `gh pr merge <n> -s` without `-d` when another PR is based on this branch, because deleting its branch closes that PR.
+      - Use "Merge, branch deleted" (`gh pr merge <n> -s -d`, or on GitLab `glab mr merge <n> --squash --remove-source-branch`).
+      - Use "Merge, branch kept" (`gh pr merge <n> -s`, or on GitLab `glab mr merge <n> --squash`) without the branch-deleting option when another PR is based on this branch, because deleting its branch closes that PR.
     - After a restack, remind the user that the old base branch is still on `origin`.
       - `git push origin --delete <old-base>` removes it.
+    - On GitLab, add this warning:
+      - A project can delete the source branch when a merge request merges, by default.
+      - Say to untick "Delete source branch" on a merge request that another one is based on, and on any branch the user will reuse.
 
 ## PR body template
 
@@ -457,4 +462,4 @@ When presenting a PR, tag every bullet and step with one of these:
 
 The author reviews the draft and the tags show where to look first.
 
-- Strip every tag from the body passed to `gh pr create`.
+- Strip every tag from the body passed to the "Create" or "Update body" call of the Host section.

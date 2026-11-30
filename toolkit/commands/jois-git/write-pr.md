@@ -25,8 +25,8 @@ Turn the commits on this branch into one or more PRs.
 ## Never
 
 - Never merge.
-  - This means no `gh pr merge`, no `--auto`, no auto-merge and no merge through `gh api`.
-  - A hook blocks it.
+  - This means no `gh pr merge`, no `glab mr merge` (or its alias `glab mr accept`), no `--auto`, `--auto-merge` or `--when-pipeline-succeeds`, no auto-merge and no merge through `gh api` or `glab api`.
+  - A hook blocks all of these on both hosts.
   - The user merges.
 - Never push or create anything before the user types the confirmation word.
 - Never force-push.
@@ -92,12 +92,13 @@ The two merge rows are for the user to run. The command never runs them.
 ## Steps
 
 1. **Check.**
+   - Start with the Host section: read and classify the host, find `glab` if needed, then run the login check. Use that host's column of the Calls table for every call below.
    - Run `git branch --show-current`.
-   - Get the base from `gh repo view --json defaultBranchRef -q .defaultBranchRef.name`.
+   - Get the base with the "Default branch" call.
    - On the base branch, carry on.
      - Its commits ahead of the remote go to new branches in step 8.
      - Step 2 stops if there are none.
-   - On any other branch, run `gh pr list --head <branch> --state open`.
+   - On any other branch, run the "Existing request" call for `<branch>`.
      - If it shows a PR, report it and stop.
    - Note uncommitted changes (`git status --short`). They are not in any PR.
 2. **Read.**
@@ -181,11 +182,13 @@ The two merge rows are for the user to run. The command never runs them.
      - Never write it from a shell command and never put it inline in one.
      - The hook refuses any shell command whose text contains the merge words, and a body may contain them.
    - Run `git push -u origin <branch>`.
-   - Then run `gh pr create --base <base> --head <branch> --title "<title>" --body-file <path>`.
+   - Then run the "Create" call with the base, head, title and body file.
+     - On GitLab, add `--remove-source-branch=false` when this request is the base of another request of this run, so the project default cannot delete the branch the next one is based on.
+     - Add no `--remove-source-branch` option for any other request, so the project default applies.
    - Record the number and URL.
    - If you started on a feature branch, return to it when done.
    - If you started on the base branch, reset it last.
-     - Do this only when every push and `gh pr create` succeeded.
+     - Do this only when every push and every "Create" call succeeded.
      - Also require that every commit from step 2 belongs to a group whose PR was created.
      - Note `git rev-parse <base>`.
      - Switch to the last PR branch opened.
@@ -202,17 +205,20 @@ List every PR opened.
 - Put them in the order to merge.
   - Dependent PRs come in stack order.
   - Mark independent ones "any order".
-- Give each a merge command for the user to run, and run none.
-  - A PR that no other opened PR is based on: `gh pr merge <n> -s -d`.
-  - A PR that another opened PR is based on: `gh pr merge <n> -s`, without `-d`.
+- Give each a merge command for the user to run, and run none. Take it from the "Merge" rows of the Calls table.
+  - A PR that no other opened PR is based on: "Merge, branch deleted" (`gh pr merge <n> -s -d`, or on GitLab `glab mr merge <n> --squash --remove-source-branch`).
+  - A PR that another opened PR is based on: "Merge, branch kept" (`gh pr merge <n> -s`, or on GitLab `glab mr merge <n> --squash`), without the branch-deleting option.
     - Deleting its branch closes the PR based on it.
-    - GitHub can then neither retarget nor reopen that PR.
+    - The host can then neither retarget nor reopen that PR.
 - For each later PR in a stack, list these steps for after its base PR merges, in this order:
   1. `git fetch`
   2. `git rebase --onto origin/<base> <earlier-branch> <branch>`
   3. Push with `--force-with-lease`.
-  4. `gh pr edit <n> --base <base>`
+  4. The "Change target" call (`gh pr edit <n> --base <base>`, or on GitLab `glab mr update <n> --target-branch <base>`).
   5. Delete the earlier branch with `git push origin --delete <earlier-branch>`.
+- On GitLab, add this warning:
+  - A project can delete the source branch when a merge request merges, by default.
+  - Say to untick "Delete source branch" on the merge request that another one is based on, and on any branch the user will reuse.
 - If the command reset the base branch, say so.
   - Give the old tip hash, which the reflog also keeps.
 - Say which branch you are on now.
@@ -547,4 +553,4 @@ When presenting a PR, tag every bullet and step with one of these:
 
 The author reviews the draft and the tags show where to look first.
 
-- Strip every tag from the body passed to `gh pr create`.
+- Strip every tag from the body passed to the "Create" or "Update body" call of the Host section.
