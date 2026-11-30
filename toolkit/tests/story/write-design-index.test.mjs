@@ -11,7 +11,8 @@ import { writeDesignIndex, checkDesignIndexWrite } from '../../skills/jois-story
 import { parseDesignIndexCsv } from '../../skills/jois-story-design/lib/design/design-index-csv.mjs';
 
 const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../skills/jois-story-design/write-design-index.mjs');
-const CANVAS = 'https://claude.ai/artifact/mockhabits0001';
+const CANVAS = 'habits-pages';
+const LINK = 'https://claude.ai/artifact/mockhabits0001';
 const AC_1 = 'Given a habit checked off on each of the last 3 days, when I open the habit list, then it shows a streak of 3.';
 const AC_2 = 'Given a habit whose longest run was 5 days and whose current streak is 2, when I open the habit list, then it shows a best streak of 5.';
 const AC_FOCUS = 'Given 2 coding sessions and 1 writing session, when I open the focus view, then it shows 2 for coding and 1 for writing.';
@@ -19,10 +20,12 @@ const AC_FOCUS = 'Given 2 coding sessions and 1 writing session, when I open the
 const criterion = (text, over = {}) => ({ text, kind: 'main', artboards: ['streaks-list-default-desktop', 'streaks-list-default-mobile'], ...over });
 const request = (stories, over = {}) => ({ canvas: CANVAS, viewports: ['desktop', 'mobile'], stories, ...over });
 
-// A data folder with the habits backlog, and the mock design files when `withDesign`.
-function temp(withDesign = true) {
+// A data folder with the habits backlog and the mock designs.json (it defines the canvas name habits-pages), and the mock
+// design-index.csv too when `withIndex`. `shape: 'old'` gives the files from before canvas names, where designs.json defines no names.
+function temp(withIndex = true, shape = true) {
   const { dataDir } = tempProject();
-  sampleTree({ into: dataDir, withDesign });
+  sampleTree({ into: dataDir, withDesign: shape });
+  if (!withIndex) fs.rmSync(path.join(backlogPath(dataDir, 'sample'), 'design-index.csv'));
   return dataDir;
 }
 const indexPath = (root) => path.join(backlogPath(root, 'sample'), 'design-index.csv');
@@ -45,8 +48,8 @@ function snapshot(dir) {
 }
 
 test('--check writes nothing, whether the file exists or not', () => {
-  for (const withDesign of [true, false]) {
-    const root = temp(withDesign);
+  for (const withIndex of [true, false]) {
+    const root = temp(withIndex);
     const before = snapshot(root);
     const r = check(root, request([{ storyId: 'H1-HT-0001', criteria: [criterion(AC_1, { artboards: ['streaks-list-new-desktop'] })] }]));
     assert.equal(r.ok, true);
@@ -148,10 +151,12 @@ test('a request that breaks a rule is refused, names the problem and leaves the 
     ['a duplicate criterion', request([{ storyId: 'H1-HT-0001', criteria: [criterion(AC_1), criterion(` ${AC_1} `)] }]), /criterion 2: repeats a criterion of H1-HT-0001/],
     ['a bad Kind', request([{ storyId: 'H1-HT-0001', criteria: [criterion(AC_1, { kind: 'happy' })] }]), /"kind" must be "main" or "failure"/],
     ['an empty criterion', request([{ storyId: 'H1-HT-0001', criteria: [criterion('  ')] }]), /"text" must not be empty/],
-    ['a stem with the wrong viewport', request([{ storyId: 'H1-HT-0001', criteria: [criterion(AC_1, { artboards: ['streaks-list-default-mobile'] })] }], { viewports: ['desktop'] }), /streaks-list-default-mobile must end in one of the row's viewports \(desktop\)/],
+    ['a stem with the wrong viewport', request([{ storyId: 'H1-HT-0001', criteria: [criterion(AC_1, { artboards: ['streaks-list-default-mobile'] })] }], { viewports: ['desktop'] }), /streaks-list-default-mobile must end in one of the row's viewports \(desktop\) or in -interaction/],
     ['a stem that is not kebab-case', request([{ storyId: 'H1-HT-0001', criteria: [criterion(AC_1, { artboards: ['Streaks_List-desktop'] })] }]), /lowercase kebab-case/],
     ['a bad viewport', request([{ storyId: 'H1-HT-0001', criteria: ok }], { viewports: ['tablet'] }), /viewports must hold only desktop and mobile/],
-    ['a canvas that is not an artifact link', request([{ storyId: 'H1-HT-0001', criteria: ok }], { canvas: 'https://example.com/artifact/abc' }), /canvas must be a claude\.ai artifact link/],
+    ['a canvas given as a link', request([{ storyId: 'H1-HT-0001', criteria: ok }], { canvas: LINK }), /canvas must be a canvas name, not a link: record the canvas in designs\.json first/],
+    ['a canvas name designs.json does not define', request([{ storyId: 'H1-HT-0001', criteria: ok }], { canvas: 'other-pages' }), /canvas other-pages is not defined in designs\.json/],
+    ['a canvas that is neither a link nor a name', request([{ storyId: 'H1-HT-0001', criteria: ok }], { canvas: 'Not A Name' }), /canvas must be a canvas name in lowercase words/],
     ['an unknown top-level key', request([{ storyId: 'H1-HT-0001', criteria: ok }], { html: '<div/>' }), /html is not allowed/],
     ['no story', request([]), /stories must be a non-empty list/],
   ];
@@ -194,6 +199,76 @@ test('a request that is not JSON, and a missing backlog, are refused', () => {
   const none = writeDesignIndex({ dataDir: root, name: 'nope', input: JSON.stringify(request([])) });
   assert.equal(none.ok, false);
   assert.match(none.errors[0], /There is no backlog nope/);
+});
+
+test('a canvas name is refused when the backlog has no designs.json or only the old shape', () => {
+  const body = request([{ storyId: 'H1-HT-0001', criteria: [criterion(AC_1)] }]);
+  const none = temp();
+  fs.rmSync(path.join(backlogPath(none, 'sample'), 'designs.json'));
+  const r = write(none, body);
+  assert.equal(r.ok, false);
+  assert.match(r.errors[0], /canvas habits-pages is not defined in designs\.json/);
+  const old = temp(true, 'old');
+  const before = snapshot(old);
+  assert.equal(write(old, body).ok, false);
+  assert.deepEqual(snapshot(old), before);
+});
+
+test('an interaction stem is accepted whatever the row viewports, and a stem with neither suffix is still refused', () => {
+  const root = temp();
+  const ok = write(root, request([{ storyId: 'H1-HT-0001', criteria: [criterion(AC_1, { artboards: ['streaks-list-default-desktop', 'streaks-streak-interaction'], viewports: ['desktop'] })] }]));
+  assert.deepEqual([ok.ok, ok.changed], [true, true]);
+  assert.deepEqual(rowsOf(root)[0].artboards, ['streaks-list-default-desktop', 'streaks-streak-interaction']);
+  const bad = write(root, request([{ storyId: 'H1-HT-0001', criteria: [criterion(AC_1, { artboards: ['streaks-interaction-extra'] })] }]));
+  assert.equal(bad.ok, false);
+  assert.match(bad.errors[0], /must end in one of the row's viewports \(desktop, mobile\) or in -interaction/);
+});
+
+test('renameCanvas rewrites only the rows that hold the old link, and reports the count', () => {
+  const root = temp(true, 'old');
+  // A name that designs.json defines with the same link as the old rows hold.
+  fs.writeFileSync(path.join(backlogPath(root, 'sample'), 'designs.json'), JSON.stringify({ canvases: { [CANVAS]: { title: 'Habits Pages', url: LINK } }, designs: [] }));
+  const other = 'https://claude.ai/artifact/other0002';
+  const lines = fs.readFileSync(indexPath(root), 'utf8').split(/\r?\n/);
+  lines[2] = lines[2].replace(LINK, other);
+  const text = lines.join('\n');
+  fs.writeFileSync(indexPath(root), text);
+  const before = rowsOf(root);
+  assert.deepEqual(before.map((x) => x.canvas), [LINK, other]);
+  const checked = check(root, { renameCanvas: { from: LINK, to: CANVAS } });
+  assert.match(checked.text, /1 row changed, 1 left alone/);
+  assert.deepEqual(rowsOf(root), before);
+  const r = write(root, { renameCanvas: { from: LINK, to: CANVAS } });
+  assert.deepEqual([r.ok, r.changed], [true, true]);
+  assert.match(r.text, /rename https:\/\/claude\.ai\/artifact\/mockhabits0001 -> habits-pages: 1 row changed, 1 left alone/);
+  const after = rowsOf(root);
+  assert.deepEqual(after.map((x) => x.canvas), [CANVAS, other]);
+  assert.deepEqual({ ...after[0], canvas: LINK }, before[0]);
+  assert.deepEqual(after[1], before[1]);
+  const again = write(root, { renameCanvas: { from: LINK, to: CANVAS } });
+  assert.equal(again.ok, false);
+  assert.match(again.errors[0], /No row of design-index\.csv holds the canvas/);
+});
+
+test('renameCanvas refuses a name designs.json does not define, a name with another link, and a name given as the source', () => {
+  const root = temp(true, 'old');
+  const cases = [
+    [{ renameCanvas: { from: LINK, to: CANVAS } }, /canvas name habits-pages is not defined in designs\.json/],
+    [{ renameCanvas: { from: CANVAS, to: CANVAS } }, /renameCanvas\.from must be a claude\.ai artifact link/],
+    [{ renameCanvas: { from: LINK, to: LINK } }, /renameCanvas\.to must be a canvas name/],
+    [{ renameCanvas: { from: LINK } }, /renameCanvas must be/],
+    [{ renameCanvas: { from: LINK, to: CANVAS }, viewports: ['desktop'] }, /cannot be sent with "renameCanvas"/],
+  ];
+  for (const [body, pattern] of cases) {
+    const r = write(root, body);
+    assert.equal(r.ok, false, JSON.stringify(body));
+    assert.match(r.errors.join('\n'), pattern);
+  }
+  fs.writeFileSync(path.join(backlogPath(root, 'sample'), 'designs.json'), JSON.stringify({ canvases: { [CANVAS]: { title: 'x', url: 'https://claude.ai/artifact/else0003' } }, designs: [] }));
+  const mismatch = write(root, { renameCanvas: { from: LINK, to: CANVAS } });
+  assert.equal(mismatch.ok, false);
+  assert.match(mismatch.errors[0], /points at https:\/\/claude\.ai\/artifact\/else0003, not at/);
+  assert.deepEqual(rowsOf(root).map((x) => x.canvas), [LINK, LINK]);
 });
 
 test('the command line writes, repeats, checks and refuses with the exit codes', () => {

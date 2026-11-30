@@ -1,12 +1,14 @@
 // Checks the story index of a design against the backlog and changes no file. Usage, with nothing on stdin:
 //   node <skill folder>/check-design-index.mjs <backlog name> [--json]
 // It reads <data folder>/<backlog>/design-index.csv, designs.json and user-stories.csv itself, and matches by story ID and exact
-// criterion text. It prints the stale findings (changed, missing and new stories) and the coverage findings (a criterion with no
+// criterion text. It prints a canvases section (one line per Canvas value the rows use: name -> link, name -> unresolved on this
+// machine, or an old full link marked as such; resolved with every designs.json of the data folder, see resolveCanvas) after the
+// stale findings (changed, missing and new stories) and the coverage findings (a criterion with no
 // artboard; a failure criterion with no error artboard). A story is `new` only when it is in the scope of a designs.json entry, so a
 // migrated story whose canvas designs.json does not list is checked for changed and missing only. A missing design-index.csv counts
 // as no rows when designs.json exists; with neither file there is no design to check.
 // Exit codes, as read-diagrams.mjs has them: 0 when the check ran (findings or none, they are printed), 1 when it could not run
-// (an unreadable file, no backlog, no design), 2 for a wrong command line. The data folder is the .plans folder in the current
+// (an unreadable file, no backlog, no design), 2 for a wrong command line. An unresolved canvas name is information, not a failure. The data folder is the .plans folder in the current
 // folder (see lib/skill-support/resolve-data-dir.mjs). The jois-story-plan copy of this script is the same file.
 
 import fs from 'node:fs';
@@ -14,7 +16,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadBacklog } from './lib/backlog/model.mjs';
 import { IndexError, parseDesignIndexCsv } from './lib/design/design-index-csv.mjs';
-import { buildDesignIndex, checkCoverage, compareIndex, parseDesignsText } from './lib/skill-support/design-index.mjs';
+import { buildDesignIndex, checkCoverage, compareIndex, parseDesigns, resolveCanvas } from './lib/skill-support/design-index.mjs';
 import { dataDirOrThrow } from './lib/skill-support/resolve-data-dir.mjs';
 import { initialsOf } from './lib/skill-support/backlog-initials.mjs';
 import { backlogDir, backlogFile } from './lib/storage/backlog-paths.mjs';
@@ -22,7 +24,22 @@ import { shown } from './lib/skill-support/paths.mjs';
 
 const INDEX_FILE = 'design-index.csv';
 const DESIGNS_FILE = 'designs.json';
-// -> { ok: true, backlog, stale, coverage } or { ok: false, errors }. Reads only.
+// The parsed designs.json of every backlog folder of the data folder, by folder name. A missing or unreadable file adds nothing.
+function readAllDesigns(dataDir) {
+  const byBacklog = new Map();
+  for (const entry of fs.readdirSync(dataDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    try {
+      byBacklog.set(entry.name, parseDesigns(fs.readFileSync(path.join(dataDir, entry.name, DESIGNS_FILE), 'utf8')));
+    } catch {
+      // no canvases for this backlog
+    }
+  }
+  return byBacklog;
+}
+
+// -> { ok: true, backlog, stale, coverage, canvases } or { ok: false, errors }. Reads only.
+// canvases: one { canvas, kind: 'name' | 'link' | 'unresolved', url? } per distinct Canvas value of the rows, in row order.
 export function checkDesignIndex({ dataDir = dataDirOrThrow(), name }) {
   let dir;
   let csvPath;
@@ -49,16 +66,23 @@ export function checkDesignIndex({ dataDir = dataDirOrThrow(), name }) {
     }
   }
   let designs = [];
+  const designsByBacklog = readAllDesigns(dataDir);
   if (fs.existsSync(designsPath)) {
     try {
-      designs = parseDesignsText(fs.readFileSync(designsPath, 'utf8'));
+      const own = parseDesigns(fs.readFileSync(designsPath, 'utf8'));
+      designs = own.designs;
+      designsByBacklog.set(backlog, own);
     } catch (err) {
       return { ok: false, errors: [`${shown(dataDir, designsPath)} cannot be read: ${err.message}`] };
     }
   }
   const { stories } = loadBacklog(fs.readFileSync(csvPath, 'utf8'), { initials: initialsOf(dataDir, backlog) });
   const index = buildDesignIndex(rows);
-  return { ok: true, backlog, stale: compareIndex(index, stories, designs), coverage: checkCoverage(index) };
+  const canvases = [...new Set(rows.map((r) => r.canvas))].map((canvas) => {
+    const found = resolveCanvas(canvas, designsByBacklog, backlog);
+    return found.kind === 'unresolved' ? { canvas, kind: 'unresolved' } : { canvas, kind: found.kind, url: found.url };
+  });
+  return { ok: true, backlog, stale: compareIndex(index, stories, designs), coverage: checkCoverage(index), canvases };
 }
 
 export function formatCheck(r) {
@@ -74,7 +98,11 @@ export function formatCheck(r) {
   for (const p of r.coverage.noArtboard) lines.push(`no artboard: ${p.storyId} "${p.story}": ${p.criterion}`);
   for (const p of r.coverage.noErrorArtboard) lines.push(`no error artboard: ${p.storyId} "${p.story}": ${p.criterion}`);
   const count = lines.filter((l) => !l.startsWith('  ')).length;
-  return lines.length ? `${count} finding${count === 1 ? '' : 's'}:\n${lines.join('\n')}` : 'no findings: the index matches the backlog and every criterion has its artboards.';
+  const summary = lines.length ? `${count} finding${count === 1 ? '' : 's'}:\n${lines.join('\n')}` : 'no findings: the index matches the backlog and every criterion has its artboards.';
+  const canvases = r.canvases ?? [];
+  if (canvases.length === 0) return summary;
+  const canvasLines = canvases.map((c) => (c.kind === 'unresolved' ? `${c.canvas} -> unresolved on this machine` : c.kind === 'link' ? `${c.canvas} -> ${c.url} (old link)` : `${c.canvas} -> ${c.url}`));
+  return `${summary}\ncanvases:\n${canvasLines.map((l) => `  ${l}`).join('\n')}`;
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;

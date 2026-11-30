@@ -9,10 +9,10 @@
 
 ## 2. Design skill writers and checker
 
-- [ ] 2.1 Extend `toolkit/skills/jois-story-design/write-design-pointer.mjs` with the three request forms from design.md ("Writers"): design system, canvas name (with `pages`), and scope with a canvas name. Add the cross-backlog name uniqueness check. Verify: `toolkit/tests/story/write-design-pointer.test.mjs` covers each form, a name taken by another backlog, a second canvas for one scope, and read-back.
-- [ ] 2.2 Change `write-design-index.mjs` so that `canvas` must be a name defined by the backlog's `designs.json`, accept stems ending in `-interaction`, and add the `renameCanvas` request form. Verify: `toolkit/tests/story/write-design-index.test.mjs` covers a refused link, an unknown name, an interaction stem, and a rename that rewrites only the rows holding the old link.
-- [ ] 2.3 Add the `canvases:` section (text and `--json`) to `check-design-index.mjs` in the design skill. The plan skill's copy is the same script, so update both. Verify: `toolkit/tests/story/check-design-index.test.mjs` covers resolved, unresolved, old-link and no-`designs.json` cases.
-- [ ] 2.4 Update the fixtures `toolkit/tests/story/fixtures/habits/designs.json` and `design-index.csv` to the new shape, and keep one fixture backlog in the old shape so the old-link path stays tested. Leave the story-to-code sample's recorded stages unchanged. Verify: `toolkit/tests/story/sample-stages.test.mjs` still reads the sample's old links.
+- [x] 2.1 Extend `toolkit/skills/jois-story-design/write-design-pointer.mjs` with the three request forms from design.md ("Writers"): design system, canvas name (with `pages`), and scope with a canvas name. Add the cross-backlog name uniqueness check. Verify: `toolkit/tests/story/write-design-pointer.test.mjs` covers each form, a name taken by another backlog, a second canvas for one scope, and read-back.
+- [x] 2.2 Change `write-design-index.mjs` so that `canvas` must be a name defined by the backlog's `designs.json`, accept stems ending in `-interaction`, and add the `renameCanvas` request form. Verify: `toolkit/tests/story/write-design-index.test.mjs` covers a refused link, an unknown name, an interaction stem, and a rename that rewrites only the rows holding the old link.
+- [x] 2.3 Add the `canvases:` section (text and `--json`) to `check-design-index.mjs` in the design skill. The plan skill's copy is the same script, so update both. Verify: `toolkit/tests/story/check-design-index.test.mjs` covers resolved, unresolved, old-link and no-`designs.json` cases.
+- [x] 2.4 Update the fixtures `toolkit/tests/story/fixtures/habits/designs.json` and `design-index.csv` to the new shape, and keep one fixture backlog in the old shape so the old-link path stays tested. Leave the story-to-code sample's recorded stages unchanged. Verify: `toolkit/tests/story/sample-stages.test.mjs` still reads the sample's old links.
 
 ## 3. Design skill instructions and conventions
 

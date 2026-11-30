@@ -27,7 +27,7 @@ const DESIGNS = (root) => path.join(backlogPath(root, 'sample'), 'designs.json')
 
 // The sample backlog with the fixture's design files; `keep` lists which of the two stay.
 function setup({ keep = ['design-index.csv', 'designs.json'] } = {}) {
-  const root = sampleTree({ into: tempProject().dataDir, withDesign: true });
+  const root = sampleTree({ into: tempProject().dataDir, withDesign: 'old' });
   for (const f of ['design-index.csv', 'designs.json']) if (!keep.includes(f)) fs.rmSync(path.join(backlogPath(root, 'sample'), f));
   return root;
 }

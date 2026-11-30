@@ -25,6 +25,8 @@ export const decidedPath = (dataDir, name) => bp.reviewDecidedFile(dataDir, name
 // ---- the plan skill's mock backlog, slice and context map: hand-written, kept in fixtures/habits/ (the story-to-code sample's
 // recorded stages are not read here, so recording the sample again never changes these tests) ----
 const FIXTURES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'habits');
+// The same two design files in the shape from before canvas names: full claude.ai links in designs.json and in the Canvas cells.
+const OLD_LINK_FIXTURES = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'fixtures', 'habits-old-links');
 const SAMPLE_BACKLOG_SETTINGS = path.join(FIXTURES, 'backlog.json');
 export const FIXTURE_BACKLOG_CSV = path.join(FIXTURES, 'user-stories.csv');
 export const SAMPLE_SLICE_NAME = 'streaks';
@@ -38,7 +40,7 @@ export function putSampleInitials(dataDir, name) {
 }
 
 // A temp data folder holding the sample backlog `sample` and, on request, the mock slice, the mock context map and the mock
-// design files (design-index.csv and designs.json, with a made-up canvas link).
+// design files (design-index.csv and designs.json, with a made-up canvas link; `withDesign: 'old'` gives the old link shape).
 // `into` names an existing data folder to fill, such as a temp project's `.plans`.
 export function sampleTree({ withSlice = false, withMap = false, withDesign = false, into } = {}) {
   const root = into ?? tempData('sample-tree-');
@@ -50,7 +52,8 @@ export function sampleTree({ withSlice = false, withMap = false, withDesign = fa
     for (const f of ['context-map.json', 'context-map.md']) fs.copyFileSync(path.join(FIXTURES, f), path.join(dir, f));
   }
   if (withDesign) {
-    for (const f of ['design-index.csv', 'designs.json']) fs.copyFileSync(path.join(FIXTURES, f), path.join(dir, f));
+    const from = withDesign === 'old' ? OLD_LINK_FIXTURES : FIXTURES;
+    for (const f of ['design-index.csv', 'designs.json']) fs.copyFileSync(path.join(from, f), path.join(dir, f));
   }
   return root;
 }
