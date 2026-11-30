@@ -82,3 +82,31 @@ test('a link built from the Canvas of a migrated row passes even when no designs
   assert.deepEqual(check(withDesign(tasksText(), CURRENT_TASK, link), migrated), []);
   assert.match(messages(withDesign(tasksText(), CURRENT_TASK, `https://claude.ai/artifact/third01#artboard-x`), migrated), /Design link .*, which is not an artboard of the canvas https:\/\/claude\.ai\/artifact\/zzz999 or /);
 });
+
+test('a Design link that starts with a canvas name passes, and a link to another canvas name is refused', () => {
+  const named = designOf({ canvas: 'habits-pages' });
+  const link = 'habits-pages#artboard-current-list-default-desktop';
+  assert.deepEqual(parseTasks(withDesign(tasksText(), CURRENT_TASK, link)).tasks[0].design, [link]);
+  assert.deepEqual(check(withDesign(tasksText(), CURRENT_TASK, link), named), []);
+  assert.deepEqual(check(withDesign(tasksText(), CURRENT_TASK, `habits-pages#artboard-current-list-default-desktop, habits-pages#artboard-current-list-default-mobile`), named), []);
+  assert.match(messages(withDesign(tasksText(), CURRENT_TASK, 'other-pages#artboard-current-list-default-desktop'), named), /Design link other-pages#artboard-current-list-default-desktop, which is not an artboard of the canvas habits-pages/);
+});
+
+test('an old full link in the rows and in the Design line still passes', () => {
+  assert.deepEqual(check(withDesign(tasksText(), CURRENT_TASK, FORM)), []);
+});
+
+test('an interaction stem in the rows is an artboard a Design line may cite, by canvas name or by old link', () => {
+  const design = designOf({ canvas: 'habits-pages' });
+  design.rows[0].artboards = [...design.rows[0].artboards, 'current-list-interaction'];
+  assert.deepEqual(check(withDesign(tasksText(), CURRENT_TASK, 'habits-pages#artboard-current-list-interaction'), design), []);
+  const old = designOf();
+  old.rows[0].artboards = [...old.rows[0].artboards, 'current-list-interaction'];
+  assert.deepEqual(check(withDesign(tasksText(), CURRENT_TASK, `${URL}#artboard-current-list-interaction`), old), []);
+  assert.match(messages(withDesign(tasksText(), CURRENT_TASK, 'habits-pages#artboard-current-list-interaction'), designOf({ canvas: 'habits-pages' })), /not an artboard of a criterion the task satisfies/);
+});
+
+test('a migrated story keeps its canvas name in the row, so its Design link starts with that name', () => {
+  const migrated = designOf({ canvas: 'other-backlog-pages' });
+  assert.deepEqual(check(withDesign(tasksText(), CURRENT_TASK, 'other-backlog-pages#artboard-current-list-default-desktop'), migrated), []);
+});
