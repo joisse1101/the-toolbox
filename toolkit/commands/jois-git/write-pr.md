@@ -38,6 +38,57 @@ Turn the commits on this branch into one or more PRs.
 - Never edit code to make a run pass.
 - Never put a PR body inline in a shell command. Pass it from a file (step 8).
 
+## Host
+
+Read the host before any call to a hosting CLI. It picks `gh` (GitHub) or `glab` (GitLab) for the whole run.
+
+### Reading the host
+
+Run `git remote get-url origin` and take the host name from the URL. Three forms occur:
+
+- `https://<host>/<path>`
+- `ssh://git@<host>/<path>`
+- `git@<host>:<path>`
+
+If there is no `origin`, stop and say so. Change nothing.
+
+### Classifying the host
+
+Try these in order and use the first that fits:
+
+1. `github.com` means GitHub. Use `gh` and never call `glab`.
+2. A host name containing `gitlab` means GitLab. Use `glab` and never call `gh`.
+3. Any other host: run `glab auth status --hostname <host>`. If it succeeds, the host is GitLab.
+4. Otherwise stop and name the remote in the message. Push and create nothing. If `glab` could not be found (below), also say so.
+
+### Finding glab
+
+On Windows, when plain `glab` is not found, look for `C:\Program Files\glab\glab.exe`. If it exists, call it by that path for the rest of the run. Never add its folder to PATH, because that changes the user's machine. If it is absent too, stop, say `glab` is missing and name the folder you checked. Never install `glab`.
+
+### Wording
+
+On GitLab, call the item a "merge request" and number it `!<n>` in every reply and in the final summary. On GitHub, keep "PR" and `#<n>`. Ticket ids in commit messages are read the same way on both hosts. The rest of this file says "PR" and `#<n>`; read it with the GitLab words on a GitLab host.
+
+### Calls
+
+Use the column for the host. The steps name a call generically and point here.
+
+| Call | GitHub | GitLab |
+|---|---|---|
+| Login check | `gh auth status` | `glab auth status --hostname <host>` |
+| Default branch | `gh repo view --json defaultBranchRef -q .defaultBranchRef.name` | `glab repo view -F json`, field `default_branch` |
+| Existing request | `gh pr list --head <branch> --state open` | `glab mr list --source-branch <branch>` (open is the default) |
+| Create | `gh pr create --base <base> --head <branch> --title "<title>" --body-file <path>` | `glab mr create --target-branch <base> --source-branch <branch> --title "<title>" --description-file <path> --yes` |
+| Change target | `gh pr edit <n> --base <base>` | `glab mr update <n> --target-branch <base>` |
+| View | `gh pr view` | `glab mr view` |
+| Update body | `gh pr edit <n> --body-file <path>` | `glab mr update <n> --description-file <path>` |
+| Merge, branch kept | `gh pr merge <n> -s` | `glab mr merge <n> --squash` |
+| Merge, branch deleted | `gh pr merge <n> -s -d` | `glab mr merge <n> --squash --remove-source-branch` |
+
+The body always comes from a file. Never pass the description with `--description`.
+
+The two merge rows are for the user to run. The command never runs them.
+
 ## Steps
 
 1. **Check.**

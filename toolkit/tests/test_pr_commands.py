@@ -26,7 +26,27 @@ ALLOWED_CALLS = [
     "glab mr update 5 --target-branch main",
     "gh pr list --head b",
 ]
-OLD_HOOK = r"gh\s+(pr\s+(merge|.*--auto)|api\b.*merge)"
+HOST_TABLE_CALLS = [
+    "gh auth status",
+    "glab auth status --hostname <host>",
+    "gh repo view --json defaultBranchRef -q .defaultBranchRef.name",
+    "glab repo view -F json",
+    "gh pr list --head <branch> --state open",
+    "glab mr list --source-branch <branch>",
+    'gh pr create --base <base> --head <branch> --title "<title>" --body-file <path>',
+    'glab mr create --target-branch <base> --source-branch <branch> --title "<title>" --description-file <path> --yes',
+    "gh pr edit <n> --base <base>",
+    "glab mr update <n> --target-branch <base>",
+    "gh pr view",
+    "glab mr view",
+    "gh pr edit <n> --body-file <path>",
+    "glab mr update <n> --description-file <path>",
+    "gh pr merge <n> -s",
+    "glab mr merge <n> --squash",
+    "gh pr merge <n> -s -d",
+    "glab mr merge <n> --squash --remove-source-branch",
+]
+OLD_HOOK =r"gh\s+(pr\s+(merge|.*--auto)|api\b.*merge)"
 
 
 def _text(name):
@@ -129,6 +149,47 @@ def test_a_current_result_file_still_comes_before_archived_md(name):
 
 def test_both_commands_share_the_same_result_file_section():
     assert _sources_section("write-pr.md") == _sources_section("update-pr.md")
+
+
+def _host_section(name):
+    return _text(name).split("\n## Host\n", 1)[1].split("\n## Steps\n", 1)[0]
+
+
+def test_both_commands_share_the_same_host_section():
+    assert _host_section("write-pr.md") == _host_section("update-pr.md")
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_host_section_comes_right_before_the_steps(name):
+    text = _text(name)
+
+    assert text.index("\n## Host\n") < text.index("\n## Steps\n")
+    assert "\n## " not in _host_section(name)
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+@pytest.mark.parametrize("call", HOST_TABLE_CALLS)
+def test_the_host_section_names_every_call_of_the_mapping_table(name, call):
+    assert f"`{call}`" in _host_section(name)
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_host_section_never_shows_description_as_a_flag_to_use(name):
+    host = _host_section(name)
+    without_file_flag = host.replace("--description-file", "")
+
+    for line in without_file_flag.splitlines():
+        if "--description" in line:
+            assert "Never" in line, line
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_host_section_names_the_glab_install_folder_and_never_installs(name):
+    host = _host_section(name)
+
+    assert r"`C:\Program Files\glab\glab.exe`" in host
+    assert "Never install `glab`." in host
+    assert "Never add its folder to PATH" in host
 
 
 def _frontmatter(name):
