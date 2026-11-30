@@ -44,7 +44,7 @@ The story index SHALL be the file `<backlog>/design-index.csv`, with one row per
 - **THEN** its row has `Kind` `failure`, both artboard file stems in `Artboards` separated by `;`, and the canvas name in `Canvas`
 
 ### Requirement: The index is written only through the design skill's writer
-Design SHALL write `design-index.csv` only through a bundled writer script that checks the rows before writing, writes atomically and reads the file back. The writer SHALL refuse a row whose story is not in the backlog (except that a story no longer in the backlog, named with no criteria, has its rows dropped and is reported as gone), a second row for the same story and criterion, a `Kind` other than `main` or `failure`, an empty `Criterion`, and a canvas that is not a name `designs.json` defines. It SHALL have a check mode that writes nothing.
+Design SHALL write `design-index.csv` only through a bundled writer that checks the rows, writes atomically and reads the file back. The writer SHALL refuse a row whose story is not in the backlog (a story no longer in the backlog, named with no criteria, has its rows dropped instead), a second row for the same story and criterion, a `Kind` other than `main` or `failure`, an empty `Criterion`, and a canvas other than a name `designs.json` defines. It SHALL have a check mode that writes nothing.
 
 #### Scenario: Row for an unknown story
 - **WHEN** the writer is given a row whose story ID is not in the backlog
