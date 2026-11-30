@@ -16,8 +16,8 @@
 
 ## 3. Design skill instructions and conventions
 
-- [ ] 3.1 Rewrite the affected sections of `toolkit/skills/jois-story-design/SKILL.md`: finding the design system and pages canvas once per machine, designing from the design system, the shared pages canvas, interaction artboards, canvas names in the index, the local `designs.json` and the gitignore note, and the conversion offer for old links. Bump `metadata.version` and `last_updated`. Verify: every requirement in `specs/story-design-skill/spec.md` maps to a section, checked by reading the skill side by side with the delta.
-- [ ] 3.2 Update `viewer/shared/guidelines/design-conventions.md`: the `designs.json` shape, the `Canvas` column as a name, the interaction artboard name and content, resolution, and old links. Re-run the sync from 1.4. Verify: the generated copies under both skills' `references/` match the source.
+- [x] 3.1 Rewrite the affected sections of `toolkit/skills/jois-story-design/SKILL.md`: finding the design system and pages canvas once per machine, designing from the design system, the shared pages canvas, interaction artboards, canvas names in the index, the local `designs.json` and the gitignore note, and the conversion offer for old links. Bump `metadata.version` and `last_updated`. Verify: every requirement in `specs/story-design-skill/spec.md` maps to a section, checked by reading the skill side by side with the delta.
+- [x] 3.2 Update `viewer/shared/guidelines/design-conventions.md`: the `designs.json` shape, the `Canvas` column as a name, the interaction artboard name and content, resolution, and old links. Re-run the sync from 1.4. Verify: the generated copies under both skills' `references/` match the source.
 
 ## 4. Plan, apply and validate
 
