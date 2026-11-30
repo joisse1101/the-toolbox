@@ -11,8 +11,8 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\\\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*merge)') { [Console]::Error.WriteLine('update-pr never merges: the user runs gh pr merge or glab mr merge'); exit 2 }"
 metadata:
-  version: "1.4.0"
-  last_updated: "2026-11-13"
+  version: "1.5.0"
+  last_updated: "2026-11-30"
 ---
 
 # Update PR
