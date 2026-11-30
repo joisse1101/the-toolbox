@@ -17,7 +17,6 @@ const EXPECTED_PLANS_BLOCK = `# planner data: committed files only (printed by j
 !.plans/*/backlog.json
 !.plans/*/context-map.json
 !.plans/*/context-map.md
-!.plans/*/designs.json
 !.plans/*/design-index.csv
 !.plans/*/slices/
 .plans/*/slices/*
@@ -33,12 +32,12 @@ const root = path.resolve('some', 'project');
 
 test('the rows hold the paths and lifecycles of the spec', () => {
   assert.deepEqual(pathsWith('committed'), [
-    'user-stories.csv', 'lexicon.csv', 'backlog.json', 'context-map.json', 'context-map.md', 'designs.json',
+    'user-stories.csv', 'lexicon.csv', 'backlog.json', 'context-map.json', 'context-map.md',
     'design-index.csv',
     'slices/<slice>/ARCHIVED.md', 'slices/<slice>/source.json',
   ]);
   assert.deepEqual(pathsWith('local'), [
-    'user-stories/proposals.csv', 'user-stories/review.csv', 'user-stories/review.csv.decided', 'lexicon/lexicon-suggestions.csv',
+    'designs.json', 'user-stories/proposals.csv', 'user-stories/review.csv', 'user-stories/review.csv.decided', 'lexicon/lexicon-suggestions.csv',
   ]);
   assert.deepEqual(pathsWith('user decides, removed by archive'), ['slices/<slice>/UC-<slice>.md', 'slices/<slice>/tasks.md']);
   assert.deepEqual(pathsWith('local, removed by archive'), [

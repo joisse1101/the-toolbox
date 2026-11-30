@@ -2,10 +2,10 @@
 
 ## 1. Shared logic: canvas names and the new `designs.json` shape
 
-- [ ] 1.1 In `viewer/shared/skill-support/design-index.ts`, extend `parseDesignsText` to read the new shape (`designSystem`, `canvases`, `pages`, scope entries with `canvas`) and still read old `{ scope, url }` entries. Verify: new cases in `viewer/test/shared/design-index.test.ts` cover both shapes and each refusal message.
-- [ ] 1.2 Add `resolveCanvas` to the same module, as design.md ("Canvas names are unique per data folder") describes: a link resolves to itself, a name resolves through the own backlog first and then the others, and anything else is unresolved. Verify: test cases in `design-index.test.ts` for own backlog, other backlog, old link and unresolved.
-- [ ] 1.3 In `viewer/shared/skill-support/plans-files.ts` and `viewer/shared/guidelines/plans-files.md`, set `designs.json` to `local`. Verify: `viewer/test/shared/plans-files.test.ts` and `plans-files-git.test.ts` expect `designs.json` to be ignored and `design-index.csv` to stay untracked and not ignored.
-- [ ] 1.4 Run `node viewer/scripts/sync-skill-logic.ts` from the repo root so the skills' `lib/` copies match. Verify: `git status` shows the regenerated `lib/` files and the guideline copies, and the sync script reports no difference on a second run.
+- [x] 1.1 In `viewer/shared/skill-support/design-index.ts`, extend `parseDesignsText` to read the new shape (`designSystem`, `canvases`, `pages`, scope entries with `canvas`) and still read old `{ scope, url }` entries. Verify: new cases in `viewer/test/shared/design-index.test.ts` cover both shapes and each refusal message.
+- [x] 1.2 Add `resolveCanvas` to the same module, as design.md ("Canvas names are unique per data folder") describes: a link resolves to itself, a name resolves through the own backlog first and then the others, and anything else is unresolved. Verify: test cases in `design-index.test.ts` for own backlog, other backlog, old link and unresolved.
+- [x] 1.3 In `viewer/shared/skill-support/plans-files.ts` and `viewer/shared/guidelines/plans-files.md`, set `designs.json` to `local`. Verify: `viewer/test/shared/plans-files.test.ts` and `plans-files-git.test.ts` expect `designs.json` to be ignored and `design-index.csv` to stay untracked and not ignored.
+- [x] 1.4 Run `node viewer/scripts/sync-skill-logic.ts` from the repo root so the skills' `lib/` copies match. Verify: `git status` shows the regenerated `lib/` files and the guideline copies, and the sync script reports no difference on a second run.
 
 ## 2. Design skill writers and checker
 

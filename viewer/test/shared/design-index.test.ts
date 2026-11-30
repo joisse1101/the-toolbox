@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { loadBacklog } from '#shared/backlog/model.ts';
 import { parseDesignIndexCsv, retargetDesignRows, serializeDesignIndex } from '#shared/design/design-index-csv.ts';
 import type { DesignIndexRow } from '#shared/design/design-index-csv.ts';
-import { buildDesignIndex, checkCoverage, compareIndex, IndexError } from '#shared/skill-support/design-index.ts';
-import type { DesignEntry, DesignIndex } from '#shared/skill-support/design-index.ts';
+import { buildDesignIndex, checkCoverage, compareIndex, IndexError, parseDesigns, parseDesignsText, resolveCanvas } from '#shared/skill-support/design-index.ts';
+import type { DesignEntry, DesignIndex, ParsedDesigns } from '#shared/skill-support/design-index.ts';
 
 const AC_STREAK = 'Given a habit checked off on each of the last 3 days, when I open the habit list, then it shows a streak of 3.';
 const AC_BEST = 'Given a habit whose longest run was 5 days, when I open the habit list, then it shows a best streak of 5.';
@@ -154,4 +154,93 @@ test('an unreadable file is an IndexError that names its row and column', () => 
     () => parseDesignIndexCsv(text),
     (err: unknown) => err instanceof IndexError && err.line === 2 && err.field === 'Kind' && /row 2: column "Kind"/.test(err.message),
   );
+});
+
+// "The repo keeps a pointer to the canvas and the story index", "Older links are still read and offered for conversion".
+const LINK_A = 'https://claude.ai/artifact/aaa111';
+const LINK_B = 'https://claude.ai/code/artifact/bbb222';
+const FEATURE = { type: 'feature', epic: 'Habits', feature: 'Streaks' };
+const fileOf = (over: Record<string, unknown>): string => JSON.stringify({ designs: [], ...over });
+const refusal = (text: string): string => {
+  try {
+    parseDesignsText(text);
+  } catch (err) {
+    return err instanceof Error ? err.message : String(err);
+  }
+  return assert.fail('parseDesignsText accepted the text');
+};
+
+test('parseDesignsText reads the current shape', () => {
+  const text = JSON.stringify({
+    designSystem: { title: 'The Log', url: LINK_A },
+    canvases: { 'habits-pages': { title: 'Habits Pages', url: LINK_B } },
+    pages: 'habits-pages',
+    designs: [{ scope: FEATURE, canvas: 'habits-pages' }],
+  });
+  assert.deepEqual(parseDesignsText(text), [{ scope: FEATURE, canvas: 'habits-pages' }]);
+  const full = parseDesigns(text);
+  assert.deepEqual(full.designSystem, { title: 'The Log', url: LINK_A });
+  assert.deepEqual(full.canvases, { 'habits-pages': { title: 'Habits Pages', url: LINK_B } });
+  assert.equal(full.pages, 'habits-pages');
+});
+
+test('parseDesignsText still reads an old { scope, url } entry', () => {
+  const entries = parseDesignsText(fileOf({ designs: [{ scope: FEATURE, url: LINK_A }] }));
+  assert.deepEqual(entries, [{ scope: FEATURE, url: LINK_A }]);
+  assert.deepEqual(parseDesigns(fileOf({ designs: [] })), { canvases: {}, designs: [] });
+});
+
+test('parseDesignsText refuses a bad file with a message that names the problem', () => {
+  const defined = { canvases: { 'habits-pages': { title: 'T', url: LINK_A } } };
+  assert.match(refusal('{nope'), /^it is not valid JSON/);
+  assert.match(refusal('[]'), /must hold \{ "designs"/);
+  assert.match(refusal(fileOf({ designSystem: { title: 'x' } })), /designSystem must hold a title and a claude\.ai artifact link/);
+  assert.match(refusal(fileOf({ designSystem: { title: 'x', url: 'https://example.com/a' } })), /designSystem must hold a title/);
+  assert.match(refusal(fileOf({ canvases: [] })), /canvases must be an object/);
+  assert.match(refusal(fileOf({ canvases: { 'Bad Name': { title: 'T', url: LINK_A } } })), /canvases name "Bad Name" must be lowercase/);
+  assert.match(refusal(fileOf({ canvases: { ok: { title: 'T', url: 'nope' } } })), /canvases\.ok must hold a title/);
+  assert.match(refusal(fileOf({ ...defined, pages: 'other' })), /pages must name a canvas defined in canvases/);
+  assert.match(refusal(fileOf({ designs: [{ scope: { type: 'feature', epic: 'Habits' }, url: LINK_A }] })), /designs\[0\] must hold a scope/);
+  assert.match(refusal(fileOf({ ...defined, designs: [{ scope: FEATURE, canvas: 'habits-pages', url: LINK_A }] })), /designs\[0\] must hold a canvas name or a url, not both/);
+  assert.match(refusal(fileOf({ designs: [{ scope: FEATURE }] })), /designs\[0\] must hold a canvas name or a url$/);
+  assert.match(refusal(fileOf({ designs: [{ scope: FEATURE, url: 'https://example.com/x' }] })), /designs\[0\]\.url must be a claude\.ai artifact link/);
+  assert.match(refusal(fileOf({ ...defined, designs: [{ scope: FEATURE, canvas: 'Habits Pages' }] })), /designs\[0\]\.canvas must be a canvas name/);
+  assert.match(refusal(fileOf({ ...defined, designs: [{ scope: FEATURE, canvas: 'missing' }] })), /designs\[0\]\.canvas "missing" is not defined in canvases/);
+});
+
+// "Canvas names are unique in the data folder", "The checker resolves canvas names".
+const byBacklog = new Map<string, Pick<ParsedDesigns, 'canvases'>>([
+  ['habits', { canvases: { 'habits-pages': { title: 'Habits Pages', url: LINK_A } } }],
+  ['billing', { canvases: { 'billing-pages': { title: 'Billing Pages', url: LINK_B } } }],
+]);
+
+test('resolveCanvas finds a name in the own backlog', () => {
+  assert.deepEqual(resolveCanvas('habits-pages', byBacklog, 'habits'),
+    { kind: 'name', name: 'habits-pages', title: 'Habits Pages', url: LINK_A, backlog: 'habits' });
+});
+
+test('resolveCanvas finds a name through another backlog when the own one lacks it', () => {
+  assert.deepEqual(resolveCanvas('billing-pages', byBacklog, 'habits'),
+    { kind: 'name', name: 'billing-pages', title: 'Billing Pages', url: LINK_B, backlog: 'billing' });
+});
+
+test('resolveCanvas prefers the own backlog, then the other backlogs in sorted order', () => {
+  const clash = new Map<string, Pick<ParsedDesigns, 'canvases'>>([
+    ['zeta', { canvases: { shared: { title: 'Z', url: LINK_A } } }],
+    ['alpha', { canvases: { shared: { title: 'A', url: LINK_B } } }],
+    ['mine', { canvases: { shared: { title: 'M', url: LINK_A } } }],
+  ]);
+  const own = resolveCanvas('shared', clash, 'mine');
+  assert.equal(own.kind === 'name' && own.backlog, 'mine');
+  const other = resolveCanvas('shared', clash, 'none');
+  assert.equal(other.kind === 'name' && other.backlog, 'alpha');
+});
+
+test('resolveCanvas returns an old link as itself', () => {
+  assert.deepEqual(resolveCanvas(` ${LINK_B} `, byBacklog, 'habits'), { kind: 'link', url: LINK_B });
+});
+
+test('resolveCanvas reports a name no file defines as unresolved', () => {
+  assert.deepEqual(resolveCanvas('ghost-pages', byBacklog, 'habits'), { kind: 'unresolved', name: 'ghost-pages' });
+  assert.deepEqual(resolveCanvas('ghost-pages', new Map(), 'habits'), { kind: 'unresolved', name: 'ghost-pages' });
 });
