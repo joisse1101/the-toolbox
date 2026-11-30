@@ -17,7 +17,7 @@ lexicon/lexicon-suggestions.csv     kind lexicon-suggestions
 backlog.json                        the backlog's initials, not a kind
 slices/<slice>/                     not a kind
 context-map.json, context-map.md    not a kind
-designs.json                        not a kind (where each design canvas lives)
+designs.json                        not a kind (maps each canvas name to its claude.ai link; local, git-ignored)
 design-index.csv                    not a kind yet (the story index of a design)
 ```
 
@@ -27,7 +27,7 @@ Slices, the context map, `designs.json`, `design-index.csv` and `backlog.json` a
 
 Each file under a backlog folder has one lifecycle: `committed` (belongs in git), `local` (stays on the machine, ignored), `user decides` (untracked until the user commits it) or `removed by archive` (`/jois-code:archive` deletes it once `ARCHIVED.md` holds its summary). The table that gives each path, its writer and its lifecycle is [the plans-files guideline](../../../viewer/shared/guidelines/plans-files.md). The same rows are data in `viewer/shared/skill-support/plans-files.ts`, and `viewer/test/shared/plans-files-guideline.test.ts` fails when the two differ.
 
-In short, the backlog's CSVs, `backlog.json`, the context map, `designs.json`, `design-index.csv`, `ARCHIVED.md` and `source.json` are committed. `designs.json` and `design-index.csv` are written by `jois-story-design`: the first holds the scope and link of each design canvas, and the second holds one row per acceptance criterion of each designed story. Archive keeps both. The proposals, review files and lexicon suggestions are local. A slice's `UC-<slice>.md` and `tasks.md` are the user's to decide, and its `review.md`, `validation.md` and `validation.partial.md` are local. Archive removes all of those working files.
+In short, the backlog's CSVs, `backlog.json`, the context map, `design-index.csv`, `ARCHIVED.md` and `source.json` are committed. `designs.json` and `design-index.csv` are written by `jois-story-design`: the first maps each canvas name to its claude.ai link and holds the scope of each design, and the second holds one row per acceptance criterion of each designed story. Committed files hold only the short canvas name, unique across the data folder. `designs.json` is local and git-ignored, so nobody gets artifact links from the repo. A project that already tracks it runs `git rm --cached <path>/designs.json` once, itself, and links already in git history stay there. Archive keeps both files. The proposals, review files and lexicon suggestions are local. A slice's `UC-<slice>.md` and `tasks.md` are the user's to decide, and its `review.md`, `validation.md` and `validation.partial.md` are local. Archive removes all of those working files.
 
 The `.gitignore` block that matches the table is printed by `toolkit/skills/jois-story-plan/print-gitignore.mjs`, and by each skill's `init-plans.mjs` when it creates `.plans`. It ignores the contents of each folder and re-includes the files that are not `local`, and `viewer/test/shared/plans-files-git.test.ts` checks it against real `git status` on a mock tree. Nothing writes `.gitignore`.
 
