@@ -1,4 +1,11 @@
 {
+  "canvases": {
+    "habits-pages": {
+      "title": "Habits Pages",
+      "url": "https://claude.ai/artifact/mockhabits0001"
+    }
+  },
+  "pages": "habits-pages",
   "designs": [
     {
       "scope": {
@@ -6,7 +13,7 @@
         "epic": "Habit tracking",
         "feature": "Streaks"
       },
-      "url": "https://claude.ai/artifact/mockhabits0001"
+      "canvas": "habits-pages"
     }
   ]
 }

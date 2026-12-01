@@ -20,18 +20,78 @@ export { IndexError };
                                                       
                                                                     
 
-// One entry of `<backlog>/designs.json`: the scope a canvas designs and the canvas link, which a row's Canvas joins to.
+// An artifact (a canvas or the design system) as `designs.json` records it: a title and the claude.ai link.
+                              
+                
+              
+ 
+
+// One entry of `<backlog>/designs.json`: the scope a canvas designs and the canvas. A current entry names the canvas
+// (`canvas`, a key of the file's `canvases`); an entry from before canvas names holds the link itself (`url`). Never both.
                               
                      
-              
+                  
+               
+ 
+
+// The whole of `<backlog>/designs.json`. Every key but `designs` is optional.
+                                
+                             
+                                        
+                                                          
+                         
  
 
 const SCOPE_FIELDS                           = { epic: ['epic'], feature: ['epic', 'feature'], story: ['epic', 'feature', 'title'] };
 const isRecord = (v         )                               => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isText = (v         )              => typeof v === 'string' && v.trim() !== '';
 
-// The entries of the text of `designs.json`. Throws an Error that names what is wrong, so a caller can put the file's name before it.
-export function parseDesignsText(text        )                {
+export const CANVAS_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const ARTIFACT_LINK_PATTERN = /^https:\/\/claude\.ai\/(?:code\/)?artifact\/[A-Za-z0-9_-]+$/;
+
+function parseArtifactRef(value         , where        )              {
+  if (!isRecord(value) || !isText(value.title) || !isText(value.url) || !ARTIFACT_LINK_PATTERN.test(value.url)) {
+    throw new Error(`${where} must hold a title and a claude.ai artifact link as url`);
+  }
+  return { title: value.title, url: value.url };
+}
+
+function parseCanvases(value         )                              {
+  if (value === undefined) return {};
+  if (!isRecord(value)) throw new Error('canvases must be an object of canvas names');
+  const canvases                              = {};
+  for (const [name, ref] of Object.entries(value)) {
+    if (!CANVAS_NAME_PATTERN.test(name)) throw new Error(`canvases name "${name}" must be lowercase words joined by hyphens`);
+    canvases[name] = parseArtifactRef(ref, `canvases.${name}`);
+  }
+  return canvases;
+}
+
+function parseEntry(entry         , i        , canvases                             )              {
+  const scope = isRecord(entry) && isRecord(entry.scope) ? entry.scope : undefined;
+  const fields = scope ? SCOPE_FIELDS[String(scope.type)] : undefined;
+  if (!isRecord(entry) || !scope || !fields || !fields.every((f) => isText(scope[f]))) {
+    throw new Error(`designs[${i}] must hold a scope (epic, feature or story) and a canvas`);
+  }
+  const hasCanvas = entry.canvas !== undefined;
+  const hasUrl = entry.url !== undefined;
+  if (hasCanvas && hasUrl) throw new Error(`designs[${i}] must hold a canvas name or a url, not both`);
+  if (!hasCanvas && !hasUrl) throw new Error(`designs[${i}] must hold a canvas name or a url`);
+  const designScope = scope                          ;
+  if (hasUrl) {
+    if (!isText(entry.url) || !ARTIFACT_LINK_PATTERN.test(entry.url)) throw new Error(`designs[${i}].url must be a claude.ai artifact link`);
+    return { scope: designScope, url: entry.url };
+  }
+  if (!isText(entry.canvas) || !CANVAS_NAME_PATTERN.test(entry.canvas)) {
+    throw new Error(`designs[${i}].canvas must be a canvas name in lowercase words joined by hyphens`);
+  }
+  if (!Object.hasOwn(canvases, entry.canvas)) throw new Error(`designs[${i}].canvas "${entry.canvas}" is not defined in canvases`);
+  return { scope: designScope, canvas: entry.canvas };
+}
+
+// The text of `designs.json`, read in the current shape or the older one where each entry holds `{ scope, url }`. Throws an Error
+// that names what is wrong, so a caller can put the file's name before it.
+export function parseDesigns(text        )                {
   let parsed         ;
   try {
     parsed = JSON.parse(text);
@@ -39,15 +99,48 @@ export function parseDesignsText(text        )                {
     throw new Error(`it is not valid JSON: ${err instanceof Error ? err.message : String(err)}`, { cause: err });
   }
   if (!isRecord(parsed) || !Array.isArray(parsed.designs)) throw new Error('it must hold { "designs": [ ... ] }');
-  const designs            = parsed.designs;
-  designs.forEach((entry, i) => {
-    const scope = isRecord(entry) && isRecord(entry.scope) ? entry.scope : undefined;
-    const fields = scope ? SCOPE_FIELDS[String(scope.type)] : undefined;
-    if (!scope || !fields || !fields.every((f) => isText(scope[f])) || !isRecord(entry) || !isText(entry.url)) {
-      throw new Error(`designs[${i}] must hold a scope (epic, feature or story) and a url`);
-    }
-  });
-  return designs                 ;
+  const canvases = parseCanvases(parsed.canvases);
+  const result                = { canvases, designs: [] };
+  if (parsed.designSystem !== undefined) result.designSystem = parseArtifactRef(parsed.designSystem, 'designSystem');
+  if (parsed.pages !== undefined) {
+    if (!isText(parsed.pages) || !Object.hasOwn(canvases, parsed.pages)) throw new Error('pages must name a canvas defined in canvases');
+    result.pages = parsed.pages;
+  }
+  const entries            = parsed.designs;
+  result.designs = entries.map((entry, i) => parseEntry(entry, i, canvases));
+  return result;
+}
+
+// The entries of the text of `designs.json` (see parseDesigns), for callers that need only the scopes.
+export function parseDesignsText(text        )                {
+  return parseDesigns(text).designs;
+}
+
+// What a Canvas cell of `design-index.csv` means:
+// - `link`: the cell is a full claude.ai link (a row from before canvas names), returned as it is.
+// - `name`: a canvas name some backlog's `designs.json` defines; `backlog` is the folder that defines it.
+// - `unresolved`: no file defines the name, or it is not a link and not a name.
+                              
+                                 
+                                                                               
+                                         
+
+// Resolves a Canvas cell. `designsByBacklog` maps each backlog folder name of the data folder to its parsed `designs.json`
+// (only `canvases` is read). A name is looked up in `ownBacklog` first, then in the other backlogs in sorted order. Names are
+// unique in a data folder, so the order matters only for a file that breaks that rule. Pure: the caller reads the files.
+export function resolveCanvas(
+  cell        ,
+  designsByBacklog                                                      ,
+  ownBacklog        ,
+)                   {
+  const value = cell.trim();
+  if (ARTIFACT_LINK_PATTERN.test(value)) return { kind: 'link', url: value };
+  const others = [...designsByBacklog.keys()].filter((backlog) => backlog !== ownBacklog).sort();
+  for (const backlog of [ownBacklog, ...others]) {
+    const canvases = designsByBacklog.get(backlog)?.canvases;
+    if (canvases && Object.hasOwn(canvases, value)) return { kind: 'name', name: value, ...canvases[value], backlog };
+  }
+  return { kind: 'unresolved', name: value };
 }
 
                                  

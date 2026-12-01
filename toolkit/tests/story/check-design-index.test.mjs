@@ -5,7 +5,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { sampleTree, backlogPath, pathOf } from './helpers/backlog-tree.mjs';
+import { sampleTree, backlogPath, pathOf, putFile } from './helpers/backlog-tree.mjs';
 import { tempProject } from './helpers/temp-project.mjs';
 import { checkDesignIndex, formatCheck } from '../../skills/jois-story-design/check-design-index.mjs';
 
@@ -167,4 +167,52 @@ test('the command line reads the files itself, prints findings, exits 0, and cha
   assert.equal(call(['nope']).status, 1);
   assert.equal(call([]).status, 2);
   assert.deepEqual(snapshot(path.dirname(root)), before);
+});
+
+const LINK = 'https://claude.ai/artifact/mockhabits0001';
+
+test('canvases: a name the own designs.json defines resolves to its link', () => {
+  const r = check(temp());
+  assert.deepEqual(r.canvases, [{ canvas: 'habits-pages', kind: 'name', url: LINK }]);
+  assert.match(formatCheck(r), /canvases:\n {2}habits-pages -> https:\/\/claude\.ai\/artifact\/mockhabits0001$/);
+});
+
+test('canvases: a name no designs.json defines is unresolved on this machine, and it is not a failure', () => {
+  const root = temp();
+  fs.writeFileSync(designFile(root, 'designs.json'), JSON.stringify({ designs: [] }));
+  const r = check(root);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.canvases, [{ canvas: 'habits-pages', kind: 'unresolved' }]);
+  assert.match(formatCheck(r), /habits-pages -> unresolved on this machine/);
+});
+
+test('canvases: a name defined only by another backlog of the data folder resolves through it', () => {
+  const root = temp();
+  fs.rmSync(designFile(root, 'designs.json'));
+  putFile(root, 'other', 'backlog', 'Story ID,Epic\n');
+  fs.writeFileSync(path.join(backlogPath(root, 'other'), 'designs.json'), JSON.stringify({ canvases: { 'habits-pages': { title: 'Habits Pages', url: LINK } }, designs: [] }));
+  assert.deepEqual(check(root).canvases, [{ canvas: 'habits-pages', kind: 'name', url: LINK }]);
+});
+
+test('canvases: an old full link in the rows is listed as an old link, and old { scope, url } entries still read', () => {
+  const r = check(temp({ withDesign: 'old' }));
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.canvases, [{ canvas: LINK, kind: 'link', url: LINK }]);
+  assert.match(formatCheck(r), new RegExp(`${LINK} -> ${LINK} \\(old link\\)`));
+  assert.equal(r.stale.stale, false);
+});
+
+test('canvases: a backlog with rows and no designs.json does not crash and lists its names as unresolved; the command line exits 0 and --json carries the field', () => {
+  const root = temp();
+  fs.rmSync(designFile(root, 'designs.json'));
+  const r = check(root);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.canvases, [{ canvas: 'habits-pages', kind: 'unresolved' }]);
+  const call = (args) => spawnSync(process.execPath, [SCRIPT, ...args], { cwd: path.dirname(root), encoding: 'utf8', input: '' });
+  const text = call(['sample']);
+  assert.equal(text.status, 0);
+  assert.match(text.stdout, /canvases:\n {2}habits-pages -> unresolved on this machine/);
+  const asJson = call(['sample', '--json']);
+  assert.equal(asJson.status, 0);
+  assert.deepEqual(JSON.parse(asJson.stdout).canvases, [{ canvas: 'habits-pages', kind: 'unresolved' }]);
 });

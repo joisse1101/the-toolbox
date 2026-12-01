@@ -268,7 +268,7 @@ indented lines, and by a third, `Design:`, when the slice's scope is designed:
 
 - [ ] T-<slice>-<name> <title>
   Satisfies: AC-<slice>-<name>[, AC-<slice>-<name>] (steps <step ids>)
-  Design: <canvas url>#artboard-<stem>[, <canvas url>#artboard-<stem>]
+  Design: <canvas>#artboard-<stem>[, <canvas>#artboard-<stem>]
   Verify: <how to verify the task>
 ```
 
@@ -277,8 +277,11 @@ indented lines, and by a third, `Design:`, when the slice's scope is designed:
 - `Satisfies` names one or more `AC id` rows of the acceptance-criteria table (section 4), and every step id
   exists in the sequence diagram of the task's flow.
 - `Design` sits between `Satisfies` and `Verify`. It holds comma-separated links, each
-  `<canvas url>#artboard-<stem>`, to the artboards that show the task's criteria. The link is a row's
-  `Canvas` plus one of its artboard stems, from `<backlog>/design-index.csv`. It is required only when the
+  `<canvas>#artboard-<stem>`, to the artboards that show the task's criteria. `<canvas>` is a row's `Canvas`
+  cell as it stands, which is a canvas name (`designs.json` holds the link, so a committed `tasks.md` carries
+  none), and `<stem>` is one of the row's artboard stems, from `<backlog>/design-index.csv`. A stem that ends
+  in `-interaction` is an interaction artboard and is cited the same way. An old full claude.ai link in the
+  canvas place still passes, so a `tasks.md` written before canvas names needs no rewrite. It is required only when the
   file holds rows for the slice's stories or `<backlog>/designs.json` links the slice's scope to a canvas,
   and then every task whose criterion has artboards in the file names at least one of them. The writer
   reads both files itself and refuses a designed scope with a story that has no rows, a story whose rows

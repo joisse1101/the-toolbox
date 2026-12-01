@@ -381,3 +381,64 @@ test('read: a slice without tasks.md shows no tasks line and reads as before', (
   assert.match(text, /streaks \| Feature: Habit tracking > Streaks \| 2 stories \| up to date/);
   assert.doesNotMatch(text, /tasks:/);
 });
+
+// ---- the canvases section of read-diagrams --slice ----
+
+const DESIGN_URL = 'https://claude.ai/artifact/mockhabits0001';
+const OLD_URL = 'https://claude.ai/artifact/oldlink0002';
+// A slice whose tasks.md has the given Design lines (one per task, in order); the design files of the sample are copied when `withDesign`.
+function designedSlice({ designs, withDesign = true }) {
+  const root = sampleTree({ withSlice: true, withDesign, into: tempProject().dataDir });
+  const file = path.join(sliceDir(root), 'tasks.md');
+  const lines = [...designs];
+  const text = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n').replace(/(  Satisfies: .*\n)/g, (m) => (lines.length ? `${m}  Design: ${lines.shift()}\n` : m));
+  fs.writeFileSync(file, text);
+  return root;
+}
+const readSlice = (root) => formatDiagrams(readDiagrams({ dataDir: root, name: 'sample', slice: 'streaks' }));
+
+test('read --slice: a canvas name that designs.json defines is printed with its link, once for several Design links', () => {
+  const root = designedSlice({ designs: ['habits-pages#artboard-streaks-list-default-desktop, habits-pages#artboard-streaks-list-default-mobile', 'habits-pages#artboard-streaks-best-error-desktop'] });
+  const text = readSlice(root);
+  assert.match(text, new RegExp(`canvases:\n  habits-pages -> ${DESIGN_URL}\n`));
+  assert.equal(text.match(/habits-pages -> /g).length, 1);
+});
+
+test('read --slice: a canvas name no designs.json defines is printed as unresolved on this machine, and a missing designs.json does not crash', () => {
+  const root = designedSlice({ designs: ['habits-pages#artboard-streaks-list-default-desktop', 'habits-pages#artboard-streaks-best-error-desktop'], withDesign: false });
+  assert.match(readSlice(root), /canvases:\n  habits-pages -> unresolved on this machine/);
+  const garbled = designedSlice({ designs: ['habits-pages#artboard-a', 'habits-pages#artboard-b'] });
+  fs.writeFileSync(path.join(pathOf(garbled, 'sample', 'backlog'), '..', 'designs.json'), '{ not json');
+  assert.match(readSlice(garbled), /habits-pages -> unresolved on this machine/);
+});
+
+test('read --slice: an old full link is printed as its own link marked old, next to a resolved name', () => {
+  const root = designedSlice({ designs: [`${OLD_URL}#artboard-streaks-list-default-desktop`, 'habits-pages#artboard-streaks-best-error-desktop'] });
+  const text = readSlice(root);
+  assert.match(text, new RegExp(`canvases:\n  ${OLD_URL} -> ${OLD_URL} [(]old link[)]\n  habits-pages -> ${DESIGN_URL}`));
+});
+
+test('read --slice: a name another backlog of the data folder defines resolves through it', () => {
+  const root = designedSlice({ designs: ['elsewhere-pages#artboard-x-default-desktop', 'elsewhere-pages#artboard-y-default-desktop'], withDesign: false });
+  const other = path.join(root, 'other');
+  fs.mkdirSync(other);
+  fs.writeFileSync(path.join(other, 'designs.json'), JSON.stringify({ canvases: { 'elsewhere-pages': { title: 'Elsewhere', url: 'https://claude.ai/artifact/elsewhere0003' } }, designs: [] }));
+  assert.match(readSlice(root), /elsewhere-pages -> https:\/\/claude\.ai\/artifact\/elsewhere0003/);
+});
+
+test('read --slice: a slice with no Design line, or no tasks.md, gets no canvases section; the list of slices gets none either', () => {
+  const root = setup({ withSlice: true });
+  assert.doesNotMatch(readSlice(root), /canvases:/);
+  assert.doesNotMatch(formatDiagrams(readDiagrams({ dataDir: root, name: 'sample' })), /canvases:/);
+  fs.rmSync(path.join(sliceDir(root), 'tasks.md'));
+  assert.doesNotMatch(readSlice(root), /canvases:/);
+  const designed = designedSlice({ designs: ['habits-pages#artboard-a', 'habits-pages#artboard-b'] });
+  assert.doesNotMatch(formatDiagrams(readDiagrams({ dataDir: designed, name: 'sample' })), /canvases:/);
+});
+
+test('cli: read-diagrams --slice prints the canvases section from the .plans folder of the project', () => {
+  const root = designedSlice({ designs: ['habits-pages#artboard-streaks-list-default-desktop', 'habits-pages#artboard-streaks-best-error-desktop'] });
+  const read = run(plan, 'read-diagrams.mjs', ['sample', '--slice', 'streaks'], undefined, root);
+  assert.equal(read.status, 0, read.stderr);
+  assert.match(read.stdout, new RegExp(`canvases:\n  habits-pages -> ${DESIGN_URL}`));
+});

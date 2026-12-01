@@ -26,8 +26,8 @@ const INDEX = (root) => path.join(backlogPath(root, 'sample'), 'design-index.csv
 const DESIGNS = (root) => path.join(backlogPath(root, 'sample'), 'designs.json');
 
 // The sample backlog with the fixture's design files; `keep` lists which of the two stay.
-function setup({ keep = ['design-index.csv', 'designs.json'] } = {}) {
-  const root = sampleTree({ into: tempProject().dataDir, withDesign: true });
+function setup({ keep = ['design-index.csv', 'designs.json'], withDesign = 'old' } = {}) {
+  const root = sampleTree({ into: tempProject().dataDir, withDesign });
   for (const f of ['design-index.csv', 'designs.json']) if (!keep.includes(f)) fs.rmSync(path.join(backlogPath(root, 'sample'), f));
   return root;
 }
@@ -141,4 +141,26 @@ test('an unreadable design-index.csv or designs.json is refused naming the file,
   assert.equal(json.ok, false);
   assert.match(json.text, /designs\.json cannot be read: it is not valid JSON/);
   assert.equal(fs.existsSync(slicesPath(root, 'sample')), false);
+});
+
+test('a Design line that starts with the canvas name is written as it is, and an old link keeps passing on old rows', async () => {
+  const root = setup({ withDesign: true });
+  const named = 'habits-pages#artboard-streaks-list-default-desktop';
+  const r = await writeDiagram(input(root, { files: withDesignLine(named, 'habits-pages#artboard-streaks-best-error-desktop') }));
+  assert.equal(r.ok, true, r.text);
+  const tasks = fs.readFileSync(path.join(sliceDir(root), 'tasks.md'), 'utf8');
+  assert.match(tasks, /Design: habits-pages#artboard-streaks-list-default-desktop/);
+  assert.doesNotMatch(tasks, /claude\.ai/);
+  const link = await checkDiagram(input(setup({ withDesign: true }), { files: withDesignLine(LINK) }));
+  assert.equal(link.ok, false, 'a full link is not the name the rows hold');
+  const old = await checkDiagram(input(setup(), { files: withDesignLine(LINK) }));
+  assert.equal(old.ok, true, old.errors?.join(' '));
+});
+
+test('an interaction stem in a row can be cited by a Design line', async () => {
+  const root = setup({ withDesign: true });
+  editIndex(root, (t) => t.replace('streaks-list-default-desktop;streaks-list-default-mobile', 'streaks-list-default-desktop;streaks-list-default-mobile;streaks-list-interaction'));
+  const link = 'habits-pages#artboard-streaks-list-interaction';
+  const r = await checkDiagram(input(root, { files: withDesignLine(`habits-pages#artboard-streaks-list-default-desktop, ${link}`, 'habits-pages#artboard-streaks-best-error-desktop') }));
+  assert.equal(r.ok, true, r.errors?.join(' '));
 });
