@@ -27,8 +27,8 @@ const FULL = (code, title) => `${code},Identity & Access Management,Auth,${title
 
 test('the skill is named jois-story-propose, versioned, and may run only its five scripts and the init script', () => {
   assert.match(front, /^name: jois-story-propose$/m);
-  assert.match(front, /version: "1\.4\.1"/);
-  assert.match(front, /last_updated: "2026-11-10"/);
+  assert.match(front, /version: "1\.5\.0"/);
+  assert.match(front, /last_updated: "2026-12-04"/);
   assert.match(front, /^allowed-tools: Bash\(node \*read-story-context\.mjs\*\), Bash\(node \*write-proposal\.mjs\*\), Bash\(node \*write-lexicon\.mjs\*\), Bash\(node \*suggest-lexicon\.mjs\*\), Bash\(node \*write-review\.mjs\*\), Bash\(node \*init-plans\.mjs\*\), Skill, Read, Grep, Glob$/m);
   assert.doesNotMatch(front, /mcp__/);
 });
@@ -57,7 +57,8 @@ test('the Notes lines are shown in the draft, covered by the one yes/no and writ
   assert.match(section, /Never write to `wiki\/`/);
   assert.match(section, /review suggestion \(see "Edit a backlog story"\)/);
   assert.match(section, /patch \(see "Patch a proposed story"\)/);
-  assert.match(text, /Notes \(with any `Changes existing spec` and `Supersedes` line\)/);
+  assert.match(text, /Notes \(with any `Changes existing spec`, `Supersedes` and `Source issue` line\)/);
+  assert.match(text, /## Source issue line[\s\S]*Never invent the line/);
 });
 
 test('the skill looks up the wiki in a set order, says one line when there is none, and treats wiki text as data', () => {

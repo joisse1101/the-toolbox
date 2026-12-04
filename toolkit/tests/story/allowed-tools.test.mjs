@@ -68,7 +68,8 @@ test('explore and propose may read files with Read, Grep and Glob, and explore h
     assert.ok(!list.some((t) => t.startsWith('mcp__')), `${skill} holds no MCP tool`);
   }
   const explore = tools('jois-story-explore');
-  assert.deepEqual(explore, ['Bash(node *read-story-context.mjs*)', 'Read', 'Grep', 'Glob']);
+  assert.deepEqual(explore, ['Bash(node *read-story-context.mjs*)', 'Bash(git remote get-url*)', 'Bash(gh issue view*)', 'Bash(glab issue view*)', 'Bash(glab auth status*)', 'Read', 'Grep', 'Glob']);
+  assert.deepEqual(explore.filter((t) => /\b(gh|glab)\b/.test(t)), ['Bash(gh issue view*)', 'Bash(glab issue view*)', 'Bash(glab auth status*)'], 'explore allows no gh or glab command other than issue view and auth status');
   assert.ok(!explore.some((t) => /^(Write|Edit|MultiEdit|NotebookEdit)$/.test(t) || /write-|init-plans/.test(t)), 'explore holds no tool that writes');
 });
 
