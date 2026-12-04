@@ -28,4 +28,4 @@
 
 ## 6. Whole-change check
 
-- [ ] 6.1 Run the project's own test commands for the whole change and complete any fixes the failures need. Verify with `cd toolkit; python check_toolkit.py; python -m pytest`, `node --test toolkit/tests/story/*.test.mjs toolkit/tests/protect/*.test.mjs`, `cd viewer; npm test; npm run lint; npm run typecheck`, and `python scripts/check_docs.py`.
+- [x] 6.1 Run the project's own test commands for the whole change and complete any fixes the failures need. Verify with `cd toolkit; python check_toolkit.py; python -m pytest`, `node --test toolkit/tests/story/*.test.mjs toolkit/tests/protect/*.test.mjs`, `cd viewer; npm test; npm run lint; npm run typecheck`, and `python scripts/check_docs.py`.
