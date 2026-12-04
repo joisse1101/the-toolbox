@@ -11,8 +11,8 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\\\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*merge)') { [Console]::Error.WriteLine('update-pr never merges: the user runs gh pr merge or glab mr merge'); exit 2 }"
 metadata:
-  version: "1.5.0"
-  last_updated: "2026-11-30"
+  version: "1.6.0"
+  last_updated: "2026-12-04"
 ---
 
 # Update PR
@@ -142,6 +142,14 @@ The two merge rows are for the user to run. The command never runs them.
      - It no longer fits the commits: a one-commit PR whose commit subject changed, or commits of another type added.
    - A new title is `type(scope): subject`, lowercase, imperative, with no period.
      - The squash merge makes it the commit on the base.
+   - Related Issues come from three places: `#n` or ticket ids in commit messages or the branch name, and the `issues` of the slices on the branch. Otherwise omit the section.
+     - Slices: find them as Sources of a bullet says (a reduced slice holding only `ARCHIVED.md` and `source.json` counts). Read each one's `source.json` and take the full issue URLs in the `issues` of its stories. Read files only; make no tracker call for this.
+     - An issue URL on this repository (same host and path as `origin`) gets `Closes #<n>` only when every story whose Notes hold the exact line `Source issue: <url>` is built. Otherwise it gets `Refs #<n>`. GitHub and GitLab use the same keywords.
+     - Find those stories by plain-text search of `user-stories.csv` and `user-stories/proposals.csv` in every backlog under `.plans`. Make no tracker call.
+     - A story is built when its Title is in the `source.json` of a slice on the branch or of an archived slice (a slice folder holding `ARCHIVED.md`).
+     - An issue URL on another repository gets `Refs <url>`, never `Closes`.
+     - A commit message's own `Closes #<n>` stays in the body. When the slice rule would give `Refs #<n>` for it, warn in the presentation.
+     - For every `Refs` that comes from the slice rule, and for every such warning, the presentation names the stories of that issue that are not built yet, by Title. The body does not name them.
    - Never invent a related issue.
 7. **Compare.**
    - Write the new body to a file outside the repository with the file-writing tool.
@@ -209,8 +217,8 @@ Fill every section below, then delete the `<!-- -->` comments before opening the
      One sentence when the group needs no tests. -->
 
 ## 🔗 Related Issues / Tickets
-<!-- OMIT THIS WHOLE SECTION unless a commit message or the branch name references an issue or ticket
-     (Closes #123, Fixes PROJ-456). Never invent one. -->
+<!-- OMIT THIS WHOLE SECTION unless a commit message, the branch name or the `issues` in a slice's
+     `source.json` references an issue or ticket (Closes #123, Refs #123, Fixes PROJ-456). Never invent one. -->
 
 ## 🛠 Type of Change
 - [ ] 🐛 Bug fix (non-breaking change fixing an issue)
