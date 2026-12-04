@@ -70,7 +70,7 @@ The toolkit holds fifteen commands, in `toolkit/commands/`, in five namespaces.
 
 ## Rules
 
-The toolkit holds fifteen rules, in `toolkit/rules/`. The [Rules](Rules.md) page says when each one loads and why. Nine are scoped to file types and six are not.
+The toolkit holds sixteen rules, in `toolkit/rules/`. The [Rules](Rules.md) page says when each one loads and why. Nine are scoped to file types and seven are not.
 
 | Rule | What it asks | Loads |
 | --- | --- | --- |
@@ -85,6 +85,7 @@ The toolkit holds fifteen rules, in `toolkit/rules/`. The [Rules](Rules.md) page
 | `jois-comms-documents` | How to write markdown: purpose first, a header per topic, bullets only for parallel items. | When a markdown file is touched |
 | `jois-comms-replies` | How to write replies: plain words, the answer first, when to decide and when to ask. | Every session |
 | `jois-env-local-installs` | Installs only inside the project folder. | Every session |
+| `jois-env-protect-sensitive` | Nothing sensitive goes into a file git tracks: no work links, real names, brand names, home paths or credentials. Claude writes `mock` ids, `example.com`, `C:\Users\<you>\` or a fake name instead. A hook and the `jois-protect` command back it up (see [Install](Install.md#the-sensitive-info-guard)). | Every session |
 | `jois-env-stay-in-repo` | Every file Claude creates for its own work goes under `.scratch/` in the project, and nothing is read or written outside it. | Every session |
 | `jois-env-subagents` | Subagents and headless sessions run on Sonnet, or Haiku for pure search, and ordinary delegated work goes to `jois-worker`. | Every session |
 | `jois-git-commit-hygiene` | One concern per commit. A commit needs the user's confirmation word, except in an apply flow, which commits a checked concern by itself on a branch other than `main` or `master`. A push always needs the word. | Every session |
@@ -107,4 +108,8 @@ A hook is a check that runs before a tool call and can refuse it. The task agent
 
 ## Where the numbers come from
 
-The counts on this page were read from a listing of each folder, not from the READMEs. The seven skills, fifteen commands, fifteen rules and four agents are every entry in `toolkit/skills/`, `toolkit/commands/`, `toolkit/rules/` and `toolkit/agents/`.
+The counts on this page were read from a listing of each folder, not from the READMEs. The seven skills, fifteen commands, sixteen rules and four agents are every entry in `toolkit/skills/`, `toolkit/commands/`, `toolkit/rules/` and `toolkit/agents/`.
+
+## The protect scripts and the launcher
+
+Two folders sit beside the four kinds of item. `toolkit/protect/` holds the PowerShell scripts of the sensitive-info guard: the shared matching function, the `jois-protect` command, the Claude write hook and the two git hooks. `bin/` at the repo root holds only `jois-protect.cmd`, a small launcher that runs the script, so that you can type `jois-protect` from any folder once `bin/` is on PATH. The installer does not copy either folder. [Install](Install.md#the-sensitive-info-guard) says how to wire them up.

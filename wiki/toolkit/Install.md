@@ -67,6 +67,78 @@ Unchecked: these two version numbers come from memory of the Node release notes 
 
 The story skills read a data folder that the viewer also uses. How they find it is on [Story Skills Internals](../viewer/architecture/Story-Skills-Internals.md).
 
+## The sensitive-info guard
+
+The rule `jois-env-protect-sensitive` installs with the other rules. It only asks Claude to keep sensitive information out of tracked files. Three more pieces enforce it, and the installer wires none of them, because it never touches hooks. You set them up once by hand: the `jois-protect` command on PATH, a Claude hook and two git hooks. All three read a private term list, a text file of the names and links you want blocked, which lives outside every repo.
+
+### The jois-protect command
+
+The launcher is `bin\jois-protect.cmd` in the toolkit checkout, and the scripts are in `toolkit\protect\`. A full global install (no `-Skill`, `-Command`, `-Rule` or `-Agent`) ends with a message that prints three things: the full path of `bin\`, the command that adds it to your user PATH, and the hint to run `jois-protect doctor`. The installer never changes PATH itself. Run the printed command yourself, then open a new terminal. The command has this form, with your own path:
+
+```powershell
+[Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ';C:\Users\<you>\toolbox\bin', 'User')
+```
+
+Use the `bin\` of your main checkout and not one under a `.trees` worktree, because a worktree may be deleted.
+
+```powershell
+jois-protect list [--mask]                         # entries by kind, or only a count per kind
+jois-protect add "<term>" [--kind brand|identity|link]   # a term that starts with re: is a regular expression
+jois-protect remove "<term>" [--yes]               # --yes is needed for a re: entry or the last entry
+jois-protect check <path>                          # scan a file or folder; prints file, line and kind, never the text
+jois-protect doctor                                # report setup problems with one fix command each; changes nothing
+jois-protect scan-staged                           # scan the added lines of the staged diff (the pre-commit hook runs it)
+jois-protect scan-message <file>                   # scan a commit message file (the commit-msg hook runs it)
+```
+
+The exit codes are 0 for ok, 1 for matches found, a term not found or problems found by `doctor`, 2 for a usage error and 3 for a refusal. A refusal means `--yes` was missing, or the list path is inside a git repository. The command never prints the matched text, so a report cannot leak what it found.
+
+The private term list has one entry per line, as the kind, a tab and the term. The kind is `brand`, `identity` or `link`, and a line with no tab counts as `brand`. Blank lines and lines that start with `#` are ignored. The path is `~/.claude/pii-terms.txt`, or the file that the `JOIS_PROTECT_TERMS` variable names. The command refuses to write the list inside a git repository, unless git ignores the path, so a repo can never commit it.
+
+`doctor` reads more variables so that a test never touches your real machine. Each one overrides one thing it checks:
+
+- `JOIS_PROTECT_BIN` is the `bin\` folder that should be on PATH. The default is `bin\` of this checkout.
+- `JOIS_PROTECT_PATH` is the PATH string to check.
+- `JOIS_PROTECT_SETTINGS` is the `settings.json` to look for the Claude hook in.
+- `JOIS_PROTECT_GITHOOKS` is the git hooks folder to look in.
+
+`doctor` reports a PATH entry under a `.trees` worktree, a missing `bin\`, a missing term list, a missing Claude hook and missing git hooks. For each problem it prints one fix command and changes nothing.
+
+### The Claude write hook
+
+The hook `toolkit\protect\hook-write.ps1` scans the text of a Write, Edit or MultiEdit call before it runs. A match blocks the call with exit code 2 and prints the file, line and kind. A target that git ignores is allowed, so a real value has somewhere to live. Add this to the `hooks` object of `~/.claude/settings.json`, and merge it with any `PreToolUse` entries you already have. Use the path of your own checkout:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\Users\\<you>\\toolbox\\toolkit\\protect\\hook-write.ps1"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+The hook cannot see a shell redirect such as `echo text > file`, or a name that is in no list. The rule still applies there.
+
+### The git hooks
+
+The files `toolkit\protect\hooks\pre-commit` and `toolkit\protect\hooks\commit-msg` block a commit whose added lines, or whose message, hold a match. Copy both into the hooks folder of each repo you want guarded, from that repo's root:
+
+```powershell
+Copy-Item C:\Users\<you>\toolbox\toolkit\protect\hooks\pre-commit .git\hooks\
+Copy-Item C:\Users\<you>\toolbox\toolkit\protect\hooks\commit-msg .git\hooks\
+```
+
+A copy cannot hold a relative path, so each hook finds the script when it runs. It tries the folder in `JOIS_PROTECT_HOME` (a folder that holds `jois-protect.ps1`, for a repo that does not carry the toolkit), then `toolkit/protect/` of the repo itself, then `jois-protect.cmd` on PATH. When it finds none, it blocks the commit with a message, because a guard that skips silently is worse than a blocked commit. The pre-commit hook reads only added lines, so removing an old leak is never blocked. Git stores `toolkit/protect/hooks/*` with LF line endings (see `.gitattributes`), because a shell reads these files and fails on CRLF.
+
 ## Migrating from the old names
 
 Before the `jois-<domain>-<thing>` naming the items were `coding-standards`, `/jois:*` and unprefixed rules. A machine that has them installed keeps them, and the installer no longer manages them, so a rule would load twice once the new copy is installed. Remove the old items first:
@@ -136,7 +208,7 @@ python check_toolkit.py
 python -m pytest        # tests/ covers the checker
 ```
 
-The `.venv/` folder ignores itself, so it stays out of git. The story skills' own scripts have tests that run with `node --test toolkit/tests/story/*.test.mjs`, separate from these.
+The `.venv/` folder ignores itself, so it stays out of git. The story skills' own scripts have tests that run with `node --test toolkit/tests/story/*.test.mjs`, separate from these. The guard's tests run the same way, with `node --test toolkit/tests/protect/*.test.mjs`.
 
 ## Specs and history
 

@@ -19,8 +19,8 @@
 
 ## 4. The rule and the docs check
 
-- [ ] 4.1 Write `toolkit/rules/jois-env-protect-sensitive.md`: no `paths:` frontmatter, the metadata header, the four kinds of sensitive information, the approved placeholders and fake names, the rewrite instruction and the pointer to the hook and the list, with no term from any list. Add it to the unscoped rules in `toolkit/check_toolkit.py`. Verify with `cd toolkit; python check_toolkit.py`, and by running `check` over the rule file.
-- [ ] 4.2 Update the docs: the Rules page (the rule and its count), the Toolkit Guide catalogue, the Install page (the PATH message, the hook snippets and the `jois-protect` commands), and `CLAUDE.md` (the new `bin/` folder, its small-and-trusted rule, and the PowerShell wording for toolkit scripts). Verify with `python scripts/check_docs.py`.
+- [x] 4.1 Write `toolkit/rules/jois-env-protect-sensitive.md`: no `paths:` frontmatter, the metadata header, the four kinds of sensitive information, the approved placeholders and fake names, the rewrite instruction and the pointer to the hook and the list, with no term from any list. Add it to the unscoped rules in `toolkit/check_toolkit.py`. Verify with `cd toolkit; python check_toolkit.py`, and by running `check` over the rule file.
+- [x] 4.2 Update the docs: the Rules page (the rule and its count), the Toolkit Guide catalogue, the Install page (the PATH message, the hook snippets and the `jois-protect` commands), and `CLAUDE.md` (the new `bin/` folder, its small-and-trusted rule, and the PowerShell wording for toolkit scripts). Verify with `python scripts/check_docs.py`.
 
 ## 5. Installer message
 
