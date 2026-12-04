@@ -58,7 +58,7 @@ test('a designed scope with a valid Design line is written and checked, with no 
 
 test('a Design link to another canvas is refused and nothing is written', async () => {
   const root = setup();
-  const link = 'https://claude.ai/artifact/other1#artboard-streaks-list-default-desktop';
+  const link = 'https://claude.ai/artifact/mockother1#artboard-streaks-list-default-desktop';
   const written = await writeDiagram(input(root, { files: withDesignLine(link) }));
   assert.equal(written.ok, false);
   assert.match(written.text, new RegExp(`the task ${CURRENT} .*Design link ${link.replace(/[.#]/g, '\\$&')}`));

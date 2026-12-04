@@ -228,7 +228,7 @@ test('renameCanvas rewrites only the rows that hold the old link, and reports th
   const root = temp(true, 'old');
   // A name that designs.json defines with the same link as the old rows hold.
   fs.writeFileSync(path.join(backlogPath(root, 'sample'), 'designs.json'), JSON.stringify({ canvases: { [CANVAS]: { title: 'Habits Pages', url: LINK } }, designs: [] }));
-  const other = 'https://claude.ai/artifact/other0002';
+  const other = 'https://claude.ai/artifact/mockother0002';
   const lines = fs.readFileSync(indexPath(root), 'utf8').split(/\r?\n/);
   lines[2] = lines[2].replace(LINK, other);
   const text = lines.join('\n');
@@ -264,10 +264,10 @@ test('renameCanvas refuses a name designs.json does not define, a name with anot
     assert.equal(r.ok, false, JSON.stringify(body));
     assert.match(r.errors.join('\n'), pattern);
   }
-  fs.writeFileSync(path.join(backlogPath(root, 'sample'), 'designs.json'), JSON.stringify({ canvases: { [CANVAS]: { title: 'x', url: 'https://claude.ai/artifact/else0003' } }, designs: [] }));
+  fs.writeFileSync(path.join(backlogPath(root, 'sample'), 'designs.json'), JSON.stringify({ canvases: { [CANVAS]: { title: 'x', url: 'https://claude.ai/artifact/mockelse0003' } }, designs: [] }));
   const mismatch = write(root, { renameCanvas: { from: LINK, to: CANVAS } });
   assert.equal(mismatch.ok, false);
-  assert.match(mismatch.errors[0], /points at https:\/\/claude\.ai\/artifact\/else0003, not at/);
+  assert.match(mismatch.errors[0], /points at https:\/\/claude\.ai\/artifact\/mockelse0003, not at/);
   assert.deepEqual(rowsOf(root).map((x) => x.canvas), [LINK, LINK]);
 });
 

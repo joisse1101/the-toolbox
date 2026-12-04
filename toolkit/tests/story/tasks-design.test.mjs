@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { checkTasks, parseTasks, criteriaTable } from '../../skills/jois-story-plan/diagrams/tasks.js';
 import { document, tasksText, CURRENT_TASK, BEST_TASK } from './tasks-fixture.mjs';
 
-const URL = 'https://claude.ai/artifact/abc123';
-const OTHER_URL = 'https://claude.ai/artifact/zzz999';
+const URL = 'https://claude.ai/artifact/mockabc123';
+const OTHER_URL = 'https://claude.ai/artifact/mockzzz999';
 const FORM = `${URL}#artboard-current-list-default-desktop`;
 const ERROR = `${URL}#artboard-current-list-default-mobile`;
 const BEST_BOARD = `${URL}#artboard-best-list-default-desktop`;
@@ -80,7 +80,7 @@ test('a link built from the Canvas of a migrated row passes even when no designs
   const migrated = designOf({ canvas: OTHER_URL });
   const link = `${OTHER_URL}#artboard-current-list-default-desktop`;
   assert.deepEqual(check(withDesign(tasksText(), CURRENT_TASK, link), migrated), []);
-  assert.match(messages(withDesign(tasksText(), CURRENT_TASK, `https://claude.ai/artifact/third01#artboard-x`), migrated), /Design link .*, which is not an artboard of the canvas https:\/\/claude\.ai\/artifact\/zzz999 or /);
+  assert.match(messages(withDesign(tasksText(), CURRENT_TASK, `https://claude.ai/artifact/mockthird01#artboard-x`), migrated), /Design link .*, which is not an artboard of the canvas https:\/\/claude\.ai\/artifact\/mockzzz999 or /);
 });
 
 test('a Design link that starts with a canvas name passes, and a link to another canvas name is refused', () => {

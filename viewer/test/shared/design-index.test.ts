@@ -9,7 +9,7 @@ import type { DesignEntry, DesignIndex, ParsedDesigns } from '#shared/skill-supp
 const AC_STREAK = 'Given a habit checked off on each of the last 3 days, when I open the habit list, then it shows a streak of 3.';
 const AC_BEST = 'Given a habit whose longest run was 5 days, when I open the habit list, then it shows a best streak of 5.';
 const AC_DUPLICATE = 'Given a habit named Run, when I add a habit named Run, then it says the name is taken.';
-const CANVAS = 'https://claude.ai/artifact/habits1';
+const CANVAS = 'https://claude.ai/artifact/mockhabits1';
 
 const LINES = [
   'ID,Epic,Feature,Title,User Story,Sprint points,Depends On,User Acceptance Criteria,Notes,Frozen,Clarifications',
@@ -117,7 +117,7 @@ test('a story whose clarification is answered is reported as new', () => {
 });
 
 test('a migrated row whose canvas has no designs.json entry is checked for changed and missing and never reports new', () => {
-  const moved = [row({ storyId: 'H1-H-0003', story: 'Remind me', criterion: 'Given a reminder, when the time comes, then I am told.', canvas: 'https://claude.ai/artifact/elsewhere' })];
+  const moved = [row({ storyId: 'H1-H-0003', story: 'Remind me', criterion: 'Given a reminder, when the time comes, then I am told.', canvas: 'https://claude.ai/artifact/mockelsewhere' })];
   const extra = 'H1-H-0004,Habits,Streaks,Reset a streak,,1,,"AC1: Given a streak, when I reset it, then it shows 0.",,,';
   const none = compareIndex(buildDesignIndex(moved), backlog(`${CSV}\n${extra}`), []);
   assert.deepEqual(none, { changed: [], missing: [], new: [], stale: false });
@@ -157,8 +157,8 @@ test('an unreadable file is an IndexError that names its row and column', () => 
 });
 
 // "The repo keeps a pointer to the canvas and the story index", "Older links are still read and offered for conversion".
-const LINK_A = 'https://claude.ai/artifact/aaa111';
-const LINK_B = 'https://claude.ai/code/artifact/bbb222';
+const LINK_A = 'https://claude.ai/artifact/mockaaa111';
+const LINK_B = 'https://claude.ai/code/artifact/mockbbb222';
 const FEATURE = { type: 'feature', epic: 'Habits', feature: 'Streaks' };
 const fileOf = (over: Record<string, unknown>): string => JSON.stringify({ designs: [], ...over });
 const refusal = (text: string): string => {

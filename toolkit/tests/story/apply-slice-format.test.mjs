@@ -58,8 +58,8 @@ test('the apply command names the slice form and its one narrow script entry, an
   assert.ok(entry, 'has a node entry');
   assert.equal(entries.filter((e) => e.startsWith('node')).length, 1);
   const re = new RegExp(`^${entry.split('*').map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);
-  assert.ok(re.test('node /home/u/.claude/skills/jois-story-plan/read-diagrams.mjs accounts --slice streaks'));
-  assert.ok(re.test('node C:\\Users\\u\\.claude\\skills\\jois-story-plan\\read-diagrams.mjs accounts --slice streaks'));
+  assert.ok(re.test('node /home/alice/.claude/skills/jois-story-plan/read-diagrams.mjs accounts --slice streaks'));
+  assert.ok(re.test('node C:\\Users\\alice\\.claude\\skills\\jois-story-plan\\read-diagrams.mjs accounts --slice streaks'));
   assert.ok(!re.test('node other.mjs'));
   assert.match(text, /`\/jois-code:apply slice <backlog>\/<slice>`/);
 });

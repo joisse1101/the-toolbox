@@ -98,7 +98,7 @@ test('a story added to the designed scope is reported as new, and one outside th
 
 test('a row whose canvas designs.json does not list never reports new stories', () => {
   const root = temp();
-  fs.writeFileSync(designFile(root, 'designs.json'), JSON.stringify({ designs: [{ scope: { type: 'epic', epic: 'Other epic' }, url: 'https://claude.ai/artifact/other0001' }] }));
+  fs.writeFileSync(designFile(root, 'designs.json'), JSON.stringify({ designs: [{ scope: { type: 'epic', epic: 'Other epic' }, url: 'https://claude.ai/artifact/mockother0001' }] }));
   editBacklog(root, (t) => `${t.replace(/\r?\n$/, '\n')}${NEW_STORY}`);
   assert.deepEqual(check(root).stale.new, []);
 });

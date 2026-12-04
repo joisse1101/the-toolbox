@@ -385,7 +385,7 @@ test('read: a slice without tasks.md shows no tasks line and reads as before', (
 // ---- the canvases section of read-diagrams --slice ----
 
 const DESIGN_URL = 'https://claude.ai/artifact/mockhabits0001';
-const OLD_URL = 'https://claude.ai/artifact/oldlink0002';
+const OLD_URL = 'https://claude.ai/artifact/mockoldlink0002';
 // A slice whose tasks.md has the given Design lines (one per task, in order); the design files of the sample are copied when `withDesign`.
 function designedSlice({ designs, withDesign = true }) {
   const root = sampleTree({ withSlice: true, withDesign, into: tempProject().dataDir });
@@ -422,8 +422,8 @@ test('read --slice: a name another backlog of the data folder defines resolves t
   const root = designedSlice({ designs: ['elsewhere-pages#artboard-x-default-desktop', 'elsewhere-pages#artboard-y-default-desktop'], withDesign: false });
   const other = path.join(root, 'other');
   fs.mkdirSync(other);
-  fs.writeFileSync(path.join(other, 'designs.json'), JSON.stringify({ canvases: { 'elsewhere-pages': { title: 'Elsewhere', url: 'https://claude.ai/artifact/elsewhere0003' } }, designs: [] }));
-  assert.match(readSlice(root), /elsewhere-pages -> https:\/\/claude\.ai\/artifact\/elsewhere0003/);
+  fs.writeFileSync(path.join(other, 'designs.json'), JSON.stringify({ canvases: { 'elsewhere-pages': { title: 'Elsewhere', url: 'https://claude.ai/artifact/mockelsewhere0003' } }, designs: [] }));
+  assert.match(readSlice(root), /elsewhere-pages -> https:\/\/claude\.ai\/artifact\/mockelsewhere0003/);
 });
 
 test('read --slice: a slice with no Design line, or no tasks.md, gets no canvases section; the list of slices gets none either', () => {
