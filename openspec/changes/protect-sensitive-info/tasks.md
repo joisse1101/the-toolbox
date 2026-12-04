@@ -24,7 +24,7 @@
 
 ## 5. Installer message
 
-- [ ] 5.1 Change `Install-Toolkit.ps1` so a full global install ends with the PATH message: the `bin/` path from `$PSScriptRoot`, the add-to-PATH command printed and not run, the `jois-protect doctor` hint, a worktree warning, quiet when `bin/` is already on PATH, and quiet for `-List`, `-Uninstall`, a named item and project scope. Update the header comment that says nothing else is touched. Verify with `node --test` on a new installer test in `toolkit/tests/` that runs the installer against a temporary home under `.scratch/` and checks each scenario of the `toolkit-skills` delta, including that PATH is unchanged.
+- [x] 5.1 Change `Install-Toolkit.ps1` so a full global install ends with the PATH message: the `bin/` path from `$PSScriptRoot`, the add-to-PATH command printed and not run, the `jois-protect doctor` hint, a worktree warning, quiet when `bin/` is already on PATH, and quiet for `-List`, `-Uninstall`, a named item and project scope. Update the header comment that says nothing else is touched. Verify with `node --test` on a new installer test in `toolkit/tests/` that runs the installer against a temporary home under `.scratch/` and checks each scenario of the `toolkit-skills` delta, including that PATH is unchanged.
 
 ## 6. Whole-change check
 
