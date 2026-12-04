@@ -84,7 +84,7 @@ export function readSliceFolder(sliceDir) {
 
 export const readConventions = ({ guidelinesDir = GUIDELINES_DIR } = {}) => fs.readFileSync(path.join(guidelinesDir, 'diagram-conventions.md'), 'utf8');
 
-// The repair of a slice whose stories moved: new IDs in source.json and in the specification's generated list.
+// The repair of a slice whose stories moved or whose source issues changed: new IDs and issues in source.json, new IDs in the specification's generated list.
 function heal({ sliceDir, slice, source }) {
   const sourceText = `${JSON.stringify(source, null, 2)}\n`;
   const specFile = `UC-${slice}.md`;
@@ -148,15 +148,15 @@ export function resolveTaskCanvases({ tasksText, dataDir, backlog }) {
 
 export const canvasLine = (c) => (c.kind === 'unresolved' ? `${c.canvas} -> unresolved on this machine` : c.kind === 'link' ? `${c.canvas} -> ${c.url} (old link)` : `${c.canvas} -> ${c.url}`);
 
-// One slice against the backlog -> { slice, scope, stories, healed, added, stale, files?, error? }.
+// One slice against the backlog -> { slice, scope, stories, healed, issuesChanged, added, stale, files?, error? }.
 function readOne({ sliceDir, slice, base, stories, dataDir, withFiles }) {
   const { files, source, sourceError } = readSliceFolder(sliceDir);
   if (!source) return { slice, error: sourceError };
   if (!source.scope || !Array.isArray(source.stories)) return { slice, error: `${SOURCE_FILE} has no scope or stories` };
   const compared = compareSource(source, stories);
   let repairError = null;
-  if (compared.healed.length) repairError = heal({ sliceDir, slice, base, source: compared.source, dataDir });
-  const out = { slice, scope: source.scope, stories: compared.stories, healed: compared.healed, added: compared.added, stale: compared.stale, repairError };
+  if (compared.healed.length || compared.issuesChanged.length) repairError = heal({ sliceDir, slice, base, source: compared.source, dataDir });
+  const out = { slice, scope: source.scope, stories: compared.stories, healed: compared.healed, issuesChanged: compared.issuesChanged, added: compared.added, stale: compared.stale, repairError };
   if (TASKS_FILE in files) out.tasks = countTasks(files[TASKS_FILE]); // counted only: tasks.md is never written here
   if (withFiles) {
     const again = repairError ? { files } : readSliceFolder(sliceDir);
@@ -190,6 +190,7 @@ export const scopeText = (scope) => {
 export function attentionLines(s) {
   const lines = [];
   for (const h of s.healed) lines.push(`healed: "${h.title}" is now ${h.to} (was ${h.from}); source.json and the specification's story list were updated`);
+  for (const c of s.issuesChanged ?? []) lines.push(`issues: "${c.title}" now ${c.to.length ? c.to.join(', ') : 'has no source issue'} (was ${c.from.length ? c.from.join(', ') : 'none'}); source.json was updated`);
   for (const t of s.stories) {
     if (t.status === 'changed') lines.push(`changed: "${t.title}" was reworded since the slice was drawn`);
     if (t.status === 'missing') lines.push(`missing: "${t.title}" is no longer in the backlog under this scope (renamed, moved or deleted)`);

@@ -59,8 +59,9 @@ name:
 holds no other diagram file.
 
 `source.json` holds `{scope, stories, drawnAt}`: `scope` is `{type: "epic" | "feature" | "story", epic,
-feature?, title?}` and each story is `{id, title, hash, epic, feature}` (the last two break a tie between stories with one Title). The hash covers the Title, User Story and
-acceptance criteria text (not Notes). Story IDs are derived and shift on every renumber, so
+feature?, title?}` and each story is `{id, title, hash, epic, feature, issues?}` (`epic` and `feature` break a tie between stories with one Title). The hash covers the Title, User Story and
+acceptance criteria text (not Notes). `issues` is the list of URLs from the story's `Source issue: <url>` Notes lines, in order and without repeats; the key is left out when
+there are none. The writer computes it from the backlog (a caller never sends it) and `read-diagrams.mjs` refreshes it on read without making the slice stale. Story IDs are derived and shift on every renumber, so
 they are kept only here, healed by Title on read, and **never written in a diagram**.
 
 ## 3. Diagram rules

@@ -95,11 +95,14 @@ function resolveDesign({ dataDir, dir, inScope }) {
 // Everything both tools need, or { ok: false, errors } naming every problem found.
 //   input: { name, slice, scope, stories: [{ id, title }], files: [{ name, content }], repo?: {} (the skill read the repo) }
 //   The old `design` field is refused: the writer reads design-index.csv itself, so a stale index cannot be sent.
-async function prepare({ dataDir = dataDirOrThrow(), guidelinesDir = GUIDELINES_DIR, name, slice, scope: rawScope, stories: pairs, files: fileList, design: oldDesignField, repo = null, now = () => new Date().toISOString() }) {
+async function prepare({ dataDir = dataDirOrThrow(), guidelinesDir = GUIDELINES_DIR, name, slice, scope: rawScope, stories: pairs, files: fileList, design: oldDesignField, issues: sentIssues, repo = null, now = () => new Date().toISOString() }) {
   const missing = mermaidMissing();
   if (missing) return { ok: false, errors: [missing] };
   if (oldDesignField !== undefined) {
     return { ok: false, errors: [`The input carries a design field, which is no longer read: the writer reads ${INDEX_FILE} and ${DESIGNS_FILE} of the backlog itself. Remove the field and send the slice again.`] };
+  }
+  if (sentIssues !== undefined || (Array.isArray(pairs) && pairs.some((p) => p && typeof p === 'object' && 'issues' in p))) {
+    return { ok: false, errors: ['The input carries an issues key, which the writer does not take: it reads the source issues of each story from the Notes of the backlog itself. Remove the key and send the slice again.'] };
   }
   const loaded = loadStories({ dataDir, name });
   if (!loaded.ok) return loaded;
@@ -246,7 +249,7 @@ if (isMain) {
     } catch (err) {
       throw new Error(describeParseError(err, raw, 'slice'));
     }
-    const input = { dataDir: dataDirOrThrow(), name: names[0], slice: body.slice, scope: body.scope, stories: body.stories, files: body.files, design: body.design, repo: flags.includes('--repo') ? {} : null };
+    const input = { dataDir: dataDirOrThrow(), name: names[0], slice: body.slice, scope: body.scope, stories: body.stories, files: body.files, design: body.design, issues: body.issues, repo: flags.includes('--repo') ? {} : null };
     result = await (flags.includes('--check') ? checkDiagram : writeDiagram)(input);
   } catch (err) {
     console.error(`Nothing was written. ${err.message}`);

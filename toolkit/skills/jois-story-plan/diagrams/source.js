@@ -1,5 +1,5 @@
 // The link between a slice and the stories it was drawn from. Story IDs are derived and shift on every renumber, so the
-// diagram files hold none; `source.json` holds { scope, stories: [{ id, title, hash, epic, feature }], drawnAt } and is
+// diagram files hold none; `source.json` holds { scope, stories: [{ id, title, hash, epic, feature, issues? }], drawnAt } and is
 // healed by Title against the backlog on every read. Pure: `backlogStories` are the stories of loadBacklog.
 import { createHash } from 'node:crypto';
 import { sameTitle } from '../lib/backlog/story-ref.mjs';
@@ -25,7 +25,24 @@ export function scopeStories(backlogStories, scope) {
   });
 }
 
-const entryOf = (s) => ({ id: s.code, title: s.title.trim(), hash: storyHash(s), epic: s.epic.trim(), feature: s.feature.trim() });
+// The source issues of a story: the URL of each `Source issue: <url>` line of its Notes, in order, without repeats.
+export function issuesOf(story) {
+  const urls = [];
+  for (const line of String(story.notes ?? '').split(/\r?\n/)) {
+    const m = /^\s*Source issue:(.*)$/.exec(line);
+    const url = m ? m[1].trim() : '';
+    if (url && !urls.includes(url)) urls.push(url);
+  }
+  return urls;
+}
+
+// `issues` comes last and is left out when the story has none, so an entry without issues is the same bytes as before.
+const entryOf = (s) => {
+  const entry = { id: s.code, title: s.title.trim(), hash: storyHash(s), epic: s.epic.trim(), feature: s.feature.trim() };
+  const issues = issuesOf(s);
+  if (issues.length) entry.issues = issues;
+  return entry;
+};
 
 // A new source.json for the stories of a scope, as the backlog holds them now.
 export function buildSource(backlogStories, scope, drawnAt) {
@@ -41,13 +58,14 @@ const narrow = (list, keep) => {
 
 // Compares a source with the backlog as it is now and heals shifted IDs by Title.
 //   -> { source: the source with healed IDs, stories: [{ title, status: 'ok'|'changed'|'missing'|'ambiguous', id }],
-//        healed: [{ title, from, to }], added: [{ id, title }], stale: boolean }
+//        healed: [{ title, from, to }], issuesChanged: [{ title, from, to }] (issues refreshed from Notes; never stale), added: [{ id, title }], stale: boolean }
 // stale: a story changed, is missing, or the scope now holds a story the slice does not list. An ambiguous story is
 // reported and left as it is.
 export function compareSource(source, backlogStories) {
   const inScope = scopeStories(backlogStories, source.scope);
   const taken = new Set();
   const healed = [];
+  const issuesChanged = [];
   const stories = [];
   const entries = source.stories.map((entry) => {
     let candidates = inScope.filter((s) => !taken.has(s) && sameTitle(s.title, entry.title));
@@ -65,11 +83,14 @@ export function compareSource(source, backlogStories) {
     taken.add(story);
     if (story.code !== entry.id) healed.push({ title: entry.title, from: entry.id, to: story.code });
     stories.push({ title: entry.title, status: storyHash(story) === entry.hash ? 'ok' : 'changed', id: story.code });
-    return { ...entry, id: story.code };
+    const { issues: oldIssues, ...rest } = entry;
+    const issues = issuesOf(story);
+    if (JSON.stringify(oldIssues ?? []) !== JSON.stringify(issues)) issuesChanged.push({ title: entry.title, from: oldIssues ?? [], to: issues });
+    return issues.length ? { ...rest, id: story.code, issues } : { ...rest, id: story.code };
   });
   const added = inScope.filter((s) => !taken.has(s)).map((s) => ({ id: s.code, title: s.title.trim() }));
   const stale = added.length > 0 || stories.some((s) => s.status === 'changed' || s.status === 'missing');
-  return { source: { ...source, stories: entries }, stories, healed, added, stale };
+  return { source: { ...source, stories: entries }, stories, healed, issuesChanged, added, stale };
 }
 
 // The criteria of a story as { label, text }, `text` being the criterion as written after its `AC<n>:` label.
