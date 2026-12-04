@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { DESIGN_INDEX_COLUMNS, IndexError, moveDesignRows, parseDesignIndexCsv, retargetDesignRows, serializeDesignIndex } from '#shared/design/design-index-csv.ts';
 import type { DesignIndexRow } from '#shared/design/design-index-csv.ts';
 
-const CANVAS = 'https://claude.ai/artifact/abc123';
+const CANVAS = 'https://claude.ai/artifact/mockabc123';
 const HEADER = 'Story ID,Story,Criterion,Kind,Artboards,Viewports,Canvas';
 
 const row = (over: Partial<DesignIndexRow> = {}): DesignIndexRow => ({
@@ -126,7 +126,7 @@ test('a swap of two IDs is applied once', () => {
 });
 
 test('a move takes the rows of the named stories to the target and keeps their canvas', () => {
-  const targetRow = row({ storyId: 'H1-OT-0001', story: 'Other', canvas: 'https://claude.ai/artifact/other' });
+  const targetRow = row({ storyId: 'H1-OT-0001', story: 'Other', canvas: 'https://claude.ai/artifact/mockother' });
   const result = moveDesignRows(rows(), [targetRow], ['H1-HT-0001']);
   assert.equal(result.moved, 2);
   assert.deepEqual(result.source.map((r) => r.storyId), ['H1-HT-0002']);

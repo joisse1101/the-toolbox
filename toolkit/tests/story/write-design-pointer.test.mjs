@@ -10,8 +10,8 @@ import { writeDesignPointer, checkDesignPointer } from '../../skills/jois-story-
 
 const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../skills/jois-story-design/write-design-pointer.mjs');
 const SCOPE = { type: 'feature', epic: 'Habit tracking', feature: 'Streaks' };
-const URL_A = 'https://claude.ai/artifact/abc123';
-const URL_B = 'https://claude.ai/code/artifact/def456';
+const URL_A = 'https://claude.ai/artifact/mockabc123';
+const URL_B = 'https://claude.ai/code/artifact/mockdef456';
 const CANVAS = { name: 'habits-pages', title: 'Habits Pages', url: URL_A };
 
 function temp() {
@@ -95,7 +95,7 @@ test('a name taken by another backlog for a different link is refused; the same 
   run(root, { canvas: CANVAS }, 'other');
   const refused = run(root, { canvas: { ...CANVAS, url: URL_B } });
   assert.equal(refused.ok, false);
-  assert.match(refused.errors[0], /already used by the backlog other for https:\/\/claude\.ai\/artifact\/abc123/);
+  assert.match(refused.errors[0], /already used by the backlog other for https:\/\/claude\.ai\/artifact\/mockabc123/);
   assert.match(refused.errors[0], /unique in the data folder/);
   assert.equal(fs.existsSync(designsPath(root)), false);
   const allowed = run(root, { canvas: CANVAS });
