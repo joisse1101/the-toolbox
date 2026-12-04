@@ -1,0 +1,28 @@
+#!/bin/sh
+# commit-msg: blocks a commit whose message holds sensitive information (see toolkit/protect/jois-protect.ps1, scan-message).
+#
+# Copy this file to .git/hooks/. It finds the PowerShell entry the same way as pre-commit, and holds no absolute machine path:
+#   1. $JOIS_PROTECT_HOME, a folder that holds jois-protect.ps1
+#   2. toolkit/protect/ in the checkout that git reports with `git rev-parse --show-toplevel`
+#   3. jois-protect.cmd on PATH (bin\ of the toolkit)
+# When none is found the commit is blocked with a message. The hook prints file, line and kind only, never the matched text.
+# Git passes the message file as the first argument.
+
+script=""
+if [ -n "${JOIS_PROTECT_HOME:-}" ] && [ -f "$JOIS_PROTECT_HOME/jois-protect.ps1" ]; then
+  script="$JOIS_PROTECT_HOME/jois-protect.ps1"
+else
+  top=$(git rev-parse --show-toplevel 2>/dev/null)
+  if [ -n "$top" ] && [ -f "$top/toolkit/protect/jois-protect.ps1" ]; then
+    script="$top/toolkit/protect/jois-protect.ps1"
+  fi
+fi
+
+if [ -n "$script" ]; then
+  exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$script" scan-message "$1"
+fi
+if command -v jois-protect.cmd >/dev/null 2>&1; then
+  exec jois-protect.cmd scan-message "$1"
+fi
+echo "jois-protect: the commit-msg hook cannot find jois-protect. Set JOIS_PROTECT_HOME or put the toolkit bin folder on PATH." >&2
+exit 1

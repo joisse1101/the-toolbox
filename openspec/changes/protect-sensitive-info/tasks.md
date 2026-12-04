@@ -13,9 +13,9 @@
 
 ## 3. The hooks
 
-- [ ] 3.1 Create `toolkit/protect/hook-write.ps1`, the Claude `PreToolUse` hook for Write, Edit and MultiEdit: read the call JSON from standard input, allow git-ignored target paths, exit 2 with file, line and kind on a match, and add no output when clean. Verify with `node --test toolkit/tests/protect/hook-write.test.mjs` using made-up call JSON and a temporary git repo under `.scratch/`.
-- [ ] 3.2 Create the `pre-commit` and `commit-msg` hook files that call the shared function on the added lines of the staged diff and on the message file, and ignore matches in removed lines. Verify with `node --test toolkit/tests/protect/git-hooks.test.mjs` in a temporary repo under `.scratch/`.
-- [ ] 3.3 Add a test that gives the same texts to the Claude hook, the pre-commit hook and `check` and compares their verdicts. Verify by running `node --test toolkit/tests/protect/parity.test.mjs`.
+- [x] 3.1 Create `toolkit/protect/hook-write.ps1`, the Claude `PreToolUse` hook for Write, Edit and MultiEdit: read the call JSON from standard input, allow git-ignored target paths, exit 2 with file, line and kind on a match, and add no output when clean. Verify with `node --test toolkit/tests/protect/hook-write.test.mjs` using made-up call JSON and a temporary git repo under `.scratch/`.
+- [x] 3.2 Create the `pre-commit` and `commit-msg` hook files that call the shared function on the added lines of the staged diff and on the message file, and ignore matches in removed lines. Verify with `node --test toolkit/tests/protect/git-hooks.test.mjs` in a temporary repo under `.scratch/`.
+- [x] 3.3 Add a test that gives the same texts to the Claude hook, the pre-commit hook and `check` and compares their verdicts. Verify by running `node --test toolkit/tests/protect/parity.test.mjs`.
 
 ## 4. The rule and the docs check
 

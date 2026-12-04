@@ -7,6 +7,8 @@
 #   jois-protect remove <term> [--yes]            remove an entry; --yes is needed for a re: entry or the last entry
 #   jois-protect check <path>                     scan a file or folder; prints file, line and kind, never the text
 #   jois-protect doctor                           report setup problems and print one fix command each; changes nothing
+#   jois-protect scan-staged                      scan the added lines of `git diff --cached` (used by the pre-commit hook)
+#   jois-protect scan-message <file>              scan a commit message file (used by the commit-msg hook)
 #
 # Exit codes: 0 ok, 1 matches found / term not found / doctor found problems, 2 usage error, 3 refused (needs --yes, or the list path is in a git repo).
 #
@@ -35,7 +37,7 @@ function Stop-Script {
 
 function Stop-Usage {
     param([string]$Message)
-    Stop-Script ("jois-protect: $Message`nusage: jois-protect list [--mask] | add <term> [--kind brand|identity|link] | remove <term> [--yes] | check <path> | doctor") 2
+    Stop-Script ("jois-protect: $Message`nusage: jois-protect list [--mask] | add <term> [--kind brand|identity|link] | remove <term> [--yes] | check <path> | doctor | scan-staged | scan-message <file>") 2
 }
 
 # Splits arguments into positional values and flags. $ValueFlags take a value, $SwitchFlags do not; any other flag is a usage error.
@@ -213,6 +215,87 @@ function Invoke-Check {
     Write-Output 'No matches.'
 }
 
+# Runs git with UTF-8 output and returns its lines; a failed git command stops the script with its exit code.
+function Get-GitLine {
+    param([string[]]$GitArgs)
+    $saved = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $savedEncoding = [Console]::OutputEncoding
+    try {
+        [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false)
+        $out = @(& git -c core.quotepath=false @GitArgs 2>$null)
+        if ($LASTEXITCODE -ne 0) { Stop-Script "jois-protect: git $($GitArgs -join ' ') failed." 2 }
+        return $out
+    } finally {
+        [Console]::OutputEncoding = $savedEncoding
+        $ErrorActionPreference = $saved
+    }
+}
+
+# Reads a unified diff with no context and returns one object per file with the added lines keyed by their line number in the new file.
+function ConvertFrom-DiffAddedLine {
+    param([string[]]$DiffLines)
+    $files = [ordered]@{}
+    $current = $null
+    $inHeader = $false
+    $newLine = 0
+    foreach ($line in $DiffLines) {
+        if ($line.StartsWith('diff --git ')) { $inHeader = $true; $current = $null; continue }
+        if ($inHeader) {
+            if ($line.StartsWith('+++ b/')) {
+                $current = $line.Substring(6)
+                if (-not $files.Contains($current)) { $files[$current] = @{} }
+            } elseif ($line -match '^@@ -\d+(?:,\d+)? \+(\d+)') {
+                $inHeader = $false
+                $newLine = [int]$Matches[1]
+            }
+            continue
+        }
+        if ($line -match '^@@ -\d+(?:,\d+)? \+(\d+)') { $newLine = [int]$Matches[1]; continue }
+        if (-not $current) { continue }
+        if ($line.StartsWith('+')) { $files[$current][$newLine] = $line.Substring(1); $newLine++ }
+    }
+    return $files
+}
+
+# Scans only the added lines of the staged diff. A removed line is never read, so cleaning up an earlier leak is not blocked.
+function Invoke-ScanStaged {
+    param([string[]]$Items, [string]$ListPath)
+    $parsed = Read-Argument -Items $Items
+    if ($parsed.Positional.Count -gt 0) { Stop-Usage 'scan-staged takes no argument' }
+    $diff = Get-GitLine -GitArgs @('diff', '--cached', '--no-color', '--no-ext-diff', '-U0', '--diff-filter=ACMR')
+    $files = ConvertFrom-DiffAddedLine -DiffLines $diff
+    $count = 0
+    foreach ($name in $files.Keys) {
+        $added = $files[$name]
+        if ($added.Count -eq 0) { continue }
+        # Keep the real line numbers: put each added line at its place and leave the other lines empty.
+        $last = ($added.Keys | Measure-Object -Maximum).Maximum
+        $slots = @(for ($n = 1; $n -le $last; $n++) { if ($added.ContainsKey($n)) { $added[$n] } else { '' } })
+        foreach ($m in (Find-ProtectMatch -Text ($slots -join "`n") -File $name -ListPath $ListPath)) {
+            Write-Output ('{0}:{1} {2}' -f $m.File, $m.Line, $m.Kind)
+            $count++
+        }
+    }
+    if ($count -gt 0) { Stop-Script "jois-protect: $count match(es) in the staged changes. Replace each with an approved placeholder or move the real value to a git-ignored file." 1 }
+}
+
+# Scans a commit message file. Comment lines are blanked, because git drops them from the message.
+function Invoke-ScanMessage {
+    param([string[]]$Items, [string]$ListPath)
+    $parsed = Read-Argument -Items $Items
+    if ($parsed.Positional.Count -ne 1) { Stop-Usage 'scan-message needs exactly one file' }
+    $file = $parsed.Positional[0]
+    if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { Stop-Usage "the file does not exist: $file" }
+    $lines = @([System.IO.File]::ReadAllLines($file) | ForEach-Object { if ($_.StartsWith('#')) { '' } else { $_ } })
+    $count = 0
+    foreach ($m in (Find-ProtectMatch -Text ($lines -join "`n") -File $file -ListPath $ListPath)) {
+        Write-Output ('{0}:{1} {2}' -f $m.File, $m.Line, $m.Kind)
+        $count++
+    }
+    if ($count -gt 0) { Stop-Script "jois-protect: $count match(es) in the commit message. Reword it with approved placeholders." 1 }
+}
+
 function Get-EnvOrDefault {
     param([string]$Name, [string]$Default)
     $value = [Environment]::GetEnvironmentVariable($Name)
@@ -344,6 +427,8 @@ switch ($command) {
     'remove' { Invoke-Remove -Items $rest -ListPath $listPath }
     'check' { Invoke-Check -Items $rest -ListPath $listPath }
     'doctor' { Invoke-Doctor -Items $rest -ListPath $listPath }
+    'scan-staged' { Invoke-ScanStaged -Items $rest -ListPath $listPath }
+    'scan-message' { Invoke-ScanMessage -Items $rest -ListPath $listPath }
     '' { Stop-Usage 'a command is needed' }
     default { Stop-Usage "unknown command '$command'" }
 }

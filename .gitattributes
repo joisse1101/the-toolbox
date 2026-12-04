@@ -4,3 +4,6 @@ viewer/test/sample-data/** text eol=lf
 # The story tests match fixture text with \n, and the story-to-code sample is read the same way, so keep LF in both.
 toolkit/tests/story/fixtures/** text eol=lf
 toolkit/sample/story-to-code/** text eol=lf
+
+# The git hooks run with sh, so they need LF endings even in a CRLF checkout.
+toolkit/protect/hooks/* text eol=lf
