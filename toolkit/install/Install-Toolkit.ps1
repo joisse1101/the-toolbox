@@ -19,7 +19,8 @@ install\Get-ItemHash.ps1). -List shows that state per item without changing
 anything. -Uninstall removes only items that exist in the toolkit; anything else in the destination is
 left alone. Nothing outside the skills, commands, rules and agents folders is touched, except the one
 key CLAUDE_CODE_SUBAGENT_MODEL in the env object of Claude Code's settings.json (see below). Hooks and
-every other setting are never touched.
+every other setting are never touched. PATH is never written either: a full global install may print
+a message with the command that adds the toolbox's bin\ folder to your user PATH, and you run it yourself.
 
 On a full install (no -Skill, -Command, -Rule or -Agent), the installer then ensures
 CLAUDE_CODE_SUBAGENT_MODEL is 'sonnet' in settings.json (~/.claude/settings.json globally,
@@ -280,6 +281,36 @@ function Set-SubagentModelSetting {
     Write-Host "  set         settings $settingKey=$settingValue in $file"
 }
 
+function Format-PathEntry([string]$Entry) {
+    # One PATH entry in a form that compares equal across case, variables and a trailing slash.
+    $expanded = [Environment]::ExpandEnvironmentVariables($Entry.Trim().Trim('"'))
+    return $expanded.TrimEnd('\', '/').ToLowerInvariant()
+}
+
+function Write-BinPathMessage {
+    # Prints how to put the toolbox's bin\ folder on the user's PATH. It only prints: PATH is never
+    # changed. JOIS_PROTECT_PATH replaces the PATH string to check, the same override `jois-protect doctor` reads.
+    $binPath = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\bin'))
+    $pathString = $env:JOIS_PROTECT_PATH
+    if ($null -eq $pathString) {
+        $pathString = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + $env:Path
+    }
+    $wanted = Format-PathEntry $binPath
+    $onPath = @($pathString -split ';' | Where-Object { $_.Trim() } | ForEach-Object { Format-PathEntry $_ }) -contains $wanted
+    if ($onPath) { return }
+
+    $quoted = $binPath.Replace("'", "''")
+    Write-Host ''
+    Write-Host 'The jois-protect command is not on your PATH yet. The installer does not change PATH. To add this folder to your user PATH, run:'
+    Write-Host "  bin folder: $binPath"
+    Write-Host "  [Environment]::SetEnvironmentVariable('Path', [Environment]::GetEnvironmentVariable('Path', 'User') + ';$quoted', 'User')"
+    if ($binPath -match '^(.*)[\\/]\.trees[\\/][^\\/]+([\\/].*)?$') {
+        $mainBin = $Matches[1] + $Matches[2]
+        Write-Host "  WARNING     this checkout is a worktree under .trees and may be deleted. Use the main checkout's bin folder instead: $mainBin"
+    }
+    Write-Host 'Then open a new terminal and run: jois-protect doctor'
+}
+
 # Available items per kind. A skill is a folder holding a SKILL.md; a command item is any folder or
 # .md file directly under toolkit\commands.
 $skillsRoot = Join-Path $toolkitRoot 'skills'
@@ -456,4 +487,6 @@ if ($settingsStep) { Set-SubagentModelSetting }
 if ($script:packageFailures -gt 0) {
     Write-Host "$($script:packageFailures) skill(s) need their packages installed (see FAILED above)."
 }
+if ($fullRun -and $Scope -eq 'global') { Write-BinPathMessage }
+
 if ($script:packageFailures -gt 0 -or $script:settingsFailed) { exit 1 }

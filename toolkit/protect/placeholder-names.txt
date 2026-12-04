@@ -1,0 +1,12 @@
+# Approved fake names: the one place the matching function and the protect rule both read.
+# One name per line, matched case-insensitively. Lines that start with # are comments.
+# A home-folder path such as C:\Users\alice\ that uses one of these is a placeholder, not a match.
+alice
+bob
+carol
+jdoe
+jsmith
+janedoe
+johndoe
+testuser
+example

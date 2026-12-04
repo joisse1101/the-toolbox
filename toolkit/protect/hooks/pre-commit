@@ -1,0 +1,29 @@
+#!/bin/sh
+# pre-commit: blocks a commit whose added lines hold sensitive information (see toolkit/protect/jois-protect.ps1, scan-staged).
+#
+# Copy this file to .git/hooks/. A copy cannot use a relative path and the file holds no absolute machine path, so it finds the
+# PowerShell entry at run time, in this order:
+#   1. $JOIS_PROTECT_HOME, a folder that holds jois-protect.ps1 (set it for a repo that does not carry the toolkit)
+#   2. toolkit/protect/ in the checkout that git reports with `git rev-parse --show-toplevel`
+#   3. jois-protect.cmd on PATH (bin\ of the toolkit)
+# When none is found the commit is blocked with a message, because a guard that silently skips is worse than a blocked commit.
+# The hook prints file, line and kind only, never the matched text.
+
+script=""
+if [ -n "${JOIS_PROTECT_HOME:-}" ] && [ -f "$JOIS_PROTECT_HOME/jois-protect.ps1" ]; then
+  script="$JOIS_PROTECT_HOME/jois-protect.ps1"
+else
+  top=$(git rev-parse --show-toplevel 2>/dev/null)
+  if [ -n "$top" ] && [ -f "$top/toolkit/protect/jois-protect.ps1" ]; then
+    script="$top/toolkit/protect/jois-protect.ps1"
+  fi
+fi
+
+if [ -n "$script" ]; then
+  exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$script" scan-staged
+fi
+if command -v jois-protect.cmd >/dev/null 2>&1; then
+  exec jois-protect.cmd scan-staged
+fi
+echo "jois-protect: the pre-commit hook cannot find jois-protect. Set JOIS_PROTECT_HOME or put the toolkit bin folder on PATH." >&2
+exit 1
