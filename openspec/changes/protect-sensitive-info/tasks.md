@@ -7,9 +7,9 @@
 
 ## 2. The `jois-protect` command and launcher
 
-- [ ] 2.1 Create `toolkit/protect/jois-protect.ps1` with `list` (and `--mask`), `add` (with `--kind`, duplicate-safe), `remove` (with `--yes` for a regular expression or the last entry), `check <path>` and `doctor`, using strict mode and clear usage errors. Refuse to write the list when its path is inside a git repository. Verify with `node --test toolkit/tests/protect/cli.test.mjs`, which points the command at a fake list under `.scratch/` and covers the scenarios of `protect-term-list`.
-- [ ] 2.2 Create `bin/jois-protect.cmd`, a launcher that finds the script from `%~dp0` and runs it with `-NoProfile -ExecutionPolicy Bypass`, and holds no absolute path. Verify with `node --test toolkit/tests/protect/launcher.test.mjs`, which runs the launcher from an unrelated folder and checks the file for absolute paths.
-- [ ] 2.3 Make `doctor` report PATH (including the worktree case), the term list, and the two hook wirings, printing one fix command per problem and changing nothing. Verify with the doctor cases in `cli.test.mjs`, including a PATH entry under a `.trees` folder.
+- [x] 2.1 Create `toolkit/protect/jois-protect.ps1` with `list` (and `--mask`), `add` (with `--kind`, duplicate-safe), `remove` (with `--yes` for a regular expression or the last entry), `check <path>` and `doctor`, using strict mode and clear usage errors. Refuse to write the list when its path is inside a git repository. Verify with `node --test toolkit/tests/protect/cli.test.mjs`, which points the command at a fake list under `.scratch/` and covers the scenarios of `protect-term-list`.
+- [x] 2.2 Create `bin/jois-protect.cmd`, a launcher that finds the script from `%~dp0` and runs it with `-NoProfile -ExecutionPolicy Bypass`, and holds no absolute path. Verify with `node --test toolkit/tests/protect/launcher.test.mjs`, which runs the launcher from an unrelated folder and checks the file for absolute paths.
+- [x] 2.3 Make `doctor` report PATH (including the worktree case), the term list, and the two hook wirings, printing one fix command per problem and changing nothing. Verify with the doctor cases in `cli.test.mjs`, including a PATH entry under a `.trees` folder.
 
 ## 3. The hooks
 
