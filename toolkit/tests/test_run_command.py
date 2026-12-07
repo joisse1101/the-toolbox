@@ -192,3 +192,24 @@ def test_files_section_links_the_file_table():
     assert len(links) == 1
     assert (COMMAND.parent / links[0]).resolve().exists()
     assert "`decisions.md`" in body
+
+
+def test_write_pr_row_comes_before_the_stale_validation_row():
+    loop = _section("The loop")
+    rows = [line for line in loop.splitlines() if line.strip().startswith("|")]
+    stages = [line.rsplit("|", 2)[1].strip() for line in rows[2:]]
+    assert stages == ["apply", "write-pr", "validate", "archive"]
+    assert "records the same tested commit as `validation.md`" in rows[3]
+    assert "Archive's own commit moves `HEAD`" in loop
+
+
+def test_could_not_test_stops_before_any_fix_round():
+    fixing = _section("Fixing failed claims")
+    assert "holds both `not met` and `could not test` claims, stop on the `could not test` claim" in fixing
+    assert "start no fix round" in fixing
+
+
+def test_files_section_says_cleanup_removes_decisions_md():
+    body = _section("Files this command writes")
+    assert "cleanup mode removes `decisions.md`" in body
+    assert "after the PR merges" in body

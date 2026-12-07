@@ -3,7 +3,7 @@ name: "JOIS: Apply"
 description: "Start only when the user asks or from /jois-code:run. Apply a slice one group of tasks at a time: hand each group to task-applier, record its results in tasks.md, then commit it by itself on an unprotected branch (never main or master, never a push), or stop with nothing committed in a doubtful case. The last group's code is reviewed with /jois-code:review and its findings fixed before the tests, which run once, as the task in the last group"
 allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git add:*), Bash(git commit:*), Bash(git branch --show-current:*), Bash(git rev-parse:*), Bash(git ls-files:*), Bash(node *jois-story-plan*read-diagrams.mjs*), Skill, Read, Edit, Write(**/slices/*/review.md), Write(**/slices/*/decisions.md), Glob, Agent, Monitor, AskUserQuestion
 metadata:
-  version: "2.7.0"
+  version: "2.7.1"
   last_updated: "2026-12-07"
 ---
 
@@ -28,7 +28,7 @@ The argument can end with one mode word, `run` or `fix`. Drop it before reading 
 
 The mode lives only in the argument of this call. Never read it from a file.
 
-`review.md` is a working file: `/jois-code:archive` copies it into `ARCHIVED.md` and then removes it. This command never stages it and never reads it back except to replace it. `tasks.md` is staged with each group's commit only when `git ls-files` lists it (step 10).
+`review.md` is a working file: `/jois-code:archive` copies it into `ARCHIVED.md` and then removes it, in its cleanup mode after the PR merges. This command never stages it and never reads it back except to replace it. `tasks.md` is staged with each group's commit only when `git ls-files` lists it (step 10).
 
 ## Finding the slice
 
@@ -261,15 +261,15 @@ A slice is the folder `<backlog>/slices/<slice>/` of the data folder the plan sk
 
 Fix mode repairs the claims that `validation.md` reports as `not met`, in one round. It never ticks, unticks or edits a task line, and it never edits `tasks.md`: the ticks mean "built and committed", and a fix does not change that.
 
-1. Pick the slice and read its files as steps 1 and 2 say, and run the staleness check of step 3 and the agent checks of step 4.
+1. Pick the slice and read its files as steps 1 and 2 say, except that fix mode skips the stop of step 2 that fires when every task is ticked, because every task is always ticked here. Then run the staleness check of step 3 and the agent checks of step 4.
 2. **Check the validation is current.**
    - Read `validation.md` from the slice folder. When it is missing, dispatch nothing, say to run `/jois-code:validate slice <backlog>/<slice>` first and stop.
    - Compare its `Tested commit:` with `git rev-parse HEAD`. When they differ, dispatch nothing, say the validation is out of date, say to validate first and stop.
    - Take the rows whose verdict is `not met`. When there are none, dispatch nothing, say "nothing to fix" and stop. A `could not test` row is not a claim to fix.
 3. **Dispatch one fix group** to `task-applier` as step 7 says, announced as step 6 says. The brief carries the slice name, the path of `UC-<slice>.md`, and for each `not met` claim its claim ID, its source task (the verbatim task text with its `Satisfies:` and `Verify:` lines, found by the task ID in the claim's source) and its evidence from `validation.md`. A claim whose source is a story criterion names the story, and the brief carries that criterion. The brief says the claim is the task, that the agent must not edit `tasks.md`, and that it must report as its own instructions say. Watch the agent as step 8 says.
 4. **Record the outcome** as step 9 says, with these changes. The fix loop of step 9 applies. Copy no `result:` clause and tick nothing in `tasks.md`.
-5. **Review once** as step 10a says, with the same fix rounds, then run the test task once as step 7 says. The test task is the last task of `tasks.md`: dispatch `test-runner` for it, judge it by exit codes only, and leave its line unticked and unedited.
-6. **Commit the fix** by step 10's conditions: a named branch other than `main` or `master`, nothing foreign staged or edited, and the same stops with nothing committed. Stage by explicit path and never stage `tasks.md`. Use one message `fix(<scope>): <subject>`, built from the claims fixed. A fix that changes no file is not committed.
+5. **Commit the fix** by step 10's conditions: a named branch other than `main` or `master`, nothing foreign staged or edited, and the same stops with nothing committed. Stage by explicit path and never stage `tasks.md`. Use one message `fix(<scope>): <subject>`, built from the claims fixed. A fix that changes no file is not committed. The commit comes before the review, so the review tests the code with the fix.
+6. **Review once** as step 10a says, on the new commit, with the same fix rounds. `review.md` then records the fix commit as its `Reviewed commit:`, so archive finds it current. Then run the test task once as step 7 says. The test task is the last task of `tasks.md`: dispatch `test-runner` for it, judge it by exit codes only, and leave its line unticked and unedited.
 7. End with one line: run `/jois-code:validate slice <backlog>/<slice>` again, because the fix commit makes the earlier validation out of date. In run mode, `/jois-code:run` decides what comes next.
 
 ## Resuming

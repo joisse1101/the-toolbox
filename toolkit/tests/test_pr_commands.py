@@ -370,3 +370,16 @@ def test_the_body_template_lists_decisions_made_without_review(name):
 
 def test_both_commands_share_the_same_body_template_section():
     assert _body_section("write-pr.md") == _body_section("update-pr.md")
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_currency_rule_allows_the_slices_own_archive_files(name):
+    assert "lists only paths under `wiki/` or the slice's own `ARCHIVED.md` and `source.json`" in _text(name)
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_cleanup_mode_removes_the_working_files_and_the_pr_bullet_keeps_the_question(name):
+    text = _text(name)
+    assert "the cleanup mode of `/jois-code:archive` removes with the other working files after the PR merges" in text
+    assert "Its cleanup mode removes the result files after the PR merges" in text
+    assert "with the stage, the question, the choice and the reason" in text

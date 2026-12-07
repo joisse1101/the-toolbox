@@ -4,7 +4,7 @@ description: "Take one planned slice from build to an open-ready PR: start apply
 disable-model-invocation: true
 allowed-tools: Skill, Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Bash(git status:*), Bash(git rev-parse:*), Bash(git branch --show-current:*), Bash(node *jois-story-plan*read-diagrams.mjs*), AskUserQuestion
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
   last_updated: "2026-12-07"
 ---
 
@@ -12,7 +12,7 @@ Run the stages after plan for one slice written by `jois-story-plan`, so the use
 
 ## Files this command writes
 
-This command writes one file in the slice folder: `decisions.md`, one bullet appended per choice made where a stage would have asked the user. It is created only when there is a first bullet. The stages it starts write the other files. The lifecycle of each file is in [the file table](../../skills/jois-story-plan/references/plans-files.md).
+This command writes one file in the slice folder: `decisions.md`, one bullet appended per choice made where a stage would have asked the user. It is created only when there is a first bullet. The stages it starts write the other files. Archive's cleanup mode removes `decisions.md` with the other working files after the PR merges. The lifecycle of each file is in [the file table](../../skills/jois-story-plan/references/plans-files.md).
 
 ## Rules
 
@@ -60,9 +60,11 @@ Repeat these steps. Count the fix rounds of this run as you go, and start at zer
    | The folder shows | Stage |
    | --- | --- |
    | A task in `tasks.md` is not ticked (`- [ ]`) | apply |
+   | `validation.md` says `Validated: yes` and `ARCHIVED.md` records the same tested commit as `validation.md` | write-pr |
    | No `validation.md`, or `Validated: no`, or a `Tested commit:` that is not `git rev-parse HEAD` | validate |
    | `Validated: yes` at the current commit, and no `ARCHIVED.md` that records that tested commit | archive |
-   | `ARCHIVED.md` records the tested commit of `validation.md` | write-pr |
+
+   The write-pr row comes before the stale-validation row on purpose. Archive's own commit moves `HEAD`, so after archive the tested commit is no longer `HEAD`. Without that row the run would validate and archive again and never reach write-pr.
 
    When you cannot tell whether a record is newer than the code, start the earlier stage. Validate and archive refuse an unready slice, so an extra pass changes nothing.
 3. **Start it** with the Skill tool, in this session:
@@ -79,6 +81,7 @@ A question a stage asks the user is the user's. Pass it on, wait for the answer 
 
 After validate, read the rows of `validation.md`.
 
+- A `could not test` claim is checked first. When `validation.md` holds both `not met` and `could not test` claims, stop on the `could not test` claim as the Stops section says and start no fix round, because a fix cannot settle a claim that cannot be tested.
 - A `not met` claim, with fewer than two fix rounds done: start `jois-code:apply` with the argument `slice <backlog>/<slice> fix`, add one to the round count, append a bullet for the round to `decisions.md`, then go back to step 1. The folder then says validate, because the fix commit makes the earlier validation out of date.
 - A `not met` claim after the second round: stop before archive and name each such claim with its evidence from `validation.md`. Say the user decides whether the story or the code is wrong.
 - Apply in fix mode that says "nothing to fix", refuses, or reports `blocked:` is a stop.

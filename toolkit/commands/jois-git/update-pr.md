@@ -11,7 +11,7 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\\\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*merge)') { [Console]::Error.WriteLine('update-pr never merges: the user runs gh pr merge or glab mr merge'); exit 2 }"
 metadata:
-  version: "1.7.0"
+  version: "1.7.1"
   last_updated: "2026-12-04"
 ---
 
@@ -280,8 +280,8 @@ Fill every section below, then delete the `<!-- -->` comments before opening the
   - A slice with a `UC-<slice>.md` but no `tasks.md` has no `Verify:` lines, so every rule is out of scope; say so.
   - With several slices, give each its own block headed by the slice name.
 - **Decisions made without review:**
-  - Read `decisions.md` in the folder of each slice of the branch. It is a local file that `/jois-code:archive` removes with the other working files.
-  - Each entry is a bullet `<stage>: <question> | <options> | <choice> | <reason>`. Write one bullet per entry with the stage, the choice and the reason, in file order.
+  - Read `decisions.md` in the folder of each slice of the branch. It is a local file that the cleanup mode of `/jois-code:archive` removes with the other working files after the PR merges.
+  - Each entry is a bullet `<stage>: <question> | <options> | <choice> | <reason>`. Write one bullet per entry with the stage, the question, the choice and the reason, in file order.
   - Omit the subsection when no slice holds the file or the file has no entries. Never invent an entry.
 - **Needs no tests:**
   - Omit the testing block (How Has This Been Tested?, Author Verification and How to Test This PR).
@@ -355,7 +355,7 @@ Find the slices of the branch:
 - If two folders name the same slice (for example a copy under `.trees/`), keep only the one whose commit is on this branch. If both are, list them and ask which one in the step 5 question.
 - The slice's bullets go to the group that holds that commit.
 
-A file is current when its commit equals `git rev-parse HEAD`, or when `git diff --name-only <commit> HEAD` lists only paths under `wiki/`, because the archive commit changes only the wiki. Otherwise tell the user the file is out of date, name the first path outside `wiki/` that changed since, and write no bullet from it.
+A file is current when its commit equals `git rev-parse HEAD`, or when `git diff --name-only <commit> HEAD` lists only paths under `wiki/` or the slice's own `ARCHIVED.md` and `source.json`, because the archive commit changes only those. Otherwise tell the user the file is out of date, name the first path outside them that changed since, and write no bullet from it.
 
 Sort each current file by its header:
 
@@ -370,7 +370,7 @@ Sort each current file by its header:
 
 A validation bullet is manual, because validate tests the running code with agents and a browser, not only the repository's test command. Quote only the counts and reasons the file records, and never call a slice validated that the file does not.
 
-`ARCHIVED.md` is what `/jois-code:archive` leaves in a slice folder after it removes the result files. Its summary is the archive's copy of them, so it comes after a current `validation.md` or `review.md`: when the folder still holds a current one, read that file as above and take from `ARCHIVED.md` only what the folder lacks. Read its `Tested commit` and `Reviewed commit` rows as the commit headers above, and apply the same branch and currency checks. A `Review` row of `not run` gives the not-run bullet.
+`ARCHIVED.md` is what `/jois-code:archive` writes in a slice folder. Its cleanup mode removes the result files after the PR merges, and `ARCHIVED.md` then holds the archive's copy of them. Its summary is that copy, so it comes after a current `validation.md` or `review.md`: when the folder still holds a current one, read that file as above and take from `ARCHIVED.md` only what the folder lacks. Read its `Tested commit` and `Reviewed commit` rows as the commit headers above, and apply the same branch and currency checks. A `Review` row of `not run` gives the not-run bullet.
 
 A known line in `ARCHIVED.md` is either the text itself or one link to a wiki page, written `See [<heading>](<path>#<anchor>)`, such as `See [Known limits](<path>#known-limits)`. For a link, open that file, read the lines under the linked heading and write one sub-bullet per line, still with source `ARCHIVED.md`. If the file or heading is missing, write the link as the sub-bullet and say the lines could not be read.
 

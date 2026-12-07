@@ -47,7 +47,7 @@ The six story skills are explained for their users in [Story Skills](../viewer/S
 
 ## Commands
 
-The toolkit holds fifteen commands, in `toolkit/commands/`, in five namespaces.
+The toolkit holds sixteen commands, in `toolkit/commands/`, in five namespaces.
 
 | Command | What it does | Use it when |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ A hook is a check that runs before a tool call and can refuse it. The task agent
 
 ## Where the numbers come from
 
-The counts on this page were read from a listing of each folder, not from the READMEs. The seven skills, fifteen commands, sixteen rules and four agents are every entry in `toolkit/skills/`, `toolkit/commands/`, `toolkit/rules/` and `toolkit/agents/`.
+The counts on this page were read from a listing of each folder, not from the READMEs. The seven skills, sixteen commands, sixteen rules and four agents are every entry in `toolkit/skills/`, `toolkit/commands/`, `toolkit/rules/` and `toolkit/agents/`.
 
 ## The protect scripts and the launcher
 

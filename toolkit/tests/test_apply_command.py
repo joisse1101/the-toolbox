@@ -33,7 +33,7 @@ def test_description_says_who_starts_it():
 
 
 def test_metadata_is_raised():
-    assert 'version: "2.7.0"' in _frontmatter()
+    assert 'version: "2.7.1"' in _frontmatter()
 
 
 def test_git_push_is_still_absent():
@@ -114,3 +114,15 @@ def test_fix_mode_never_edits_a_task_line():
     fix = _section("Fix mode")
     assert "never ticks, unticks or edits a task line" in fix
     assert "never stage `tasks.md`" in fix
+
+
+def test_fix_mode_commits_before_it_reviews_so_review_md_names_the_fix_commit():
+    fix = _section("Fix mode")
+    assert fix.index("**Commit the fix**") < fix.index("**Review once**") < fix.index("test task once")
+    assert "on the new commit" in fix
+    assert "records the fix commit as its `Reviewed commit:`" in fix
+
+
+def test_fix_mode_skips_the_stop_of_step_2_for_a_fully_ticked_slice():
+    fix = _section("Fix mode")
+    assert "fix mode skips the stop of step 2 that fires when every task is ticked" in fix

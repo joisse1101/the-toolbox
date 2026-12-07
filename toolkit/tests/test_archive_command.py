@@ -95,7 +95,7 @@ def test_command_is_model_startable_and_versioned():
     assert "disable-model-invocation" not in frontmatter
     description = frontmatter.split("description:", 1)[1].split("\nallowed-tools:", 1)[0]
     assert "Start only when the user asks or from /jois-code:run" in description
-    assert 'version: "2.0.0"' in frontmatter
+    assert 'version: "2.0.1"' in frontmatter
     assert 'last_updated: "2026-12-07"' in frontmatter
 
 
@@ -780,3 +780,42 @@ def test_cleanup_refuses_a_slice_that_is_not_archived_and_never_edits_a_story():
     assert "holds no `ARCHIVED.md`, say the slice is not archived, delete nothing and stop" in cleanup
     assert "When it says `no working files present`, say the slice is already reduced and stop" in cleanup
     assert "Never edit a story" in cleanup
+
+
+def test_validation_and_review_stay_current_after_archives_own_commit():
+    assert "the slice's own `ARCHIVED.md` and `source.json` do not count" in _step(3, 4)
+    assert "the slice's own `ARCHIVED.md` and `source.json` changed since" in _step(4, 5)
+    assert "lists only paths that start with `wiki/` or are this slice's own `ARCHIVED.md` and `source.json`" in _step(3, 4)
+
+
+def test_per_page_decision_bullet_has_four_fields():
+    step = _step(7, 8)
+    assert "`- archive: write <page> | write or change | write | the PR shows the diff`" in step
+    assert "- archive: write wiki/habits/design.md | write or change | write |" in step
+
+
+def test_next_step_is_not_always_the_confirmation_word():
+    rules = _text().split("\n## Rules\n", 1)[1].split("\n## Steps", 1)[0]
+    assert "next step is the commit rule's confirmation word" not in rules
+    assert "on a named branch other than `main` or `master` it commits by itself" in rules
+    assert "only on `main`, `master` or a detached HEAD" in rules
+
+
+def test_cleanup_strips_the_origin_prefix_from_the_default_branch():
+    assert "which prints `origin/main`. Strip the `origin/` prefix to get `<default>`" in _cleanup()
+
+
+def test_commit_steps_refuse_foreign_staged_paths_and_commit_by_path():
+    assert "Bash(git diff --cached:*)" in _allowed_tools()
+    commit = _last_step(8).split("**8c. Stage and commit.**", 1)[1]
+    assert "git diff --cached --name-only" in commit
+    assert commit.index("git diff --cached --name-only") < commit.index("Stage by explicit path")
+    assert "`git commit -m <message> -- <the same paths>`" in commit
+    cleanup = _cleanup()
+    assert "git diff --cached --name-only" in cleanup
+    assert cleanup.index("git diff --cached --name-only") < cleanup.index("Stage the path of each deleted file")
+    assert "`git commit -m <message> -- <the same paths>`" in cleanup
+
+
+def test_cleanup_question_mentions_a_follow_up_pr():
+    assert "while a follow-up PR for the slice is still open" in _cleanup()

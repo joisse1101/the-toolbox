@@ -3,7 +3,7 @@ name: "JOIS: Validate"
 description: "Test whether code does what its plan or its PR says: turn a slice (or a PR and its linked issue) into a list of claims, test each claim in a throwaway checkout under .scratch/ with the code-validator agent, and report each as met, not met or could not test, with evidence. A slice run writes a result file into the slice folder; a PR run only prints. Never edits the code, commits, pushes or writes to GitHub"
 allowed-tools: Bash(node *jois-story-plan*read-diagrams.mjs*), Bash(git status:*), Bash(git branch --show-current:*), Bash(git config user.name:*), Bash(git rev-parse:*), Bash(git fetch:*), Bash(git check-ignore:*), Bash(git diff:*), Bash(git worktree:*), Bash(npm ci:*), Bash(python -m venv:*), Bash(gh pr view:*), Bash(gh issue view:*), Read, Write, Glob, Agent, Monitor, AskUserQuestion
 metadata:
-  version: "1.4.0"
+  version: "1.4.1"
   last_updated: "2026-11-30"
 ---
 
@@ -16,7 +16,7 @@ In the slice form, this command writes these working files in the slice folder:
 - `validation.md`
 - `validation.partial.md`
 
-`/jois-code:archive` copies their summary into `ARCHIVED.md` and then removes them. A PR run writes no file. The lifecycle of each file is in [the file table](../../skills/jois-story-plan/references/plans-files.md).
+`/jois-code:archive` copies their summary into `ARCHIVED.md` and then removes them, in its cleanup mode after the PR merges. A PR run writes no file. The lifecycle of each file is in [the file table](../../skills/jois-story-plan/references/plans-files.md).
 
 ## Forms
 
