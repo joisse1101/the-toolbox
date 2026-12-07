@@ -14,7 +14,7 @@ const SKILLS = ['explore', 'propose', 'review', 'design', 'plan', 'verify'].map(
   file: path.join(TOOLKIT, 'skills', `jois-story-${name}`, 'SKILL.md'),
   heading: '## Files this skill writes',
 }));
-const COMMANDS = ['apply', 'review', 'validate', 'archive'].map((name) => ({
+const COMMANDS = ['apply', 'review', 'validate', 'archive', 'run'].map((name) => ({
   label: `jois-code:${name}`,
   file: path.join(TOOLKIT, 'commands', 'jois-code', `${name}.md`),
   heading: '## Files this command writes',

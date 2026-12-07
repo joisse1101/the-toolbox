@@ -1,0 +1,118 @@
+---
+name: "JOIS: Run"
+description: "Take one planned slice from build to an open-ready PR: start apply, validate, archive and write-pr in turn, fix failed claims for at most two rounds, and stop where a person is needed, ending at write-pr's confirmation word. Never pushes, opens a PR or merges"
+disable-model-invocation: true
+allowed-tools: Skill, Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Bash(git status:*), Bash(git rev-parse:*), Bash(git branch --show-current:*), Bash(node *jois-story-plan*read-diagrams.mjs*), AskUserQuestion
+metadata:
+  version: "1.0.0"
+  last_updated: "2026-12-07"
+---
+
+Run the stages after plan for one slice written by `jois-story-plan`, so the user types one command instead of one per stage.
+
+## Files this command writes
+
+This command writes one file in the slice folder: `decisions.md`, one bullet appended per choice made where a stage would have asked the user. It is created only when there is a first bullet. The stages it starts write the other files. The lifecycle of each file is in [the file table](../../skills/jois-story-plan/references/plans-files.md).
+
+## Rules
+
+- You drive the stages. You never implement a task, write a wiki page or commit.
+- Start every stage with the Skill tool in this session. Never hand a stage to a subagent, because the stages start subagents of their own.
+- Never run `git push`, open a PR or merge one. Pushing and opening the PR happen only inside write-pr, after the user types its confirmation word.
+- Answer a question yourself only for the defaults the stages define for run mode: apply keeps earlier edits after a stopped run, and archive approves its own map and diffs and keeps the known limits in `ARCHIVED.md`. Every other question goes to the user.
+- Keep nothing only in the conversation. The slice folder is the state, so a stopped run resumes by being run again.
+
+## Finding the slice
+
+Take the argument in the same forms as `/jois-code:apply`: `slice <backlog>/<slice>`, `<backlog>/<slice>`, `<backlog> <slice>` (with or without the word `slice`), a slice name alone, a backlog name alone, and no argument. Drop a leading `slice`, then split on `/` or a space.
+
+Never guess. When the argument does not name exactly one slice, ask the user with AskUserQuestion, and run no stage until the user answers.
+
+Find the slices with Glob, narrowed by the words you have:
+
+- Backlog and slice: `**/<backlog>/slices/<slice>/tasks.md` and `**/<backlog>/slices/<slice>/ARCHIVED.md`. One matching folder is the slice.
+- One word: `**/<word>/slices/*/tasks.md` and `**/slices/<word>/tasks.md`. A backlog match lists its slices and asks. A slice match in one backlog uses it. Several matches, or both kinds, ask. None says nothing matched and asks.
+- No word: `**/slices/*/tasks.md`, list the slices and ask.
+
+Drop first every match whose path holds `.trees/`, `.scratch/`, `node_modules/`, `test/`, `tests/` or `sample/`. Use them only when nothing else is left, then list their paths and ask which one.
+
+When the search finds nothing and the argument named a backlog, run `read-diagrams.mjs <backlog>` from the `jois-story-plan` skill folder and take the slices from its output. When no backlog was named, say no slices were found, say the scripts look only in the `.plans` folder of the current folder, and ask the user to type `<backlog>/<slice>`.
+
+AskUserQuestion shows at most four options plus free text. When more than four slices qualify, print them all as plain text first and offer the first three by name plus the free-text answer.
+
+Once the slice is settled, announce its backlog and name. A slice is the folder `<backlog>/slices/<slice>/`.
+
+## Before the first stage
+
+1. **Reduced slice.** When the folder holds `ARCHIVED.md` and no `tasks.md`, say the slice was archived and its working files are gone, run no stage and stop.
+2. **Plan skill.** Look for `read-diagrams.mjs` in `~/.claude/skills/jois-story-plan/` and in this project's `.claude/skills/jois-story-plan/`. When it is in neither, say the plan skill is not installed, name `Install-Toolkit.ps1` and stop.
+3. **Stale check.** Run `node <that folder>/read-diagrams.mjs <backlog> --slice <slice>` and read the whole output. When it says `STALE`, has a `changed:`, `missing:`, `new:` or `ambiguous:` line, or fails, run no stage, name each story by its Title, say the slice must be redrawn with `jois-story-plan` and stop. A `healed:` line alone does not stop the run.
+4. **Artifact tool.** Read `tasks.md`. When any task has a `Design:` line, check that this session has the `Artifact` tool. When it has not, run no stage and say that apply and validate need the tool to open the artboards, so the run needs an interactive session. A slice with no `Design:` line needs no such tool.
+5. **Branch.** Read the branch with `git branch --show-current`. When it is empty (detached HEAD), `main` or `master`, say apply and archive commit only on another named branch, run no stage and stop.
+
+## The loop
+
+Repeat these steps. Count the fix rounds of this run as you go, and start at zero.
+
+1. **Reread the folder.** Read `tasks.md`, `validation.md`, `ARCHIVED.md` (each when it exists) and `git rev-parse HEAD`. Never rely on what you remember of the earlier pass, because the context may have been compacted.
+2. **Pick the stage.** Take the first row that holds, by the rules of the "Which command is next" table of the [Story to Code](../../../wiki/Story-To-Code.md) page:
+
+   | The folder shows | Stage |
+   | --- | --- |
+   | A task in `tasks.md` is not ticked (`- [ ]`) | apply |
+   | No `validation.md`, or `Validated: no`, or a `Tested commit:` that is not `git rev-parse HEAD` | validate |
+   | `Validated: yes` at the current commit, and no `ARCHIVED.md` that records that tested commit | archive |
+   | `ARCHIVED.md` records the tested commit of `validation.md` | write-pr |
+
+   When you cannot tell whether a record is newer than the code, start the earlier stage. Validate and archive refuse an unready slice, so an extra pass changes nothing.
+3. **Start it** with the Skill tool, in this session:
+   - apply: `jois-code:apply` with the argument `slice <backlog>/<slice> run`.
+   - validate: `jois-code:validate` with the argument `slice <backlog>/<slice>`.
+   - archive: `jois-code:archive` with the argument `slice <backlog>/<slice> run`.
+   - write-pr: `jois-git:write-pr`. It shows the PRs and names its confirmation word.
+   - The Skill tool may refuse a stage that is not installed. Say which stage and name `Install-Toolkit.ps1` (`-Command jois-code` or `-Command jois-git`), and stop.
+4. **Read the result** and decide as the next section says. After apply or archive, go back to step 1. After validate, read `validation.md` first.
+
+A question a stage asks the user is the user's. Pass it on, wait for the answer and let the stage go on. Do not answer it, apart from the defaults listed in the Rules.
+
+## Fixing failed claims
+
+After validate, read the rows of `validation.md`.
+
+- A `not met` claim, with fewer than two fix rounds done: start `jois-code:apply` with the argument `slice <backlog>/<slice> fix`, add one to the round count, append a bullet for the round to `decisions.md`, then go back to step 1. The folder then says validate, because the fix commit makes the earlier validation out of date.
+- A `not met` claim after the second round: stop before archive and name each such claim with its evidence from `validation.md`. Say the user decides whether the story or the code is wrong.
+- Apply in fix mode that says "nothing to fix", refuses, or reports `blocked:` is a stop.
+
+## Stops
+
+Stop and name the reason when any of these holds. A stop changes nothing in the slice folder, so running the command again resumes from it.
+
+- The slice is stale: name the stories and say the slice must be redrawn with `jois-story-plan`.
+- A claim is `could not test`: name the claim and the reason validate gave, and say archive is not run.
+- A stage reports `blocked:` or fails: show its question or its failing output.
+- A stage asks a question the run has no default for and the user has not answered.
+- Two fix rounds are done and a claim is still `not met`.
+- write-pr shows the PRs and names its confirmation word. This is the final stop: end the turn there and push nothing.
+
+At the final stop, say in one line that the code, fix and archive commits are on the branch, and that the changed commands and the commit rule must be installed together with `Install-Toolkit.ps1`, because an older commit rule may make archive ask for the word. Say that after the PR merges, `/jois-code:archive cleanup <backlog>/<slice>` removes the working files.
+
+## Decision log
+
+Write one bullet to `decisions.md` in the slice folder for each choice the run makes in place of the user. Apply and archive in run mode append their own bullets in the same format, so read the old text first and write it back with the new bullet added, and never drop an earlier bullet.
+
+The format is one line per decision, with four fields separated by ` | `:
+
+```
+- <stage>: <question> | <options> | <choice> | <reason>
+```
+
+For this command the stage is `run`. A fix round is logged as `- run: validate reported a not met claim | fix or stop | fix round <n> | claims <ids> were not met at commit <short hash>`.
+
+Create the file only for the first bullet. When the run made no choice, write no file. The run writes no other file. The lifecycle of `decisions.md` is in [the file table](../../skills/jois-story-plan/references/plans-files.md), where the PR commands read it from.
+
+## Resuming
+
+- State lives in the slice folder alone.
+- If the session is compacted or ends, run `/jois-code:run slice <backlog>/<slice>` again.
+- It rereads the folder and starts at the stage the folder shows.
+- The fix round count restarts at zero in a new run.
