@@ -1,6 +1,6 @@
 ---
 metadata:
-  version: "1.6.0"
+  version: "1.7.0"
   last_updated: "2026-12-07"
 ---
 # Commit hygiene
@@ -40,6 +40,8 @@ Apply flows (below) are the one exception.
 
 - A `git push` needs the user's confirmation word, in every flow.
 - Name the word for the push and end your turn, as for a commit.
+- `/jois-git:land` pushes a restacked branch without the word only when `git range-diff` shows every commit unchanged and the push uses `--force-with-lease` with the expected old head.
+- Every other push needs the word.
 
 ## One concern per commit
 
