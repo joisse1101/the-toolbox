@@ -11,7 +11,7 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\\\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*merge)') { [Console]::Error.WriteLine('update-pr never merges: the user runs gh pr merge or glab mr merge'); exit 2 }"
 metadata:
-  version: "1.6.0"
+  version: "1.7.0"
   last_updated: "2026-12-04"
 ---
 
@@ -232,6 +232,20 @@ Fill every section below, then delete the `<!-- -->` comments before opening the
 <!-- One bullet per commit in this PR: the commit subject, copied from `git log`. -->
 -
 
+### Scope
+<!-- One block per slice of this branch that has `UC-<slice>.md` or `ARCHIVED.md`. See Ticking rules.
+     OMIT this subsection when the branch has no such slice. -->
+**In scope:**
+- Story Title: AC-<slice>-<name>, AC-<slice>-<name>
+
+**Out of scope:**
+- An open question or rule that no task's `Verify:` line names
+
+### Decisions made without review
+<!-- One bullet per entry of the slices' `decisions.md`. OMIT this subsection when no slice of the branch
+     holds a `decisions.md` or it has no entries. -->
+- **<stage>:** <choice>, because <reason>
+
 ## 🧪 How Has This Been Tested?
 <!-- List the tests this PR adds or changes under the first box.
      OMIT this heading and the two subsections below when the group needs no tests. -->
@@ -258,6 +272,17 @@ Fill every section below, then delete the `<!-- -->` comments before opening the
   - A `chore`, `build`, `ci` or `revert` group touching only docs or specs ticks Documentation, otherwise nothing.
   - Tick Breaking change when any commit subject has `!` after the type or any commit body has a `BREAKING CHANGE` footer.
   - Several boxes may be ticked.
+- **Scope:**
+  - Find the slices of the branch as Sources of a bullet says. Read files only.
+  - For a slice whose folder holds `UC-<slice>.md`, list under "In scope" each story of its `**Stories**` block by Title, with the `AC id` of each row of its Acceptance criteria table whose `Story` is that Title.
+  - Under "Out of scope" list each row of `## Open questions`, and each row of `## Non-functional and security rules` that no `Verify:` line of the slice's `tasks.md` names, by its text. Say "None" when there are none.
+  - For a reduced slice (a folder holding `ARCHIVED.md` and no `UC-<slice>.md`), list only the story Titles that `ARCHIVED.md` records, or `source.json` when `ARCHIVED.md` has none, and write no out-of-scope list.
+  - A slice with a `UC-<slice>.md` but no `tasks.md` has no `Verify:` lines, so every rule is out of scope; say so.
+  - With several slices, give each its own block headed by the slice name.
+- **Decisions made without review:**
+  - Read `decisions.md` in the folder of each slice of the branch. It is a local file that `/jois-code:archive` removes with the other working files.
+  - Each entry is a bullet `<stage>: <question> | <options> | <choice> | <reason>`. Write one bullet per entry with the stage, the choice and the reason, in file order.
+  - Omit the subsection when no slice holds the file or the file has no entries. Never invent an entry.
 - **Needs no tests:**
   - Omit the testing block (How Has This Been Tested?, Author Verification and How to Test This PR).
   - Write Summary as one sentence that leads with why.
@@ -464,6 +489,8 @@ When presenting a PR, tag every bullet and step with one of these:
 - `tasks.md N.N, result recorded`
 - `tasks.md N.N, no result recorded`
 - `chat`
+- `UC-<slice>.md` (a Scope bullet)
+- `decisions.md`
 - `repo docs`
 - `inferred from diff` (a read step, or a run step chosen among documented commands)
 - `user`

@@ -312,3 +312,61 @@ def test_the_old_hook_expression_misses_the_glab_calls():
     missed = [c for c in glab_calls if not re.search(OLD_HOOK, c, re.IGNORECASE)]
 
     assert missed == glab_calls
+
+
+def _body_section(name):
+    return _text(name).split("\n## PR body template\n", 1)[1].split("\n## Author Verification\n", 1)[0]
+
+
+def test_write_pr_can_be_started_by_the_run_command_but_update_pr_cannot():
+    assert "disable-model-invocation" not in _frontmatter("write-pr.md")
+    assert "disable-model-invocation: true" in _frontmatter("update-pr.md")
+
+
+def test_write_pr_description_says_when_claude_may_start_it():
+    description = next(l for l in _frontmatter("write-pr.md").splitlines() if l.startswith("description:"))
+
+    assert "only when the user asks" in description
+    assert "/jois-code:run" in description
+
+
+def test_write_pr_still_waits_for_the_confirmation_word_before_any_push():
+    text = _text("write-pr.md")
+
+    assert "- Never push or create anything before the user types the confirmation word." in text
+    assert "Reply with <word> to open these PRs" in text
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_body_template_has_a_scope_subsection_from_the_slice_document(name):
+    body = _body_section(name)
+
+    assert "### Scope\n" in body
+    assert "**In scope:**" in body
+    assert "**Out of scope:**" in body
+    assert "`UC-<slice>.md`" in body
+    assert "that no `Verify:` line of the slice's `tasks.md` names" in body
+    assert "`## Open questions`" in body
+    assert "the `AC id` of each row of its Acceptance criteria table" in body
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_a_reduced_slice_lists_story_titles_only_in_scope(name):
+    body = _body_section(name)
+
+    assert "list only the story Titles that `ARCHIVED.md` records" in body
+    assert "write no out-of-scope list" in body
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_body_template_lists_decisions_made_without_review(name):
+    body = _body_section(name)
+
+    assert "### Decisions made without review\n" in body
+    assert "`<stage>: <question> | <options> | <choice> | <reason>`" in body
+    assert "one bullet per entry" in body
+    assert "Omit the subsection when no slice holds the file or the file has no entries" in body
+
+
+def test_both_commands_share_the_same_body_template_section():
+    assert _body_section("write-pr.md") == _body_section("update-pr.md")

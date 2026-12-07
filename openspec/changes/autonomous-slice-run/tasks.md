@@ -29,8 +29,8 @@
 
 ## 5. Write-pr and update-pr
 
-- [ ] 5.1 In `toolkit/commands/jois-git/write-pr.md`, drop `disable-model-invocation`, say in the description that Claude starts it only when the user asks or as the PR stage of `/jois-code:run`, keep the confirmation word before any push, and raise `metadata`. Verify: `toolkit/tests/test_pr_commands.py` asserts the front matter, that the word rule is still present and that `update-pr.md` still carries the flag.
-- [ ] 5.2 Add to the shared PR body sections of both `write-pr.md` and `update-pr.md` a "Scope" subsection (stories with AC ids in scope; open questions and rules with no `Verify:` line out of scope, from `UC-<slice>.md`; story Titles only for a reduced slice) and a "Decisions made without review" subsection (one bullet per `decisions.md` entry, left out when there is none). Verify: `test_pr_commands.py` covers both subsections and `python toolkit/check_toolkit.py` reports the shared sections identical.
+- [x] 5.1 In `toolkit/commands/jois-git/write-pr.md`, drop `disable-model-invocation`, say in the description that Claude starts it only when the user asks or as the PR stage of `/jois-code:run`, keep the confirmation word before any push, and raise `metadata`. Verify: `toolkit/tests/test_pr_commands.py` asserts the front matter, that the word rule is still present and that `update-pr.md` still carries the flag.
+- [x] 5.2 Add to the shared PR body sections of both `write-pr.md` and `update-pr.md` a "Scope" subsection (stories with AC ids in scope; open questions and rules with no `Verify:` line out of scope, from `UC-<slice>.md`; story Titles only for a reduced slice) and a "Decisions made without review" subsection (one bullet per `decisions.md` entry, left out when there is none). Verify: `test_pr_commands.py` covers both subsections and `python toolkit/check_toolkit.py` reports the shared sections identical.
 - [ ] 5.3 Update the PR commands part of `wiki/toolkit/Command-Details.md`. Verify: `python scripts/check_docs.py` passes.
 
 ## 6. Run command
