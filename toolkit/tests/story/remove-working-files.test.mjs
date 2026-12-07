@@ -5,7 +5,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-// "The slice is reduced to its record": remove-working-files.mjs deletes only the five working files, only when the slice
+// "The slice is reduced to its record": remove-working-files.mjs deletes only the six working files, only when the slice
 // holds ARCHIVED.md, says which are tracked by git, keeps every other file and deletes nothing with --check.
 // Each test works on a temp copy of the habits fixture, kept under .scratch/ and made a git repository of its own.
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -14,7 +14,7 @@ const FIXTURE = path.join(REPO, 'toolkit', 'tests', 'story', 'fixtures', 'habits
 const scratch = path.join(REPO, '.scratch');
 fs.mkdirSync(scratch, { recursive: true });
 
-const WORKING = ['UC-streaks.md', 'tasks.md', 'review.md', 'validation.md', 'validation.partial.md'];
+const WORKING = ['UC-streaks.md', 'tasks.md', 'review.md', 'validation.md', 'validation.partial.md', 'decisions.md'];
 
 // A project folder with .plans/habits/ copied from the fixture, a config naming it, and the slice's extra files.
 function project({ archived = true, extra = [] } = {}) {
@@ -24,7 +24,7 @@ function project({ archived = true, extra = [] } = {}) {
   const sliceDir = path.join(dataDir, 'habits', 'slices', 'streaks');
   const config = path.join(root, 'planner.config.yaml');
   fs.writeFileSync(config, `dataDir: ${JSON.stringify(dataDir)}\n`);
-  for (const name of ['review.md', 'validation.md', 'validation.partial.md', ...extra]) fs.writeFileSync(path.join(sliceDir, name), `${name}\n`);
+  for (const name of ['review.md', 'validation.md', 'validation.partial.md', 'decisions.md', ...extra]) fs.writeFileSync(path.join(sliceDir, name), `${name}\n`);
   if (archived) fs.writeFileSync(path.join(sliceDir, 'ARCHIVED.md'), '# Archived: habits/streaks\n');
   return { root, sliceDir, config };
 }
@@ -48,7 +48,7 @@ test('it refuses a slice with no ARCHIVED.md and deletes nothing', () => {
   }
 });
 
-test('it deletes the five working files of an untracked slice and keeps ARCHIVED.md and source.json', () => {
+test('it deletes the six working files of an untracked slice and keeps ARCHIVED.md and source.json', () => {
   const p = project();
   try {
     const result = run(p, ['habits', 'streaks']);
