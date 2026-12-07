@@ -25,10 +25,10 @@
 
 ## 5. Wiki
 
-- [ ] 5.1 In `wiki/toolkit/Command-Details.md`, add a `/jois-git:land` section (what it does, the range-diff check, the word only on a change, the tidy-up, the `/loop` watcher) and update the update-pr and write-pr text. Verify: `python scripts/check_docs.py` passes.
-- [ ] 5.2 In `wiki/toolkit/Rules.md`, describe the push exception beside the apply and archive commit exception. Verify: `python scripts/check_docs.py` passes.
-- [ ] 5.3 In `wiki/Story-To-Code.md`, add the land step after "Open the PR" (after the merge, run `/jois-git:land` or watch with `/loop`). Verify: `python scripts/check_docs.py` passes.
-- [ ] 5.4 In `wiki/toolkit/Toolkit-Guide.md`, add the command row and raise the command counts (sixteen to seventeen, in the Commands intro and the counts note), and update the namespace count text if it changes. Verify: `python scripts/check_docs.py` passes and the listing of `toolkit/commands/` matches the stated count.
+- [x] 5.1 In `wiki/toolkit/Command-Details.md`, add a `/jois-git:land` section (what it does, the range-diff check, the word only on a change, the tidy-up, the `/loop` watcher) and update the update-pr and write-pr text. Verify: `python scripts/check_docs.py` passes.
+- [x] 5.2 In `wiki/toolkit/Rules.md`, describe the push exception beside the apply and archive commit exception. Verify: `python scripts/check_docs.py` passes.
+- [x] 5.3 In `wiki/Story-To-Code.md`, add the land step after "Open the PR" (after the merge, run `/jois-git:land` or watch with `/loop`). Verify: `python scripts/check_docs.py` passes.
+- [x] 5.4 In `wiki/toolkit/Toolkit-Guide.md`, add the command row and raise the command counts (sixteen to seventeen, in the Commands intro and the counts note), and update the namespace count text if it changes. Verify: `python scripts/check_docs.py` passes and the listing of `toolkit/commands/` matches the stated count.
 
 ## 6. Integration
 
