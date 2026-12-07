@@ -20,8 +20,8 @@
 
 ## 4. Update-pr and write-pr
 
-- [ ] 4.1 In `toolkit/commands/jois-git/update-pr.md`, add one line to step 3 (Restack?) and the presentation that `/jois-git:land` restacks a whole stack; keep the flag, the hook and the single-branch restack; raise `metadata`. Verify: `toolkit/tests/test_pr_commands.py` gains a test that `update-pr.md` names `/jois-git:land` and still carries `disable-model-invocation: true`, and passes.
-- [ ] 4.2 In `toolkit/commands/jois-git/write-pr.md`, change step 3 and step 8 so that a group that depends on no other group is based on `<default>` directly, only a dependent group is based on the previous group, and the stack summary points to `/jois-git:land` for the restack; raise `metadata`. Keep the shared PR body sections identical with `update-pr.md`. Verify: `test_pr_commands.py` gains tests for the independent-group rule and the pointer, and `python toolkit/check_toolkit.py` passes.
+- [x] 4.1 In `toolkit/commands/jois-git/update-pr.md`, add one line to step 3 (Restack?) and the presentation that `/jois-git:land` restacks a whole stack; keep the flag, the hook and the single-branch restack; raise `metadata`. Verify: `toolkit/tests/test_pr_commands.py` gains a test that `update-pr.md` names `/jois-git:land` and still carries `disable-model-invocation: true`, and passes.
+- [x] 4.2 In `toolkit/commands/jois-git/write-pr.md`, change step 3 and step 8 so that a group that depends on no other group is based on `<default>` directly, only a dependent group is based on the previous group, and the stack summary points to `/jois-git:land` for the restack; raise `metadata`. Keep the shared PR body sections identical with `update-pr.md`. Verify: `test_pr_commands.py` gains tests for the independent-group rule and the pointer, and `python toolkit/check_toolkit.py` passes.
 
 ## 5. Wiki
 
