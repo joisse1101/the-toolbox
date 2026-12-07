@@ -42,9 +42,9 @@ test('the rows hold the paths and lifecycles of the spec', () => {
   assert.deepEqual(pathsWith('user decides, removed by archive'), ['slices/<slice>/UC-<slice>.md', 'slices/<slice>/tasks.md']);
   assert.deepEqual(pathsWith('local, removed by archive'), [
     'slices/<slice>/review.md', 'slices/<slice>/validation.md', 'slices/<slice>/validation.partial.md',
-    'slices/<slice>/decisions.md',
+    'slices/<slice>/decisions.md', 'slices/<slice>/review-comments.md',
   ]);
-  assert.equal(PLANS_FILES.length, 19);
+  assert.equal(PLANS_FILES.length, 20);
   assert.deepEqual(lifecycleOf('slices/<slice>/tasks.md'), ['user decides', 'removed by archive']);
 });
 

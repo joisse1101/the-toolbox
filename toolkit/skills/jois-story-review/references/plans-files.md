@@ -27,6 +27,7 @@ This page lists every file the story skills, the `jois-code` commands and the pl
 | `slices/<slice>/validation.md` | /jois-code:validate | local, removed by archive |
 | `slices/<slice>/validation.partial.md` | /jois-code:validate | local, removed by archive |
 | `slices/<slice>/decisions.md` | /jois-code:run, /jois-code:apply and /jois-code:archive (run mode) | local, removed by archive |
+| `slices/<slice>/review-comments.md` | /jois-code:triage, /jois-code:apply (fix mode marks entries fixed) | local, removed by archive |
 
 ## The lifecycles
 
