@@ -2,15 +2,15 @@
 
 ## 1. Commit rule and model-startable commands
 
-- [ ] 1.1 In `toolkit/rules/jois-git-commit-hygiene.md`, name `/jois-code:archive` beside `/jois-code:apply` in the apply-flow exception (wiki commit and cleanup delete commit, branch other than `main` or `master`, never a push), without restating archive's conditions; raise its `metadata.version` and `last_updated`. Verify: `toolkit/tests/test_commit_rule.py` gains a test that the rule names both commands and still says no other command shares the exception, and it passes.
-- [ ] 1.2 In `toolkit/check_toolkit.py`, add `commands/jois-code/apply.md`, `commands/jois-code/archive.md` and `commands/jois-git/write-pr.md` to `MODEL_STARTABLE_COMMANDS` and update its comment to say the run command starts them. Verify: `toolkit/tests/test_check_toolkit.py` gains a case that a new `run.md` without the flag fails and the three listed files pass without it.
-- [ ] 1.3 Update `wiki/toolkit/Rules.md` to describe the archive exception next to apply's. Verify: `python scripts/check_docs.py` passes.
+- [x] 1.1 In `toolkit/rules/jois-git-commit-hygiene.md`, name `/jois-code:archive` beside `/jois-code:apply` in the apply-flow exception (wiki commit and cleanup delete commit, branch other than `main` or `master`, never a push), without restating archive's conditions; raise its `metadata.version` and `last_updated`. Verify: `toolkit/tests/test_commit_rule.py` gains a test that the rule names both commands and still says no other command shares the exception, and it passes.
+- [x] 1.2 In `toolkit/check_toolkit.py`, add `commands/jois-code/apply.md`, `commands/jois-code/archive.md` and `commands/jois-git/write-pr.md` to `MODEL_STARTABLE_COMMANDS` and update its comment to say the run command starts them. Verify: `toolkit/tests/test_check_toolkit.py` gains a case that a new `run.md` without the flag fails and the three listed files pass without it.
+- [x] 1.3 Update `wiki/toolkit/Rules.md` to describe the archive exception next to apply's. Verify: `python scripts/check_docs.py` passes.
 
 ## 2. File lifecycle
 
-- [ ] 2.1 In `toolkit/skills/jois-story-plan/references/plans-files.md`, add a `slices/<slice>/decisions.md` row (`local`, `removed by archive`, written by `/jois-code:run` and by apply and archive in run mode), and say that `removed by archive` means archive's cleanup mode after the PR merges. Verify: `node --test toolkit/tests/story/plans-files-writers.test.mjs toolkit/tests/story/plans-files-links.test.mjs` passes, with the writers test extended to expect the new row.
-- [ ] 2.2 Check that the `.gitignore` block printed by the plan skill's script ignores `decisions.md` as a `local` file. Verify: the status-matches-the-table test in `plans-files-writers.test.mjs` covers `decisions.md` and passes.
-- [ ] 2.3 Update `wiki/viewer/architecture/Data-Folder.md` with the new file and the changed removal time. Verify: `python scripts/check_docs.py` passes.
+- [x] 2.1 In `toolkit/skills/jois-story-plan/references/plans-files.md`, add a `slices/<slice>/decisions.md` row (`local`, `removed by archive`, written by `/jois-code:run` and by apply and archive in run mode), and say that `removed by archive` means archive's cleanup mode after the PR merges. Verify: `node --test toolkit/tests/story/plans-files-writers.test.mjs toolkit/tests/story/plans-files-links.test.mjs` passes, with the writers test extended to expect the new row.
+- [x] 2.2 Check that the `.gitignore` block printed by the plan skill's script ignores `decisions.md` as a `local` file. Verify: the status-matches-the-table test in `plans-files-writers.test.mjs` covers `decisions.md` and passes.
+- [x] 2.3 Update `wiki/viewer/architecture/Data-Folder.md` with the new file and the changed removal time. Verify: `python scripts/check_docs.py` passes.
 
 ## 3. Archive
 
@@ -22,10 +22,10 @@
 
 ## 4. Apply
 
-- [ ] 4.1 In `toolkit/commands/jois-code/apply.md`, drop `disable-model-invocation`, say in the description that it is started only by the user or by `/jois-code:run`, and raise `metadata`. Verify: `toolkit/tests/test_apply_guidance.py` (or a new apply-command test) asserts the front matter and that `git push` is still absent.
-- [ ] 4.2 Add run mode (argument word `run`): at the earlier-edits question of step 3, keep the edits without asking and append the files and group to `decisions.md`; every other question and stop stays. Verify: a test asserts the run-mode branch and that the manual path still asks.
-- [ ] 4.3 Add fix mode (argument word `fix`): refuse when `validation.md` is missing or its tested commit is not current, say "nothing to fix" when no claim is `not met`, otherwise dispatch one fix group to `task-applier` with each claim, its task and evidence, run the review step and the test task once, commit under the group conditions with a `fix(<scope>): ...` message, and leave `tasks.md` unchanged. Verify: tests cover the three cases and that fix mode never edits a task line.
-- [ ] 4.4 Update `wiki/toolkit/Task-Agent.md` for the run and fix modes. Verify: `python scripts/check_docs.py` passes.
+- [x] 4.1 In `toolkit/commands/jois-code/apply.md`, drop `disable-model-invocation`, say in the description that it is started only by the user or by `/jois-code:run`, and raise `metadata`. Verify: `toolkit/tests/test_apply_guidance.py` (or a new apply-command test) asserts the front matter and that `git push` is still absent.
+- [x] 4.2 Add run mode (argument word `run`): at the earlier-edits question of step 3, keep the edits without asking and append the files and group to `decisions.md`; every other question and stop stays. Verify: a test asserts the run-mode branch and that the manual path still asks.
+- [x] 4.3 Add fix mode (argument word `fix`): refuse when `validation.md` is missing or its tested commit is not current, say "nothing to fix" when no claim is `not met`, otherwise dispatch one fix group to `task-applier` with each claim, its task and evidence, run the review step and the test task once, commit under the group conditions with a `fix(<scope>): ...` message, and leave `tasks.md` unchanged. Verify: tests cover the three cases and that fix mode never edits a task line.
+- [x] 4.4 Update `wiki/toolkit/Task-Agent.md` for the run and fix modes. Verify: `python scripts/check_docs.py` passes.
 
 ## 5. Write-pr and update-pr
 

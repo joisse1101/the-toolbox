@@ -45,6 +45,14 @@ The ticks in `tasks.md` are the progress across groups, and the transcript is th
 
 A session that ends inside a group leaves the agent's edits uncommitted. So before its first dispatch the command checks the tree. When tracked files changed, it names them and the pending tasks they most likely belong to, and asks once whether to keep them as the starting point (the agent then reads them first, verifies and finishes them) or to stop so you can set them aside. It dispatches nothing before your answer. When the last group is done, the command names the next stage: `/jois-code:archive` when the slice's validation is current, else `/jois-code:validate` first.
 
+## Run and fix modes
+
+`/jois-code:apply` no longer carries `disable-model-invocation`, so `/jois-code:run` can start it with the Skill tool. Its description says to start it only when you ask or from the run command. The argument can end with a mode word, and the mode lives only in that call's argument, never in a file, so a later manual run is never put into a mode by mistake.
+
+Run mode (`run`) changes one question. When the tree holds edits from a stopped run, the manual command asks whether to keep them, and run mode keeps them without asking. It appends one bullet to `decisions.md` in the slice folder, naming the files and the group, so the choice shows in the PR body. Every other question and every stop stays, including the commit conditions below. A user who types `run` gets the same behavior on purpose.
+
+Fix mode (`fix`) repairs what `/jois-code:validate` found, in one round, because a `not met` claim needs code changes after every task is already ticked. It refuses in two cases and dispatches nothing: `validation.md` is missing, or its tested commit is not the current commit, and both say to validate first. It says "nothing to fix" when no claim is `not met`. Otherwise it hands one fix group to `task-applier`, with each claim, its source task and its evidence. It then reviews the fix once, runs the test task once and commits under the group conditions below with a `fix(<scope>): ...` message. It never ticks, unticks or edits a task line and never stages `tasks.md`, because a tick means "built and committed" and a fix does not undo that. The fix commit makes the earlier validation out of date, so the next stage is validate again.
+
 ## Install
 
 Install both parts, then start the command in a Claude Code session:
