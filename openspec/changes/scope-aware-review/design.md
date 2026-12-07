@@ -129,5 +129,6 @@ The change is additive for a slice with no `review-comments.md`: the run behaves
 
 ## Open Questions
 
+- Answered comments are recorded on an `Answered:` header line of `review-comments.md`, so a rerun posts no duplicate reply; a bug or quality entry the user declines becomes `replied` after the declining reply.
 - How a user drops a story-change entry they no longer want. The planned answer is to set its status to `replied` by hand or by a triage rerun that asks; it changes no requirement.
 - Whether a comment on a PR conversation (not a code line) needs a location field. It is left empty for now.
