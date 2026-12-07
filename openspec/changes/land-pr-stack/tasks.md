@@ -2,7 +2,7 @@
 
 ## 1. Commit rule
 
-- [ ] 1.1 In `toolkit/rules/jois-git-commit-hygiene.md`, add one sentence to the Push section: `/jois-git:land` pushes a restacked branch without the word only when `git range-diff` shows every commit unchanged and the push uses `--force-with-lease` with the expected old head; keep "a `git push` needs the user's confirmation word, in every flow" for every other push; raise `metadata.version` and `last_updated`. Verify: `toolkit/tests/test_commit_rule.py` gains tests that the Push section names `/jois-git:land`, `range-diff` and `--force-with-lease`, still names no other command, and still says every other push needs the word, and they pass.
+- [x] 1.1 In `toolkit/rules/jois-git-commit-hygiene.md`, add one sentence to the Push section: `/jois-git:land` pushes a restacked branch without the word only when `git range-diff` shows every commit unchanged and the push uses `--force-with-lease` with the expected old head; keep "a `git push` needs the user's confirmation word, in every flow" for every other push; raise `metadata.version` and `last_updated`. Verify: `toolkit/tests/test_commit_rule.py` gains tests that the Push section names `/jois-git:land`, `range-diff` and `--force-with-lease`, still names no other command, and still says every other push needs the word, and they pass.
 
 ## 2. Land command
 
