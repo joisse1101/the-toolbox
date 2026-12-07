@@ -4,7 +4,7 @@ description: "Take one planned slice from build to an open-ready PR: start apply
 disable-model-invocation: true
 allowed-tools: Skill, Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Bash(git status:*), Bash(git rev-parse:*), Bash(git branch --show-current:*), Bash(node *jois-story-plan*read-diagrams.mjs*), AskUserQuestion
 metadata:
-  version: "1.0.1"
+  version: "1.0.2"
   last_updated: "2026-12-07"
 ---
 
@@ -74,6 +74,7 @@ Repeat these steps. Count the fix rounds of this run as you go, and start at zer
    - write-pr: `jois-git:write-pr`. It shows the PRs and names its confirmation word.
    - The Skill tool may refuse a stage that is not installed. Say which stage and name `Install-Toolkit.ps1` (`-Command jois-code` or `-Command jois-git`), and stop.
 4. **Read the result** and decide as the next section says. After apply or archive, go back to step 1. After validate, read `validation.md` first.
+   - A stage ends with its own summary, and often with a line that names the next command or says it stops. That ends the stage, not the run. Do not end the turn and do not print that line as your answer: go straight back to step 1 and start the next stage yourself. Only the Stops section ends the run.
 
 A question a stage asks the user is the user's. Pass it on, wait for the answer and let the stage go on. Do not answer it, apart from the defaults listed in the Rules.
 

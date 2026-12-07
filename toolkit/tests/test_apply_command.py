@@ -33,7 +33,7 @@ def test_description_says_who_starts_it():
 
 
 def test_metadata_is_raised():
-    assert 'version: "2.7.1"' in _frontmatter()
+    assert 'version: "2.7.2"' in _frontmatter()
 
 
 def test_git_push_is_still_absent():

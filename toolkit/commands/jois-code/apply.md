@@ -3,7 +3,7 @@ name: "JOIS: Apply"
 description: "Start only when the user asks or from /jois-code:run. Apply a slice one group of tasks at a time: hand each group to task-applier, record its results in tasks.md, then commit it by itself on an unprotected branch (never main or master, never a push), or stop with nothing committed in a doubtful case. The last group's code is reviewed with /jois-code:review and its findings fixed before the tests, which run once, as the task in the last group"
 allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git add:*), Bash(git commit:*), Bash(git branch --show-current:*), Bash(git rev-parse:*), Bash(git ls-files:*), Bash(node *jois-story-plan*read-diagrams.mjs*), Skill, Read, Edit, Write(**/slices/*/review.md), Write(**/slices/*/decisions.md), Glob, Agent, Monitor, AskUserQuestion
 metadata:
-  version: "2.7.1"
+  version: "2.7.2"
   last_updated: "2026-12-07"
 ---
 
@@ -256,6 +256,7 @@ A slice is the folder `<backlog>/slices/<slice>/` of the data folder the plan sk
     - Repeat from step 6 until no group has a pending task.
     - The review of step 10a runs once before the test task, and the test task in the last group runs as step 7 says. Its failures run the fix loop of step 9, and the loop asks the user if a failure stays unexplained.
     - Then read the slice's `tasks.md` again. If no group has an unticked task, say the slice is built and name the next stage, and stop. Print only the one line of the next stage, with the real names, as the last line of this final reply, and not this command's own line. The next stage is `/jois-code:archive slice <backlog>/<slice>` when the slice's `validation.md` says `Validated: yes` at the current commit, and `/jois-code:validate slice <backlog>/<slice>` first otherwise (a fix commit after the review makes the earlier validation out of date). Name `jois-story-plan` only for the next slice, after archive. Never suggest `/opsx:archive`.
+    - **Run mode:** do not print the next stage's line and do not stop the session. End with one line, `apply done: back to /jois-code:run`, so the run rereads the folder and starts the next stage in the same turn.
 
 ## Fix mode
 

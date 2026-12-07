@@ -213,3 +213,17 @@ def test_files_section_says_cleanup_removes_decisions_md():
     body = _section("Files this command writes")
     assert "cleanup mode removes `decisions.md`" in body
     assert "after the PR merges" in body
+
+
+def test_a_stage_ending_does_not_end_the_run():
+    text = (TOOLKIT / "commands" / "jois-code" / "run.md").read_text(encoding="utf-8")
+    assert "That ends the stage, not the run." in text
+    assert "Do not end the turn" in text
+    assert "Only the Stops section ends the run." in text
+
+
+def test_apply_and_archive_hand_back_to_the_run_in_run_mode():
+    apply = (TOOLKIT / "commands" / "jois-code" / "apply.md").read_text(encoding="utf-8")
+    archive = (TOOLKIT / "commands" / "jois-code" / "archive.md").read_text(encoding="utf-8")
+    assert "`apply done: back to /jois-code:run`" in apply
+    assert "`archive done: back to /jois-code:run`" in archive
