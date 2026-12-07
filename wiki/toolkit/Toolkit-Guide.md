@@ -47,7 +47,7 @@ The six story skills are explained for their users in [Story Skills](../viewer/S
 
 ## Commands
 
-The toolkit holds sixteen commands, in `toolkit/commands/`, in five namespaces.
+The toolkit holds seventeen commands, in `toolkit/commands/`, in five namespaces.
 
 | Command | What it does | Use it when |
 | --- | --- | --- |
@@ -61,6 +61,7 @@ The toolkit holds sixteen commands, in `toolkit/commands/`, in five namespaces.
 | `/jois-git:stage` | Clears a messy working tree one concern at a time. It stages, proposes a message, waits for a confirmation word, commits and repeats until the tree is clean. It needs no OpenSpec change. | You have many uncommitted changes to split into clean commits. |
 | `/jois-git:write-pr` | Opens GitHub pull requests, or GitLab merge requests, for the commits on the current branch, grouped by concern, from the team template. It never merges and lists the merge commands for you to run. | Your commits are ready for review. |
 | `/jois-git:update-pr` | Brings the open pull request of the current branch up to date: restacks after its base PR merged, pushes new commits and refreshes the body. It never merges. | A PR already exists and the branch changed or its base merged. |
+| `/jois-git:land` | Brings a stack of squash-merged PRs up to date after a merge: restacks every PR above the merged one, checks each restack with `git range-diff`, then tidies local branches and merged slices. It pushes without a word only when nothing changed, and it never merges. | You merged a PR that others are stacked on, or you want a `/loop` to watch for it. |
 | `/jois-git:write-issue` | Drafts a bug, feature or task issue from the team templates and creates it on GitHub (`gh`) or GitLab (`glab`). It creates issues and nothing else. | You want to file an issue. |
 | `/jois-init:opsx` | Sets OpenSpec up in a project: runs `openspec init` when `openspec/` is missing, checks the global workflows and adds the commit guidance to `openspec/config.yaml`. | A project starts using OpenSpec. |
 | `/jois-init:docs` | Sets the docs process up in a project: nested pages in `wiki/`, a checker, a builder, a one-way wiki publish and a pull request checklist line. | A project needs a docs wiki that is checked for drift. |
@@ -109,7 +110,7 @@ A hook is a check that runs before a tool call and can refuse it. The task agent
 
 ## Where the numbers come from
 
-The counts on this page were read from a listing of each folder, not from the READMEs. The seven skills, sixteen commands, sixteen rules and four agents are every entry in `toolkit/skills/`, `toolkit/commands/`, `toolkit/rules/` and `toolkit/agents/`.
+The counts on this page were read from a listing of each folder, not from the READMEs. The seven skills, seventeen commands, sixteen rules and four agents are every entry in `toolkit/skills/`, `toolkit/commands/`, `toolkit/rules/` and `toolkit/agents/`.
 
 ## The protect scripts and the launcher
 

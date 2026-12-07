@@ -10,7 +10,7 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\\\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*merge)') { [Console]::Error.WriteLine('write-pr never merges: the user runs gh pr merge or glab mr merge'); exit 2 }"
 metadata:
-  version: "2.9.1"
+  version: "2.10.0"
   last_updated: "2026-12-04"
 ---
 
@@ -114,6 +114,8 @@ The two merge rows are for the user to run. The command never runs them.
    - Test, docs and archive commits (the wiki commit of `/jois-code:archive`) join the group they describe.
      - They form their own group only when the whole branch is that kind of change.
    - Flag a group over about 400 changed lines.
+   - A group that depends on no other group is based on `<base>` directly, so its PR is never part of a stack.
+     - Only a group that depends on another group is based on the group before it.
    - Name each new branch as Branch names below says.
    - On a feature branch with one group, the PR head is the current branch under its existing name.
      - It is never renamed.
@@ -180,6 +182,7 @@ The two merge rows are for the user to run. The command never runs them.
      - Then run `git cherry-pick` on its commits in order.
      - On a conflict, run `git cherry-pick --abort`.
      - Retry on the branch of the group it depends on, and base that PR on that branch.
+     - A group that depends on no other group is never retried on another group's branch: base it on `origin/<base>`.
      - A group that is the only one on a feature branch needs neither.
    - Write the body, without the source tags, to a temporary file outside the repository.
      - Use the file-writing tool.
@@ -215,6 +218,7 @@ List every PR opened.
   - A PR that another opened PR is based on: "Merge, branch kept" (`gh pr merge <n> -s`, or on GitLab `glab mr merge <n> --squash`), without the branch-deleting option.
     - Deleting its branch closes the PR based on it.
     - The host can then neither retarget nor reopen that PR.
+- For a stack of dependent PRs, say that `/jois-git:land` restacks it after a base PR merges, and that the steps below are the manual way.
 - For each later PR in a stack, list these steps for after its base PR merges, in this order:
   1. `git fetch`
   2. `git rebase --onto origin/<base> <earlier-branch> <branch>`
