@@ -32,7 +32,7 @@
 
 ## 6. Integration
 
-- [ ] 6.1 Run `python toolkit/check_toolkit.py` and `python -m pytest` from `toolkit/` through `toolkit/.venv`, `node --test` on `toolkit/tests/story/*.test.mjs` and `toolkit/tests/protect/*.test.mjs`, `npm test`, `npm run lint` and `npm run typecheck` from `viewer/`, and `python scripts/check_docs.py` from the repo root, and complete any fixes the failures need. Verify: every command exits 0.
+- [x] 6.1 Run `python toolkit/check_toolkit.py` and `python -m pytest` from `toolkit/` through `toolkit/.venv`, `node --test` on `toolkit/tests/story/*.test.mjs` and `toolkit/tests/protect/*.test.mjs`, `npm test`, `npm run lint` and `npm run typecheck` from `viewer/`, and `python scripts/check_docs.py` from the repo root, and complete any fixes the failures need. Verify: every command exits 0.
 - [ ] 6.2 Live test against a mock remote. Build a bare repo under `.scratch/mock-remote/` and a clone under `.scratch/mock-app/`, create a three-PR stack as three branches (each based on the one before), squash-merge the first into the remote's default branch, and run `/jois-git:land` in the clone for two cases: an untouched stack, and one where a lower commit was edited. No real host is used, so the host's PR state (merged or open, base branch, last head commit) needs a stub of `gh` or `glab` placed first on the PATH of that session, backed by a small file of mock PR numbers. Verify: the untouched stack is pushed to the mock remote with the lease and no word, the edited one stops at the word, a second run changes nothing, and `.scratch/` is removed afterwards.
 
 ## Workflow follow-up

@@ -232,3 +232,107 @@ def test_a_squash_merged_branch_is_not_an_ancestor_so_dash_d_refuses_it(stack):
 
     git(work, "branch", "-D", "feat/a")
     assert "feat/a" not in git(work, "branch", "--list", "feat/a")
+
+
+# review fixes: restore, rerun and the count check
+
+def is_ancestor(work: Path, ancestor: str, descendant: str) -> bool:
+    return subprocess.run(
+        ["git", "merge-base", "--is-ancestor", ancestor, descendant], cwd=work
+    ).returncode == 0
+
+
+def is_unchanged(statuses: list[str], expected_pairs: int) -> bool:
+    """Land's rule: every pair is `=`, as many pairs as old commits, and at least one."""
+    return expected_pairs >= 1 and len(statuses) == expected_pairs and set(statuses) == {"="}
+
+
+def push_with_lease(work: Path, branch: str, old_head: str, new_head: str) -> None:
+    git(work, "push", f"--force-with-lease={branch}:{old_head}", "origin", f"{new_head}:refs/heads/{branch}")
+
+
+def test_a_waiting_lower_branch_puts_every_unpublished_branch_back_to_its_old_head(stack):
+    work = stack["work"]
+    old_a, old_b, old_c, new_b, new_c = restack(work)
+    # the lower restack was edited, so it is changed and must wait for the word
+    git(work, "switch", "feat/b")
+    (work / "b.txt").write_text(BODY.replace("line 9", "line 9 edited"), encoding="utf-8")
+    git(work, "add", "b.txt")
+    git(work, "commit", "--amend", "--no-edit")
+    diff = git(work, "range-diff", f"{old_a}..{old_b}", f"origin/{DEFAULT}..feat/b")
+    assert pair_statuses(diff) == ["!"]
+
+    # land's stop: detach, then put each unpublished branch of the chain back
+    git(work, "switch", "--detach")
+    git(work, "branch", "-f", "feat/b", old_b)
+    git(work, "branch", "-f", "feat/c", old_c)
+
+    assert git(work, "rev-parse", "feat/b") == old_b == git(work, "rev-parse", "origin/feat/b")
+    assert git(work, "rev-parse", "feat/c") == old_c == git(work, "rev-parse", "origin/feat/c")
+    # the next run meets the same state, so the same pair is marked changed again
+    assert is_ancestor(work, old_a, "feat/b")
+    assert is_ancestor(work, old_a, "feat/c")
+
+
+def test_a_branch_already_restacked_and_pushed_no_longer_holds_the_old_base(stack):
+    work = stack["work"]
+    old_a = git(work, "rev-parse", "origin/feat/a")
+    old_b = git(work, "rev-parse", "origin/feat/b")
+    assert is_ancestor(work, old_a, "feat/b")  # first run: the rebase is needed
+
+    _, _, _, new_b, _ = restack(work)
+    push_with_lease(work, "feat/b", old_b, new_b)  # the retarget call then fails, say
+    git(work, "fetch", "origin")
+
+    # second run: the ancestor check fails, so land skips the rebase and only retargets
+    assert not is_ancestor(work, old_a, "feat/b")
+    assert not is_ancestor(work, old_a, "origin/feat/b")
+
+
+def test_an_empty_range_diff_is_not_unchanged(stack):
+    work = stack["work"]
+    # git may print nothing or refuse an empty range; either way there is no pair
+    empty = subprocess.run(
+        ["git", "range-diff", f"{DEFAULT}..{DEFAULT}", f"{DEFAULT}..{DEFAULT}"],
+        cwd=work, capture_output=True, text=True,
+    )
+    statuses = pair_statuses(empty.stdout)
+
+    assert statuses == []
+    assert all(status == "=" for status in statuses)  # the trap: vacuously true
+    assert not is_unchanged(statuses, 0)
+
+
+def test_the_equal_pair_count_must_match_the_old_commit_count(stack):
+    work = stack["work"]
+    old_a = git(work, "rev-parse", "origin/feat/a")
+    old_c = git(work, "rev-parse", "origin/feat/c")
+    old_count = int(git(work, "rev-list", "--count", f"{old_a}..{old_c}"))
+    git(work, "switch", "--detach", f"origin/{DEFAULT}")
+    git(work, "cherry-pick", old_c)  # b is dropped
+    new_c = git(work, "rev-parse", "HEAD")
+    statuses = pair_statuses(git(work, "range-diff", f"{old_a}..{old_c}", f"origin/{DEFAULT}..{new_c}"))
+
+    assert old_count == 2
+    assert not is_unchanged(statuses, old_count)
+
+    _, old_b, _, new_b, _ = restack(work)
+    lowest = pair_statuses(git(work, "range-diff", f"{old_a}..{old_b}", f"origin/{DEFAULT}..{new_b}"))
+    assert is_unchanged(lowest, int(git(work, "rev-list", "--count", f"{old_a}..{old_b}")))
+
+
+def test_a_second_run_on_a_landed_stack_finds_nothing_to_do(stack):
+    work = stack["work"]
+    old_a, old_b, old_c, new_b, new_c = restack(work)
+    # first run marks both: each branch holds the merged request's last head commit
+    assert is_ancestor(work, old_a, old_b) and is_ancestor(work, old_a, old_c)
+
+    push_with_lease(work, "feat/b", old_b, new_b)
+    push_with_lease(work, "feat/c", old_c, new_c)
+    git(work, "fetch", "origin")
+
+    # second run: neither branch holds it, and the lower branch is one commit on origin/main
+    assert not is_ancestor(work, old_a, "origin/feat/b")
+    assert not is_ancestor(work, old_a, "origin/feat/c")
+    assert git(work, "rev-list", "--count", f"origin/{DEFAULT}..origin/feat/b") == "1"
+    assert git(work, "rev-list", "--count", "origin/feat/b..origin/feat/c") == "1"
