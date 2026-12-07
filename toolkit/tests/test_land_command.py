@@ -23,6 +23,7 @@ REQUIRED_ALLOWED = [
     "git rebase:*",
     "git range-diff:*",
     "git rev-parse:*",
+    "git rev-list:*",
     "git log:*",
     "git merge-base:*",
     "git ls-remote:*",
@@ -94,8 +95,42 @@ def test_land_is_manual_only():
     assert "disable-model-invocation: true" in _frontmatter()
 
 
-def test_land_carries_the_same_hook_expression_as_update_pr():
-    assert _hook_expression() == _hook_expression("update-pr.md")
+def test_land_hook_keeps_the_merge_block_of_update_pr_and_adds_a_push_block():
+    land = _hook_expression()
+    merge_block = _hook_expression("update-pr.md")
+
+    assert land.startswith(merge_block + "|")
+    assert land != merge_block
+
+
+ALLOWED_PUSHES = [
+    "git push --force-with-lease=feat/b:abc123 origin abc123def:refs/heads/feat/b",
+    "git push origin feat/b",
+    "git push -u origin feat/b",
+]
+BLOCKED_PUSHES = [
+    "git push --force origin feat/b",
+    "git push origin feat/b --force",
+    "git push --force-if-includes origin feat/b",
+    "git push -f origin feat/b",
+    "git push origin feat/b -f",
+    "git push --delete origin feat/b",
+    "git push origin --delete feat/b",
+    "git push -d origin feat/b",
+    "git push origin :feat/b",
+    "git push origin +abc123:refs/heads/feat/b",
+    "git push origin +feat/b",
+]
+
+
+@pytest.mark.parametrize("call", BLOCKED_PUSHES)
+def test_the_hook_blocks_an_unsafe_push(call):
+    assert re.search(_hook_expression(), call, re.IGNORECASE)
+
+
+@pytest.mark.parametrize("call", ALLOWED_PUSHES)
+def test_the_hook_lets_the_lease_push_through(call):
+    assert not re.search(_hook_expression(), call, re.IGNORECASE)
 
 
 @pytest.mark.parametrize("call", BLOCKED_CALLS)
@@ -151,8 +186,7 @@ def test_steps_list_open_requests_and_build_each_chain_of_bases():
     assert "List the user's open requests" in steps
     assert "Build each chain of bases" in steps
     assert "A request is marked for restack" in steps
-    assert "has merged on the host" in steps
-    assert "Its base branch is not `<default>`" in steps
+    assert "its base PR has merged on the host" in steps
 
 
 def test_nothing_merged_changes_nothing():
@@ -167,9 +201,10 @@ def test_restack_runs_base_to_top_with_rebase_onto():
     steps = _steps()
 
     assert "Restack, base to top" in steps
-    assert "git rebase --onto origin/<default> <old-base> <branch>" in steps
+    assert "git rebase --onto <target> <old-base> <branch>" in steps
+    assert "`<target>` is `origin/<default>`" in steps
     assert "git rebase --onto <new-head-below> <old-head-below> <branch>" in steps
-    assert "its new head is the new base and its old head is the old base" in steps
+    assert "Its new head is the new base and its old head is the old base" in steps
 
 
 def test_range_diff_compares_old_and_new_commits():
@@ -206,7 +241,7 @@ def test_a_conflict_aborts_the_rebase_and_stops_the_branches_above():
     steps = _steps()
 
     assert "run `git rebase --abort`" in steps
-    assert "stop for that branch and every branch above it" in steps
+    assert "stop for that chain" in steps
 
 
 def test_a_moved_remote_makes_the_lease_fail_and_stops():
@@ -214,7 +249,7 @@ def test_a_moved_remote_makes_the_lease_fail_and_stops():
 
 
 def test_force_is_never_used_without_a_lease():
-    text = _text()
+    text = _text().split("---\n", 2)[2]  # the body; the hook in the front matter names --force to block it
 
     for match in re.finditer(r"--force(?!-with-lease)", text):
         line = text[text.rfind("\n", 0, match.start()) + 1 : text.find("\n", match.end())]
@@ -299,3 +334,112 @@ def test_a_reduced_slice_is_skipped_and_archive_still_asks():
 
     assert "A reduced slice, one that holds only `ARCHIVED.md` and `source.json`, is skipped" in steps
     assert 'Archive still asks "Delete them" or "Keep them"' in steps
+
+
+# review fixes
+
+def _step(number):
+    steps = _steps()
+    start = steps.index(f"\n{number}. **")
+    end = steps.find(f"\n{number + 1}. **", start + 1)
+    return steps[start:] if end == -1 else steps[start:end]
+
+
+def test_return_to_the_noted_branch_comes_before_tidy_and_cleanup():
+    steps = _steps()
+
+    assert steps.index("7. **Return.**") < steps.index("8. **Tidy local branches.**") < steps.index("9. **Clean merged slices.**")
+    assert "Switch back to the branch noted in step 1" in _step(7)
+    assert "before the tidy-up and the slice cleanup" in _step(7)
+
+
+def test_steps_name_the_branch_noted_in_step_1_and_never_the_branch_you_are_on():
+    steps = _steps()
+
+    assert "Never delete the branch noted in step 1" in steps
+    assert "the branch you are on" not in steps
+
+
+def test_a_run_with_nothing_marked_starts_no_cleanup():
+    cleanup = _step(9)
+
+    assert "only when this run restacked or tidied something" in cleanup
+    assert "only name the qualifying slices in one line and start nothing" in cleanup
+    assert "step 9 only names slices" in _step(2)
+
+
+def test_summary_is_last_and_a_wait_ends_the_turn_after_it():
+    assert _step(10).lstrip().startswith("10. **Summarize.**")
+    assert "end the turn after the summary of step 10" in _step(6)
+
+
+def test_hook_message_and_allowed_tools_are_extended_for_push_and_rev_list():
+    assert "never pushes with --force without a lease" in _frontmatter()
+    assert "Bash(git rev-list:*)" in _allowed_line()
+
+
+def test_an_empty_range_diff_is_never_unchanged_and_the_count_must_match():
+    check = _step(5)
+
+    assert "`git rev-list --count <old-base>..<old-head>`" in check
+    assert "number of `=` pairs equals" in check
+    assert "at least 1" in check
+    assert "An empty range-diff is never unchanged" in check
+
+
+def test_a_branch_that_no_longer_holds_the_old_base_is_not_rebased_again():
+    restack = _step(4)
+
+    assert "git merge-base --is-ancestor <old-base> <branch>" in restack
+    assert "Skip the rebase, the check and the push" in restack
+    assert 'Only run the "Change target" call' in restack
+
+
+def test_a_chain_stop_puts_every_unpublished_branch_back():
+    publish = _step(6)
+
+    assert "Stopping a chain" in publish
+    assert "every request of the chain that is not published yet, the stopped one and every one above it" in publish
+    assert "git switch --detach" in publish
+    assert "git branch -f <branch> <old-head>" in publish
+    assert "makes the same stop" in publish
+
+
+def test_requests_are_processed_one_at_a_time_base_to_top():
+    assert "run steps 4 to 6 for one request before you touch the one above it" in _step(4)
+    assert "Publish each request right after its check" in _step(6)
+
+
+def test_a_request_whose_base_was_retargeted_by_the_host_is_also_marked():
+    listing = _step(2)
+
+    assert "GitHub already retargeted to `<default>`" in listing
+    assert "git merge-base --is-ancestor <last-head-commit> <branch>" in listing
+    assert "`<old-base>` of a marked request is the last head commit of the landing that marked it" in listing
+
+
+def test_only_a_merge_into_the_default_branch_is_a_landing_and_a_reused_branch_is_skipped():
+    listing = _step(2)
+
+    assert "Its base branch was `<default>`" in listing
+    assert "A request merged into another feature branch is not a landing" in listing
+    assert "No open request has the same head branch name" in listing
+
+
+def test_old_base_comes_from_the_host_and_must_exist_locally():
+    plan = _step(3)
+
+    assert "not `origin/<base>`" in plan
+    assert "git cat-file -e <old-base>^{commit}" in plan
+    assert "git fetch origin <old-base>" in plan
+    assert "stop for that chain and say the commit could not be fetched" in plan
+    assert "git rev-parse origin/<base>" not in plan
+
+
+def test_the_archived_glob_drops_the_same_paths_as_archive():
+    cleanup = _step(9)
+
+    for part in [".trees/", ".scratch/", "node_modules/", "sample/", "tests/"]:
+        assert f"`{part}`" in cleanup
+    archive = (TOOLKIT / "commands" / "jois-code" / "archive.md").read_text(encoding="utf-8")
+    assert "Drop first every match whose path holds `.trees/`, `.scratch/`, `node_modules/`, `test/`, `tests/` or `sample/`" in archive
