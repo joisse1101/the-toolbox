@@ -35,7 +35,9 @@ Before it opens anything, it uses only commands the repo's own documents state, 
 
 It never merges. A hook in the command's frontmatter blocks `gh pr merge`, `glab mr merge`, `glab mr accept`, `--auto`, `--auto-merge`, `--when-pipeline-succeeds` and merge calls through `gh api` or `glab api`. A hook is a check that runs before a tool call and can refuse it, and this one stays active for the rest of the session once the command has been invoked. The hook looks for those words anywhere in a shell command's text, so text that merely mentions them is refused too. For that reason the command passes each PR body from a file (`--body-file` on GitHub, `--description-file` on GitLab).
 
-When it finishes, it lists every PR it opened in the order to merge, with a merge command for each, for you to run. On GitHub a PR that nothing is stacked on gets `gh pr merge <n> -s -d`. On GitLab it gets `glab mr merge <n> --squash --remove-source-branch`. A PR that another PR is based on gets the same command without `-d` or `--remove-source-branch`, because deleting its branch closes the PR above it and GitHub cannot reopen that one. On GitLab the command also creates such a base with `--remove-source-branch=false`, and the list warns that "Delete source branch" must stay off for a stacked base and for a branch you will reuse. For each PR above it the list gives the follow-up in order: rebase, push with `--force-with-lease`, retarget to the default branch, delete the earlier branch.
+When it splits, a group that depends on no other group is based on the default branch directly, so its PR is never part of a stack. Only a group that really depends on another is based on the group before it. This keeps the number of restacks small.
+
+When it finishes, it lists every PR it opened in the order to merge, with a merge command for each, for you to run. On GitHub a PR that nothing is stacked on gets `gh pr merge <n> -s -d`. On GitLab it gets `glab mr merge <n> --squash --remove-source-branch`. A PR that another PR is based on gets the same command without `-d` or `--remove-source-branch`, because deleting its branch closes the PR above it and GitHub cannot reopen that one. On GitLab the command also creates such a base with `--remove-source-branch=false`, and the list warns that "Delete source branch" must stay off for a stacked base and for a branch you will reuse. For each PR above it the list gives the follow-up in order: rebase, push with `--force-with-lease`, retarget to the default branch, delete the earlier branch. The summary also says that `/jois-git:land` does the restack for a stack after a base PR merges, and that the listed steps are the manual way.
 
 It replaces the old `/write-pr` skill. If you installed that, delete `~/.claude/skills/write-pr`, because the installer only manages items the toolkit still holds. Then run `.\Install-Toolkit.ps1 -Command jois-git -Force`.
 
@@ -47,9 +49,28 @@ It brings the open PR (or GitLab merge request) of the current branch up to date
 - A push of commits the remote lacks.
 - A refreshed body, built from the same template and verification rules as `/jois-git:write-pr`, shown to you as a diff against the live body. Its Related Issues follow the same `Closes` and `Refs` rule as write-pr: `Closes #<n>` only when every story of that issue is built, otherwise `Refs #<n>`, and `Refs <url>` for another repository.
 
+This restack covers only the current branch. When it offers one, the presentation notes that `/jois-git:land` restacks a whole stack at once.
+
 One confirmation word covers everything it will do, listed first. It pushes plainly, except the `--force-with-lease` push of a restack you confirmed. It never uses `--force`, never renames or deletes a branch, and never merges (the same hook as write-pr, covering `gh` and `glab`). Its summary carries the same GitLab "Delete source branch" warning. With no open PR it says so and points to `/jois-git:write-pr`.
 
 It is also a single file, so the body template and verification sections are copied from write-pr, and `python toolkit/check_toolkit.py` fails if the two copies differ. The same no-tests rule and targeted reviewer steps apply to its refreshed body.
+
+### /jois-git:land
+
+It brings a stack of squash-merged PRs up to date after a merge. A squash merge makes new commits on the default branch, so a branch cannot tell by itself that its base PR merged. The command asks the host instead: a PR is marked for restack when its base branch is not the default branch and the PR with that head has merged. It uses the same host check, `gh` and `glab` calls and GitLab wording as write-pr. It declares `disable-model-invocation: true`, carries the same merge-blocking hook, and never merges.
+
+It first runs `git fetch` and stops on a dirty working tree. It then restacks from the lowest marked PR upward with `git rebase --onto origin/<default> <old-base> <branch>`, and rebases each PR above onto the branch below it, after that branch moved. On a conflict it runs `git rebase --abort` and stops for that branch and every branch above it, because they depend on it.
+
+Each restack is checked with `git range-diff`, which pairs the commits before and after and marks each pair. `=` means the same patch, and `!`, `<` or `>` mean a changed, dropped or added commit. When every pair is `=`, the PR's changes did not move, so the command pushes without the confirmation word, using `--force-with-lease=<branch>:<old-head>`. The lease makes the push fail if someone else pushed to the branch, instead of overwriting it. It then retargets the lowest PR to the default branch. When any pair differs, it shows the range-diff, puts the branch back as it was, and asks for a confirmation word. It never uses `--force` without the lease. The commit rule allows this one push exception (see [Rules](Rules.md)).
+
+Then it tidies up, and none of it loses unpublished work:
+
+- Local default branch moves with `git merge --ff-only origin/<default>` when it is checked out, or with `git branch -f` when it is not and is an ancestor of the remote one. A diverged one is left alone and reported.
+- A local branch whose PR merged is deleted with `git branch -D` only when its tip equals the PR's last head commit on the host. A squash-merged branch is never an ancestor, so `git branch -d` would refuse it. A branch with extra local commits is kept and named.
+- It never deletes a remote branch, because deleting a base branch closes the requests based on it on GitLab.
+- For each slice whose `ARCHIVED.md` is on the remote default branch while working files remain, it starts `/jois-code:archive cleanup <backlog>/<slice>` through the Skill tool. Archive still asks "Delete them" or "Keep them", and land deletes no file itself.
+
+A run with nothing merged changes nothing and only reads, so it is safe to repeat. To watch for a merge, type `/loop <interval> /jois-git:land` yourself. Claude cannot start the command on its own, but `/loop` sends it as a typed prompt. The summary lists what was restacked, what was pushed with its lease, and what was kept and why.
 
 ### /jois-git:write-issue
 
