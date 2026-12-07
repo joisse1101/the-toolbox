@@ -11,7 +11,7 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\\\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*merge)') { [Console]::Error.WriteLine('update-pr never merges: the user runs gh pr merge or glab mr merge'); exit 2 }"
 metadata:
-  version: "1.7.1"
+  version: "1.8.0"
   last_updated: "2026-12-04"
 ---
 
@@ -120,6 +120,7 @@ The two merge rows are for the user to run. The command never runs them.
    - A base that has an open PR, or no PR, is left alone.
    - When it applies, the new base is `origin/<default>`.
    - Otherwise the new base is `origin/` plus the PR's base branch.
+   - This restacks only the current branch. `/jois-git:land` restacks a whole stack.
 4. **Read the PR's commits.**
    - Run `git log --reverse --format="%h %s" origin/<new-base>..HEAD`.
    - Then run `git diff --numstat origin/<new-base>...HEAD`.
@@ -162,6 +163,7 @@ The two merge rows are for the user to run. The command never runs them.
 8. **Present and stop.**
    - Show, in this order, what will happen after the word:
      - The restack, if any: `git rebase --onto origin/<default> <old-base> <branch>`, `git push --force-with-lease`, the "Change target" call to `<default>` (`gh pr edit <n> --base <default>`, or on GitLab `glab mr update <n> --target-branch <default>`).
+     - When there is a restack, a note that `/jois-git:land` restacks the PRs above this one, and a whole stack at once.
      - Otherwise the push, if any: the commits a plain `git push` sends.
      - Whether the PR needs tests and why, in one line, so the author can reply that it does.
      - The title (old and new, or "unchanged") and the body diff.

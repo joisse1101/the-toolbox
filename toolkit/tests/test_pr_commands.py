@@ -383,3 +383,32 @@ def test_cleanup_mode_removes_the_working_files_and_the_pr_bullet_keeps_the_ques
     assert "the cleanup mode of `/jois-code:archive` removes with the other working files after the PR merges" in text
     assert "Its cleanup mode removes the result files after the PR merges" in text
     assert "with the stage, the question, the choice and the reason" in text
+
+
+def _step(name, number, next_number):
+    steps = _text(name).split("\n## Steps\n", 1)[1].split("\n## ", 1)[0]
+    return steps.split(f"\n{number}. **", 1)[1].split(f"\n{next_number}. **", 1)[0]
+
+
+def test_update_pr_points_to_land_and_keeps_the_manual_only_flag():
+    text = _text("update-pr.md")
+
+    assert "disable-model-invocation: true" in _frontmatter("update-pr.md")
+    assert "`/jois-git:land` restacks a whole stack" in _step("update-pr.md", 3, 4)
+    assert "`/jois-git:land` restacks the PRs above this one" in _step("update-pr.md", 8, 9)
+    assert "`git rebase --onto origin/<default> <old-base> <branch>`" in text
+
+
+def test_write_pr_bases_an_independent_group_on_the_default_branch():
+    grouping = _step("write-pr.md", 3, 4)
+    opening = _step("write-pr.md", 8, 9)
+
+    assert "depends on no other group is based on `<base>` directly" in grouping
+    assert "Only a group that depends on another group is based on the group before it" in grouping
+    assert "depends on no other group is never retried on another group's branch" in opening
+
+
+def test_write_pr_summary_points_to_land_for_the_restack():
+    summary = _text("write-pr.md").split("\n## Final summary\n", 1)[1].split("\n## Guidelines\n", 1)[0]
+
+    assert "`/jois-git:land` restacks it after a base PR merges" in summary
