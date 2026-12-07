@@ -1,10 +1,10 @@
 ---
 name: "JOIS: Run"
-description: "Take one planned slice from build to an open-ready PR: start apply, validate, archive and write-pr in turn, fix failed claims for at most two rounds, and stop where a person is needed, ending at write-pr's confirmation word. Never pushes, opens a PR or merges"
+description: "Take one planned slice from build to an open-ready PR: start apply, validate, archive and write-pr (or update-pr when review comments exist) in turn, fix failed claims and open review comments for at most two rounds together, and stop where a person is needed, ending at the confirmation word of write-pr or update-pr. Never pushes, opens a PR or merges"
 disable-model-invocation: true
 allowed-tools: Skill, Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Bash(git status:*), Bash(git rev-parse:*), Bash(git branch --show-current:*), Bash(node *jois-story-plan*read-diagrams.mjs*), AskUserQuestion
 metadata:
-  version: "1.0.2"
+  version: "1.1.0"
   last_updated: "2026-12-07"
 ---
 
@@ -12,13 +12,13 @@ Run the stages after plan for one slice written by `jois-story-plan`, so the use
 
 ## Files this command writes
 
-This command writes one file in the slice folder: `decisions.md`, one bullet appended per choice made where a stage would have asked the user. It is created only when there is a first bullet. The stages it starts write the other files. Archive's cleanup mode removes `decisions.md` with the other working files after the PR merges. The lifecycle of each file is in [the file table](../../skills/jois-story-plan/references/plans-files.md).
+This command writes one file in the slice folder: `decisions.md`, one bullet appended per choice made where a stage would have asked the user. It is created only when there is a first bullet. It only reads `review-comments.md`, which `/jois-code:triage` writes and apply's fix mode marks. The stages it starts write the other files. Archive's cleanup mode removes `decisions.md` and `review-comments.md` with the other working files after the PR merges. The lifecycle of each file is in [the file table](../../skills/jois-story-plan/references/plans-files.md).
 
 ## Rules
 
 - You drive the stages. You never implement a task, write a wiki page or commit.
 - Start every stage with the Skill tool in this session. Never hand a stage to a subagent, because the stages start subagents of their own.
-- Never run `git push`, open a PR or merge one. Pushing and opening the PR happen only inside write-pr, after the user types its confirmation word.
+- Never run `git push`, open a PR or merge one. Pushing and opening or refreshing the PR happen only inside write-pr or update-pr, after the user types that command's confirmation word. The run makes no host call itself.
 - Answer a question yourself only for the defaults the stages define for run mode: apply keeps earlier edits after a stopped run, and archive approves its own map and diffs and keeps the known limits in `ARCHIVED.md`. Every other question goes to the user.
 - Keep nothing only in the conversation. The slice folder is the state, so a stopped run resumes by being run again.
 
@@ -52,17 +52,20 @@ Once the slice is settled, announce its backlog and name. A slice is the folder 
 
 ## The loop
 
-Repeat these steps. Count the fix rounds of this run as you go, and start at zero.
+Repeat these steps. Count the fix rounds of this run as you go, and start at zero. A round for a `not met` claim and a round for an open review comment count in the same total.
 
-1. **Reread the folder.** Read `tasks.md`, `validation.md`, `ARCHIVED.md` (each when it exists) and `git rev-parse HEAD`. Never rely on what you remember of the earlier pass, because the context may have been compacted.
+1. **Reread the folder.** Read `tasks.md`, `validation.md`, `ARCHIVED.md` and `review-comments.md` (each when it exists) and `git rev-parse HEAD`. Never rely on what you remember of the earlier pass, because the context may have been compacted.
 2. **Pick the stage.** Take the first row that holds, by the rules of the "Which command is next" table of the [Story to Code](../../../wiki/Story-To-Code.md) page:
 
    | The folder shows | Stage |
    | --- | --- |
+   | `review-comments.md` holds a bug or quality entry with the status `open`, and fewer than two fix rounds are done this run | apply in fix mode |
    | A task in `tasks.md` is not ticked (`- [ ]`) | apply |
-   | `validation.md` says `Validated: yes` and `ARCHIVED.md` records the same tested commit as `validation.md` | write-pr |
+   | `validation.md` says `Validated: yes` and `ARCHIVED.md` records the same tested commit as `validation.md` | write-pr, or update-pr when the folder holds `review-comments.md` |
    | No `validation.md`, or `Validated: no`, or a `Tested commit:` that is not `git rev-parse HEAD` | validate |
    | `Validated: yes` at the current commit, and no `ARCHIVED.md` that records that tested commit | archive |
+
+   The review row comes first because a comment from a reviewer is newer than every record in the folder. The file may be missing, and then the row never holds. Before you use the table, check `review-comments.md` for a story-change entry with the status `open` or `proposed`. When there is one, stop as the Stops section says and start no stage, because a fix would be built for stories that are about to change. A new-scope entry starts no fix and stops nothing.
 
    The write-pr row comes before the stale-validation row on purpose. Archive's own commit moves `HEAD`, so after archive the tested commit is no longer `HEAD`. Without that row the run would validate and archive again and never reach write-pr.
 
@@ -71,20 +74,25 @@ Repeat these steps. Count the fix rounds of this run as you go, and start at zer
    - apply: `jois-code:apply` with the argument `slice <backlog>/<slice> run`.
    - validate: `jois-code:validate` with the argument `slice <backlog>/<slice>`.
    - archive: `jois-code:archive` with the argument `slice <backlog>/<slice> run`.
+   - apply in fix mode (the review row or a `not met` claim): `jois-code:apply` with the argument `slice <backlog>/<slice> fix`.
    - write-pr: `jois-git:write-pr`. It shows the PRs and names its confirmation word.
+   - update-pr: `jois-git:update-pr`, when the slice folder holds `review-comments.md`. It shows the refresh and names its confirmation word. When it reports that the branch has no open PR, start `jois-git:write-pr` instead, because the file is left from a PR that was closed.
    - The Skill tool may refuse a stage that is not installed. Say which stage and name `Install-Toolkit.ps1` (`-Command jois-code` or `-Command jois-git`), and stop.
 4. **Read the result** and decide as the next section says. After apply or archive, go back to step 1. After validate, read `validation.md` first.
    - A stage ends with its own summary, and often with a line that names the next command or says it stops. That ends the stage, not the run. Do not end the turn and do not print that line as your answer: go straight back to step 1 and start the next stage yourself. Only the Stops section ends the run.
 
 A question a stage asks the user is the user's. Pass it on, wait for the answer and let the stage go on. Do not answer it, apart from the defaults listed in the Rules.
 
-## Fixing failed claims
+## Fixing failed claims and review comments
 
-After validate, read the rows of `validation.md`.
+After validate, read the rows of `validation.md`. Both kinds of fix round share one cap of two per run.
 
 - A `could not test` claim is checked first. When `validation.md` holds both `not met` and `could not test` claims, stop on the `could not test` claim as the Stops section says and start no fix round, because a fix cannot settle a claim that cannot be tested.
+- An open bug or quality entry of `review-comments.md`, with fewer than two fix rounds done: start `jois-code:apply` with the argument `slice <backlog>/<slice> fix`, add one to the round count, append a bullet for the review round to `decisions.md`, then go back to step 1. The folder then says validate, and after it archive, because the fix commit makes the earlier records out of date.
 - A `not met` claim, with fewer than two fix rounds done: start `jois-code:apply` with the argument `slice <backlog>/<slice> fix`, add one to the round count, append a bullet for the round to `decisions.md`, then go back to step 1. The folder then says validate, because the fix commit makes the earlier validation out of date.
 - A `not met` claim after the second round: stop before archive and name each such claim with its evidence from `validation.md`. Say the user decides whether the story or the code is wrong.
+- A bug or quality entry still `open` after the second round: stop and name each such entry with its evidence and location from `review-comments.md`. Say the user decides whether the comment or the code is right, and that the way out is to run `/jois-code:triage` to decline the entry (it becomes `replied`, which counts as done), or to fix it by hand.
+- An entry with the status `replied` or `fixed` is done: the run starts no fix for it and counts it in no stop.
 - Apply in fix mode that says "nothing to fix", refuses, or reports `blocked:` is a stop.
 
 ## Stops
@@ -95,8 +103,10 @@ Stop and name the reason when any of these holds. A stop changes nothing in the 
 - A claim is `could not test`: name the claim and the reason validate gave, and say archive is not run.
 - A stage reports `blocked:` or fails: show its question or its failing output.
 - A stage asks a question the run has no default for and the user has not answered.
-- Two fix rounds are done and a claim is still `not met`.
-- write-pr shows the PRs and names its confirmation word. This is the final stop: end the turn there and push nothing.
+- Two fix rounds are done (claims and review comments together) and a claim is still `not met` or a bug or quality entry is still `open`.
+- `review-comments.md` holds a story-change entry that is `open` or `proposed`: name the entry, say the slice must be redrawn with `jois-story-plan` once the superseding story is accepted, say `/jois-code:triage` must be run again, and start no fix.
+- write-pr or update-pr shows its result and names its confirmation word. This is the final stop: end the turn there and push nothing.
+- update-pr reports that the PR is up to date and names no confirmation word. This is the final stop too: the run ends there, and nothing is pushed.
 
 At the final stop, say in one line that the code, fix and archive commits are on the branch, and that the changed commands and the commit rule must be installed together with `Install-Toolkit.ps1`, because an older commit rule may make archive ask for the word. Say that after the PR merges, `/jois-code:archive cleanup <backlog>/<slice>` removes the working files.
 
@@ -110,9 +120,9 @@ The format is one line per decision, with four fields separated by ` | `:
 - <stage>: <question> | <options> | <choice> | <reason>
 ```
 
-For this command the stage is `run`. A fix round is logged as `- run: validate reported a not met claim | fix or stop | fix round <n> | claims <ids> were not met at commit <short hash>`.
+For this command the stage is `run`. A fix round is logged as `- run: validate reported a not met claim | fix or stop | fix round <n> | claims <ids> were not met at commit <short hash>`. A round for review comments is logged as `- run: review-comments.md holds open entries | fix or stop | fix round <n> | entries <comment ids> were open at commit <short hash>`.
 
-Create the file only for the first bullet. When the run made no choice, write no file. The run writes no other file. The lifecycle of `decisions.md` is in [the file table](../../skills/jois-story-plan/references/plans-files.md), where the PR commands read it from.
+Create the file only for the first bullet. When the run made no choice, write no file. The run writes no other file. The lifecycle of `decisions.md` is in [the file table](../../skills/jois-story-plan/references/plans-files.md), where the PR commands read it from. `review-comments.md` is a file of `/jois-code:triage`: the run reads it and never writes it.
 
 ## Resuming
 
@@ -120,3 +130,4 @@ Create the file only for the first bullet. When the run made no choice, write no
 - If the session is compacted or ends, run `/jois-code:run slice <backlog>/<slice>` again.
 - It rereads the folder and starts at the stage the folder shows.
 - The fix round count restarts at zero in a new run.
+- A `review-comments.md` left from a closed PR is harmless: update-pr reports no open PR and the run starts write-pr.
