@@ -3,7 +3,7 @@
 // the story skills print is built from these rows, so a file the table lacks is a file the block would not cover.
 //
 // Lifecycles: `committed` (belongs in git), `local` (stays on the machine, ignored), `user decides` (re-included so a plain
-// `git add` works, untracked until the user commits it or declines), `removed by archive` (/jois-code:archive deletes it).
+// `git add` works, untracked until the user commits it or declines), `removed by archive` (/jois-code:archive's cleanup mode deletes it after the PR merges).
 //
 // gitignoreBlock({ dataDir, root }) answers the block as text for a data folder inside the project, or null when the folder
 // is outside the project (or is the project itself), where no .gitignore of the project applies.
@@ -39,6 +39,7 @@ export const PLANS_FILES: PlansFile[] = [
   { path: 'slices/<slice>/review.md', writer: '/jois-code:apply', lifecycle: ['local', 'removed by archive'] },
   { path: 'slices/<slice>/validation.md', writer: '/jois-code:validate', lifecycle: ['local', 'removed by archive'] },
   { path: 'slices/<slice>/validation.partial.md', writer: '/jois-code:validate', lifecycle: ['local', 'removed by archive'] },
+  { path: 'slices/<slice>/decisions.md', writer: '/jois-code:run, /jois-code:apply and /jois-code:archive (run mode)', lifecycle: ['local', 'removed by archive'] },
 ];
 
 // A row's path as a gitignore pattern under the backlog folder: `<slice>` stands for any slice name.
