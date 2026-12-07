@@ -32,10 +32,18 @@ CODE_SCOPED_RULES = (
     "jois-code-quality.md",
 )
 SHARED_PR_SECTIONS = ("PR body template", "Author Verification")
-# `/jois-code:review` starts validate through the Skill tool, and `/jois-code:apply` starts review the
-# same way. The Skill tool refuses a command with `disable-model-invocation: true`. Validate keeps
-# its own confirmation before it runs a foreign PR, and review never edits, commits or pushes.
-MODEL_STARTABLE_COMMANDS = ("commands/jois-code/validate.md", "commands/jois-code/review.md")
+# `/jois-code:review` starts validate through the Skill tool, `/jois-code:apply` starts review the
+# same way, and `/jois-code:run` starts apply, archive and write-pr the same way. The Skill tool
+# refuses a command with `disable-model-invocation: true`. Validate keeps its own confirmation before
+# it runs a foreign PR, review never edits, commits or pushes, apply and archive refuse an unready
+# slice, and write-pr still needs the confirmation word before a push. Run itself keeps the flag.
+MODEL_STARTABLE_COMMANDS = (
+    "commands/jois-code/validate.md",
+    "commands/jois-code/review.md",
+    "commands/jois-code/apply.md",
+    "commands/jois-code/archive.md",
+    "commands/jois-git/write-pr.md",
+)
 # Load in every session on purpose: a commit can contain no code (images, deletions, docs),
 # verification (a push, a deploy, a request for data) touches no code file either, and replies
 # happen without touching a file. Installs (`pip`, `npm -g`) touch no code file either, and the
