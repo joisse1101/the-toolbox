@@ -131,7 +131,7 @@ Read `UC-<slice>.md` (the stories and their acceptance criteria), `validation.md
 
 Never write an entry without its evidence. When the evidence cannot be shown, the comment is not that class.
 
-A comment that is only a question or praise is listed apart with a suggested answer. It gets no entry and is sorted as none of the four classes.
+A comment that is only a question or praise is listed apart with a suggested answer. So is a comment that claims a defect the evidence does not show, such as a bug report on code that meets its criterion: its answer cites the evidence that the code is right. Neither gets an entry or one of the four classes.
 
 When triage cannot tell a bug from new scope, it asks the user with AskUserQuestion. The question names the comment and the criterion in doubt, and triage writes no entry for it before the answer. Triage must never take the reading that makes the work larger as a default.
 
@@ -170,7 +170,7 @@ On a rerun, set a story-change entry to `fixed` when `UC-<slice>.md` lists the s
 
 ## Replies
 
-Draft one reply per comment, citing its entry's evidence. That includes the comments listed apart as a question or praise, which get their suggested answer. For an entry that waits for a fix, the draft says a fix is coming and cites the evidence.
+Draft one reply per comment, citing its entry's evidence. That includes the comments listed apart as a question or praise, which get their suggested answer. For an entry that waits for a fix, the draft says a fix is coming and cites the evidence. For a story change or new scope, the draft says a story was proposed only when `jois-story-propose` wrote one in this run; otherwise it says the request is recorded for the story owner to decide.
 
 1. Show every draft together, with the comment id and author it answers.
 2. Name one confirmation word, a common word that differs from your previous prompt's, and say: "Reply with <word> to post these replies, or tell me what to change."

@@ -478,3 +478,13 @@ def test_closing_line_names_the_run_command():
     closing = _section("Next step")
     assert "`/jois-code:run slice <backlog>/<slice>`" in closing
     assert "fixes, validates, archives and refreshes the PR" in closing
+
+
+def test_an_unproven_defect_claim_is_listed_apart_with_its_evidence():
+    sorting = _section("Sorting")
+    assert "claims a defect the evidence does not show" in sorting
+
+
+def test_a_story_reply_claims_a_proposal_only_when_one_was_written():
+    replies = _section("Replies")
+    assert "a story was proposed only when `jois-story-propose` wrote one in this run" in replies
