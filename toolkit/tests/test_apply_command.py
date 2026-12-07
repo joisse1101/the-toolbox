@@ -33,7 +33,7 @@ def test_description_says_who_starts_it():
 
 
 def test_metadata_is_raised():
-    assert 'version: "2.7.2"' in _frontmatter()
+    assert 'version: "2.8.0"' in _frontmatter()
 
 
 def test_git_push_is_still_absent():
@@ -79,7 +79,7 @@ def test_run_mode_changes_only_that_question():
 
 def test_fix_mode_refuses_when_validation_is_missing():
     fix = _section("Fix mode")
-    assert "When it is missing, dispatch nothing" in fix
+    assert "When it is missing and no entry is open, dispatch nothing" in fix
     assert "/jois-code:validate" in fix
 
 
@@ -126,3 +126,62 @@ def test_fix_mode_commits_before_it_reviews_so_review_md_names_the_fix_commit():
 def test_fix_mode_skips_the_stop_of_step_2_for_a_fully_ticked_slice():
     fix = _section("Fix mode")
     assert "fix mode skips the stop of step 2 that fires when every task is ticked" in fix
+
+
+# Fix mode: review-comments.md input
+
+def test_fix_mode_reads_both_inputs():
+    fix = _section("Fix mode")
+    assert "**Read the two inputs.**" in fix
+    assert "`not met` claims of a current `validation.md`" in fix
+    assert "open bug and quality entries of `review-comments.md`" in fix
+
+
+def test_fix_mode_takes_open_bug_and_quality_entries_whoever_wrote_them():
+    fix = _section("Fix mode")
+    assert "class is `bug` or `quality` and whose status is `open`" in fix
+    assert "whoever wrote the comment, whatever the state of `validation.md`" in fix
+
+
+def test_fix_mode_goes_on_with_entries_when_validation_is_stale_or_missing():
+    fix = _section("Fix mode")
+    assert "When it is missing and an entry is open, take no claims and go on with the entries" in fix
+    assert "When they differ and an entry is open" in fix
+    assert "leave its claims out and go on with the entries" in fix
+
+
+def test_fix_mode_stops_on_stale_validation_only_when_no_entry_is_open():
+    fix = _section("Fix mode")
+    assert "When they differ and no entry is open, dispatch nothing" in fix
+
+
+def test_fix_mode_has_nothing_to_fix_without_claim_or_entry():
+    fix = _section("Fix mode")
+    assert 'When there is no claim and no open entry, dispatch nothing, say "nothing to fix"' in fix
+
+
+def test_fix_mode_ignores_story_change_and_new_scope_with_a_line():
+    fix = _section("Fix mode")
+    assert "`story change` or `new scope`" in fix
+    assert "dispatch nothing for them and say in one line that they are ignored" in fix
+
+
+def test_fix_mode_brief_carries_comment_evidence_and_location():
+    fix = _section("Fix mode")
+    brief = fix.split("3. **Dispatch one fix group**", 1)[1].split("\n4. ", 1)[0]
+    for part in ("comment id", "its comment", "its evidence", "its location"):
+        assert part in brief
+    assert "must not edit `tasks.md` or `review-comments.md`" in brief
+
+
+def test_fix_mode_marks_entries_fixed_after_the_commit_with_edit():
+    fix = _section("Fix mode")
+    commit = fix.split("5. **Commit the fix**", 1)[1].split("\n6. ", 1)[0]
+    assert commit.index("Use one message") < commit.index("set each entry the fix covered to `fixed` with `Edit`")
+    assert "never stage `tasks.md`, `review-comments.md` or anything else under the slice folder" in commit
+
+
+def test_review_comments_file_is_listed_and_editable():
+    tools = _allowed_tools()
+    assert "Edit" in tools and "Edit(**/slices/*/review-comments.md)" not in tools
+    assert "`review-comments.md`" in _section("Files this command writes")
