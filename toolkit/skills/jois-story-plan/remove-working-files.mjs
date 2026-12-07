@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Removes the working files of an archived slice, so the folder keeps only ARCHIVED.md and source.json. Usage:
 //   node <skill folder>/remove-working-files.mjs <backlog> <slice> [--check]
-// It refuses unless the slice folder holds ARCHIVED.md, deletes only UC-<slice>.md, tasks.md, review.md, validation.md and
+// It refuses unless the slice folder holds ARCHIVED.md, deletes only UC-<slice>.md, tasks.md, review.md, validation.md, decisions.md and
 // validation.partial.md, and prints each of them with `tracked` or `untracked` (from `git ls-files`, so the reader knows
 // which a delete can be undone from git) and every other file it kept. --check prints the same and deletes nothing.
 // The data folder comes from the PLANNER_CONFIG variable, else .plans or a planner.config.yaml in the current folder (see lib/skill-support/resolve-data-dir.mjs).
@@ -14,7 +14,7 @@ import { diagramsFolder, slicePath, SOURCE_FILE } from './read-diagrams.mjs';
 import { dataDirOrThrow } from './lib/skill-support/resolve-data-dir.mjs';
 
 const ARCHIVED_FILE = 'ARCHIVED.md';
-const workingFiles = (slice) => [`UC-${slice}.md`, 'tasks.md', 'review.md', 'validation.md', 'validation.partial.md'];
+const workingFiles = (slice) => [`UC-${slice}.md`, 'tasks.md', 'review.md', 'validation.md', 'validation.partial.md', 'decisions.md'];
 
 // Whether git tracks the file. A folder outside any repository, or a failing git, counts as untracked.
 function isTracked(sliceDir, name) {

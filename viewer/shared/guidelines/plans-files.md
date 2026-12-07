@@ -24,6 +24,7 @@ This page lists every file the story skills, the `jois-code` commands and the pl
 | `slices/<slice>/review.md` | /jois-code:apply | local, removed by archive |
 | `slices/<slice>/validation.md` | /jois-code:validate | local, removed by archive |
 | `slices/<slice>/validation.partial.md` | /jois-code:validate | local, removed by archive |
+| `slices/<slice>/decisions.md` | /jois-code:run, /jois-code:apply and /jois-code:archive (run mode) | local, removed by archive |
 
 ## The lifecycles
 
@@ -33,7 +34,7 @@ This page lists every file the story skills, the `jois-code` commands and the pl
 
 `user decides` files are the slice's plan: the use-case file and the task list. The block re-includes them so a plain `git add` works, and they show as untracked until the user commits them or leaves them out.
 
-`removed by archive` files are working files that `/jois-code:archive` deletes once `ARCHIVED.md` holds their summary. A reduced slice keeps only `ARCHIVED.md` and `source.json`.
+`removed by archive` files are working files. Archiving itself keeps them, after `ARCHIVED.md` holds their summary, and `/jois-code:archive`'s cleanup mode deletes them once the slice's PR has merged. A reduced slice keeps only `ARCHIVED.md` and `source.json`.
 
 ## Printing the block
 

@@ -78,3 +78,24 @@ test('the check fails when a row is removed', () => {
     }
   }
 });
+
+test('decisions.md is a local, removed-by-archive row written by the run command', () => {
+  const row = PLANS_FILES.find((entry) => entry.path === 'slices/<slice>/decisions.md');
+  assert.ok(row, 'no decisions.md row');
+  assert.deepEqual(row.lifecycle, ['local', 'removed by archive']);
+  assert.match(row.writer, /\/jois-code:run/);
+  assert.match(row.writer, /\/jois-code:apply/);
+  assert.match(row.writer, /\/jois-code:archive/);
+});
+
+test('the printed .gitignore block re-includes exactly the committed and user-decides rows, so decisions.md stays ignored', async () => {
+  const { gitignoreBlock } = await import(`${planUrl}/lib/skill-support/plans-files.mjs`);
+  const block = gitignoreBlock({ dataDir: path.join(TOOLKIT, '.plans'), root: TOOLKIT });
+  assert.ok(block, 'no block printed');
+  const reIncluded = block.split('\n').filter((line) => line.startsWith('!') && line.includes('/*/slices/*/') && !line.endsWith('/'));
+  const expected = PLANS_FILES.filter(
+    (row) => row.path.startsWith('slices/') && (row.lifecycle.includes('committed') || row.lifecycle.includes('user decides')),
+  ).map((row) => `!.plans/*/${row.path.replace(/<slice>/g, '*')}`);
+  assert.deepEqual(reIncluded, expected);
+  assert.ok(!block.includes('decisions.md'), 'decisions.md must not be re-included');
+});

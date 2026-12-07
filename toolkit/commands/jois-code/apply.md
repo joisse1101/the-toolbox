@@ -1,11 +1,10 @@
 ---
 name: "JOIS: Apply"
-description: "Apply a slice one group of tasks at a time: hand each group to task-applier, record its results in tasks.md, then commit it by itself on an unprotected branch (never main or master, never a push), or stop with nothing committed in a doubtful case. The last group's code is reviewed with /jois-code:review and its findings fixed before the tests, which run once, as the task in the last group"
-allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git add:*), Bash(git commit:*), Bash(git branch --show-current:*), Bash(git rev-parse:*), Bash(git ls-files:*), Bash(node *jois-story-plan*read-diagrams.mjs*), Skill, Read, Edit, Write(**/slices/*/review.md), Glob, Agent, Monitor, AskUserQuestion
-disable-model-invocation: true
+description: "Start only when the user asks or from /jois-code:run. Apply a slice one group of tasks at a time: hand each group to task-applier, record its results in tasks.md, then commit it by itself on an unprotected branch (never main or master, never a push), or stop with nothing committed in a doubtful case. The last group's code is reviewed with /jois-code:review and its findings fixed before the tests, which run once, as the task in the last group"
+allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git add:*), Bash(git commit:*), Bash(git branch --show-current:*), Bash(git rev-parse:*), Bash(git ls-files:*), Bash(node *jois-story-plan*read-diagrams.mjs*), Skill, Read, Edit, Write(**/slices/*/review.md), Write(**/slices/*/decisions.md), Glob, Agent, Monitor, AskUserQuestion
 metadata:
-  version: "2.6.0"
-  last_updated: "2026-11-30"
+  version: "2.7.2"
+  last_updated: "2026-12-07"
 ---
 
 Apply a slice written by `jois-story-plan` by handing its tasks to the `task-applier` agent, one group at a time.
@@ -16,10 +15,20 @@ This command writes these files in the slice folder:
 
 - `tasks.md` (the ticks)
 - `review.md`
+- `decisions.md` (run mode only: one bullet appended per question skipped)
 
 The lifecycle of each file is in [the file table](../../skills/jois-story-plan/references/plans-files.md).
 
-`review.md` is a working file: `/jois-code:archive` copies it into `ARCHIVED.md` and then removes it. This command never stages it and never reads it back except to replace it. `tasks.md` is staged with each group's commit only when `git ls-files` lists it (step 10).
+## Modes
+
+The argument can end with one mode word, `run` or `fix`. Drop it before reading the slice as the Finding the slice section says. With no mode word the command is the manual path, and every question below is asked.
+
+- **Run mode** (`run`) is set by `/jois-code:run`, or by a user who types the word. It changes one question only: the earlier-edits question of step 5 (see there). Every other question and every stop stays as in the manual path.
+- **Fix mode** (`fix`) is the one-round repair that the run starts after `/jois-code:validate` reports a `not met` claim. It follows the **Fix mode** section below instead of steps 5 to 11.
+
+The mode lives only in the argument of this call. Never read it from a file.
+
+`review.md` is a working file: `/jois-code:archive` copies it into `ARCHIVED.md` and then removes it, in its cleanup mode after the PR merges. This command never stages it and never reads it back except to replace it. `tasks.md` is staged with each group's commit only when `git ls-files` lists it (step 10).
 
 ## Finding the slice
 
@@ -96,7 +105,8 @@ A slice is the folder `<backlog>/slices/<slice>/` of the data folder the plan sk
    - **Left-over edits from an interrupted run.** Before the first dispatch of this run, run `git status` and `git diff --stat`, ignoring the slice's own folder as step 10 does.
      - A clean tree needs nothing.
      - Otherwise an earlier run was most likely stopped inside a group, after its agent edited files and before the commit. Name the changed files, the first pending group, and the pending tasks the edits most likely belong to.
-     - Ask once, with `AskUserQuestion`: keep the edits as the starting point (recommended), or stop so the user can set them aside. Dispatch nothing before the answer.
+     - **Manual path:** ask once, with `AskUserQuestion`: keep the edits as the starting point (recommended), or stop so the user can set them aside. Dispatch nothing before the answer.
+     - **Run mode:** do not ask. Keep the edits as the starting point, then append one bullet to `decisions.md` in the slice folder: `- apply: earlier edits found | keep or stop | keep | a stopped run left <the changed files> for group <the group>`. Create the file when it does not exist, and write with `Write` after reading the old text, so earlier bullets stay. Every other stop of this step stays.
      - On keep, tell the agent in the group's brief which files already hold a draft of its pending tasks, to read them first, then verify and finish them. Step 10 then counts those files as the group's.
      - On stop, end the command with nothing dispatched.
    - Take the last group in two parts. Part one is every task except its test task. It goes through steps 6 to 10, commit included, as a group of its own. Then step 10a (the review) runs. Part two is the test task, run as step 7 says. A fix the tests need is committed by step 10 as its own commit.
@@ -246,6 +256,22 @@ A slice is the folder `<backlog>/slices/<slice>/` of the data folder the plan sk
     - Repeat from step 6 until no group has a pending task.
     - The review of step 10a runs once before the test task, and the test task in the last group runs as step 7 says. Its failures run the fix loop of step 9, and the loop asks the user if a failure stays unexplained.
     - Then read the slice's `tasks.md` again. If no group has an unticked task, say the slice is built and name the next stage, and stop. Print only the one line of the next stage, with the real names, as the last line of this final reply, and not this command's own line. The next stage is `/jois-code:archive slice <backlog>/<slice>` when the slice's `validation.md` says `Validated: yes` at the current commit, and `/jois-code:validate slice <backlog>/<slice>` first otherwise (a fix commit after the review makes the earlier validation out of date). Name `jois-story-plan` only for the next slice, after archive. Never suggest `/opsx:archive`.
+    - **Run mode:** do not print the next stage's line and do not stop the session. End with one line, `apply done: back to /jois-code:run`, so the run rereads the folder and starts the next stage in the same turn.
+
+## Fix mode
+
+Fix mode repairs the claims that `validation.md` reports as `not met`, in one round. It never ticks, unticks or edits a task line, and it never edits `tasks.md`: the ticks mean "built and committed", and a fix does not change that.
+
+1. Pick the slice and read its files as steps 1 and 2 say, except that fix mode skips the stop of step 2 that fires when every task is ticked, because every task is always ticked here. Then run the staleness check of step 3 and the agent checks of step 4.
+2. **Check the validation is current.**
+   - Read `validation.md` from the slice folder. When it is missing, dispatch nothing, say to run `/jois-code:validate slice <backlog>/<slice>` first and stop.
+   - Compare its `Tested commit:` with `git rev-parse HEAD`. When they differ, dispatch nothing, say the validation is out of date, say to validate first and stop.
+   - Take the rows whose verdict is `not met`. When there are none, dispatch nothing, say "nothing to fix" and stop. A `could not test` row is not a claim to fix.
+3. **Dispatch one fix group** to `task-applier` as step 7 says, announced as step 6 says. The brief carries the slice name, the path of `UC-<slice>.md`, and for each `not met` claim its claim ID, its source task (the verbatim task text with its `Satisfies:` and `Verify:` lines, found by the task ID in the claim's source) and its evidence from `validation.md`. A claim whose source is a story criterion names the story, and the brief carries that criterion. The brief says the claim is the task, that the agent must not edit `tasks.md`, and that it must report as its own instructions say. Watch the agent as step 8 says.
+4. **Record the outcome** as step 9 says, with these changes. The fix loop of step 9 applies. Copy no `result:` clause and tick nothing in `tasks.md`.
+5. **Commit the fix** by step 10's conditions: a named branch other than `main` or `master`, nothing foreign staged or edited, and the same stops with nothing committed. Stage by explicit path and never stage `tasks.md`. Use one message `fix(<scope>): <subject>`, built from the claims fixed. A fix that changes no file is not committed. The commit comes before the review, so the review tests the code with the fix.
+6. **Review once** as step 10a says, on the new commit, with the same fix rounds. `review.md` then records the fix commit as its `Reviewed commit:`, so archive finds it current. Then run the test task once as step 7 says. The test task is the last task of `tasks.md`: dispatch `test-runner` for it, judge it by exit codes only, and leave its line unticked and unedited.
+7. End with one line: run `/jois-code:validate slice <backlog>/<slice>` again, because the fix commit makes the earlier validation out of date. In run mode, `/jois-code:run` decides what comes next.
 
 ## Resuming
 

@@ -1,7 +1,6 @@
 ---
 name: "JOIS: Write PR"
-description: Open GitHub pull requests for the commits on the current branch, grouped by concern, from the team template. Manual only; never merges.
-disable-model-invocation: true
+description: Open GitHub pull requests for the commits on the current branch, grouped by concern, from the team template. Start it only when the user asks for a PR or as the PR stage of /jois-code:run; it waits for the user's confirmation word before any push and never merges.
 allowed-tools: Bash(git status:*), Bash(git branch:*), Bash(git log:*), Bash(git diff:*), Bash(git fetch:*), Bash(git ls-remote:*), Bash(git merge-base:*), Bash(git rev-parse:*), Bash(git switch:*), Bash(git cherry-pick:*), Bash(git push:*), Bash(gh repo view:*), Bash(gh pr list:*), Bash(gh pr create:*), Bash(git remote get-url:*), Bash(gh auth status:*), Bash(glab auth status:*), Bash(glab repo view:*), Bash(glab mr list:*), Bash(glab mr create:*)
 hooks:
   PreToolUse:
@@ -11,7 +10,7 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\\\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*merge)') { [Console]::Error.WriteLine('write-pr never merges: the user runs gh pr merge or glab mr merge'); exit 2 }"
 metadata:
-  version: "2.8.0"
+  version: "2.9.1"
   last_updated: "2026-12-04"
 ---
 
@@ -321,6 +320,20 @@ Fill every section below, then delete the `<!-- -->` comments before opening the
 <!-- One bullet per commit in this PR: the commit subject, copied from `git log`. -->
 -
 
+### Scope
+<!-- One block per slice of this branch that has `UC-<slice>.md` or `ARCHIVED.md`. See Ticking rules.
+     OMIT this subsection when the branch has no such slice. -->
+**In scope:**
+- Story Title: AC-<slice>-<name>, AC-<slice>-<name>
+
+**Out of scope:**
+- An open question or rule that no task's `Verify:` line names
+
+### Decisions made without review
+<!-- One bullet per entry of the slices' `decisions.md`. OMIT this subsection when no slice of the branch
+     holds a `decisions.md` or it has no entries. -->
+- **<stage>:** <choice>, because <reason>
+
 ## 🧪 How Has This Been Tested?
 <!-- List the tests this PR adds or changes under the first box.
      OMIT this heading and the two subsections below when the group needs no tests. -->
@@ -347,6 +360,17 @@ Fill every section below, then delete the `<!-- -->` comments before opening the
   - A `chore`, `build`, `ci` or `revert` group touching only docs or specs ticks Documentation, otherwise nothing.
   - Tick Breaking change when any commit subject has `!` after the type or any commit body has a `BREAKING CHANGE` footer.
   - Several boxes may be ticked.
+- **Scope:**
+  - Find the slices of the branch as Sources of a bullet says. Read files only.
+  - For a slice whose folder holds `UC-<slice>.md`, list under "In scope" each story of its `**Stories**` block by Title, with the `AC id` of each row of its Acceptance criteria table whose `Story` is that Title.
+  - Under "Out of scope" list each row of `## Open questions`, and each row of `## Non-functional and security rules` that no `Verify:` line of the slice's `tasks.md` names, by its text. Say "None" when there are none.
+  - For a reduced slice (a folder holding `ARCHIVED.md` and no `UC-<slice>.md`), list only the story Titles that `ARCHIVED.md` records, or `source.json` when `ARCHIVED.md` has none, and write no out-of-scope list.
+  - A slice with a `UC-<slice>.md` but no `tasks.md` has no `Verify:` lines, so every rule is out of scope; say so.
+  - With several slices, give each its own block headed by the slice name.
+- **Decisions made without review:**
+  - Read `decisions.md` in the folder of each slice of the branch. It is a local file that the cleanup mode of `/jois-code:archive` removes with the other working files after the PR merges.
+  - Each entry is a bullet `<stage>: <question> | <options> | <choice> | <reason>`. Write one bullet per entry with the stage, the question, the choice and the reason, in file order.
+  - Omit the subsection when no slice holds the file or the file has no entries. Never invent an entry.
 - **Needs no tests:**
   - Omit the testing block (How Has This Been Tested?, Author Verification and How to Test This PR).
   - Write Summary as one sentence that leads with why.
@@ -419,7 +443,7 @@ Find the slices of the branch:
 - If two folders name the same slice (for example a copy under `.trees/`), keep only the one whose commit is on this branch. If both are, list them and ask which one in the step 5 question.
 - The slice's bullets go to the group that holds that commit.
 
-A file is current when its commit equals `git rev-parse HEAD`, or when `git diff --name-only <commit> HEAD` lists only paths under `wiki/`, because the archive commit changes only the wiki. Otherwise tell the user the file is out of date, name the first path outside `wiki/` that changed since, and write no bullet from it.
+A file is current when its commit equals `git rev-parse HEAD`, or when `git diff --name-only <commit> HEAD` lists only paths under `wiki/` or the slice's own `ARCHIVED.md` and `source.json`, because the archive commit changes only those. Otherwise tell the user the file is out of date, name the first path outside them that changed since, and write no bullet from it.
 
 Sort each current file by its header:
 
@@ -434,7 +458,7 @@ Sort each current file by its header:
 
 A validation bullet is manual, because validate tests the running code with agents and a browser, not only the repository's test command. Quote only the counts and reasons the file records, and never call a slice validated that the file does not.
 
-`ARCHIVED.md` is what `/jois-code:archive` leaves in a slice folder after it removes the result files. Its summary is the archive's copy of them, so it comes after a current `validation.md` or `review.md`: when the folder still holds a current one, read that file as above and take from `ARCHIVED.md` only what the folder lacks. Read its `Tested commit` and `Reviewed commit` rows as the commit headers above, and apply the same branch and currency checks. A `Review` row of `not run` gives the not-run bullet.
+`ARCHIVED.md` is what `/jois-code:archive` writes in a slice folder. Its cleanup mode removes the result files after the PR merges, and `ARCHIVED.md` then holds the archive's copy of them. Its summary is that copy, so it comes after a current `validation.md` or `review.md`: when the folder still holds a current one, read that file as above and take from `ARCHIVED.md` only what the folder lacks. Read its `Tested commit` and `Reviewed commit` rows as the commit headers above, and apply the same branch and currency checks. A `Review` row of `not run` gives the not-run bullet.
 
 A known line in `ARCHIVED.md` is either the text itself or one link to a wiki page, written `See [<heading>](<path>#<anchor>)`, such as `See [Known limits](<path>#known-limits)`. For a link, open that file, read the lines under the linked heading and write one sub-bullet per line, still with source `ARCHIVED.md`. If the file or heading is missing, write the link as the sub-bullet and say the lines could not be read.
 
@@ -553,6 +577,8 @@ When presenting a PR, tag every bullet and step with one of these:
 - `tasks.md N.N, result recorded`
 - `tasks.md N.N, no result recorded`
 - `chat`
+- `UC-<slice>.md` (a Scope bullet)
+- `decisions.md`
 - `repo docs`
 - `inferred from diff` (a read step, or a run step chosen among documented commands)
 - `user`

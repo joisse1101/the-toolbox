@@ -17,8 +17,27 @@ Start Claude in the code base folder, because the skills look for the data folde
 7. **Verify** the slice with `/jois-story:verify` if you changed it or its stories since it was planned. It reports what would break the build and fixes the slice only after you approve.
 8. **Build** it with `/jois-code:apply slice <backlog>/<slice>`, or give a shorter form such as the slice name and the command asks when it is unsure. Agents carry out the tasks one group at a time, open the `Design:` links of each task to see the artboards (so apply needs the Artifact tool, and a headless session cannot do it), and each finished group is committed on your branch. Before the tests the command reviews the code, fixes what the review finds for at most two rounds, and writes `review.md` into the slice folder. See [Task Agent](toolkit/Task-Agent.md).
 9. **Validate** it with `/jois-code:validate slice <backlog>/<slice>`. Agents open the `Design:` links too, which needs the Artifact tool as well, and test each acceptance criterion against the running code and write `validation.md` into the slice folder. The slice is validated only when every claim is met.
-10. **Archive** it with `/jois-code:archive slice <backlog>/<slice>`, or with a slice name, a backlog name or nothing, in which case it asks which slice. It writes the slice into the wiki, one folder per topic with an overview, a reference and a design page, and records the slice in `ARCHIVED.md` with a validation and review summary. It shows every page before it writes, then asks whether to delete the slice's working files (`UC-<slice>.md`, `tasks.md`, `review.md`, `validation.md`, `validation.partial.md`), warning you when any is untracked because that delete is permanent. It then stops at the commit rule's confirmation word for one commit of the wiki pages, `ARCHIVED.md`, `source.json` and the deleted tracked files. See [Command Details](toolkit/Command-Details.md).
-11. **Open the PR** with `/jois-git:write-pr`. The wiki commit of the archive travels in the same PR as the code. The PR's Author Verification list comes from the slice's `validation.md` and `review.md`, or from the tables of `ARCHIVED.md` once archive has removed them, so it holds the results even in a new chat. The Related Issues section also comes from the `issues` in the `source.json` of the slices on the branch. An issue gets `Closes #<n>` only when every story from it (found by its `Source issue: <url>` Notes line) is built, in a slice on the branch or an archived one. Otherwise it gets `Refs #<n>`, and the presentation names the stories not built yet. An issue of another repository gets `Refs <url>`. A commit's own `Closes` stays, with a warning.
+10. **Archive** it with `/jois-code:archive slice <backlog>/<slice>`, or with a slice name, a backlog name or nothing, in which case it asks which slice. It writes the slice into the wiki, one folder per topic with an overview, a reference and a design page, and records the slice in `ARCHIVED.md` with a validation and review summary. It shows every page before it writes. It then commits the wiki pages, `ARCHIVED.md` and `source.json` by themselves on your branch, with no word, and deletes nothing: the working files (`UC-<slice>.md`, `tasks.md`, `review.md`, `validation.md`, `validation.partial.md`, `decisions.md`) stay, so a fix after the PR review can still run apply and validate. See [Command Details](toolkit/Command-Details.md).
+11. **Open the PR** with `/jois-git:write-pr`. The wiki commit of the archive travels in the same PR as the code. The PR's Author Verification list comes from the slice's `validation.md` and `review.md`, or from the tables of `ARCHIVED.md` once archive's cleanup mode has removed them after the PR merges, so it holds the results even in a new chat. The Related Issues section also comes from the `issues` in the `source.json` of the slices on the branch. An issue gets `Closes #<n>` only when every story from it (found by its `Source issue: <url>` Notes line) is built, in a slice on the branch or an archived one. Otherwise it gets `Refs #<n>`, and the presentation names the stories not built yet. An issue of another repository gets `Refs <url>`. A commit's own `Closes` stays, with a warning.
+12. **Clean up** with `/jois-code:archive cleanup <backlog>/<slice>` after the PR has merged. It fetches, treats the slice as merged when `ARCHIVED.md` is on `origin/<default>`, asks "Delete them" or "Keep them" for the working files, and commits tracked deletions as `chore(plans): reduce archived slice <backlog>/<slice>`. The slice is then a reduced slice.
+
+### Run the stages after plan in one command
+
+`/jois-code:run slice <backlog>/<slice>` takes a planned slice through apply, validate, archive and write-pr, so you type one command instead of four. It takes the same argument forms as apply and asks which slice when the argument is not exactly one. Only you start it: it declares `disable-model-invocation: true`, so Claude never starts a whole run on its own.
+
+Before each stage it rereads the slice folder and picks the stage by the "Which command is next" table below, so a stopped run resumes by being run again and keeps no state of its own. It starts each stage with the Skill tool in your session, and passes the word `run` to apply and archive, which skips only the questions that have a safe default: apply keeps edits left by a stopped run, and archive approves its own page map and diffs and keeps the known limits in `ARCHIVED.md`. Every check and refusal of a stage still applies. Each skipped question is appended to `decisions.md` in the slice folder as `<stage>: <question> | <options> | <choice> | <reason>`, and the PR body lists these entries under "Decisions made without review". When a claim of `validation.md` is `not met`, the run starts apply in fix mode (the word `fix`) and validates again, for at most two fix rounds.
+
+The run stops, names the reason and leaves the folder as the stages left it when:
+
+- the slice is stale, so it must be redrawn with `jois-story-plan`;
+- a claim is `could not test`;
+- a stage reports `blocked:` or fails;
+- a stage asks a question that has no default;
+- a claim is still `not met` after two fix rounds;
+- the slice has `Design:` lines and the session has no Artifact tool (a headless session);
+- `/jois-git:write-pr` shows the PRs and names its confirmation word, which is the last stop. The run never pushes, opens a PR or merges.
+
+The run does not clean up. After the PR merges, run `/jois-code:archive cleanup <backlog>/<slice>`. Install the commands and the commit rule together with `Install-Toolkit.ps1`, because an older commit rule makes archive ask for a word before its commit. The command is described on [Command Details](toolkit/Command-Details.md).
 
 ### Start from an issue
 
@@ -28,7 +47,7 @@ Archive refuses a slice that is stale, has an unticked task, a `TBC` decision or
 
 ## What each stage leaves behind
 
-The slice folder lives in the data folder. Plan offers to commit `UC-<slice>.md`, `tasks.md` and `source.json`, apply stages `tasks.md` with each group's commit only when git tracks it, and no command stages `review.md`, `validation.md` or `validation.partial.md`: they are working files that archive copies into `ARCHIVED.md` and then removes. When archive is done the folder is a **reduced slice**, holding `ARCHIVED.md` and `source.json` only. The design files sit in the backlog folder, not in the slice, so `design-index.csv` and `designs.json` survive archive and a reduced slice, and a later slice of the same scope still reads them. `designs.json` is local, so a fresh clone has no links: a `Design:` line (`<canvas>#artboard-<stem>`) whose canvas name is not in `designs.json` is unresolved. Plan then warns once and asks at its checkpoint, apply reports `blocked:` and validate reports `could not test`. Old full links keep working, and design offers once to convert them. The file table is in [Data Folder](viewer/architecture/Data-Folder.md).
+The slice folder lives in the data folder. Plan offers to commit `UC-<slice>.md`, `tasks.md` and `source.json`, apply stages `tasks.md` with each group's commit only when git tracks it, and no command stages `review.md`, `validation.md`, `validation.partial.md` or `decisions.md`: they are working files that archive copies into `ARCHIVED.md` and keeps until the PR merges. `/jois-code:archive cleanup` then removes them, and the folder is a **reduced slice**, holding `ARCHIVED.md` and `source.json` only. The design files sit in the backlog folder, not in the slice, so `design-index.csv` and `designs.json` survive archive and a reduced slice, and a later slice of the same scope still reads them. `designs.json` is local, so a fresh clone has no links: a `Design:` line (`<canvas>#artboard-<stem>`) whose canvas name is not in `designs.json` is unresolved. Plan then warns once and asks at its checkpoint, apply reports `blocked:` and validate reports `could not test`. Old full links keep working, and design offers once to convert them. The file table is in [Data Folder](viewer/architecture/Data-Folder.md).
 
 | Stage | Writes | Committed |
 | --- | --- | --- |
@@ -36,9 +55,10 @@ The slice folder lives in the data folder. Plan offers to commit `UC-<slice>.md`
 | Accept (portal) | `<backlog>/user-stories.csv` | yes: it is a committed file (the portal writes it, and plan sets its `Frozen` cell) |
 | Design | artboards added to the backlog's shared pages canvas on claude.ai, the canvas links in `<backlog>/designs.json` (local, git-ignored), and the story index `<backlog>/design-index.csv` | `design-index.csv` is committed and kept by archive; `designs.json` is local, so nobody gets artifact links from the repo; the canvas is not in the repo |
 | Plan | `<backlog>/slices/<slice>/` (`UC-<slice>.md`, `tasks.md`, `source.json`) | only when you answer "Yes, commit" |
-| Build | the code, ticks in `tasks.md`, `review.md` | the code, one commit per group, with a tracked `tasks.md` |
+| Build | the code, ticks in `tasks.md`, `review.md`, and in run mode `decisions.md` | the code, one commit per group, with a tracked `tasks.md` |
 | Validate | `validation.md`, or `validation.partial.md` for one story | no |
-| Archive | `wiki/<topic>/` pages, `ARCHIVED.md`, the deletion of the working files | one commit, after your confirmation word: the wiki pages, `ARCHIVED.md`, `source.json` and the deleted tracked files |
+| Archive | `wiki/<topic>/` pages, `ARCHIVED.md`; it keeps the working files | one commit by itself, with no word, on a named branch: the wiki pages, `ARCHIVED.md` and `source.json`; on `main` it stops at a confirmation word |
+| Cleanup | removes the working files after the PR merges | tracked deletions in one commit, `chore(plans): reduce archived slice <backlog>/<slice>`, on a branch other than `main` |
 
 ## Which command is next
 
@@ -54,8 +74,9 @@ Every command can be run again, and it picks up where it stopped. When you come 
 | No `validation.md`, or `Validated: no` | `/jois-code:validate slice <backlog>/<slice>` |
 | `validation.md` with a `Tested commit:` older than the code | `/jois-code:validate slice <backlog>/<slice>` |
 | `Validated: yes` at the current code, and no `ARCHIVED.md` written since the latest code commit | `/jois-code:archive slice <backlog>/<slice>` |
+| `ARCHIVED.md` is on the remote default branch (the PR merged) and the working files (`tasks.md`, `UC-<slice>.md`) remain | `/jois-code:archive cleanup <backlog>/<slice>` |
 | `ARCHIVED.md` written since the latest code commit, and its wiki commit made | `/jois-git:write-pr` |
-| Only `ARCHIVED.md` and `source.json` (a reduced slice) | `/jois-git:write-pr`; archive and validate say the slice is archived and do nothing |
+| Only `ARCHIVED.md` and `source.json` (a reduced slice, which exists only after the PR merged) | Nothing for this slice: archive and validate say it is archived and do nothing. Plan the next slice with `jois-story-plan` |
 
 A `validation.partial.md` alone never counts as validated, because it tested one story only. An `ARCHIVED.md` from an earlier commit records an earlier archive, so after new code the slice is archived again, and the rerun replaces its block in the wiki in place.
 

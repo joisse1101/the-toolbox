@@ -20,8 +20,15 @@ def test_rule_apply_clause_is_general_and_never_pushes():
     assert "## One exception" not in text
     clause = _section(text, "Apply flows")
     assert "never pushes" in clause
-    assert "/jois-code:apply" not in clause
     assert "opsx:apply" not in clause
+
+
+def test_rule_names_apply_and_archive_and_no_other_command():
+    clause = _section(RULE.read_text(encoding="utf-8"), "Apply flows")
+    assert "`/jois-code:apply`" in clause
+    assert "`/jois-code:archive`" in clause
+    assert "No other command and no direct request shares this" in clause
+    assert "never pushes" in clause
 
 
 def test_apply_guidance_commits_and_does_not_stop():
