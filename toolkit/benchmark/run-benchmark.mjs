@@ -10,7 +10,7 @@
 //   --agent         one agent and its model, repeatable; names are the files in toolkit/agents/
 //   --runs          runs per case and arm, 3 by default
 //   --yes           required to start any run; without it the plan and the estimate are printed and nothing starts
-//   --max-cost-usd  required when a planned case has no past figure in results.csv; no new run starts once the spent total reaches it
+//   --max-cost-usd  required with --yes when a planned case has no past figure in results.csv (without --yes the plan is shown and the note says so); no new run starts once the spent total reaches it
 //
 // Every PowerShell and `claude` call goes through the `exec` function (lib/exec.mjs), which a test replaces.
 
@@ -18,6 +18,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { armLabel, loadCases, parseArgs, UsageError } from './lib/args.mjs';
 import { defaultExec } from './lib/exec.mjs';
+import { createRunOne } from './lib/live.mjs';
 import { estimate, guard, limitMessage, loadReadmeCosts, planLines, runJobs } from './lib/plan.mjs';
 import { RESULTS_FILE, SAMPLE_DIR } from './lib/paths.mjs';
 import { appendRow, readResults, summaryLines } from './lib/results.mjs';
@@ -30,7 +31,7 @@ export function buildJobs(cases, args) {
 
 // Returns the exit code. `deps` lets a test replace everything that touches a process or a file outside the folder it names.
 export async function main(argv, deps = {}) {
-  const { exec = defaultExec, runOne, resultsFile = RESULTS_FILE, readmeFile = path.join(SAMPLE_DIR, 'README.md'), out = (l) => console.log(l), casesDir } = deps;
+  const { exec = defaultExec, runOne = createRunOne(), resultsFile = RESULTS_FILE, readmeFile = path.join(SAMPLE_DIR, 'README.md'), out = (l) => console.log(l), casesDir } = deps;
   let args;
   let cases;
   try {
@@ -46,10 +47,6 @@ export async function main(argv, deps = {}) {
   if (decision.action !== 'run') {
     out(decision.message);
     return decision.action === 'refuse' ? 2 : 0;
-  }
-  if (!runOne) {
-    out('error: the live run is not wired in this version of the runner (no runOne given).');
-    return 2;
   }
   const result = await runJobs(buildJobs(cases, args), { runOne: (job) => runOne(job, { exec }), maxCostUsd: args.maxCostUsd, onRow: (row) => appendRow(resultsFile, row) });
   for (const line of summaryLines(result.rows)) out(line);

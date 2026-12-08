@@ -19,8 +19,8 @@
 
 ## 3. The live run
 
-- [ ] 3.1 Add the live steps to the runner: build with `-NoProfile -ExecutionPolicy Bypass -File ... -Stage <stage> -Path .scratch/benchmark/<short id>`, apply the defect patch for validate, install the commands as `jois-code-test` and `jois-git-test` with references renamed (skills under test too if the spike needs it), write the arm's agent models into the project copies, remove or change what the spike found overrides them, run `claude -p` with the prompt on stdin, then validate, score and append. The runner writes nothing under `~/.claude`. Verify: `node --test toolkit/tests/benchmark/live-steps.test.mjs` passes with the PowerShell and `claude` calls stubbed, asserting the command lines, the stdin prompt, the renamed commands, the changed project agent file with the toolkit's file unchanged, no path under `~/.claude` and a run id short enough for the 260-character limit.
-- [ ] 3.2 Run the runner without `--yes` for the `validate` case. Verify: it prints the plan and an estimate, starts no model run, and `results.csv` is unchanged.
+- [x] 3.1 Add the live steps to the runner: build with `-NoProfile -ExecutionPolicy Bypass -File ... -Stage <stage> -Path .scratch/benchmark/<short id>`, apply the defect patch for validate, install the commands as `jois-code-test` and `jois-git-test` with references renamed (skills under test too if the spike needs it), write the arm's agent models into the project copies, remove or change what the spike found overrides them, run `claude -p` with the prompt on stdin, then validate, score and append. The runner writes nothing under `~/.claude`. Verify: `node --test toolkit/tests/benchmark/live-steps.test.mjs` passes with the PowerShell and `claude` calls stubbed, asserting the command lines, the stdin prompt, the renamed commands, the changed project agent file with the toolkit's file unchanged, no path under `~/.claude` and a run id short enough for the 260-character limit.
+- [x] 3.2 Run the runner without `--yes` for the `validate` case. Verify: it prints the plan and an estimate, starts no model run, and `results.csv` is unchanged.
 
 ## 4. Model-choice record
 

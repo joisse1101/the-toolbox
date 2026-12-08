@@ -1,0 +1,7 @@
+{
+  "env": {
+    "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet",
+    "KEEP_ME": "1"
+  },
+  "permissions": { "allow": [] }
+}
