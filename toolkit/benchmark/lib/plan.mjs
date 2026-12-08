@@ -57,7 +57,8 @@ A run with --yes needs --max-cost-usd: no past figure in results.csv for ${noFig
 }
 
 // Runs the jobs in order through `runOne`. Before each job the spent total is compared with the limit: at or over it, the job and every later one are skipped and named.
-// The run in progress is never killed, so the total can pass the limit by one run.
+// Each job also gets `remainingUsd`, what is left under the limit, which the live run uses to lower the session's budget flag.
+// The flag is checked between turns, so the total can still pass the limit by the cost of one turn.
 export async function runJobs(jobs, { runOne, maxCostUsd = null, onRow = () => {} }) {
   const rows = [];
   const skipped = [];
@@ -67,7 +68,8 @@ export async function runJobs(jobs, { runOne, maxCostUsd = null, onRow = () => {
       skipped.push(`${job.case} run ${job.run} (${job.arm})`);
       continue;
     }
-    const row = await runOne(job);
+    const remainingUsd = maxCostUsd === null ? null : Math.round((maxCostUsd - spent) * 100) / 100;
+    const row = await runOne({ ...job, remainingUsd });
     spent += Number(row.cost_usd) || 0;
     rows.push(row);
     onRow(row);

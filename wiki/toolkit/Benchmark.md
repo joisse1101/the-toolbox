@@ -34,7 +34,7 @@ Without `--yes` it prints the plan (cases, arm, runs) and an estimate, then exit
 
 The estimate is the median cost of the case's past rows in `results.csv` (the results table, described below). A case with no past row uses the cost table of the sample README, which is rough, and the plan says so.
 
-With `--yes`, `--max-cost-usd` is required when any planned case has no past row, because the README figure is only a guess. The runner starts no new run once the spent total reaches the limit and names the skipped runs. A run already in progress is not stopped by this limit, so the total can pass it by one run.
+With `--yes`, `--max-cost-usd` is required when any planned case has no past row, because the README figure is only a guess. The runner starts no new run once the spent total reaches the limit and names the skipped runs. Each session's `--max-budget-usd` is also lowered to what is left under the limit when that is less than the case's own budget, so a run in progress stops near the limit too. The CLI checks its budget between turns, so the total can still pass the limit by the cost of one turn.
 
 ### Bound on one run
 

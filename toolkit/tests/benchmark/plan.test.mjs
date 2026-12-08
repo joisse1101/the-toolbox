@@ -119,3 +119,13 @@ test('without a limit every run starts', async () => {
   assert.equal(result.rows.length, 2);
   assert.deepEqual(result.skipped, []);
 });
+
+test('each job gets what is left under the cost limit, and no amount without a limit', async () => {
+  const jobs = [1, 2, 3].map((run) => ({ case: 'validate', run, arm: 'orch=opus' }));
+  const seen = [];
+  await runJobs(jobs, { runOne: async (job) => { seen.push(job.remainingUsd); return { cost_usd: 1.25 }; }, maxCostUsd: 3 });
+  assert.deepEqual(seen, [3, 1.75, 0.5]);
+  const unlimited = [];
+  await runJobs(jobs.slice(0, 1), { runOne: async (job) => { unlimited.push(job.remainingUsd); return { cost_usd: 1 }; } });
+  assert.deepEqual(unlimited, [null]);
+});

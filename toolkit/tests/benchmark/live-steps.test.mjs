@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { main } from '../../benchmark/run-benchmark.mjs';
-import { createRunOne, installTestCommands, newRunId, removeOverrides, renameReferences, RUN_BASE, BUILD_SCRIPT } from '../../benchmark/lib/live.mjs';
+import { createRunOne, installTestCommands, newRunId, removeOverrides, renameReferences, sessionBudget, RUN_BASE, BUILD_SCRIPT } from '../../benchmark/lib/live.mjs';
 import { loadCases } from '../../benchmark/lib/args.mjs';
 import { agentModel } from '../../benchmark/lib/agents.mjs';
 import { AGENTS_DIR, BENCHMARK_DIR } from '../../benchmark/lib/paths.mjs';
@@ -237,4 +237,11 @@ test('main uses the runner steps for each job and appends the rows to the result
   assert.deepEqual(rows.map((r) => [r.case, r.arm, r.run, r.valid]), [['apply', 'orch=sonnet;task-applier=haiku', '1', 'true'], ['apply', 'orch=sonnet;task-applier=haiku', '2', 'true']]);
   assert.equal(fs.readdirSync(base).length, 2);
   assert.equal(exec.calls.filter((c) => c.command === 'claude').length, 2);
+});
+
+test('the session budget is the case budget, lowered to what is left under the cost limit', () => {
+  assert.equal(sessionBudget(8, 6), 6);
+  assert.equal(sessionBudget(4, 6), 4);
+  assert.equal(sessionBudget(8, null), 8);
+  assert.equal(sessionBudget(undefined, 2.5), 2.5);
 });

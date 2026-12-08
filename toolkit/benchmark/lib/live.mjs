@@ -95,6 +95,13 @@ export function removeOverrides(repoDir) {
   return removed;
 }
 
+// The session's --max-budget-usd: the case budget, lowered to what is left under --max-cost-usd when that is smaller. null means no limit was given.
+export function sessionBudget(caseBudgetUsd, remainingUsd) {
+  if (remainingUsd === null || remainingUsd === undefined) return caseBudgetUsd;
+  if (!caseBudgetUsd) return remainingUsd;
+  return Math.min(caseBudgetUsd, remainingUsd);
+}
+
 // sha256 of each project agent and command file the session could load, keyed by path relative to the repo with forward slashes.
 export function loadedFileHashes(repoDir) {
   const out = {};
@@ -183,7 +190,8 @@ export function createRunOne(options = {}) {
       if (call.command === 'claude') sessionArgs = call.args;
       return exec(call);
     };
-    const budgetUsd = caseDef.maxBudgetUsd;
+    // The session's budget is the case's, lowered to what is left under --max-cost-usd.
+    const budgetUsd = sessionBudget(caseDef.maxBudgetUsd, job.remainingUsd);
     const limitMs = timeoutMs ?? (caseDef.timeoutMinutes ?? 30) * 60000;
     const startedAt = clock();
     const session = await runSession(recordingExec, { model: armDef.orchestrator, tools: caseDef.tools, budgetUsd, prompt: caseDef.prompt, cwd: repo }, { timeoutMs: limitMs });
