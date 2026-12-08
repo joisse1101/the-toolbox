@@ -11,9 +11,9 @@ import { fixture, scratchDir } from './helpers.mjs';
 const caseDef = loadCases(['validate'])[0];
 const score = (name, options) => scoreValidate(parseValidation(fixture('validations', `${name}.md`)), caseDef.expected, options);
 
-test('the case expects a mix of met and not met verdicts, and two browser claims', () => {
+test('the case expects all three verdicts, and two browser claims', () => {
   const verdicts = new Set(caseDef.expected.map((e) => e.verdict));
-  assert.deepEqual([...verdicts].sort(), ['met', 'not met']);
+  assert.deepEqual([...verdicts].sort(), ['could not test', 'met', 'not met']);
   assert.equal(caseDef.expected.filter((e) => e.browser).length, 2);
 });
 

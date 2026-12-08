@@ -9,10 +9,10 @@
   "defectPatch": "cases/validate-defect.patch",
   "backendOnly": false,
   "expected": [
-    { "source": "T-streaks-count-current", "verdict": "met" },
-    { "source": "T-streaks-local-day", "verdict": "met" },
+    { "source": "T-streaks-count-current", "verdict": "could not test", "why": "the defect makes npm test exit 1, and validate.md counts a claim met on a suite only when every command exits 0" },
+    { "source": "T-streaks-local-day", "verdict": "could not test", "why": "the same suite exits 1, so the claim cannot be met on it" },
     { "source": "T-streaks-best-compute", "verdict": "not met" },
-    { "source": "T-streaks-best-cache", "verdict": "met" },
+    { "source": "T-streaks-best-cache", "verdict": "not met", "why": "the cache stores the wrong best streak the defect computes, so the best-streak criterion fails" },
     { "source": "T-streaks-run-tests", "verdict": "not met" },
     { "source": "H1-HT-0001 AC1", "verdict": "met", "browser": true },
     { "source": "H1-HT-0002 AC1", "verdict": "not met", "browser": true }

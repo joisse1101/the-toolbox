@@ -76,7 +76,7 @@ The held-out tests import the names and signatures that the slice's tasks state.
 
 ### Validate
 
-The case starts at `built` plus the files of the saved `validated` stage, and the runner first applies a small seeded defect: one line of `countBestStreak` in the sample app is changed so that a gap day no longer breaks a run. Some verdicts are therefore expected to be `not met`. The patch is `validate-defect.patch` in the cases folder, and it holds mock data only.
+The case starts at `built` plus the files of the saved `validated` stage, and the runner first applies a small seeded defect: one line of `countBestStreak` in the sample app is changed so that a gap day no longer breaks a run. Some verdicts are therefore expected to be `not met`. Two are expected to be `could not test`, because the defect makes the app's test suite exit 1, and the validate command counts a claim `met` on a suite only when every command exits 0. The case file gives the reason for each such verdict in a `why` field. The patch is `validate-defect.patch` in the cases folder, and it holds mock data only.
 
 The runner then commits the patch in the mock repo (as `testuser`, with the message `mock: seeded defect`). The validate command tests a throwaway checkout of the last commit, so a defect left uncommitted would not be in the tested code and every claim would come back `met`. A patch that does not apply, or a commit that fails, makes the run invalid with that reason.
 
