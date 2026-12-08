@@ -22,10 +22,11 @@ From the repo root, in Windows PowerShell:
 toolkit\sample\story-to-code\build-mock-repo.ps1 -Stage planned
 ```
 
-The script builds `.scratch/mock-app/` as its own git repository on the branch `sample`, installs the toolkit into it at project scope, and runs `npm ci` inside it. It writes nothing outside that folder, leaves `~/.claude` alone and calls no model. Start Claude inside `.scratch/mock-app/` because the story skills look for their data folder (`.plans/`) in the current folder only.
+The script builds `.scratch/mock-app/` as its own git repository on the branch `sample`, installs the toolkit into it at project scope, and runs `npm ci` inside it. It writes nothing outside that folder (or the `-Path` folder, when given), leaves `~/.claude` alone and calls no model. Start Claude inside `.scratch/mock-app/` because the story skills look for their data folder (`.plans/`) in the current folder only.
 
 - `-Stage` is one of the eight names above. The default is `baseline`. An unknown name stops the script and lists the valid ones.
-- `-Reset` deletes an existing `.scratch/mock-app/` first. Without it the script stops and deletes nothing.
+- `-Path` is the folder to build in. The default is `.scratch/mock-app`, and a relative path is taken from the repo root. The script stops, creating and deleting nothing, unless the folder lies inside the repo's `.scratch/` folder and is not `.scratch/` itself.
+- `-Reset` deletes an existing target folder first. Without it the script stops and deletes nothing.
 - `-Scope global` is refused.
 
 ## Restore to a stage
