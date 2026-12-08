@@ -39,6 +39,10 @@ A saved stage shows what a skill wrote on the day it was recorded, so it cannot 
 
 A global copy of a skill loads ahead of a project copy of the same name, so editing the project copy does not change what a session uses when the toolkit is also installed globally. Checked on 2026-11-12 (Claude Code 2.1.322): a marker word was put into the description of the project copy of `jois-story-explore` in a built mock repo, and a headless `claude -p --model sonnet` session started in that folder quoted the description without the marker. This agrees with Claude Code's documented order, where personal skills win over project skills. To test an edit, remove or rename the global copy first, which writes outside the project and needs your own approval, or give the skill under test a new name.
 
+## Benchmark a model
+
+To compare models on a stage, run `node toolkit/benchmark/run-benchmark.mjs` from the repo root. It builds the mock repo at the stage's starting point in its own folder under `.scratch/benchmark/`, runs the stage live and scores it. It has two cases: `apply`, which starts at `planned` and is scored on the build, the ticked tasks and held-out tests from `stages/built/built.patch`, and `validate`, which starts at `built` with a seeded defect and is scored on the verdicts of `validation.md`. A run costs real tokens, so the runner prints the plan and an estimate and starts only with `--yes`. The [Benchmark](../../../wiki/toolkit/Benchmark.md) page explains the cases, the cost guard and the decision rule.
+
 ## Keep the stages valid
 
 `node --test toolkit/tests/story/sample-stages.test.mjs` runs each saved stage's backlog, slice and diagrams through the toolkit's own checkers and applies `built.patch` to the baseline app, with no model. When a skill's output format changes and this test fails, record the walk again. No other test reads `stages/`: the story-skill tests use their own hand-written fixture in `toolkit/tests/story/fixtures/habits/`, so recording again never breaks them.

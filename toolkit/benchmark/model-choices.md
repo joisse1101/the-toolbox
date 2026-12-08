@@ -19,4 +19,4 @@ An agent file in `toolkit/agents/` changes the global copy in `~/.claude` only a
 
 ## When a model changes
 
-Change a row only when, on one case, every run of the candidate and of the baseline is valid, each arm has at least five runs, no candidate run scores below the baseline's lowest quality, and the median cost gap is larger than the baseline's cost range (highest minus lowest cost). Fewer runs may explore but cannot change the record. List the results rows in the Evidence cell and change the agent file in the same commit. The benchmark wiki page (`wiki/toolkit/Benchmark.md`) describes how to run the cases.
+Change a row only when, on one case, every run of the candidate and of the baseline is valid, each arm has at least five runs, no candidate run scores below the baseline's lowest quality, and the median cost gap is larger than the baseline's cost range (highest minus lowest cost). Fewer runs may explore but cannot change the record. List the results rows in the Evidence cell and change the agent file in the same commit. The [Benchmark wiki page](../../wiki/toolkit/Benchmark.md) describes how to run the cases.

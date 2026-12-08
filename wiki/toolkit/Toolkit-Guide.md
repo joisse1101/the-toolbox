@@ -1,6 +1,6 @@
 # Toolkit Guide
 
-This page lists every item in the toolkit, says what each one does and says when to use it. The toolkit is the folder `toolkit/`: reusable files for Claude Code that you copy onto a machine or into a project. To put them there, see [Install](Install.md). To see which items to run for a job, see [Task Recipes](Task-Recipes.md). The rules, which load without being called, have their own page: [Rules](Rules.md).
+This page lists every item in the toolkit, says what each one does and says when to use it. The toolkit is the folder `toolkit/`: reusable files for Claude Code that you copy onto a machine or into a project. To put them there, see [Install](Install.md). To see which items to run for a job, see [Task Recipes](Task-Recipes.md). The rules, which load without being called, have their own page: [Rules](Rules.md). A script, `toolkit/benchmark/run-benchmark.mjs`, measures which model each stage needs, and the record of its results is `toolkit/benchmark/model-choices.md`: see [Benchmark](Benchmark.md).
 
 ## Four kinds of item
 
@@ -103,9 +103,20 @@ The toolkit holds four agents, in `toolkit/agents/`. A command dispatches them, 
 | `jois-worker` | Does one ordinary delegated task that needs no skill and reports back. It uses the Sonnet model, has no `Skill` tool so its context carries no skills list, and has a 40-turn limit. A hook blocks `git commit`, `git push` and `gh`. | Claude, following the `jois-env-subagents` rule |
 | `code-validator` | Tests one group of claims in a throwaway checkout and reports one verdict per claim with its evidence. It has a 40-turn limit and no edit tools, but it has the `Artifact` tool to open the artboards linked to claims. Hooks block `git commit`, `git push`, `gh` and a recursive and forced `rm`. | `/jois-code:validate` |
 
+Each agent's model follows the model-choice record, `toolkit/benchmark/model-choices.md`, and `python toolkit/check_toolkit.py` fails when an agent file names another model than its row. The record starts as the baseline in the table above and changes only by the rule on the [Benchmark](Benchmark.md) page. A changed agent file reaches `~/.claude` only after a reinstall that you approve.
+
 A hook is a check that runs before a tool call and can refuse it. The task agent, the worker, the validator and the test runner each carry one so they cannot commit, push or call GitHub.
 
 `/jois-code:apply` needs `task-applier` installed and stops without it. It also looks for `test-runner`, and when that is missing it names the missing agent and stops before the last group, which holds the test task. The slice form `/jois-code:apply slice <backlog>/<slice>` also needs the `jois-story-plan` skill installed, and stops with a note naming `Install-Toolkit.ps1` without it.
+
+## Benchmark
+
+| Item | What it does | Use it when |
+| --- | --- | --- |
+| `toolkit/benchmark/run-benchmark.mjs` | Runs the `apply` or `validate` stage live in the sample mock repo on the models you name, checks that the run used them, scores it and appends a row to the results table. It starts only with `--yes`, and it is never run by a test, CI or a command. | You want to know whether a cheaper model can do a stage. Each run costs real tokens. |
+| `toolkit/benchmark/model-choices.md` | The record of the model chosen for each agent and orchestrator step, with the results behind it. | You change an agent's model, or want to know why it has the one it has. |
+
+The [Benchmark](Benchmark.md) page explains cases, arms, the cost guard and the decision rule.
 
 ## Where the numbers come from
 
