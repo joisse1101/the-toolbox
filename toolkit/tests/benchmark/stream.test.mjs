@@ -104,3 +104,42 @@ test('a stream with a bad line throws and names the line; a cut last line is tol
   assert.deepEqual(parseStream('{"a":1}\n{"b":', { lenient: true }), [{ a: 1 }]);
   assert.throws(() => parseStream('{"a":1}\n{"b":'), /line 2/);
 });
+
+test('several result events: the last one gives the stop reason, cost is the largest total, tokens sum modelUsage over all models', () => {
+  const events = parseStream(fixture('streams', 'multi-result-ok.jsonl'));
+  assert.equal(events.filter((e) => e.type === 'result').length, 2);
+  const { result } = readRun(events);
+  assert.equal(result.subtype, 'success');
+  assert.equal(result.costUsd, 1.5);
+  // sonnet 40 + 9000 + 3000 and the background agent's haiku 10 + 500 + 200; the per-segment usage is not used.
+  assert.equal(result.inputTokens, 12750);
+  assert.equal(result.outputTokens, 700);
+  // No measured time: the segments' durations are summed (1 + 2 minutes).
+  assert.equal(result.minutes, 3);
+  assert.equal(result.budgetStop, false);
+});
+
+test('the last result event wins over an earlier one, and a budget stop in a later result is seen', () => {
+  const { result } = readRun(parseStream(fixture('streams', 'multi-result.jsonl')));
+  assert.deepEqual([result.subtype, result.terminalReason, result.isError], ['error_max_budget_usd', 'budget_exhausted', true]);
+  assert.equal(result.budgetStop, true);
+  assert.deepEqual(result.budgetErrors, ['Reached maximum budget ($1)']);
+  const events = parseStream(fixture('streams', 'multi-result-ok.jsonl'));
+  const results = events.filter((e) => e.type === 'result');
+  results[1].total_cost_usd = 1.4;
+  assert.equal(readRun(events).result.costUsd, 1.5, 'the largest total counts, not the last');
+  // A budget stop in the middle still counts when the last result is a success.
+  results[0].subtype = 'error_max_budget_usd';
+  const mid = readRun(events).result;
+  assert.equal(mid.subtype, 'success');
+  assert.equal(mid.budgetStop, true);
+});
+
+test('the measured time replaces duration_ms, and modelUsage with no token counts falls back to usage', () => {
+  const events = parseStream(fixture('streams', 'multi-result-ok.jsonl'));
+  assert.equal(readRun(events, { measuredMinutes: 7.456 }).result.minutes, 7.46);
+  for (const e of events) if (e.type === 'result') e.modelUsage = { 'claude-sonnet-5-5': { costUSD: 1 } };
+  const { result } = readRun(events);
+  assert.equal(result.inputTokens, 1 + 1 + 1);
+  assert.equal(result.outputTokens, 5);
+});

@@ -45,7 +45,8 @@ test('apply run: the build, session and scorer calls, the renamed commands and t
   const toolkitBefore = fs.readFileSync(toolkitAgentFile);
   const exec = liveStub();
   const job = jobFor('apply');
-  const row = await createRunOne(options(base))(job, { exec });
+  const ticks = [0, 180000];
+  const row = await createRunOne(options(base, { clock: () => ticks.shift() }))(job, { exec });
 
   const [build, claude, ...npm] = exec.calls;
   const runDir = path.join(base, fs.readdirSync(base)[0]);
@@ -114,6 +115,7 @@ test('apply run: the build, session and scorer calls, the renamed commands and t
   assert.equal(row.cost_usd, 1.25);
   assert.equal(row.minutes, 3);
   assert.equal(row.output_tokens, 700);
+  assert.equal(row.input_tokens, 40 + 3000 + 9000);
   assert.equal(row.quality, 1);
 });
 
@@ -127,11 +129,14 @@ test('validate run: the defect patch is applied with git in the mock repo, then 
     },
   });
   const row = await createRunOne(options(base))(jobFor('validate'), { exec });
-  assert.deepEqual(exec.calls.map((c) => c.command), ['powershell', 'git', 'claude']);
-  const [build, git, claude] = exec.calls;
+  assert.deepEqual(exec.calls.map((c) => c.command), ['powershell', 'git', 'git', 'claude']);
+  const [build, git, commit, claude] = exec.calls;
   assert.equal(build.args[build.args.indexOf('-Stage') + 1], 'validated');
   assert.deepEqual(git.args, ['apply', '--whitespace=nowarn', path.join(BENCHMARK_DIR, 'cases', 'validate-defect.patch')]);
   assert.equal(git.cwd, claude.cwd);
+  // The defect is committed (with the placeholder identity) so that the validate command, which tests the last commit, sees it.
+  assert.deepEqual(commit.args, ['-c', 'user.name=testuser', '-c', 'user.email=testuser@example.com', 'commit', '-q', '-a', '-m', 'mock: seeded defect']);
+  assert.equal(commit.cwd, claude.cwd);
   assert.ok(fs.existsSync(git.args[2]));
   assert.equal(claude.args[claude.args.indexOf('--max-budget-usd') + 1], '4');
   assert.match(claude.input, /\/jois-code-test:validate/);
@@ -147,6 +152,26 @@ test('a run on the wrong model is recorded invalid and is not scored', async () 
   assert.match(row.reason, /ran on/);
   assert.equal(row.quality, '');
   assert.equal(exec.calls.some((c) => c.command === 'npm'), false);
+});
+
+test('a failed defect commit is recorded invalid with its reason and starts no session', async () => {
+  const base = scratchDir('live-');
+  const exec = stubExec((call) => {
+    if (call.command === 'powershell') fs.cpSync(path.join(FIXTURES, 'repos', 'installed'), path.join(REPO, call.args[call.args.indexOf('-Path') + 1]), { recursive: true });
+    if (call.command === 'git' && call.args.includes('commit')) return { status: 1, stdout: '', stderr: 'nothing to commit', aborted: false };
+    return { status: 0, stdout: '', stderr: '', aborted: false };
+  });
+  const row = await createRunOne(options(base))(jobFor('validate'), { exec });
+  assert.equal(row.valid, false);
+  assert.match(row.reason, /the defect commit failed: nothing to commit/);
+  assert.equal(exec.calls.some((c) => c.command === 'claude'), false);
+});
+
+test('the minutes of a row are the time the runner measured around the session, not duration_ms', async () => {
+  const base = scratchDir('live-');
+  const ticks = [0, 90000];
+  const row = await createRunOne(options(base, { clock: () => ticks.shift() }))(jobFor('apply'), { exec: liveStub() });
+  assert.equal(row.minutes, 1.5);
 });
 
 test('a failed build is recorded invalid and starts no session', async () => {

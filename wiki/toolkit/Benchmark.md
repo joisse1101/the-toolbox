@@ -78,13 +78,17 @@ The held-out tests import the names and signatures that the slice's tasks state.
 
 The case starts at `built` plus the files of the saved `validated` stage, and the runner first applies a small seeded defect: one line of `countBestStreak` in the sample app is changed so that a gap day no longer breaks a run. Some verdicts are therefore expected to be `not met`. The patch is `validate-defect.patch` in the cases folder, and it holds mock data only.
 
-The case lists the expected verdict per Source (a task id such as `T-streaks-best-compute`, or a story criterion such as `H1-HT-0002 AC1`). A claim is matched on its Source, never on its claim ID, because a model numbers claims its own way. The expected `not met` verdicts are `T-streaks-best-compute`, `T-streaks-run-tests` and `H1-HT-0002 AC1`; the other four are `met`.
+The runner then commits the patch in the mock repo (as `testuser`, with the message `mock: seeded defect`). The validate command tests a throwaway checkout of the last commit, so a defect left uncommitted would not be in the tested code and every claim would come back `met`. A patch that does not apply, or a commit that fails, makes the run invalid with that reason.
+
+The case lists the expected verdict per Source (a task id such as `T-streaks-best-compute`, or a story criterion such as `H1-HT-0002 AC1`). A claim is matched on its Source, never on its claim ID, because a model numbers claims its own way. A model often adds to the Source cell, for example `T-streaks-count-current (AC-streaks-current-streak)`, so a claim matches the expected Source that appears in its cell as a whole term, bounded by the cell's start or end, whitespace, or punctuation such as brackets, commas, semicolons and colons. `H1-HT-0001 AC1` therefore does not match a cell that says `H1-HT-0001 AC12`, and `T-streaks-best` does not match `T-streaks-best-cache`. When a cell holds several expected Sources, the first one in the cell counts, and the first claim for each expected Source is the one scored. The expected `not met` verdicts are `T-streaks-best-compute`, `T-streaks-run-tests` and `H1-HT-0002 AC1`; the other four are `met`.
 
 Quality is the share of expected claims with the right verdict. A missing expected claim counts as wrong. Each extra claim, one whose Source is expected nowhere, lowers the score by the weight of one wrong claim, and the score never goes below 0.
 
 ## Results table
 
-The file `results.csv` in `toolkit/benchmark/` is committed and append-only. A row is one run, with these columns: date, git short hash, toolkit versions of the commands under test, case, arm, run, valid, reason, quality, cost in USD, input tokens, output tokens and minutes. Input tokens add the cache fields, because nearly all input of a session is cache. The table holds mock data only.
+The file `results.csv` in `toolkit/benchmark/` is committed and append-only. A row is one run, with these columns: date, git short hash, toolkit versions of the commands under test, case, arm, run, valid, reason, quality, cost in USD, input tokens, output tokens and minutes. Input tokens add the cache fields, because nearly all input of a session is cache.
+
+A session that runs agents in the background ends with several result events, one per stretch of work. Each carries the whole session's cost and per-model token totals, but its own duration. The runner therefore reads the stop reason and errors from the last result event, treats a budget stop in any of them as a budget stop, takes the largest total cost, and sums the last event's per-model token counts over all models, the agents' models included. Minutes are the wall-clock time the runner measures around the `claude` call, not the reported duration, which covers only the first stretch. The table holds mock data only.
 
 ## Decision rule
 

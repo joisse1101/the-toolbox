@@ -122,6 +122,7 @@ export function createRunOne(options = {}) {
     newId = () => newRunId(runBase),
     timeoutMs,
     now = () => new Date(),
+    clock = () => Date.now(),
     gitHash = (cwd) => gitShortHash(cwd),
   } = options;
 
@@ -164,6 +165,9 @@ export function createRunOne(options = {}) {
         const patch = path.join(benchmarkDir, caseDef.defectPatch);
         const applied = await exec({ command: 'git', args: ['apply', '--whitespace=nowarn', patch], cwd: repo });
         if (applied.status !== 0) return fail(`the defect patch did not apply: ${String(applied.stderr ?? '').trim().slice(0, 300)}`);
+        // The validate command tests a throwaway checkout of the last commit, so the defect must be committed to be in the tested code.
+        const committed = await exec({ command: 'git', args: ['-c', 'user.name=testuser', '-c', 'user.email=testuser@example.com', 'commit', '-q', '-a', '-m', 'mock: seeded defect'], cwd: repo });
+        if (committed.status !== 0) return fail(`the defect commit failed: ${String(committed.stderr ?? '').trim().slice(0, 300)}`);
       }
       // 3. commands under test names, 4. the arm's agent models in the project copies, then what overrides them
       installTestCommands(repo);
@@ -181,13 +185,15 @@ export function createRunOne(options = {}) {
     };
     const budgetUsd = caseDef.maxBudgetUsd;
     const limitMs = timeoutMs ?? (caseDef.timeoutMinutes ?? 30) * 60000;
+    const startedAt = clock();
     const session = await runSession(recordingExec, { model: armDef.orchestrator, tools: caseDef.tools, budgetUsd, prompt: caseDef.prompt, cwd: repo }, { timeoutMs: limitMs });
+    const measuredMinutes = (clock() - startedAt) / 60000;
     const streamFile = path.join(runDir, 'stream.jsonl');
     fs.writeFileSync(streamFile, session.stdout ?? '');
     fs.writeFileSync(path.join(runDir, 'stderr.log'), session.stderr ?? '');
 
     const events = parseStream(session.stdout ?? '', { lenient: true });
-    const observed = readRun(events);
+    const observed = readRun(events, { measuredMinutes });
     fs.writeFileSync(path.join(runDir, 'loaded.json'), `${JSON.stringify({ init: observed.init, claudeFlags: sessionArgs, settingSources: 'project', files: loadedFileHashes(repo) }, null, 2)}\n`);
 
     if (observed.result) {

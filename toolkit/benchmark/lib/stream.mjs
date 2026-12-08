@@ -57,23 +57,51 @@ export function readAgentCalls(events) {
   return calls;
 }
 
-export function readResult(events) {
-  const r = [...events].reverse().find((e) => e.type === 'result');
-  if (!r) return null;
-  const u = r.usage ?? {};
+const round2 = (n) => Math.round(n * 100) / 100;
+const isBudgetStop = (e) => e.subtype === 'error_max_budget_usd' || e.terminal_reason === 'budget_exhausted';
+const TOKEN_KEYS = ['inputTokens', 'outputTokens', 'cacheReadInputTokens', 'cacheCreationInputTokens'];
+
+// A session that runs agents in the background can end with several result events (one per segment). Every one carries the whole
+// session's `total_cost_usd` and `modelUsage` (per model, the agents' models included); `usage` and `duration_ms` cover the segment only.
+// Stop reason, subtype and errors come from the LAST result event; a budget stop counts from any of them. Cost is the largest total.
+// Tokens are the last `modelUsage` summed over its models (the last `usage` when no model carries token counts).
+// `measuredMinutes` is the wall-clock time the runner measured around the session; without it the segments' `duration_ms` are summed.
+export function readResult(events, { measuredMinutes } = {}) {
+  const results = events.filter((e) => e.type === 'result');
+  if (results.length === 0) return null;
+  const r = results[results.length - 1];
+  const costs = results.map((e) => e.total_cost_usd).filter((c) => typeof c === 'number');
+  const models = Object.values(r.modelUsage ?? {}).filter((m) => m && typeof m === 'object');
+  let inputTokens;
+  let outputTokens;
+  if (models.some((m) => TOKEN_KEYS.some((k) => typeof m[k] === 'number'))) {
+    inputTokens = models.reduce((n, m) => n + (m.inputTokens ?? 0) + (m.cacheReadInputTokens ?? 0) + (m.cacheCreationInputTokens ?? 0), 0);
+    outputTokens = models.reduce((n, m) => n + (m.outputTokens ?? 0), 0);
+  } else {
+    const u = r.usage ?? {};
+    inputTokens = (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0);
+    outputTokens = u.output_tokens ?? 0;
+  }
+  const durations = results.map((e) => e.duration_ms).filter((d) => typeof d === 'number');
+  let minutes = null;
+  if (typeof measuredMinutes === 'number') minutes = round2(measuredMinutes);
+  else if (durations.length) minutes = round2(durations.reduce((a, d) => a + d, 0) / 60000);
+  const budgetResults = results.filter(isBudgetStop);
   return {
-    costUsd: r.total_cost_usd ?? null,
-    inputTokens: (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0),
-    outputTokens: u.output_tokens ?? 0,
-    minutes: typeof r.duration_ms === 'number' ? Math.round((r.duration_ms / 60000) * 100) / 100 : null,
+    costUsd: costs.length ? Math.max(...costs) : null,
+    inputTokens,
+    outputTokens,
+    minutes,
     subtype: r.subtype ?? null,
     terminalReason: r.terminal_reason ?? null,
     isError: Boolean(r.is_error),
     errors: Array.isArray(r.errors) ? r.errors : [],
+    budgetStop: budgetResults.length > 0,
+    budgetErrors: budgetResults.flatMap((e) => (Array.isArray(e.errors) ? e.errors : [])),
   };
 }
 
-export const readRun = (events) => ({ init: readInit(events), calls: readAgentCalls(events), result: readResult(events) });
+export const readRun = (events, options) => ({ init: readInit(events), calls: readAgentCalls(events), result: readResult(events, options) });
 
 // An arm model is an alias (opus, sonnet, haiku) or a full id. An alias matches any model id that contains it.
 export function modelMatches(armModel, actualModel) {

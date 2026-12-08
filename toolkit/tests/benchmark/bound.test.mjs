@@ -64,3 +64,9 @@ test('on Windows the launcher-script commands start through a shell, and PowerSh
   for (const command of ['powershell', 'git']) assert.equal(needsShell(command, 'win32'), false, command);
   assert.equal(needsShell('claude', 'linux'), false);
 });
+
+test('a budget stop in a result event that is not the first is recorded as the budget reason', () => {
+  const reason = boundReason({ timedOut: false, stdout: fixture('streams', 'multi-result.jsonl'), stderr: '', status: 1 }, { timeoutMs: 1000, budgetUsd: 1 });
+  assert.match(reason, /^budget: the session stopped at its limit of \$1 \(Reached maximum budget/);
+  assert.equal(boundReason({ timedOut: false, stdout: fixture('streams', 'multi-result-ok.jsonl'), stderr: '', status: 0 }, { timeoutMs: 1000, budgetUsd: 1 }), null);
+});

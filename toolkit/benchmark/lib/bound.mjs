@@ -26,8 +26,8 @@ export async function runSession(exec, options, { timeoutMs }) {
 export function boundReason({ timedOut, stdout, stderr, status }, { timeoutMs, budgetUsd }) {
   if (timedOut) return `timeout: the run passed ${Math.round((timeoutMs / 60000) * 100) / 100} minutes and was stopped`;
   const result = readResult(parseStream(stdout ?? '', { lenient: true }));
-  if (result && (result.subtype === 'error_max_budget_usd' || result.terminalReason === 'budget_exhausted')) {
-    return `budget: the session stopped at its limit of $${budgetUsd} (${result.errors[0] ?? 'budget_exhausted'})`;
+  if (result?.budgetStop) {
+    return `budget: the session stopped at its limit of $${budgetUsd} (${result.budgetErrors[0] ?? result.errors[0] ?? 'budget_exhausted'})`;
   }
   if (!result) {
     // The tail of the error output says why, for example a session that never started.
