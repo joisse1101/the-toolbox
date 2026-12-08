@@ -22,10 +22,11 @@ From the repo root, in Windows PowerShell:
 toolkit\sample\story-to-code\build-mock-repo.ps1 -Stage planned
 ```
 
-The script builds `.scratch/mock-app/` as its own git repository on the branch `sample`, installs the toolkit into it at project scope, and runs `npm ci` inside it. It writes nothing outside that folder, leaves `~/.claude` alone and calls no model. Start Claude inside `.scratch/mock-app/` because the story skills look for their data folder (`.plans/`) in the current folder only.
+The script builds `.scratch/mock-app/` as its own git repository on the branch `sample`, installs the toolkit into it at project scope, and runs `npm ci` inside it. It writes nothing outside that folder (or the `-Path` folder, when given), leaves `~/.claude` alone and calls no model. Start Claude inside `.scratch/mock-app/` because the story skills look for their data folder (`.plans/`) in the current folder only.
 
 - `-Stage` is one of the eight names above. The default is `baseline`. An unknown name stops the script and lists the valid ones.
-- `-Reset` deletes an existing `.scratch/mock-app/` first. Without it the script stops and deletes nothing.
+- `-Path` is the folder to build in. The default is `.scratch/mock-app`, and a relative path is taken from the repo root. The script stops, creating and deleting nothing, unless the folder lies inside the repo's `.scratch/` folder and is not `.scratch/` itself.
+- `-Reset` deletes an existing target folder first. Without it the script stops and deletes nothing.
 - `-Scope global` is refused.
 
 ## Restore to a stage
@@ -37,6 +38,10 @@ Run the script with `-Reset -Stage <name>`. It builds the baseline, then applies
 A saved stage shows what a skill wrote on the day it was recorded, so it cannot prove an edit works. Build the stage just before the skill under test, start Claude in `.scratch/mock-app/` and run the skill live. The toolkit is installed at project scope, so reinstall an edited skill with `Install-Toolkit.ps1 -Scope project -Path .scratch/mock-app -Skill <name> -Force` after each edit (see the next paragraph for which copy a session then uses).
 
 A global copy of a skill loads ahead of a project copy of the same name, so editing the project copy does not change what a session uses when the toolkit is also installed globally. Checked on 2026-11-12 (Claude Code 2.1.322): a marker word was put into the description of the project copy of `jois-story-explore` in a built mock repo, and a headless `claude -p --model sonnet` session started in that folder quoted the description without the marker. This agrees with Claude Code's documented order, where personal skills win over project skills. To test an edit, remove or rename the global copy first, which writes outside the project and needs your own approval, or give the skill under test a new name.
+
+## Benchmark a model
+
+To compare models on a stage, run `node toolkit/benchmark/run-benchmark.mjs` from the repo root. It builds the mock repo at the stage's starting point in its own folder under `.scratch/benchmark/`, runs the stage live and scores it. It has two cases: `apply`, which starts at `planned` and is scored on the build, the ticked tasks and a held-out test file curated from the tests of the reference build in `stages/built/built.patch` (only tests that use names the slice states), and `validate`, which starts at `built` with a seeded defect and is scored on the verdicts of `validation.md`. A run costs real tokens, so the runner prints the plan and an estimate and starts only with `--yes`. The [Benchmark](../../../wiki/toolkit/Benchmark.md) page explains the cases, the cost guard and the decision rule.
 
 ## Keep the stages valid
 

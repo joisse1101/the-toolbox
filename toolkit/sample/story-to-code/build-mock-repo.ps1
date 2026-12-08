@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
-Builds the story-to-code mock repo under .scratch\mock-app\ at a chosen stage of the flow. It calls no model.
+Builds the story-to-code mock repo (default .scratch\mock-app\) at a chosen stage of the flow. It calls no model.
 
 .DESCRIPTION
-Copies the sample (app, wiki, CLAUDE.md) into <repo>\.scratch\mock-app\, makes it its own git repository on the
+Copies the sample (app, wiki, CLAUDE.md) into the target folder (<repo>\.scratch\mock-app\ unless -Path says otherwise), makes it its own git repository on the
 branch 'sample', installs the toolkit into it at project scope only, and runs `npm ci` there. With -Stage it then
 applies the saved results of every stage up to the one named, in order (see README.md).
 
-Everything it writes is under .scratch\mock-app\. It never touches ~\.claude or any global toolkit folder,
+Everything it writes is under the target folder, which must lie inside <repo>\.scratch\. It never touches ~\.claude or any global toolkit folder,
 and it starts no model session.
 
 .PARAMETER Stage
@@ -16,19 +16,28 @@ One of: baseline, proposed, accepted, planned, built, validated, archived. Defau
 .PARAMETER Scope
 Only 'project' is accepted. The mock repo never gets a global install.
 
+.PARAMETER Path
+Folder to build in. Default: .scratch\mock-app. A relative path is resolved against the repo root. The script
+stops, and creates and deletes nothing, unless the resolved folder lies inside <repo>\.scratch\ and is not
+.scratch\ itself.
+
 .PARAMETER Reset
-Delete an existing .scratch\mock-app\ first. Without it the script stops when the folder exists.
+Delete an existing target folder first. Without it the script stops when the folder exists.
 
 .PARAMETER NoInstall
 Skip the toolkit install and `npm ci` (used by the tests of the sample, which need neither).
 
 .EXAMPLE
 .\build-mock-repo.ps1 -Stage planned -Reset
+
+.EXAMPLE
+.\build-mock-repo.ps1 -Stage baseline -Path .scratch/benchmark/t1
 #>
 [CmdletBinding()]
 param(
     [string]$Stage = 'baseline',
     [string]$Scope = 'project',
+    [string]$Path = '.scratch/mock-app',
     [switch]$Reset,
     [switch]$NoInstall
 )
@@ -39,7 +48,6 @@ $ErrorActionPreference = 'Stop'
 $Stages = @('baseline', 'proposed', 'accepted', 'designed', 'planned', 'built', 'validated', 'archived')
 $SampleDir = $PSScriptRoot
 $RepoRoot = (Resolve-Path (Join-Path $SampleDir '..\..\..')).Path
-$Mock = Join-Path $RepoRoot '.scratch\mock-app'
 $Branch = 'sample'
 
 function Stop-Script([string]$Message) {
@@ -60,11 +68,17 @@ if ($Stages -notcontains $Stage) {
 }
 $upTo = [array]::IndexOf($Stages, $Stage)
 
+# A relative -Path is taken from the repo root. The trailing separator keeps '.scratchy' out, and '.scratch' itself is refused.
+$Mock = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($RepoRoot, $Path)).TrimEnd('\', '/')
+$ScratchRoot = Join-Path $RepoRoot '.scratch'
+if (-not $Mock.StartsWith($ScratchRoot + '\', [System.StringComparison]::OrdinalIgnoreCase)) {
+    Stop-Script "Refusing -Path '$Path': it resolves to $Mock, which is not a folder inside $ScratchRoot. Nothing was changed."
+}
+
 if (Test-Path -LiteralPath $Mock) {
     if (-not $Reset) {
         Stop-Script "$Mock already exists. Nothing was changed. Pass -Reset to delete it and build again."
     }
-    if (-not $Mock.EndsWith('\.scratch\mock-app')) { Stop-Script "Refusing to delete $Mock." }
     Remove-Item -LiteralPath $Mock -Recurse -Force
 }
 

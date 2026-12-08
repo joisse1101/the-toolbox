@@ -15,6 +15,7 @@ Checks:
   7. a skill may hold scripts, `lib/`, `references/` and a `package.json`; a `package.json` needs a
      `package-lock.json` beside it, and no script imports a file outside its skill folder
   8. every script in the jois-init-docs-templates folder has a test file
+  9. each agent's `model:` matches its row in benchmark/model-choices.md (orchestrator rows ignored)
 """
 
 from __future__ import annotations
@@ -70,6 +71,10 @@ CODE_EXTENSIONS = (
 
 # The scripts `/jois-init:docs` ships; each needs a test file in the `tests` folder beside it.
 TEMPLATE_SCRIPTS = Path("skills") / "jois-init-docs-templates" / "scripts"
+
+# The record of model choices; its agent rows must match the `model:` of the agent files.
+MODEL_RECORD = Path("benchmark") / "model-choices.md"
+AGENT_ROW_KIND = "agent"
 
 # `metadata.version` in frontmatter: a semantic version, bumped by hand with `last_updated`.
 SEMVER_RE = re.compile(r"\d+\.\d+\.\d+")
@@ -312,6 +317,39 @@ def _check_template_scripts_tested(root: Path) -> list[str]:
     return problems
 
 
+def _record_agent_models(record: Path) -> dict[str, str]:
+    """The model of each `agent` row in the record's table, keyed by agent name."""
+    models: dict[str, str] = {}
+    for line in record.read_text(encoding="utf-8").splitlines():
+        cells = [cell.strip().strip("`") for cell in line.strip().strip("|").split("|")]
+        if line.lstrip().startswith("|") and len(cells) >= 3 and cells[1] == AGENT_ROW_KIND:
+            models[cells[0]] = cells[2]
+    return models
+
+
+def _check_agent_models(root: Path) -> list[str]:
+    """Each agent file declares the model the record names for it; orchestrator rows are not compared."""
+    agents = sorted((root / "agents").glob("*.md"))
+    if not agents:
+        return []
+    record = root / MODEL_RECORD
+    if not record.is_file():
+        return [f"{MODEL_RECORD.as_posix()}: model-choice record is missing"]
+    recorded = _record_agent_models(record)
+    problems = []
+    for path in agents:
+        name = path.stem
+        match = re.search(r"^model:[ \t]*(\S+)", _frontmatter(path.read_text(encoding="utf-8")) or "", re.MULTILINE)
+        file_model = match.group(1).strip("\"'") if match else "(none)"
+        if name not in recorded:
+            problems.append(f"{_rel(root, path)}: agent '{name}' has no row in {MODEL_RECORD.as_posix()}")
+        elif recorded[name] != file_model:
+            problems.append(
+                f"{_rel(root, path)}: agent '{name}' declares model '{file_model}' but {MODEL_RECORD.as_posix()} names '{recorded[name]}'"
+            )
+    return problems
+
+
 def check_toolkit(root: Path) -> list[str]:
     rules = root / "rules"
     if not rules.is_dir():
@@ -327,6 +365,7 @@ def check_toolkit(root: Path) -> list[str]:
         + _check_skill_packages(root)
         + _check_skill_imports(root)
         + _check_template_scripts_tested(root)
+        + _check_agent_models(root)
     )
 
 

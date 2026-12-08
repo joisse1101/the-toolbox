@@ -28,6 +28,7 @@ Welcome. This wiki holds the docs for this project, one page per topic. The proj
 - [Docs Setup](toolkit/Docs-Setup.md)
 - [Install](toolkit/Install.md)
 - [Rules](toolkit/Rules.md)
+- [Benchmark](toolkit/Benchmark.md)
 
 ## Workflow
 

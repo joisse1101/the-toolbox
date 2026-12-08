@@ -23,6 +23,15 @@ def _toolkit_tree(root):
     _write(root, "rules/jois-code-java.md", f'---\n{VERSION}\npaths:\n  - "**/*.java"\n---\nJava\n')
 
 
+def _record(root, *rows):
+    lines = "".join(f"| {step} | {kind} | {model} | baseline, not yet measured |\n" for step, kind, model in rows)
+    _write(root, "benchmark/model-choices.md", "| Step | Kind | Model | Evidence |\n| --- | --- | --- | --- |\n" + lines)
+
+
+def _agent(root, name, model):
+    _write(root, f"agents/{name}.md", f"---\nname: {name}\nmodel: {model}\ntools: Read\n{VERSION}\n---\nbody\n")
+
+
 def _scoped(extension, padding=0):
     return f'---\n{VERSION}\npaths:\n  - "**/*.{extension}"\n---\n' + "x" * padding
 
@@ -256,7 +265,8 @@ def test_agent_without_tools_fails_and_names_the_file(tmp_path):
 
 def test_agent_with_tools_passes(tmp_path):
     _toolkit_tree(tmp_path)
-    _write(tmp_path, "agents/narrow.md", f"---\nname: narrow\ntools: Read, Grep\n{VERSION}\n---\nbody\n")
+    _write(tmp_path, "agents/narrow.md", f"---\nname: narrow\nmodel: sonnet\ntools: Read, Grep\n{VERSION}\n---\nbody\n")
+    _record(tmp_path, ("narrow", "agent", "sonnet"))
     assert _problems(tmp_path) == []
 
 
@@ -422,4 +432,37 @@ def test_jois_story_command_needs_a_version(tmp_path):
     problems = _problems(tmp_path)
     assert any("commands/jois-story/propose.md" in p and "metadata.version" in p for p in problems)
     _write(tmp_path, "commands/jois-story/propose.md", f"---\n{HIDDEN}\n{VERSION}\n---\nbody\n")
+    assert _problems(tmp_path) == []
+
+
+def test_agent_model_matching_the_record_passes(tmp_path):
+    _toolkit_tree(tmp_path)
+    _agent(tmp_path, "code-validator", "sonnet")
+    _record(tmp_path, ("code-validator", "agent", "sonnet"))
+    assert _problems(tmp_path) == []
+
+
+def test_agent_model_differing_from_the_record_names_agent_and_both_models(tmp_path):
+    _toolkit_tree(tmp_path)
+    _agent(tmp_path, "code-validator", "haiku")
+    _record(tmp_path, ("code-validator", "agent", "sonnet"))
+    problems = _problems(tmp_path)
+    assert len(problems) == 1
+    assert "code-validator" in problems[0] and "'haiku'" in problems[0] and "'sonnet'" in problems[0]
+
+
+def test_agent_missing_from_the_record_names_the_agent(tmp_path):
+    _toolkit_tree(tmp_path)
+    _agent(tmp_path, "code-validator", "sonnet")
+    _agent(tmp_path, "task-applier", "sonnet")
+    _record(tmp_path, ("code-validator", "agent", "sonnet"))
+    problems = _problems(tmp_path)
+    assert len(problems) == 1
+    assert "task-applier" in problems[0] and "no row" in problems[0]
+
+
+def test_orchestrator_row_is_not_compared_with_any_file(tmp_path):
+    _toolkit_tree(tmp_path)
+    _agent(tmp_path, "code-validator", "sonnet")
+    _record(tmp_path, ("code-validator", "agent", "sonnet"), ("claim extraction", "orchestrator step", "opus"))
     assert _problems(tmp_path) == []
