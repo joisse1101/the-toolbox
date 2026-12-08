@@ -1,0 +1,27 @@
+date,git_hash,versions,case,arm,run,valid,reason,quality,cost_usd,input_tokens,output_tokens,minutes
+2026-12-08,484bc90,jois-code/apply=2.7.2;jois-code/review=1.1.2;jois-code/validate=1.4.1,apply,orch=opus;task-applier=sonnet,1,true,,0.849,4.280621835000001,8465748,73007,16.27
+2026-12-08,013a435,jois-code/validate=1.4.1,validate,orch=opus;code-validator=sonnet,1,true,,0.857,1.13841854,1612142,17430,4.86
+2026-12-08,013a435,jois-code/validate=1.4.1,validate,orch=opus;code-validator=sonnet,2,true,,1,1.3894912750000001,2533201,17713,6.3
+2026-12-08,013a435,jois-code/validate=1.4.1,validate,orch=opus;code-validator=sonnet,3,true,,0.714,1.1049757599999999,1716022,13540,3.72
+2026-12-08,013a435,jois-code/validate=1.4.1,validate,orch=opus;code-validator=sonnet,4,true,,0.714,1.21771044,1933770,18419,4.12
+2026-12-08,013a435,jois-code/validate=1.4.1,validate,orch=opus;code-validator=sonnet,5,true,,0.714,1.1425260750000004,1776053,14287,3.49
+2026-12-08,013a435,jois-code/validate=1.4.1,validate,orch=sonnet;code-validator=sonnet,1,true,,0.714,0.5495462649999999,1489370,10815,3.19
+2026-12-08,013a435,jois-code/validate=1.4.1,validate,orch=sonnet;code-validator=sonnet,2,false,"agent code-validator ran on <synthetic>, the arm says sonnet; agent code-validator ran on <synthetic>, the arm says sonnet; agent test-runner ran on <synthetic>, the arm says haiku",,0.7525594799999998,1917740,14791,13.61
+2026-12-08,013a435,jois-code/validate=1.4.1,validate,orch=sonnet;code-validator=sonnet,3,true,,0.571,0.715902375,1789976,15798,3.5
+2026-12-08,013a435,jois-code/validate=1.4.1,validate,orch=sonnet;code-validator=sonnet,4,true,,0.571,0.6629686999999999,1505444,10943,2.93
+2026-12-08,013a435,jois-code/validate=1.4.1,validate,orch=sonnet;code-validator=sonnet,5,true,,0.571,0.6512101000000001,1441791,11287,3.78
+2026-12-08,013a435,jois-code/validate=1.4.1,validate,orch=opus;code-validator=haiku,1,true,,0.857,0.9283541399999999,2434665,28037,7.4
+2026-12-08,013a435,jois-code/validate=1.4.1,validate,orch=opus;code-validator=haiku,2,true,,0.714,0.9505036399999999,2891274,24532,6.72
+2026-12-08,013a435,jois-code/validate=1.4.1,validate,orch=opus;code-validator=haiku,3,true,,1,0.78200296,1694527,22491,3.68
+2026-12-08,013a435,jois-code/validate=1.4.1,validate,orch=opus;code-validator=haiku,4,true,,0.857,0.8406832150000004,1884105,24615,4.29
+2026-12-08,013a435,jois-code/validate=1.4.1,validate,orch=opus;code-validator=haiku,5,true,,1,0.8235274899999998,1829429,24793,5.22
+2026-12-08,013a435,jois-code/apply=2.7.2;jois-code/review=1.1.2;jois-code/validate=1.4.1,apply,orch=opus;task-applier=sonnet,1,true,,0.939,4.369088349999998,8865916,74274,15.86
+2026-12-08,013a435,jois-code/apply=2.7.2;jois-code/review=1.1.2;jois-code/validate=1.4.1,apply,orch=opus;task-applier=sonnet,2,true,,0.97,3.4382197650000004,6890554,57442,12
+2026-12-08,013a435,jois-code/apply=2.7.2;jois-code/review=1.1.2;jois-code/validate=1.4.1,apply,orch=opus;task-applier=sonnet,3,true,,0.939,2.327521650000001,4026043,37643,8.02
+2026-12-08,013a435,jois-code/apply=2.7.2;jois-code/review=1.1.2;jois-code/validate=1.4.1,apply,orch=opus;task-applier=sonnet,4,true,,1,3.889555700000002,7807670,67892,12.63
+2026-12-08,013a435,jois-code/apply=2.7.2;jois-code/review=1.1.2;jois-code/validate=1.4.1,apply,orch=opus;task-applier=sonnet,5,false,no result event (exit code 1),,,,,
+2026-12-08,013a435,jois-code/apply=2.7.2;jois-code/review=1.1.2;jois-code/validate=1.4.1,apply,orch=opus;task-applier=haiku,1,true,,0.727,3.78055883,11433705,102588,15.88
+2026-12-08,013a435,jois-code/apply=2.7.2;jois-code/review=1.1.2;jois-code/validate=1.4.1,apply,orch=opus;task-applier=haiku,2,true,,1,2.9925520600000004,8383943,74567,9.28
+2026-12-08,013a435,jois-code/apply=2.7.2;jois-code/review=1.1.2;jois-code/validate=1.4.1,apply,orch=opus;task-applier=haiku,3,true,,0.939,4.199142780000002,12835099,115321,14.59
+2026-12-08,013a435,jois-code/apply=2.7.2;jois-code/review=1.1.2;jois-code/validate=1.4.1,apply,orch=opus;task-applier=haiku,4,true,,0.727,3.7027715700000003,10394113,113778,16.5
+2026-12-08,013a435,jois-code/apply=2.7.2;jois-code/review=1.1.2;jois-code/validate=1.4.1,apply,orch=opus;task-applier=haiku,5,false,session error: success (api_error),,0.850370825,3760577,54223,6.64
