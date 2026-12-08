@@ -30,9 +30,9 @@
 
 ## 5. Docs
 
-- [ ] 5.1 Write `wiki/toolkit/Benchmark.md`: what a case, an arm and a run are, how to run it with `--yes` and `--max-cost-usd`, the cost guard and bound, the validity check and the spike's findings, the decision rule, the held-out tests' naming limit, the `run` case as later work, `claude -p` saving session files under `~/.claude`, and the sample's limits. Link it from `wiki/_Sidebar.md`. Verify: `python scripts/check_docs.py` exits 0.
-- [ ] 5.2 Add a line and a table row for the benchmark and the record to `wiki/toolkit/Toolkit-Guide.md`, say in its agents section that an agent's model follows the record, and add a "Benchmark a model" section to `toolkit/sample/story-to-code/README.md`. Verify: `python scripts/check_docs.py` exits 0 and the README names the runner and the two cases.
-- [ ] 5.3 Add a CI step that runs `node --test "toolkit/tests/benchmark/*.test.mjs"` in `.github/workflows/ci.yml` next to the story tests. Verify: the step runs only unit tests, which stub every PowerShell and `claude` call, and `not-wired.test.mjs` still passes.
+- [x] 5.1 Write `wiki/toolkit/Benchmark.md`: what a case, an arm and a run are, how to run it with `--yes` and `--max-cost-usd`, the cost guard and bound, the validity check and the spike's findings, the decision rule, the held-out tests' naming limit, the `run` case as later work, `claude -p` saving session files under `~/.claude`, and the sample's limits. Link it from `wiki/_Sidebar.md`. Verify: `python scripts/check_docs.py` exits 0.
+- [x] 5.2 Add a line and a table row for the benchmark and the record to `wiki/toolkit/Toolkit-Guide.md`, say in its agents section that an agent's model follows the record, and add a "Benchmark a model" section to `toolkit/sample/story-to-code/README.md`. Verify: `python scripts/check_docs.py` exits 0 and the README names the runner and the two cases.
+- [x] 5.3 Add a CI step that runs `node --test "toolkit/tests/benchmark/*.test.mjs"` in `.github/workflows/ci.yml` next to the story tests. Verify: the step runs only unit tests, which stub every PowerShell and `claude` call, and `not-wired.test.mjs` still passes.
 
 ## 6. Measure the candidates
 

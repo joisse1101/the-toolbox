@@ -53,3 +53,5 @@ jobs:
         run: python -m pytest
       - name: Story skill tests
         run: node --test "toolkit/tests/story/*.test.mjs"
+      - name: Benchmark unit tests
+        run: node --test "toolkit/tests/benchmark/*.test.mjs"
