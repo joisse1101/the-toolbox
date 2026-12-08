@@ -58,11 +58,15 @@ The toolkit SHALL include an agent `jois-worker`, the single file `toolkit/agent
 - **THEN** the docs check SHALL NOT fail on that account, because the check only requires `tools`
 
 ### Requirement: Toolkit agents pin their model
-`task-applier` and `code-validator` SHALL declare `model: sonnet` in their frontmatter, and `test-runner` SHALL keep `model: haiku`. Each changed agent SHALL have its `metadata.version` and `metadata.last_updated` updated.
+Each agent under `toolkit/agents/` SHALL declare in its frontmatter the model that `toolkit/benchmark/model-choices.md` names for it. The starting record names `sonnet` for `task-applier`, `code-validator` and `jois-worker`, and `haiku` for `test-runner`. Each changed agent SHALL have its `metadata.version` and `metadata.last_updated` updated.
 
 #### Scenario: Pinned agents
 - **WHEN** the files under `toolkit/agents/` are read
-- **THEN** `task-applier.md` and `code-validator.md` SHALL declare `sonnet`, `test-runner.md` SHALL declare `haiku` and `jois-worker.md` SHALL declare `sonnet`
+- **THEN** each SHALL declare the model the record names for it, which at the start are `sonnet` for `task-applier`, `code-validator` and `jois-worker` and `haiku` for `test-runner`
+
+#### Scenario: Record changes a model
+- **WHEN** the record names another model for an agent
+- **THEN** the agent file SHALL declare it and its `metadata.version` and `metadata.last_updated` SHALL be updated
 
 ### Requirement: Installer sets the default subagent model
 On a full install (no item name given), the installer SHALL ensure `CLAUDE_CODE_SUBAGENT_MODEL` is `sonnet` in the `env` object of Claude Code's `settings.json` for the chosen scope, creating the file or the `env` object when missing and keeping every other key. It SHALL NOT set `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`.
