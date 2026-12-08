@@ -24,9 +24,9 @@
 
 ## 4. Model-choice record
 
-- [ ] 4.1 Add `toolkit/benchmark/model-choices.md` with one row per agent and per orchestrator step at the baseline (Opus orchestrator, Sonnet for `task-applier`, `code-validator` and `jois-worker`, Haiku for `test-runner`), each reading "baseline, not yet measured". State that a changed agent model reaches the global copy only after a reinstall the user approves. Verify: the file lists the four agents and the statement is present.
-- [ ] 4.2 Make `toolkit/check_toolkit.py` compare each agent file's `model:` with the agent rows of the record, failing on a difference or a missing row and ignoring the orchestrator rows. Add pytest cases to `toolkit/tests/test_check_toolkit.py` for a match, a difference, a missing agent and an orchestrator row left alone. Verify: `python -m pytest tests/test_check_toolkit.py` from `toolkit/` passes in the project `.venv`.
-- [ ] 4.3 Point `toolkit/rules/jois-env-subagents.md` to the record and update its `metadata.version` and `metadata.last_updated`. Verify: `python toolkit/check_toolkit.py` passes and the rule names `toolkit/benchmark/model-choices.md`.
+- [x] 4.1 Add `toolkit/benchmark/model-choices.md` with one row per agent and per orchestrator step at the baseline (Opus orchestrator, Sonnet for `task-applier`, `code-validator` and `jois-worker`, Haiku for `test-runner`), each reading "baseline, not yet measured". State that a changed agent model reaches the global copy only after a reinstall the user approves. Verify: the file lists the four agents and the statement is present.
+- [x] 4.2 Make `toolkit/check_toolkit.py` compare each agent file's `model:` with the agent rows of the record, failing on a difference or a missing row and ignoring the orchestrator rows. Add pytest cases to `toolkit/tests/test_check_toolkit.py` for a match, a difference, a missing agent and an orchestrator row left alone. Verify: `python -m pytest tests/test_check_toolkit.py` from `toolkit/` passes in the project `.venv`.
+- [x] 4.3 Point `toolkit/rules/jois-env-subagents.md` to the record and update its `metadata.version` and `metadata.last_updated`. Verify: `python toolkit/check_toolkit.py` passes and the rule names `toolkit/benchmark/model-choices.md`.
 
 ## 5. Docs
 

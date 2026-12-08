@@ -1,7 +1,7 @@
 ---
 metadata:
-  version: "1.0.0"
-  last_updated: "2026-11-11"
+  version: "1.1.0"
+  last_updated: "2026-12-08"
 ---
 # Subagents run on Sonnet or Haiku
 
@@ -20,6 +20,10 @@ session (`claude -p`). Delegated work is usually simple, and Opus costs more tha
 - Use `jois-worker` for ordinary delegated work. It has no `Skill` tool, so it carries no skills list.
 - Use `general-purpose` only when the task needs the Skill tool.
 - A subagent that can write files logs its progress as `jois-env-stay-in-repo` says.
+
+## Where the model of a toolkit agent is chosen
+
+The chosen model of each toolkit agent is in `toolkit/benchmark/model-choices.md`. Change an agent's model there first, then in the agent file, because `check_toolkit.py` fails when the two differ.
 
 ## Headless sessions
 
