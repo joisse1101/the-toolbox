@@ -44,14 +44,15 @@ export function planLines({ cases, arm, runs }, est) {
   return lines;
 }
 
-// Decides what the runner does. 'refuse': a planned case has no past figure in results.csv and no --max-cost-usd was given.
-// 'show': no --yes, so print the plan and start nothing. 'run': go ahead.
+// Decides what the runner does. Without --yes it only shows: the plan and the estimate are printed, nothing starts and the exit code is 0, even when the limit is missing
+// (the message then adds that a run with --yes needs --max-cost-usd). With --yes, 'refuse': a planned case has no past figure in results.csv and no --max-cost-usd was given. Otherwise 'run'.
 export function guard({ yes, maxCostUsd }, est) {
   const noFigure = est.perCase.filter((c) => !c.hasPast).map((c) => c.case);
-  if (noFigure.length && maxCostUsd === null) {
-    return { action: 'refuse', message: `--max-cost-usd is required: no past figure in results.csv for ${noFigure.join(', ')} (the README figures are rough). Add --max-cost-usd <amount>.` };
-  }
-  if (!yes) return { action: 'show', message: 'Nothing was started. Add --yes to run the plan.' };
+  const needsLimit = noFigure.length > 0 && maxCostUsd === null;
+  const need = `--max-cost-usd is required: no past figure in results.csv for ${noFigure.join(', ')} (the README figures are rough). Add --max-cost-usd <amount>.`;
+  if (!yes) return { action: 'show', message: `Nothing was started. Add --yes to run the plan.${needsLimit ? `
+A run with --yes needs --max-cost-usd: no past figure in results.csv for ${noFigure.join(', ')} (the README figures are rough).` : ''}` };
+  if (needsLimit) return { action: 'refuse', message: need };
   return { action: 'run', message: '' };
 }
 

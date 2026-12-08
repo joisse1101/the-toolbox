@@ -37,6 +37,9 @@ test('limit required without a figure', () => {
   assert.match(refused.message, /--max-cost-usd is required/);
   assert.match(refused.message, /validate/);
   assert.doesNotMatch(refused.message, /apply/);
+  const shown = guard({ yes: false, maxCostUsd: null }, est);
+  assert.equal(shown.action, 'show');
+  assert.match(shown.message, /A run with --yes needs --max-cost-usd/);
   assert.equal(guard({ yes: true, maxCostUsd: 10 }, est).action, 'run');
   const withPast = estimate({ cases, resultRows: [row('apply', 2), row('validate', 1)], readmeCosts: {} });
   assert.equal(guard({ yes: true, maxCostUsd: null }, withPast).action, 'run');
@@ -52,6 +55,21 @@ test('without --yes the plan is shown and the stub is never called', async () =>
   assert.equal(runOneCalls, 0);
   assert.match(out.join('\n'), /Plan: 2 case\(s\) x 1 arm x 3 run\(s\)/);
   assert.match(out.join('\n'), /Add --yes/);
+});
+
+test('without --yes and without a limit the plan, the estimate and the note are printed and nothing starts', async () => {
+  const exec = stubExec();
+  let runOneCalls = 0;
+  const out = [];
+  const code = await main(['--case', 'validate', '--orchestrator', 'opus'], { exec, runOne: async () => { runOneCalls += 1; return {}; }, resultsFile: path.join(scratchDir('plan-'), 'none.csv'), out: (l) => out.push(l) });
+  const text = out.join('\n');
+  assert.equal(code, 0);
+  assert.equal(exec.calls.length, 0);
+  assert.equal(runOneCalls, 0);
+  assert.match(text, /Plan: 1 case\(s\) x 1 arm x 3 run\(s\)/);
+  assert.match(text, /Estimate: about \$3\.60/);
+  assert.match(text, /from the sample README's cost table/);
+  assert.match(text, /A run with --yes needs --max-cost-usd/);
 });
 
 test('with --yes the rows are appended and the stub is called once per run', async () => {
