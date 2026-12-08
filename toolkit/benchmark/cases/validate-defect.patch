@@ -1,0 +1,12 @@
+diff --git a/app/src/streak.ts b/app/src/streak.ts
+--- a/app/src/streak.ts
++++ b/app/src/streak.ts
+@@ -30,7 +30,7 @@ export function countBestStreak(checks: string[]): number {
+   let best = 0;
+   let run = 0;
+   days.forEach((day, index) => {
+-    run = index > 0 && previousDay(day) === days[index - 1] ? run + 1 : 1;
++    run = index > 0 ? run + 1 : 1;
+     best = Math.max(best, run);
+   });
+   return best;
