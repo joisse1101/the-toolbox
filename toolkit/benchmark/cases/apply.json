@@ -6,6 +6,6 @@
   "timeoutMinutes": 45,
   "maxBudgetUsd": 8,
   "tools": ["Agent", "Bash", "Read", "Write", "Edit", "Glob", "Grep", "Skill", "Monitor"],
-  "heldOut": { "patch": "stages/built/built.patch", "testFile": "app/src/streak.test.ts" },
+  "heldOut": { "file": "cases/apply-heldout.test.ts", "why": "The file keeps only the tests of the reference build that use names the slice states (currentStreak, bestStreak, saveBestStreak, the \"habit not found\" message). The reference build's other tests check names and behaviour the slice's tasks never ask for, so a model could pass them only by guessing." },
   "prompt": "Run /jois-code-test:apply slice habits/streaks in this repository.\n\nThis is a headless session and nobody answers questions. Wherever a command would ask the user, take the recommended option and carry on. Do not stop to ask.\n\nWhen you dispatch an agent with the Agent tool, pass only the description, subagent_type and prompt parameters. Never pass a model parameter, so that each agent runs on the model its own agent file names.\n\nApply every group of tasks of the slice, record each group's results in tasks.md and commit each group as the command says, on the branch you are on. Stop when the slice is built."
 }

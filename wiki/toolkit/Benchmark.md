@@ -68,11 +68,15 @@ The case starts at the `planned` stage. Quality is the mean of three parts:
 - Every task of the slice is ticked in its `tasks.md`.
 - The held-out tests pass against the model's code.
 
-The held-out tests are the tests of the reference build in the sample. The runner builds the reference app from the `built.patch` file of the sample's `built` stage in a scratch copy, copies its `streak.test.ts` into the run's app under another name, and runs it. The model's own tests are not replaced. A run that changes no code fails every held-out test and scores 0 on this part.
+The held-out tests are one committed file, `toolkit/benchmark/cases/apply-heldout.test.ts`. It is curated from the reference build's `streak.test.ts` as it stands after the third commit of the `built.patch` file of the sample's `built` stage. The runner copies it into the run's app as `streak.heldout.test.ts` (in the app's `src` folder) and runs it with vitest. The part is the tests that passed over the total in vitest's summary line. The model's own tests are not replaced. A run that changes no code fails every held-out test and scores 0 on this part.
 
 ### Naming limit of the held-out tests
 
-The held-out tests import the names and signatures that the slice's tasks state. A model that picks other names fails them. That is part of what apply is asked to do, so a name mismatch scores low on purpose.
+The curated file keeps only the tests that use names the slice states: `currentStreak`, `bestStreak`, the "habit not found" message and the local-day `today`, with the helpers the baseline app already has. The tests the reference build adds for names the slice never asks for are left out (`bestStreaksByHabit`, `saveBestStreaks`, `loadBestStreaks`, `countBestStreak` and the duplicate-day clean-up in `loadState`), because a model could pass them only by guessing the reference build's choices.
+
+The kept tests still import the names and signatures of the slice's tasks, so a model that picks other names fails them. That is part of what apply is asked to do, so a name mismatch scores low on purpose. The reference build passes every test of the file (`apply.json` gives the reason in its `heldOut.why`).
+
+The slice's caching task, which saves the best streak and logs a failed write, has no held-out test. The reference build writes the cache with `saveBestStreaks`, a name the slice never gives, so every test of the writer was left out. That task is scored only by its tick in `tasks.md` and by the build.
 
 ### Validate
 

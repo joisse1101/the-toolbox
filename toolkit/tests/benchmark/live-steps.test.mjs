@@ -9,16 +9,13 @@ import { createRunOne, installTestCommands, newRunId, removeOverrides, renameRef
 import { loadCases } from '../../benchmark/lib/args.mjs';
 import { agentModel } from '../../benchmark/lib/agents.mjs';
 import { AGENTS_DIR, BENCHMARK_DIR } from '../../benchmark/lib/paths.mjs';
-import { countTests, heldOutTestText } from '../../benchmark/lib/score-apply.mjs';
 import { readResults } from '../../benchmark/lib/results.mjs';
 import { FIXTURES, REPO, fixture, scratchDir, stubExec } from './helpers.mjs';
 
 const arm = { orchestrator: 'sonnet', agents: { 'task-applier': 'haiku' } };
 const jobFor = (name, run = 1) => ({ case: name, caseDef: loadCases([name])[0], run, arm: 'orch=sonnet;task-applier=haiku', armDef: arm });
-const heldOutTotal = (() => {
-  const c = loadCases(['apply'])[0];
-  return countTests(heldOutTestText({ patch: c.heldOut.patch, testFile: c.heldOut.testFile }));
-})();
+// What vitest would report for the held-out file; the stubbed npm prints it as its summary line.
+const heldOutTotal = 11;
 
 // The stub: PowerShell "builds" by copying the fixture repo to the -Path it was given, claude answers with a fixture stream, npm passes.
 function liveStub({ stream = fixture('streams', 'valid.jsonl'), onClaude } = {}) {

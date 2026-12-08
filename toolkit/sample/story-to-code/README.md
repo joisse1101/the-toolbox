@@ -41,7 +41,7 @@ A global copy of a skill loads ahead of a project copy of the same name, so edit
 
 ## Benchmark a model
 
-To compare models on a stage, run `node toolkit/benchmark/run-benchmark.mjs` from the repo root. It builds the mock repo at the stage's starting point in its own folder under `.scratch/benchmark/`, runs the stage live and scores it. It has two cases: `apply`, which starts at `planned` and is scored on the build, the ticked tasks and held-out tests from `stages/built/built.patch`, and `validate`, which starts at `built` with a seeded defect and is scored on the verdicts of `validation.md`. A run costs real tokens, so the runner prints the plan and an estimate and starts only with `--yes`. The [Benchmark](../../../wiki/toolkit/Benchmark.md) page explains the cases, the cost guard and the decision rule.
+To compare models on a stage, run `node toolkit/benchmark/run-benchmark.mjs` from the repo root. It builds the mock repo at the stage's starting point in its own folder under `.scratch/benchmark/`, runs the stage live and scores it. It has two cases: `apply`, which starts at `planned` and is scored on the build, the ticked tasks and a held-out test file curated from the tests of the reference build in `stages/built/built.patch` (only tests that use names the slice states), and `validate`, which starts at `built` with a seeded defect and is scored on the verdicts of `validation.md`. A run costs real tokens, so the runner prints the plan and an estimate and starts only with `--yes`. The [Benchmark](../../../wiki/toolkit/Benchmark.md) page explains the cases, the cost guard and the decision rule.
 
 ## Keep the stages valid
 

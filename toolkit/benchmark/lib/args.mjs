@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { listAgents } from './agents.mjs';
-import { AGENTS_DIR, CASES_DIR } from './paths.mjs';
+import { AGENTS_DIR, BENCHMARK_DIR, CASES_DIR } from './paths.mjs';
 
 export class UsageError extends Error {}
 
@@ -69,6 +69,11 @@ export function checkCase(name, data, file = `${name}.json`) {
   if (typeof data.prompt !== 'string') throw new UsageError(`${file}: "prompt" must be text`);
   if (!Array.isArray(data.tools)) throw new UsageError(`${file}: "tools" must be a list`);
   if (!SCORERS.includes(data.scorer)) throw new UsageError(`${file}: unknown scorer "${data.scorer}" (${SCORERS.join(', ')})`);
+  if (data.heldOut !== undefined) {
+    const heldOutFile = data.heldOut?.file;
+    if (typeof heldOutFile !== 'string' || heldOutFile === '') throw new UsageError(`${file}: "heldOut.file" must name the held-out test file`);
+    if (!fs.existsSync(path.join(BENCHMARK_DIR, heldOutFile))) throw new UsageError(`${file}: "heldOut.file" names ${heldOutFile}, which does not exist under toolkit/benchmark/`);
+  }
   return { name, ...data };
 }
 

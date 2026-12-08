@@ -67,7 +67,7 @@ Each valid run SHALL get a quality score from 0 to 1 from the case's scorer, a c
 
 #### Scenario: Apply scored
 - **WHEN** an `apply` run ends
-- **THEN** quality SHALL be the mean of three parts: the build passes, every task of the slice is ticked, and the held-out tests from the sample's `stages/built/` reference pass against the model's code
+- **THEN** quality SHALL be the mean of three parts: the build passes, every task of the slice is ticked, and the held-out tests curated from the sample's `stages/built/` reference build pass against the model's code
 
 #### Scenario: No-op apply
 - **WHEN** a run changes no code
