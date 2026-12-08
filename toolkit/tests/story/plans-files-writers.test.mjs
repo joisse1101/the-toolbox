@@ -41,7 +41,7 @@ function writerNames() {
 function sectionNames() {
   const files = [
     ...['explore', 'propose', 'review', 'plan', 'verify'].map((n) => path.join(TOOLKIT, 'skills', `jois-story-${n}`, 'SKILL.md')),
-    ...['apply', 'review', 'validate', 'archive'].map((n) => path.join(TOOLKIT, 'commands', 'jois-code', `${n}.md`)),
+    ...['apply', 'review', 'validate', 'archive', 'triage'].map((n) => path.join(TOOLKIT, 'commands', 'jois-code', `${n}.md`)),
   ];
   const names = [];
   for (const file of files) {

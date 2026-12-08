@@ -1,0 +1,16 @@
+[
+  {
+    "id": 5001,
+    "node_id": "mockreview5001",
+    "body": "Two notes on the streak logic, see the inline comments.",
+    "state": "COMMENTED",
+    "user": { "login": "bob", "type": "User" }
+  },
+  {
+    "id": 5002,
+    "node_id": "mockreview5002",
+    "body": "",
+    "state": "APPROVED",
+    "user": { "login": "alice", "type": "User" }
+  }
+]

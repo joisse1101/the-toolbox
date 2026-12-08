@@ -1,0 +1,75 @@
+[
+  {
+    "id": "mockdiscussion0001",
+    "individual_note": false,
+    "notes": [
+      {
+        "id": 4001,
+        "type": "DiffNote",
+        "body": "The streak does not reset after a missed day.",
+        "author": {
+          "username": "bob"
+        },
+        "resolvable": true,
+        "resolved": false,
+        "position": {
+          "new_path": "src/streaks.ts",
+          "new_line": 42
+        }
+      }
+    ]
+  },
+  {
+    "id": "mockdiscussion0002",
+    "individual_note": false,
+    "notes": [
+      {
+        "id": 4002,
+        "type": "DiffNote",
+        "body": "Rename this helper.",
+        "author": {
+          "username": "bob"
+        },
+        "resolvable": true,
+        "resolved": true,
+        "position": {
+          "new_path": "src/streaks.ts",
+          "new_line": 77
+        }
+      }
+    ]
+  },
+  {
+    "id": "mockdiscussion0003",
+    "individual_note": true,
+    "notes": [
+      {
+        "id": 4003,
+        "type": null,
+        "body": "Please add a weekly report.",
+        "author": {
+          "username": "alice"
+        },
+        "resolvable": false,
+        "resolved": false
+      }
+    ]
+  },
+  {
+    "id": "mockdiscussion0004",
+    "individual_note": true,
+    "notes": [
+      {
+        "id": 4004,
+        "type": null,
+        "body": "added 1 commit",
+        "system": true,
+        "author": {
+          "username": "bob"
+        },
+        "resolvable": false,
+        "resolved": false
+      }
+    ]
+  }
+]

@@ -1,0 +1,16 @@
+[
+  {
+    "id": 2001,
+    "node_id": "mockissuecomment2001",
+    "body": "Nice work on the streak counter.",
+    "user": { "login": "bob", "type": "User" },
+    "html_url": "https://example.com/mock/repo/pull/12#issuecomment-2001"
+  },
+  {
+    "id": 2002,
+    "node_id": "mockissuecomment2002",
+    "body": "Automated coverage report attached.",
+    "user": { "login": "mock-coverage-bot", "type": "Bot" },
+    "html_url": "https://example.com/mock/repo/pull/12#issuecomment-2002"
+  }
+]

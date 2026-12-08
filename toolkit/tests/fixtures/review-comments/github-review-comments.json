@@ -1,0 +1,38 @@
+[
+  {
+    "id": 1001,
+    "node_id": "mockreviewcomment1001",
+    "pull_request_review_id": 5001,
+    "in_reply_to_id": null,
+    "path": "src/streaks.ts",
+    "line": 42,
+    "side": "RIGHT",
+    "body": "The streak does not reset after a missed day.",
+    "user": { "login": "bob", "type": "User" },
+    "html_url": "https://example.com/mock/repo/pull/12#discussion_r1001"
+  },
+  {
+    "id": 1002,
+    "node_id": "mockreviewcomment1002",
+    "pull_request_review_id": 5001,
+    "in_reply_to_id": null,
+    "path": "src/streaks.ts",
+    "line": 77,
+    "side": "RIGHT",
+    "body": "Why was this helper named countDays?",
+    "user": { "login": "bob", "type": "User" },
+    "html_url": "https://example.com/mock/repo/pull/12#discussion_r1002"
+  },
+  {
+    "id": 1003,
+    "node_id": "mockreviewcomment1003",
+    "pull_request_review_id": 5002,
+    "in_reply_to_id": null,
+    "path": "src/report.ts",
+    "line": 9,
+    "side": "RIGHT",
+    "body": "Please add a weekly report here.",
+    "user": { "login": "alice", "type": "User" },
+    "html_url": "https://example.com/mock/repo/pull/12#discussion_r1003"
+  }
+]

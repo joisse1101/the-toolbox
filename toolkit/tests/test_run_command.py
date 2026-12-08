@@ -89,7 +89,7 @@ def test_each_stage_is_picked_from_the_folder():
     assert "Reread the folder" in loop
     assert "Which command is next" in loop
     assert "A task in `tasks.md` is not ticked" in loop
-    assert "| apply |" in loop and "| validate |" in loop and "| archive |" in loop and "| write-pr |" in loop
+    assert "| apply |" in loop and "| validate |" in loop and "| archive |" in loop and "| write-pr, or update-pr when" in loop
     assert "`Validated: no`" in loop and "`Tested commit:`" in loop
     assert "`Validated: yes` at the current commit" in loop
 
@@ -120,7 +120,7 @@ def test_artifact_tool_is_checked_only_for_design_lines():
 # Fix rounds
 
 def test_fix_rounds_are_capped_at_two():
-    fixing = _section("Fixing failed claims")
+    fixing = _section("Fixing failed claims and review comments")
     assert "`slice <backlog>/<slice> fix`" in fixing
     assert "fewer than two fix rounds" in fixing
     assert "after the second round" in fixing
@@ -198,13 +198,19 @@ def test_write_pr_row_comes_before_the_stale_validation_row():
     loop = _section("The loop")
     rows = [line for line in loop.splitlines() if line.strip().startswith("|")]
     stages = [line.rsplit("|", 2)[1].strip() for line in rows[2:]]
-    assert stages == ["apply", "write-pr", "validate", "archive"]
-    assert "records the same tested commit as `validation.md`" in rows[3]
+    assert stages == [
+        "apply in fix mode",
+        "apply",
+        "write-pr, or update-pr when the folder holds `review-comments.md`",
+        "validate",
+        "archive",
+    ]
+    assert "records the same tested commit as `validation.md`" in rows[4]
     assert "Archive's own commit moves `HEAD`" in loop
 
 
 def test_could_not_test_stops_before_any_fix_round():
-    fixing = _section("Fixing failed claims")
+    fixing = _section("Fixing failed claims and review comments")
     assert "holds both `not met` and `could not test` claims, stop on the `could not test` claim" in fixing
     assert "start no fix round" in fixing
 
@@ -227,3 +233,106 @@ def test_apply_and_archive_hand_back_to_the_run_in_run_mode():
     archive = (TOOLKIT / "commands" / "jois-code" / "archive.md").read_text(encoding="utf-8")
     assert "`apply done: back to /jois-code:run`" in apply
     assert "`archive done: back to /jois-code:run`" in archive
+
+
+# Review comments
+
+def test_review_row_is_the_first_row_of_the_stage_table():
+    loop = _section("The loop")
+    rows = [line for line in loop.splitlines() if line.strip().startswith("|")]
+    assert "`review-comments.md` holds a bug or quality entry with the status `open`" in rows[2]
+    assert rows[2].rsplit("|", 2)[1].strip() == "apply in fix mode"
+    assert "review row comes first" in loop
+
+
+def test_step_one_reads_review_comments_when_it_exists():
+    loop = _section("The loop")
+    step = loop.split("1. **Reread the folder.**", 1)[1].split("2. **Pick the stage.**", 1)[0]
+    assert "`review-comments.md`" in step and "each when it exists" in step
+
+
+def test_review_rounds_share_the_cap_of_two_with_not_met_rounds():
+    loop = _section("The loop")
+    fixing = _section("Fixing failed claims and review comments")
+    assert "same total" in loop
+    assert "share one cap of two per run" in fixing
+    assert "An open bug or quality entry of `review-comments.md`, with fewer than two fix rounds done" in fixing
+    assert "still `open` after the second round" in fixing
+    assert "name each such entry with its evidence" in fixing
+    assert "Two fix rounds are done (claims and review comments together)" in _section("Stops")
+
+
+def test_review_row_holds_only_below_two_fix_rounds():
+    loop = _section("The loop")
+    row = [line for line in loop.splitlines() if line.strip().startswith("|")][2]
+    assert "with the status `open`, and fewer than two fix rounds are done this run" in row
+
+
+def test_cap_stop_names_the_way_out_and_replied_counts_as_done():
+    fixing = _section("Fixing failed claims and review comments")
+    cap = next(line for line in fixing.splitlines() if "still `open` after the second round" in line)
+    assert "run `/jois-code:triage` to decline the entry (it becomes `replied`, which counts as done), or to fix it by hand" in cap
+    assert "An entry with the status `replied` or `fixed` is done: the run starts no fix for it" in fixing
+
+
+def test_up_to_date_update_pr_is_a_final_stop_without_a_word():
+    stops = _section("Stops")
+    lines = [line for line in stops.splitlines() if line.startswith("- ")]
+    assert lines[-1].startswith("- update-pr reports that the PR is up to date and names no confirmation word")
+    assert "the run ends there" in lines[-1]
+    assert lines[-2].startswith("- write-pr or update-pr shows its result")
+
+
+def test_review_round_is_logged():
+    log = _section("Decision log")
+    assert "review-comments.md holds open entries | fix or stop | fix round <n>" in log
+
+
+def test_pending_story_change_stops_the_run_and_names_the_entry():
+    loop = _section("The loop")
+    stops = _section("Stops")
+    assert "story-change entry with the status `open` or `proposed`" in loop
+    assert "start no stage" in loop
+    assert "story-change entry that is `open` or `proposed`: name the entry" in stops
+    assert "redrawn with `jois-story-plan`" in stops
+    assert "`/jois-code:triage` must be run again" in stops
+    assert "A new-scope entry starts no fix and stops nothing" in loop
+
+
+def test_missing_review_file_leaves_the_old_behaviour():
+    loop = _section("The loop")
+    assert "The file may be missing, and then the row never holds" in loop
+
+
+def test_files_section_names_review_comments_as_read_only_and_cleaned_up():
+    body = _section("Files this command writes")
+    assert "only reads `review-comments.md`" in body
+    assert "removes `decisions.md` and `review-comments.md`" in body
+    assert "never writes it" in _section("Decision log")
+
+
+# PR stage
+
+def test_pr_stage_chooses_update_pr_when_review_comments_exist():
+    loop = _section("The loop")
+    assert "`jois-git:update-pr`, when the slice folder holds `review-comments.md`" in loop
+    assert "`jois-git:write-pr`. It shows the PRs" in loop
+
+
+def test_update_pr_falls_back_to_write_pr_when_no_open_pr():
+    loop = _section("The loop")
+    assert "reports that the branch has no open PR, start `jois-git:write-pr` instead" in loop
+
+
+def test_final_stop_covers_both_pr_commands_and_pushes_nothing():
+    stops = _section("Stops")
+    assert "write-pr or update-pr shows its result and names its confirmation word" in stops
+    assert "end the turn there and push nothing" in stops
+    rules = _section("Rules")
+    assert "opening or refreshing the PR happen only inside write-pr or update-pr" in rules
+    assert "makes no host call itself" in rules
+
+
+def test_run_adds_no_host_call_to_allowed_tools():
+    for tool in _allowed_tools():
+        assert not tool.startswith(("Bash(gh", "Bash(glab"))

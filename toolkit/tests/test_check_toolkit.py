@@ -294,6 +294,15 @@ def test_run_needs_the_flag_but_apply_archive_and_write_pr_may_omit_it(tmp_path)
         assert not any(f"{rel}.md" in p and "disable-model-invocation" in p for p in problems)
 
 
+def test_update_pr_may_omit_the_flag_but_triage_needs_it(tmp_path):
+    _toolkit_tree(tmp_path)
+    for rel in ("jois-git/update-pr", "jois-code/triage"):
+        _write(tmp_path, f"commands/{rel}.md", f"---\nname: x\n{VERSION}\n---\nbody\n")
+    problems = _problems(tmp_path)
+    assert not any("jois-git/update-pr.md" in p and "disable-model-invocation" in p for p in problems)
+    assert any(p.startswith("commands/jois-code/triage.md: missing `disable-model-invocation") for p in problems)
+
+
 def test_jois_commands_with_a_version_pass(tmp_path):
     _toolkit_tree(tmp_path)
     _write(tmp_path, "commands/jois-git/unversioned.md", f"---\n{HIDDEN}\n---\nbody\n")

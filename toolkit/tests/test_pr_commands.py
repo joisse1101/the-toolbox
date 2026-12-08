@@ -318,9 +318,11 @@ def _body_section(name):
     return _text(name).split("\n## PR body template\n", 1)[1].split("\n## Author Verification\n", 1)[0]
 
 
-def test_write_pr_can_be_started_by_the_run_command_but_update_pr_cannot():
+def test_write_pr_and_update_pr_can_be_started_by_the_run_command():
     assert "disable-model-invocation" not in _frontmatter("write-pr.md")
-    assert "disable-model-invocation: true" in _frontmatter("update-pr.md")
+    assert "disable-model-invocation" not in _frontmatter("update-pr.md")
+    assert "Reply with <word> to do this" in _text("update-pr.md")
+    assert "update-pr never merges" in _frontmatter("update-pr.md")
 
 
 def test_write_pr_description_says_when_claude_may_start_it():
@@ -390,10 +392,10 @@ def _step(name, number, next_number):
     return steps.split(f"\n{number}. **", 1)[1].split(f"\n{next_number}. **", 1)[0]
 
 
-def test_update_pr_points_to_land_and_keeps_the_manual_only_flag():
+def test_update_pr_points_to_land_and_restacks_one_branch():
     text = _text("update-pr.md")
 
-    assert "disable-model-invocation: true" in _frontmatter("update-pr.md")
+    assert "disable-model-invocation" not in _frontmatter("update-pr.md")
     assert "`/jois-git:land` restacks a whole stack" in _step("update-pr.md", 3, 4)
     assert "`/jois-git:land` restacks the PRs above this one" in _step("update-pr.md", 8, 9)
     assert "`git rebase --onto origin/<default> <old-base> <branch>`" in text

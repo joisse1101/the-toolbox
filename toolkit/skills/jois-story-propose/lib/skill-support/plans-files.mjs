@@ -41,6 +41,7 @@ export const PLANS_FILES              = [
   { path: 'slices/<slice>/validation.md', writer: '/jois-code:validate', lifecycle: ['local', 'removed by archive'] },
   { path: 'slices/<slice>/validation.partial.md', writer: '/jois-code:validate', lifecycle: ['local', 'removed by archive'] },
   { path: 'slices/<slice>/decisions.md', writer: '/jois-code:run, /jois-code:apply and /jois-code:archive (run mode)', lifecycle: ['local', 'removed by archive'] },
+  { path: 'slices/<slice>/review-comments.md', writer: '/jois-code:triage, /jois-code:apply (fix mode marks entries fixed)', lifecycle: ['local', 'removed by archive'] },
 ];
 
 // A row's path as a gitignore pattern under the backlog folder: `<slice>` stands for any slice name.
