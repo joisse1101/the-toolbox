@@ -8,10 +8,18 @@ export const TOOLKIT = path.resolve(HERE, '..', '..');
 export const REPO = path.resolve(TOOLKIT, '..');
 export const FIXTURES = path.join(TOOLKIT, 'tests', 'fixtures', 'benchmark');
 
+// Every folder made here is removed when the test process exits, so a test that forgets to clean up leaves nothing behind.
+const made = [];
+process.on('exit', () => {
+  for (const dir of made) fs.rmSync(dir, { recursive: true, force: true });
+});
+
 export function scratchDir(prefix = 'benchmark-test-') {
   const base = path.join(REPO, '.scratch');
   fs.mkdirSync(base, { recursive: true });
-  return fs.mkdtempSync(path.join(base, prefix));
+  const dir = fs.mkdtempSync(path.join(base, prefix));
+  made.push(dir);
+  return dir;
 }
 
 export const fixture = (...parts) => fs.readFileSync(path.join(FIXTURES, ...parts), 'utf8');
