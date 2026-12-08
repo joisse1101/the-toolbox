@@ -74,10 +74,11 @@ test('an arm writes its model into the project copy of an agent file and leaves 
   const dir = scratchDir('args-agents-');
   try {
     fs.copyFileSync(path.join(AGENTS_DIR, 'code-validator.md'), path.join(dir, 'code-validator.md'));
-    writeArmAgentModels(dir, { 'code-validator': 'haiku' });
+    // opus is the one model no toolkit agent declares, so the change is visible whatever the record says
+    writeArmAgentModels(dir, { 'code-validator': 'opus' });
     const text = fs.readFileSync(path.join(dir, 'code-validator.md'), 'utf8');
-    assert.match(text, /^model: haiku$/m);
-    assert.equal(text.replace('model: haiku', 'model: sonnet'), before);
+    assert.match(text, /^model: opus$/m);
+    assert.equal(text, before.replace(/^model: .*$/m, 'model: opus'));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

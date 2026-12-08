@@ -45,7 +45,8 @@
 
 ## 7. Integration
 
-- [ ] 7.1 Run the project's test commands for the whole change and fix what fails: `python toolkit/check_toolkit.py` and `python -m pytest` from `toolkit/` through the project `.venv`, `node --test toolkit/tests/benchmark/*.test.mjs`, `node --test toolkit/tests/story/*.test.mjs`, `node --test toolkit/tests/protect/*.test.mjs`, `npm test` and `npm run lint` from `viewer/`, and `python scripts/check_docs.py`. Verify: every command exits with code 0.
+- [x] 7.1 Run the project's test commands for the whole change and fix what fails: `python toolkit/check_toolkit.py` and `python -m pytest` from `toolkit/` through the project `.venv`, `node --test toolkit/tests/benchmark/*.test.mjs`, `node --test toolkit/tests/story/*.test.mjs`, `node --test toolkit/tests/protect/*.test.mjs`, `npm test` and `npm run lint` from `viewer/`, and `python scripts/check_docs.py`. Verify: every command exits with code 0.
+  - Result (2026-12-08): every command exits 0. The first run found one real failure, a benchmark test that assumed `code-validator` declares `sonnet`; it now writes `opus`, which no toolkit agent declares. A `test_check_docs.py` failure came from running pytest with its temp folder under the git-ignored `.scratch/`; on pytest's default temp folder the file passes (25 of 25).
 
 ## Workflow follow-up
 
