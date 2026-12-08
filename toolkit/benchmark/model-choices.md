@@ -28,10 +28,12 @@ All rows are in `results.csv` at commit `013a435`, five runs per arm. The apply 
 Notes on these results:
 
 - The `code-validator` change passes the cost test by a small margin: a median gap of $0.30 against a baseline range of $0.28. A new measurement could reverse it.
-- The validate case holds only backend claims. Haiku was not measured on a user-interface claim, where the agent drives `playwright-cli` and judges an artboard.
+- The validate case holds two browser claims. In every Haiku run the Haiku validator drove `playwright-cli` and judged both correctly. The sample slice has no artboards, so judging a page against an artboard was not measured.
 - One validate claim, the best-streak cache (`T-streaks-best-cache`), has a Verify line that does not say whether the saved value must be correct, so "met", "could not test" and "not met" are each defensible. The expected verdict was kept as committed, because changing it after seeing results would bias the comparison.
 - The apply held-out tests assume a result shape (`{ ok, days }`) and a `bestStreak(state, habitId)` argument order that the slice does not state. Runs that chose another shape or passed the storage first lost those tests, which explains the 0.727 runs and most scores below 1. The comparison is not trusted until the tests or the slice are fixed.
 - Every invalid run had an infrastructure cause: a dropped connection, a session that ended with no error, and the account's 5-hour usage limit.
+
+The [report of 2026-12-08](reports/2026-12-08.md) gives the per-run and per-claim detail and explains why each model wins its place.
 
 ## How a change reaches the global copy
 

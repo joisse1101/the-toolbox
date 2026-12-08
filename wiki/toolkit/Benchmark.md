@@ -133,7 +133,7 @@ A run folder is `.scratch/benchmark/<id>/repo` (the mock repo) with `stream.json
 
 `playwright-cli` works headless when the page is served over http. It is blocked on `file://` addresses. Because of that, the validate case tells the session to serve the built page over http first, and validate scores all seven claims. The case's `backendOnly` field switches the two browser claims off, which scores the other five.
 
-Unchecked: a model session driving `playwright-cli` through Bash. The `playwright-cli` skill is global-only, so it is absent under `--setting-sources project`. The `code-validator` agent calls the tool through Bash from PATH, which was not tried in a session either.
+The `playwright-cli` skill is global-only, so it is absent under `--setting-sources project`. The `code-validator` agent calls the tool through Bash from PATH instead, and the runs of 2026-12-08 show that this works on Sonnet and on Haiku.
 
 ## Session files under ~/.claude
 
