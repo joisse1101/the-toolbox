@@ -81,3 +81,32 @@ test('the seeded defect patch applies cleanly to the validated stage', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('Sources with the criterion in parentheses match their expected Source, and the notes after the table are not claims', () => {
+  const claims = parseValidation(fixture('validations', 'annotated.md'));
+  assert.equal(claims.length, 7);
+  assert.equal(claims[0].source, 'T-streaks-count-current (AC-streaks-current-streak)');
+  const r = score('annotated');
+  assert.equal(r.quality, 1);
+  assert.deepEqual([r.wrong, r.missing, r.extra], [[], [], []]);
+});
+
+test('a Source matches only as a whole term: AC1 is not AC12 and best is not best-cache', () => {
+  const claim = (source, verdict = 'met') => ({ claim: 'C', source, verdict });
+  const only = (expected) => expected.map((source) => ({ source, verdict: 'met' }));
+  const a = scoreValidate([claim('H1-HT-0001 AC12')], only(['H1-HT-0001 AC1']));
+  assert.deepEqual([a.right, a.missing, a.extra], [0, ['H1-HT-0001 AC1'], ['H1-HT-0001 AC12']]);
+  const b = scoreValidate([claim('T-streaks-best-cache')], only(['T-streaks-best']));
+  assert.deepEqual([b.right, b.extra], [0, ['T-streaks-best-cache']]);
+  const c = scoreValidate([claim('T-streaks-best-cache'), claim('T-streaks-best (AC-x)')], only(['T-streaks-best', 'T-streaks-best-cache']));
+  assert.deepEqual([c.right, c.missing, c.extra], [2, [], []]);
+  for (const cell of ['T-streaks-best (AC1)', 'T-streaks-best, AC1', 'T-streaks-best; T-other', '`T-streaks-best`: AC1']) {
+    assert.equal(scoreValidate([claim(cell)], only(['T-streaks-best'])).right, 1, cell);
+  }
+});
+
+test('a cell that holds two expected Sources counts for the first one that appears', () => {
+  const expected = [{ source: 'T-a', verdict: 'met' }, { source: 'T-b', verdict: 'met' }];
+  const r = scoreValidate([{ claim: 'C1', source: 'T-b, T-a', verdict: 'met' }], expected);
+  assert.deepEqual([r.right, r.missing, r.extra], [1, ['T-a'], []]);
+});

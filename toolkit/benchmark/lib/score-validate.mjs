@@ -7,6 +7,29 @@ import { spawnSync } from 'node:child_process';
 const normalizeSource = (s) => s.replace(/`/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
 const normalizeVerdict = (v) => v.replace(/[*`]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
+// The key of the expected Source that appears in `cell` as a whole term, or null. A term is bounded by the start or end of the cell, whitespace,
+// or punctuation (parentheses, comma, semicolon, colon, brackets, slash, dot), so `H1-HT-0001 AC1` is not found in `H1-HT-0001 AC12` and
+// `T-streaks-best` is not found in `T-streaks-best-cache`. When the cell holds several expected Sources, the one that appears first counts.
+function matchSource(cell, expected) {
+  const text = normalizeSource(cell);
+  let best = null;
+  for (const e of expected) {
+    let from = 0;
+    for (;;) {
+      const at = text.indexOf(e.key, from);
+      if (at === -1) break;
+      const before = at === 0 ? '' : text[at - 1];
+      const after = text[at + e.key.length] ?? '';
+      if (/^[\s()[\],;:.\/]?$/.test(before) && /^[\s()[\],;:.\/]?$/.test(after)) {
+        if (!best || at < best.at) best = { at, key: e.key };
+        break;
+      }
+      from = at + 1;
+    }
+  }
+  return best?.key ?? null;
+}
+
 // The rows of the claims table: [{ claim, source, verdict, evidence }]. Rows are the lines with at least four cells after the header row.
 export function parseValidation(text) {
   const claims = [];
@@ -29,9 +52,10 @@ export function scoreValidate(claims, expected, { backendOnly = false } = {}) {
   const all = expected.map((e) => ({ ...e, key: normalizeSource(e.source) }));
   const kept = backendOnly ? all.filter((e) => !e.browser) : all;
   const ignored = new Set(all.filter((e) => !kept.includes(e)).map((e) => e.key));
+  // A claim belongs to the expected Source it names as a whole term; a cell with no expected Source keeps its own text as its key (an extra claim).
   const byKey = new Map();
   for (const c of claims) {
-    const key = normalizeSource(c.source);
+    const key = matchSource(c.source, all) ?? normalizeSource(c.source);
     if (!byKey.has(key)) byKey.set(key, c);
   }
   let right = 0;
