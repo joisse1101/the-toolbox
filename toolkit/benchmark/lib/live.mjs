@@ -184,6 +184,7 @@ export function createRunOne(options = {}) {
     const session = await runSession(recordingExec, { model: armDef.orchestrator, tools: caseDef.tools, budgetUsd, prompt: caseDef.prompt, cwd: repo }, { timeoutMs: limitMs });
     const streamFile = path.join(runDir, 'stream.jsonl');
     fs.writeFileSync(streamFile, session.stdout ?? '');
+    fs.writeFileSync(path.join(runDir, 'stderr.log'), session.stderr ?? '');
 
     const events = parseStream(session.stdout ?? '', { lenient: true });
     const observed = readRun(events);

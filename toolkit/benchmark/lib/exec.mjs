@@ -4,9 +4,14 @@ import { spawn, spawnSync } from 'node:child_process';
 
 // exec({ command, args, input, cwd, signal, env }) -> Promise<{ status, stdout, stderr, aborted }>
 // `signal` is an AbortSignal: when it fires the process tree is killed and the promise resolves with aborted: true.
+// On Windows `npm`, `npx` and `claude` are launcher scripts (.cmd), which Node starts only through a shell. Every argument the runner passes is a plain word.
+export function needsShell(command, platform = process.platform) {
+  return platform === 'win32' && /^(npm|npx|claude)$/.test(command);
+}
+
 export function defaultExec({ command, args = [], input, cwd, signal, env }) {
   return new Promise((resolve) => {
-    const child = spawn(command, args, { cwd, env: env ? { ...process.env, ...env } : process.env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, shell: process.platform === 'win32' && /^(npm|npx)$/.test(command) });
+    const child = spawn(command, args, { cwd, env: env ? { ...process.env, ...env } : process.env, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true, shell: needsShell(command) });
     let stdout = '';
     let stderr = '';
     let aborted = false;

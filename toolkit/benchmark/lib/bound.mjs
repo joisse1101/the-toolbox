@@ -23,13 +23,17 @@ export async function runSession(exec, options, { timeoutMs }) {
 }
 
 // Why a run is invalid because of its bound, or null. Timeout wins; then the budget stop; then any other session error.
-export function boundReason({ timedOut, stdout, status }, { timeoutMs, budgetUsd }) {
+export function boundReason({ timedOut, stdout, stderr, status }, { timeoutMs, budgetUsd }) {
   if (timedOut) return `timeout: the run passed ${Math.round((timeoutMs / 60000) * 100) / 100} minutes and was stopped`;
   const result = readResult(parseStream(stdout ?? '', { lenient: true }));
   if (result && (result.subtype === 'error_max_budget_usd' || result.terminalReason === 'budget_exhausted')) {
     return `budget: the session stopped at its limit of $${budgetUsd} (${result.errors[0] ?? 'budget_exhausted'})`;
   }
-  if (!result) return `no result event (exit code ${status})`;
+  if (!result) {
+    // The tail of the error output says why, for example a session that never started.
+    const tail = String(stderr ?? '').trim().split(/\r?\n/).slice(-3).join(' ').slice(-300);
+    return `no result event (exit code ${status})${tail ? `: ${tail}` : ''}`;
+  }
   if (result.isError || result.subtype !== 'success') return `session error: ${result.subtype} (${result.terminalReason})`;
   return null;
 }

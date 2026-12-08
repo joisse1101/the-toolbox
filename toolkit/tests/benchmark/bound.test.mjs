@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { boundReason, runSession } from '../../benchmark/lib/bound.mjs';
+import { needsShell } from '../../benchmark/lib/exec.mjs';
 import { fixture, stubExec } from './helpers.mjs';
 
 const options = { model: 'sonnet', tools: ['Read', 'Agent'], budgetUsd: 0.5, prompt: 'mock prompt', cwd: '.scratch/benchmark/mock1' };
@@ -51,4 +52,15 @@ test('a stubbed claude that reports a budget stop is recorded invalid with the b
 
 test('no result event is its own reason', () => {
   assert.match(boundReason({ timedOut: false, stdout: '', status: 1 }, { timeoutMs: 1, budgetUsd: 1 }), /no result event \(exit code 1\)/);
+});
+
+test('a session that never started gives its error output as the reason', () => {
+  const reason = boundReason({ timedOut: false, stdout: '', stderr: 'spawn claude ENOENT', status: null }, { timeoutMs: 1, budgetUsd: 1 });
+  assert.equal(reason, 'no result event (exit code null): spawn claude ENOENT');
+});
+
+test('on Windows the launcher-script commands start through a shell, and PowerShell and git do not', () => {
+  for (const command of ['npm', 'npx', 'claude']) assert.equal(needsShell(command, 'win32'), true, command);
+  for (const command of ['powershell', 'git']) assert.equal(needsShell(command, 'win32'), false, command);
+  assert.equal(needsShell('claude', 'linux'), false);
 });
