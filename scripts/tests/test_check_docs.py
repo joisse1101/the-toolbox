@@ -31,12 +31,17 @@ def _nav(root, home, sidebar):
     _file(root, "wiki/_Sidebar.md", "# Contents\n\n" + _links(*sidebar))
 
 
+def _routing_row(page):
+    """A routing-table row of the root `CLAUDE.md` that links `wiki/<page>`."""
+    return f"| Topic | [{page}](wiki/{page}) |\n"
+
+
 def _tree(root):
     """A minimal passing repo: a page two folders deep, its code file, hand-written navigation."""
     _file(root, DEEP, "# Refunds\n\nSee [states](../orders/lifecycle.md#states).\nCode: `src/billing/refund.py`.\n")
     _file(root, "wiki/architecture/orders/lifecycle.md", "# Order lifecycle\n")
     _file(root, "src/billing/refund.py", "")
-    _file(root, "CLAUDE.md", "# Project\n")
+    _file(root, "CLAUDE.md", "# Project\n\n" + _routing_row("architecture/orders/lifecycle.md"))
     pages = ("architecture/orders/lifecycle.md", "architecture/billing/refunds.md")  # not alphabetical
     _nav(root, pages, pages)
     return root
@@ -179,6 +184,90 @@ def test_flat_name_collision_is_reported(tmp_path):
     _file(tmp_path, "wiki/a/b.md")
     problems = _problems(tmp_path)
     assert len(problems) == 1 and "a-b.md" in problems[0] and "a/b.md" in problems[0]
+
+
+PAYMENTS = "wiki/payments/overview.md"
+NO_PAYMENTS_ROW = (
+    "CLAUDE.md:1: topic 'payments' has no routing row "
+    "(add a table row that links a page under wiki/payments/)"
+)
+
+
+def _tree_with_payments(root, home=True, sidebar=True):
+    """`_tree` plus a `payments` topic, linked from `Home.md` and `_Sidebar.md` as asked."""
+    _tree(root)
+    _file(root, PAYMENTS)
+    pages = ("architecture/orders/lifecycle.md", "architecture/billing/refunds.md")
+    extra = ("payments/overview.md",)
+    _nav(root, pages + extra if home else pages, pages + extra if sidebar else pages)
+    return root
+
+
+def _claude_md(root, body):
+    """Write the root `CLAUDE.md` with a routing row for `architecture`, then `body`."""
+    _file(root, "CLAUDE.md", "# Project\n\n" + _routing_row("architecture/orders/lifecycle.md") + body)
+
+
+def test_new_topic_with_no_navigation_fails_in_home_sidebar_and_routing(tmp_path):
+    _tree_with_payments(tmp_path, home=False, sidebar=False)
+    assert _problems(tmp_path) == [
+        f"{PAYMENTS}:1: orphan page, not linked from Home.md",
+        f"{PAYMENTS}:1: page not linked from _Sidebar.md",
+        NO_PAYMENTS_ROW,
+    ]
+
+
+def test_routing_row_missing_only_names_claude_md_and_the_topic(tmp_path):
+    _tree_with_payments(tmp_path)
+    assert _problems(tmp_path) == [NO_PAYMENTS_ROW]
+
+
+def test_routing_row_for_one_page_of_several_counts(tmp_path):
+    _tree_with_payments(tmp_path)
+    _file(tmp_path, "wiki/payments/refunds.md")
+    _nav(
+        tmp_path,
+        ("architecture/orders/lifecycle.md", "architecture/billing/refunds.md", "payments/overview.md", "payments/refunds.md"),
+        ("architecture/orders/lifecycle.md", "architecture/billing/refunds.md", "payments/overview.md", "payments/refunds.md"),
+    )
+    _claude_md(tmp_path, _routing_row("payments/overview.md"))
+    assert _problems(tmp_path) == []
+
+
+def test_routing_row_link_under_a_nested_folder_counts_for_the_first_folder(tmp_path):
+    _tree(tmp_path)
+    _file(tmp_path, "CLAUDE.md", "# Project\n\n" + _routing_row("architecture/billing/refunds.md#top"))
+    assert _problems(tmp_path) == []
+
+
+@pytest.mark.parametrize("body", [
+    "- [Payments](wiki/payments/overview.md)\n",
+    "See [Payments](wiki/payments/overview.md) for money.\n",
+    "```\n| Payments | [Payments](wiki/payments/overview.md) |\n```\n",
+])
+def test_mention_outside_a_table_does_not_count(tmp_path, body):
+    _tree_with_payments(tmp_path)
+    _claude_md(tmp_path, body)
+    assert _problems(tmp_path) == [NO_PAYMENTS_ROW]
+
+
+def test_pages_directly_in_wiki_have_no_topic(tmp_path):
+    _file(tmp_path, "wiki/Guide.md")
+    _nav(tmp_path, ("Guide.md",), ("Guide.md",))
+    _file(tmp_path, "CLAUDE.md", "# Project\n")
+    assert _problems(tmp_path) == []
+
+
+def test_no_root_claude_md_reports_no_routing_problem(tmp_path):
+    _tree_with_payments(tmp_path)
+    (tmp_path / "CLAUDE.md").unlink()
+    assert _problems(tmp_path) == []
+
+
+def test_broken_routing_link_is_reported_once_and_the_topic_counts_as_routed(tmp_path):
+    _tree_with_payments(tmp_path)
+    _claude_md(tmp_path, _routing_row("payments/gone.md"))
+    assert _problems(tmp_path) == ["CLAUDE.md:4: broken wiki link 'wiki/payments/gone.md'"]
 
 
 WORKFLOW = ".github/workflows/wiki-publish.yml"

@@ -17,6 +17,8 @@ Checks:
   8. no two pages share one flat name
   9. `.github/workflows/wiki-publish.yml`, when present, has a non-comment line that runs
      `build_wiki.py --out` (without it `.md` links reach the wiki unrewritten)
+  10. every topic folder directly under `wiki/` has a routing row in the root `CLAUDE.md`: a
+     table line that links a page under that folder (skipped when there is no root `CLAUDE.md`)
 """
 
 from __future__ import annotations
@@ -177,6 +179,36 @@ def check_claude_wiki_links(root: Path, files: list[Path]) -> list[str]:
     return problems
 
 
+def check_routing(root: Path, pages: list[str]) -> list[str]:
+    """Every topic folder (the first folder under `wiki/`) has a routing row in the root `CLAUDE.md`.
+
+    A routing row is a table line that links a page under `wiki/<topic>/`. A target that does not
+    exist is left to `check_claude_wiki_links`, so it is reported once.
+    """
+    claude = root / "CLAUDE.md"
+    if not claude.is_file():
+        return []
+    topics = sorted({page.split("/")[0] for page in pages if "/" in page})
+    wiki_prefix = build_wiki.WIKI_DIR.as_posix() + "/"
+    routed = set()
+    for _, line in _lines_outside_fences(claude.read_text(encoding="utf-8")):
+        if not line.strip().startswith("|"):
+            continue
+        for match in build_wiki.LINK_RE.finditer(line):
+            link = match.group(2)
+            if build_wiki.SCHEME_RE.match(link) or link.startswith(("#", "/")):
+                continue
+            target = posixpath.normpath(build_wiki.split_link(link)[0])
+            for topic in topics:
+                if target.startswith(f"{wiki_prefix}{topic}/"):
+                    routed.add(topic)
+    return [
+        f"CLAUDE.md:1: topic '{topic}' has no routing row (add a table row that links a page under {wiki_prefix}{topic}/)"
+        for topic in topics
+        if topic not in routed
+    ]
+
+
 def check_not_published(wiki: Path) -> list[str]:
     return [
         f"{_wiki_rel(path.relative_to(wiki).as_posix())}:1: not published, only .md files reach the wiki"
@@ -215,6 +247,7 @@ def check_docs(root: Path) -> list[str]:
         + check_claude_sizes(root, claude)
         + check_sidebar(wiki, pages)
         + check_claude_wiki_links(root, claude)
+        + check_routing(root, pages)
         + check_not_published(wiki)
         + check_publish_workflow(root)
     )
