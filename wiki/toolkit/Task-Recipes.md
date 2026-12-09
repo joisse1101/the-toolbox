@@ -62,6 +62,6 @@ It asks for every gap, shows the full minutes and saves a file only after you co
 1. Install the skill folder `jois-init-docs-templates`, in the project or in `~/.claude`. The next command reads every file it writes from there and writes nothing when the folder is missing.
 2. `/jois-init:docs` checks the project, then asks one yes or no per write: the checker and builder scripts, the `docs-check` workflow, the pull request checklist line, the `wiki/` starter pages, the publish workflow, the `CLAUDE.md` routing table and the OpenSpec archive guidance.
 3. Do the one-time wiki setup that the command states after it adds the publish workflow: enable the wiki, create one first page in the web interface and set the Actions permission to read and write.
-4. `python scripts/check_docs.py` runs the checker. It fails on a broken link, a page not linked from `Home.md` or the sidebar, or a path in inline code that does not exist.
+4. `python scripts/check_docs.py` runs the checker. It fails on a broken link, a page not linked from `Home.md` or the sidebar, a topic folder with no routing row in the root `CLAUDE.md`, or a path in inline code that does not exist.
 
 The first real publish to the GitHub wiki is unchecked until it runs on GitHub.
