@@ -49,7 +49,11 @@ function sectionNames() {
     const match = /\n## Files this (?:skill|command) writes\n([\s\S]*?)(?=\n## )/.exec(text);
     assert.ok(match, `${file} has no files section`);
     for (const bullet of match[1].split('\n').filter((line) => line.startsWith('- '))) {
-      for (const [, name] of bullet.matchAll(/`([^`\s]+\.(?:md|json|csv|decided))`/g)) names.push(name);
+      for (const [, name] of bullet.matchAll(/`([^`\s]+\.(?:md|json|csv|decided))`/g)) {
+        // The table covers files under <backlog>/. The project's own wiki pages and root CLAUDE.md, which archive keeps current, are not backlog files.
+        if (name.startsWith('wiki/') || name === 'CLAUDE.md') continue;
+        names.push(name);
+      }
     }
   }
   return names;
