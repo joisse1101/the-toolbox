@@ -195,18 +195,23 @@ is based on and for any branch that will be reused.
 - **WHEN** the final summary is given for a GitLab host
 - **THEN** it SHALL include the warning about "Delete source branch"
 
-### Requirement: Manual-only PR skill
+### Requirement: Write-PR command
 The toolkit SHALL include a command `jois-git:write-pr`, the single file
 `toolkit/commands/jois-git/write-pr.md`, that opens pull requests on GitHub or merge requests on GitLab
-for the commits on the current branch. It SHALL declare `disable-model-invocation: true`, so it runs only
-when the user invokes it by name and is not listed in the session context. The file SHALL carry the PR
-guidelines, the PR template and the verification rules inside it and SHALL be complete when copied by
-hand. The toolkit SHALL NOT also ship a `write-pr` skill. The command SHALL NOT use the default branch as
-the head of a PR. The requirements below that say "the skill" apply to this command.
+for the commits on the current branch. It SHALL NOT declare `disable-model-invocation: true`, so
+`/jois-code:run` can start it with the Skill tool. It SHALL still push and open nothing before the user
+types its confirmation word, whoever started it. The file SHALL carry the PR guidelines, the PR template
+and the verification rules inside it and SHALL be complete when copied by hand. The toolkit SHALL NOT also
+ship a `write-pr` skill. The command SHALL NOT use the default branch as the head of a PR. The
+requirements below that say "the skill" apply to this command.
+
+#### Scenario: Started by the run command
+- **WHEN** `/jois-code:run` reaches the PR stage
+- **THEN** it can start `jois-git:write-pr` with the Skill tool, and the command stops at its confirmation word
 
 #### Scenario: Not offered unprompted
-- **WHEN** a session starts with the command installed
-- **THEN** its description SHALL NOT be loaded into the session context and Claude SHALL NOT start it on its own
+- **WHEN** a session starts with the command installed and the user has not asked for a PR
+- **THEN** Claude SHALL NOT start it on its own, except as the PR stage of `/jois-code:run`
 
 #### Scenario: Refuses the default branch
 - **WHEN** the command is invoked while on `main` and `main` has no commits beyond `origin/main`
@@ -226,7 +231,8 @@ it is in the local checkout, propose groups of commits that each form one logica
 wait for the user to confirm the grouping before creating anything. Refactoring and feature commits
 SHALL NOT share a group. Test, docs and OpenSpec archive commits SHALL join the group they belong to
 and SHALL form their own group only when the whole branch is that kind of change. A group over about
-400 changed lines SHALL be flagged.
+400 changed lines SHALL be flagged. A group that depends on no other group SHALL be based on the
+default branch directly, not on the previous group, so its PR never needs a restack.
 
 #### Scenario: Small branch
 - **WHEN** all commits on the branch form one concern
@@ -238,11 +244,15 @@ and SHALL form their own group only when the whole branch is that kind of change
 
 #### Scenario: Dependent groups
 - **WHEN** a later group depends on an earlier one
-- **THEN** its PR SHALL be based on the earlier group's branch and the skill SHALL tell the user to rebase it after the earlier PR merges
+- **THEN** its PR SHALL be based on the earlier group's branch and the skill SHALL tell the user to rebase it after the earlier PR merges, or to run `/jois-git:land`
 
 #### Scenario: Local base branch is behind the remote
 - **WHEN** the local base branch lacks commits that are already on the remote base and the current branch was cut from the remote base
 - **THEN** the skill SHALL list only the commits the branch adds and SHALL NOT count the merged commits in any group or size
+
+#### Scenario: Independent groups
+- **WHEN** a split gives three groups and the second and third depend on no other group
+- **THEN** the skill SHALL base the PRs of the second and third group on the default branch and not on the group before them
 
 ### Requirement: PR content follows the template
 Each PR SHALL have a conventional-commit title (`type(scope): subject`) that is the commit subject
@@ -633,19 +643,25 @@ body is never written from a shell command.
 - **WHEN** the skill writes a body file
 - **THEN** the file SHALL be outside the repository's working tree and SHALL NOT appear in `git status`
 
-### Requirement: Manual-only PR update command
+### Requirement: PR update command
 The toolkit SHALL include a command `jois-git:update-pr`, the single file
 `toolkit/commands/jois-git/update-pr.md`, that updates the open PR or merge request of the current
-branch on GitHub or GitLab. It SHALL declare `disable-model-invocation: true`, SHALL carry the PR body
-template, the ticking rules and the verification rules inside it, and SHALL be complete when copied by
-hand. It SHALL find the PR with the current branch as head. If no open PR exists it SHALL change nothing
-and SHALL tell the user to use `/jois-git:write-pr`. It SHALL NOT merge a PR or enable auto-merge, and a
-hook in its frontmatter SHALL block the same merge commands and flags as the hook of `write-pr`, on both
-hosts, from the moment it is invoked.
+branch on GitHub or GitLab. It SHALL NOT declare `disable-model-invocation: true`, so `/jois-code:run`
+can start it with the Skill tool to refresh the PR after a fix from review. It SHALL still restack,
+push or edit nothing before the user types its confirmation word, whoever started it. It SHALL carry the
+PR body template, the ticking rules and the verification rules inside it, and SHALL be complete when
+copied by hand. It SHALL find the PR with the current branch as head. If no open PR exists it SHALL
+change nothing and SHALL tell the user to use `/jois-git:write-pr`. It SHALL NOT merge a PR or enable
+auto-merge, and a hook in its frontmatter SHALL block the same merge commands and flags as the hook of
+`write-pr`, on both hosts, from the moment it is invoked.
+
+#### Scenario: Started by the run command
+- **WHEN** `/jois-code:run` reaches the PR stage of a branch with an open PR
+- **THEN** it can start `jois-git:update-pr` with the Skill tool, and the command stops at its confirmation word
 
 #### Scenario: Not offered unprompted
-- **WHEN** a session starts with the command installed
-- **THEN** its description SHALL NOT be loaded into the session context and Claude SHALL NOT start it on its own
+- **WHEN** a session starts with the command installed and the user has not asked for a PR update
+- **THEN** Claude SHALL NOT start it on its own, except as the PR stage of `/jois-code:run`
 
 #### Scenario: No open PR
 - **WHEN** the command is invoked on a branch with no open PR
@@ -743,17 +759,27 @@ section of `toolkit/commands/jois-git/update-pr.md` differs from the same sectio
 ### Requirement: Commands are hidden from the session context
 Every command file under `toolkit/commands/` SHALL declare `disable-model-invocation: true` in its
 frontmatter, so its description is not loaded into a new session's skill listing while the user can
-still invoke it by name. Skills SHALL NOT be given this flag by this requirement, and the `/opsx:*`
-commands generated by `openspec` are not covered. The docs check SHALL fail and name any command file
-without the flag.
+still invoke it by name. The one exception is a command that another command starts with the Skill tool,
+which the Skill tool refuses while the flag is set: `jois-code:validate`, `jois-code:review`,
+`jois-code:apply`, `jois-code:archive`, `jois-git:write-pr` and `jois-git:update-pr`. The docs check SHALL hold that list in one
+place. Skills SHALL NOT be given this flag by this requirement, and the `/opsx:*` commands generated by
+`openspec` are not covered. The docs check SHALL fail and name any other command file without the flag.
 
 #### Scenario: Command is hidden but runnable
 - **WHEN** a new session starts with the commands installed
-- **THEN** no command description SHALL appear in `/context`, and typing `/jois-git:stage` SHALL still run it
+- **THEN** no description of a command outside the exception list SHALL appear in `/context`, and typing `/jois-git:stage` SHALL still run it
 
 #### Scenario: Flag is missing
-- **WHEN** a command file under `toolkit/commands/` lacks the flag
+- **WHEN** a command file under `toolkit/commands/` outside the exception list lacks the flag
 - **THEN** the docs check SHALL fail and name the file
+
+#### Scenario: Stage commands of the run
+- **WHEN** the docs check reads `apply.md`, `archive.md`, `write-pr.md` and `update-pr.md`
+- **THEN** it SHALL NOT require the flag on them, and `/jois-code:run` itself SHALL still carry it
+
+#### Scenario: Triage keeps the flag
+- **WHEN** the docs check reads `triage.md`
+- **THEN** it SHALL fail if the flag is missing, because triage is not in the exception list
 
 ### Requirement: Installer works with no skills
 The installer and the docs check SHALL work when `toolkit/skills/` is missing or empty, because the toolkit may ship only commands and rules. The helper that computes an item's content hash and version SHALL live under `toolkit/install/`, not inside a skill, so the installer does not depend on any skill.
@@ -1443,3 +1469,89 @@ A full install at global scope SHALL end with a message that gives the path of t
 #### Scenario: List and uninstall stay quiet
 - **WHEN** the installer runs with `-List` or `-Uninstall`
 - **THEN** the output SHALL hold no PATH message
+
+### Requirement: PR body carries the run's decisions
+When a slice of the branch holds `decisions.md`, `/jois-git:write-pr` and `/jois-git:update-pr` SHALL add a "Decisions made without review" subsection to the PR body, with one bullet per entry naming the stage, the choice and the reason. A branch whose slices hold no `decisions.md` SHALL get no such subsection.
+
+#### Scenario: Run made choices
+- **WHEN** the branch's slice holds a `decisions.md` with two entries from archive
+- **THEN** the PR body has the subsection with those two entries
+
+#### Scenario: No decisions
+- **WHEN** no slice of the branch holds `decisions.md`
+- **THEN** the PR body has no "Decisions made without review" subsection
+
+### Requirement: PR body states the slice's scope
+For each slice of the branch that still holds `UC-<slice>.md`, the PR body SHALL have a "Scope" subsection listing each story by Title with its acceptance criteria ids as in scope. It SHALL list as out of scope the slice's open questions and the non-functional and security rules that no task's `Verify:` line names.
+
+#### Scenario: Slice with an uncovered rule
+- **WHEN** the slice has two stories and one security rule that no `Verify:` line names
+- **THEN** the Scope subsection lists both stories with their AC ids as in scope and that rule as out of scope
+
+#### Scenario: Reduced slice
+- **WHEN** the slice folder holds only `ARCHIVED.md` and `source.json`
+- **THEN** the Scope subsection lists the story Titles from `ARCHIVED.md` and no out-of-scope list
+
+### Requirement: Apply has a run mode
+When `/jois-code:run` starts `/jois-code:apply`, apply SHALL keep uncommitted edits from a stopped run as the starting point without asking, and SHALL record that choice in the slice's `decisions.md`. Every other question and every stop of apply SHALL stay as when the user starts it.
+
+#### Scenario: Earlier edits in run mode
+- **WHEN** apply in run mode finds edited files and a pending group
+- **THEN** it keeps the edits, dispatches the group, and `decisions.md` names the files and the group
+
+#### Scenario: Started by the user
+- **WHEN** the user starts apply and it finds edited files and a pending group
+- **THEN** it asks once whether to keep the edits, as before
+
+### Requirement: Apply has a fix mode
+Apply SHALL accept a fix mode that reads two inputs and hands them to `task-applier` as one fix group: the `not met` claims of the slice's current `validation.md`, each with its source task and evidence, and the entries of the slice's `review-comments.md` of class bug or quality with the status `open`, each with its comment, evidence and the file and line the comment names. It SHALL take the claims only when `validation.md` is current, and SHALL take the entries whatever the state of `validation.md`. It SHALL review the fix, run the slice's test task once, and commit the fix by the same conditions as a group. After that commit it SHALL set each entry it fixed to `fixed`. It SHALL NOT untick or edit a task line, and SHALL NOT stage `review-comments.md`.
+
+#### Scenario: One claim not met
+- **WHEN** apply runs in fix mode and `validation.md` has one `not met` claim from task `T-streaks-reset`
+- **THEN** it dispatches one fix group with that claim, its task and its evidence, runs the test task, and commits the fix on a feature branch
+
+#### Scenario: Open review entry
+- **WHEN** apply runs in fix mode and `review-comments.md` holds one `open` bug entry and `validation.md` is out of date
+- **THEN** it dispatches one fix group with that entry, commits the fix, and sets the entry to `fixed`
+
+#### Scenario: Claim and entry together
+- **WHEN** `validation.md` is current with one `not met` claim and the file holds one `open` quality entry
+- **THEN** it dispatches one fix group carrying both and sets the entry to `fixed` after the commit
+
+#### Scenario: Nothing to fix
+- **WHEN** apply runs in fix mode, `validation.md` has no `not met` claim and no entry is `open`
+- **THEN** it dispatches nothing and says there is nothing to fix
+
+#### Scenario: Validation out of date and no entry
+- **WHEN** apply runs in fix mode, the tested commit of `validation.md` is not current and no entry is `open`
+- **THEN** it dispatches nothing and says to validate first
+
+#### Scenario: Story change and new scope are not fixed
+- **WHEN** the file holds only story-change and new-scope entries
+- **THEN** apply in fix mode dispatches nothing for them and says so
+
+### Requirement: Update-pr points to land for a stack
+The `update-pr` command SHALL keep its restack of the single current branch, and SHALL say, where it offers a restack, that `/jois-git:land` restacks a whole stack. Its front matter SHALL NOT declare `disable-model-invocation: true`, as the PR update command requirement says.
+
+#### Scenario: Flag removed
+- **WHEN** the front matter of `update-pr.md` is read
+- **THEN** it SHALL NOT carry `disable-model-invocation: true`
+
+#### Scenario: Pointer shown on a restack
+- **WHEN** `update-pr` finds that the current PR needs a restack
+- **THEN** its presentation SHALL mention `/jois-git:land` for the PRs above it
+
+### Requirement: Triage command
+The toolkit SHALL include a command `jois-code:triage`, the single file `toolkit/commands/jois-code/triage.md`, that sorts the comments on the PR of a slice as the `pr-review-triage` spec says. It SHALL declare `disable-model-invocation: true` and SHALL NOT be in the list of commands that another command starts. It SHALL name `review-comments.md` as its file and link to the table of files. The toolkit SHALL NOT ship a skill of the same name.
+
+#### Scenario: Flag kept
+- **WHEN** the front matter of `triage.md` is read
+- **THEN** it carries `disable-model-invocation: true` and the docs check does not list it as startable by another command
+
+#### Scenario: Names its file
+- **WHEN** a reader opens the command file
+- **THEN** it names `review-comments.md`, says archive's cleanup mode removes it, and links to the table
+
+#### Scenario: Complete when copied by hand
+- **WHEN** only `triage.md` is copied to another machine
+- **THEN** it holds the host calls, the four classes and the reply rule it needs
