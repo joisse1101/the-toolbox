@@ -88,6 +88,53 @@ A required section you give nothing for is drafted from your words, the conversa
 
 It titles the issue like a commit (`fix:`, `feat(scope):`, `chore:`, at most 70 characters) and scans the draft for secrets. It prints the whole issue and creates it only when you type its confirmation word, passing the body from a file, and then reports the issue as a link. It only creates: no labels, assignees, milestones, closing or comments.
 
+### /jois-git:write-release
+
+It drafts the notes of the next release from the pull requests (or GitLab merge requests) merged since the last release tag, and publishes the release after you confirm. Only you start it: it declares `disable-model-invocation: true`, so Claude never starts it on its own. It changes no file in the repository and commits nothing.
+
+It reads the `origin` remote the way write-pr does. A `github.com` host uses `gh`, a host with `gitlab` in its name uses `glab`, and any other host is tried with `glab auth status`. On GitLab it says "merge request" and numbers each one `!<n>`. It stops when there is no `origin`, when the CLI is missing or not logged in, or when `origin/<default branch>` does not exist.
+
+#### Baseline and version
+
+The baseline is the newest tag that starts with `v` and a number, reachable from the default branch (for example `v1.1.0`). The command lists the commits since that tag, one per merge, and reads each pull request it names: title, body, labels and changed files. A commit with no pull request number is a direct commit, and the presentation names it. An empty range ends the run with "nothing to release".
+
+When the repository has no such tag, the command asks one plain question for a start point (a commit or a date) and for the version, and ends its turn. It reads nothing else and guesses neither. The notes are then the first release, and the header reads `Previous: none`.
+
+Otherwise it suggests the next version from the Conventional Commit types in the range, and states the reason:
+
+- A `!` after a type, or a `BREAKING CHANGE` footer, gives a major bump. It names that commit.
+- Otherwise a `feat` gives a minor bump.
+- Otherwise only `fix` gives a patch bump.
+
+It does not treat versions below 1.0 specially. You confirm or change the version when you reply to the presentation. If you gave the version yourself, it shows no suggestion. It checks the chosen tag with `git ls-remote --tags origin <tag>`. If the tag exists already, it creates nothing and asks for another version.
+
+#### Layout
+
+The notes always use the same layout: a header block, then eight sections in this order.
+
+- The header block lists the version, the date, the status, the audience and a link to the previous release. The status is `Stable`, unless you ask for a pre-release or a draft.
+- The sections are Summary, New features, Improvements, Bug fixes, Breaking changes, Migration steps, Deprecations and Known issues.
+
+All eight sections stay, even when empty. An empty section reads `None in this release`, and an empty Migration steps reads `None required`. The command never pads a section.
+
+The section comes from the Type of Change boxes of the pull request. A pull request with no box ticked goes by the type in its title, and carries an unchecked mark. Refactoring, documentation and test changes appear under Improvements only when a reader can see the effect. Otherwise they are left out, and the presentation says so. Each entry is one line in the past tense. It carries an audience tag (`[customer]`, `[developer]` or `[both]`, none under Bug fixes) and ends with its pull request number, or the short hash for a direct commit. A New features entry starts with a bold name and ends with a link to the wiki page its pull request changed most. The command scans the draft for secrets and blocks publishing on a match, without repeating the value.
+
+#### Unchecked marks and the gate
+
+A statement is unchecked when it rests on a guess, such as a migration step inferred from a diff or an entry written from a title alone. The command puts `[unchecked: <reason>]` after it. The presentation lists every unchecked statement by section, with its reason.
+
+Two sections have a gate: Breaking changes and Migration steps. While either one rests on an unchecked statement, the command blocks the confirmation word and names no word. For example, "None in this release" under Breaking changes is unchecked when a feature changes something existing users already have and no source says compatibility was checked. You then confirm the statement in a reply (for example "confirmed: nothing breaks for existing users"), or test it and say what you ran and saw. The command never runs the software to test a claim. After your reply it marks the statement `confirmed by user` and names a word. An unchecked statement in any other section is only listed and does not block.
+
+#### Confirmation word and publishing
+
+The presentation shows the tag, the target branch, the title, the full notes with their marks, the version suggestion and its reason, and every direct commit. It names a common confirmation word and ends the turn. "Yes" and "looks good" are not the word, and any change request, a new version included, gets a new presentation with a new word.
+
+After the word, the command removes every unchecked mark and writes the notes to `.scratch/release/notes-<tag>.md` with the file-writing tool, never from a shell command. It checks the tag once more and runs `gh release create <tag> --target <default branch> --title "<title>" --notes-file <path>` on GitHub. On GitLab it runs `glab release create <tag> --ref <default branch> --name "<title>" --notes-file <path> --no-update`. It adds `--prerelease`, `--draft` or `--verify-tag` only when you ask. The call creates the tag and the release together on the host. It then deletes the notes file, which you approve at the normal prompt, and reports the tag, the title and the release URL. If the call fails, it shows the output and stops without retrying.
+
+#### What the hook blocks
+
+A hook is a check that runs before a tool call and can refuse it. This command's hook blocks `gh` or `glab` `release delete`, `edit`, `update` and `upload`, a `gh api` or `glab api` call with `DELETE`, `git tag` with `-d` or `--delete`, and every `git push`. So it never deletes or edits a release, never deletes a tag and never pushes. No local tag exists, because the release call creates the tag on the host.
+
 ## The jois-code commands
 
 `/jois-code:apply slice <backlog>/<slice>` builds a slice through the task agent. It takes `slice <backlog>/<slice>`, `<backlog>/<slice>`, `<backlog> <slice>`, a slice name alone, a backlog name alone or no argument. It never guesses: when the argument is not exactly one slice, it asks which slice with a question, listing the slices that have at least one unticked task, and dispatches nothing until you answer. It skips copies of a slice under `.trees/`, `.scratch/`, `node_modules/`, `test/`, `tests/` and `sample/` unless nothing else matches, and it prints no command line during the run and never its own line. It prints the next stage's line once, as the last line of the final reply of a finished run, and never in a later reply. An OpenSpec change is applied with `/opsx:apply`. It hands the slice's tasks to the `task-applier` agent, one group at a time. It commits each finished group by itself on a branch other than `main` or `master`, and otherwise stops with nothing committed, says which condition failed and names no confirmation word. It splits a group of several concerns and commits each in turn. It never pushes and never implements a task itself. It reads the slice's `tasks.md` and `UC-<slice>.md` from `<backlog>/slices/<slice>/`. Before the first group it runs the plan skill's `read-diagrams.mjs` for the stale check, and it stops, naming each story by Title and pointing to `jois-story-plan`, when the slice is stale, missing, or the plan skill is not installed (then it names `Install-Toolkit.ps1`). It records each `result:` clause on a line after the task's `Verify:` line and ticks only that task. It stages the slice's `tasks.md` by explicit path with each group's commit only when `git ls-files` lists it, so the ticks travel with the code, and never stages `review.md`, a working file that archive copies and removes. When every task is ticked it says the slice is built and never suggests `/opsx:archive`.

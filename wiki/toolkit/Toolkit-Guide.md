@@ -47,7 +47,7 @@ The six story skills are explained for their users in [Story Skills](../viewer/S
 
 ## Commands
 
-The toolkit holds eighteen commands, in `toolkit/commands/`, in five namespaces.
+The toolkit holds nineteen commands, in `toolkit/commands/`, in five namespaces.
 
 | Command | What it does | Use it when |
 | --- | --- | --- |
@@ -64,6 +64,7 @@ The toolkit holds eighteen commands, in `toolkit/commands/`, in five namespaces.
 | `/jois-git:update-pr` | Brings the open pull request of the current branch up to date: restacks after its base PR merged, pushes new commits and refreshes the body. It never merges, and Claude may start it only when you ask or from `/jois-code:run`. | A PR already exists and the branch changed or its base merged. |
 | `/jois-git:land` | Brings a stack of squash-merged PRs up to date after a merge: restacks every PR above the merged one, checks each restack with `git range-diff`, then tidies local branches and merged slices. It pushes without a word only when nothing changed, and it never merges. | You merged a PR that others are stacked on, or you want a `/loop` to watch for it. |
 | `/jois-git:write-issue` | Drafts a bug, feature or task issue from the team templates and creates it on GitHub (`gh`) or GitLab (`glab`). It creates issues and nothing else. | You want to file an issue. |
+| `/jois-git:write-release` | Drafts release notes from the PRs merged since the last `v<number>` tag, in one fixed layout, marks every guess as unchecked and blocks the confirmation word while Breaking changes or Migration steps rest on one. After the word it creates the tag and the release with `gh` or `glab`. It never deletes or edits a release, never deletes a tag and never pushes, and only you start it. | You want to publish a release. |
 | `/jois-init:opsx` | Sets OpenSpec up in a project: runs `openspec init` when `openspec/` is missing, checks the global workflows and adds the commit guidance to `openspec/config.yaml`. | A project starts using OpenSpec. |
 | `/jois-init:docs` | Sets the docs process up in a project: nested pages in `wiki/`, a checker, a builder, a one-way wiki publish and a pull request checklist line. | A project needs a docs wiki that is checked for drift. |
 | `/jois-story:propose` | Writes the stories, backlog edits and lexicon terms agreed in this session straight to the viewer's files, without the yes or no step of the skill. The command is your go-ahead. | You finished exploring with `jois-story-explore` and want it saved now. |
@@ -122,7 +123,7 @@ The [Benchmark](Benchmark.md) page explains cases, arms, the cost guard and the 
 
 ## Where the numbers come from
 
-The counts on this page were read from a listing of each folder, not from the READMEs. The seven skills, eighteen commands, sixteen rules and four agents are every entry in `toolkit/skills/`, `toolkit/commands/`, `toolkit/rules/` and `toolkit/agents/`.
+The counts on this page were read from a listing of each folder, not from the READMEs. The seven skills, nineteen commands, sixteen rules and four agents are every entry in `toolkit/skills/`, `toolkit/commands/`, `toolkit/rules/` and `toolkit/agents/`.
 
 ## The protect scripts and the launcher
 
