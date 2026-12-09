@@ -138,12 +138,19 @@ def test_broken_sidebar_link_names_sidebar_line_and_link_once(tmp_path):
     assert _problems(tmp_path) == ["wiki/_Sidebar.md:5: broken link 'architecture/gone.md'"]
 
 
-def test_sidebar_linking_home_fails_naming_the_sidebar(tmp_path):
+def test_sidebar_linking_home_once_passes(tmp_path):
     _tree(tmp_path)
     pages = ("architecture/orders/lifecycle.md", "architecture/billing/refunds.md")
     _nav(tmp_path, pages, ("Home.md",) + pages)
+    assert _problems(tmp_path) == []
+
+
+def test_sidebar_linking_home_twice_fails_naming_the_sidebar_and_the_second_line(tmp_path):
+    _tree(tmp_path)
+    pages = ("architecture/orders/lifecycle.md", "architecture/billing/refunds.md")
+    _nav(tmp_path, pages, ("Home.md",) + pages + ("Home.md",))
     problems = _problems(tmp_path)
-    assert len(problems) == 1 and problems[0].startswith("wiki/_Sidebar.md:3:") and "Home.md" in problems[0]
+    assert len(problems) == 1 and problems[0].startswith("wiki/_Sidebar.md:6:") and "Home.md" in problems[0]
 
 
 def test_sidebar_in_reading_order_passes(tmp_path):

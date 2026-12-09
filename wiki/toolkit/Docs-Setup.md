@@ -14,8 +14,8 @@ The command first checks the project (a git repo, a GitHub remote, `wiki/`, a ro
 - `.github/workflows/wiki-publish.yml`: publishes the pages to the wiki.
 - One checklist line in `.github/pull_request_template.md`, created when the template is missing. <!-- docs-check: ignore -->
 - A starter `wiki/Home.md` and `wiki/_Sidebar.md`, each written only when missing and edited by hand from then on.
-- An optional routing-table section in `CLAUDE.md` files.
-- When `openspec/config.yaml` exists, optional archive guidance that tells the archiver to update the affected page first. The `jois-init:opsx` blocks are not touched.
+- An optional routing section in the root `CLAUDE.md`: a heading and bullets between markers, and a starter routing table directly below them (see [The routing table](#the-routing-table)).
+- When `openspec/config.yaml` exists, optional archive guidance that tells the archiver to update the affected page first, list each new page in `wiki/_Sidebar.md`, link a new topic folder from `wiki/Home.md` and add its row to the routing table in `CLAUDE.md`, then run `scripts/check_docs.py` and fix every problem it reports. The `jois-init:opsx` blocks are not touched.
 
 It ends with a one-line report, each part marked `added`, `replaced`, `unchanged` or `skipped`.
 
@@ -23,9 +23,25 @@ It ends with a one-line report, each part marked `added`, `replaced`, `unchanged
 
 Pages sit in topic folders under `wiki/` at the repo root, for example `wiki/architecture/billing/refunds.md`. <!-- docs-check: ignore --> A project on the old layout runs `git mv docs/wiki wiki` and re-runs the command. The nested pages sit directly in `wiki/`, and the flat output is built only in a temporary folder.
 
-`Home.md` and `_Sidebar.md` are both hand-written and carry no markers, so a re-run never changes them. The sidebar lists pages in the order you write them, so it can follow a reading order, and nothing generates it. The checker keeps the sidebar complete. It fails on a page not linked once from `_Sidebar.md`, a page linked twice, a sidebar link that does not resolve and a sidebar link to `Home.md`. It also fails on a broken relative link, a page not linked from `Home.md`, a `CLAUDE.md` link into `wiki/` that names no file, a missing path in inline code and an oversized `CLAUDE.md`. It also fails once per topic folder (the first folder under `wiki/`) that has no routing row in the root `CLAUDE.md`. A routing row is a table row that links any page under the topic, nested pages included, and the linked page need not exist, because the broken-link check already reports that. A link in a paragraph, a bullet or a fenced code block does not count. The check reads only the root `CLAUDE.md` and is skipped when the repo has none. A non-markdown file under `wiki/` also fails, because the wiki would not publish it.
+`Home.md` and `_Sidebar.md` are both hand-written and carry no markers, so a re-run never changes them. The sidebar lists pages in the order you write them, so it can follow a reading order, and nothing generates it. The checker keeps the sidebar complete. It fails on a page not linked once from `_Sidebar.md`, a page linked twice, a sidebar link that does not resolve and a second sidebar link to `Home.md`, because the sidebar may link `Home.md` once, at the top. It also fails on a broken relative link, a page not linked from `Home.md`, a `CLAUDE.md` link into `wiki/` that names no file, a missing path in inline code and an oversized `CLAUDE.md`. It also fails once per topic folder (the first folder under `wiki/`) that has no routing row in the root `CLAUDE.md`. A routing row is a table row that links any page under the topic, nested pages included, and the linked page need not exist, because the broken-link check already reports that. A link in a paragraph, a bullet or a fenced code block does not count. The check reads only the root `CLAUDE.md` and is skipped when the repo has none. A non-markdown file under `wiki/` also fails, because the wiki would not publish it.
 
 The GitHub wiki is flat, so the builder joins folders with `-`: the page `wiki/architecture/billing/refunds.md` becomes `architecture-billing-refunds`. <!-- docs-check: ignore --> The builder rewrites links to match and keeps anchors. Two pages with the same flat name make it fail, and renaming or moving a page changes its wiki URL.
+
+## The routing table
+
+The routing section of `CLAUDE.md` has two parts. The heading and the fixed bullets sit between `jois-init:docs` markers, and the command manages them. The routing table sits directly below the end marker and has no markers, because the repo owns it from the first write. A re-run never compares the table with the template and never changes its rows, so rows that the project or the archive command added are safe. The table sits outside the block because a re-run replaces everything between the markers, and that once deleted hand-added rows and, in one project, a whole hand-written section.
+
+A `CLAUDE.md` that has no markers but already has its own routing table gets only the heading and bullets. The command finds that table by its links, not by its header: it is the first table outside code fences that has a row linking a page under `wiki/<folder>/`. That is the same rule the checker and the archive command use, so all three agree on which table is the routing table.
+
+### Migrating an old block
+
+An older version put the table inside the markers. When a re-run finds a table between the markers, it shows one diff and asks one question. The new file keeps every row and every hand-written line, and the diff makes three moves:
+
+- Hand lines between the begin marker and the `## Where the docs are` heading move, word for word, to directly above the begin marker.
+- The table moves, word for word, to directly below the end marker.
+- When a routing table already sits outside the markers, the rows it lacks are appended to it in its column style, and the inside table is removed. A row is never dropped as redundant.
+
+A yes writes the file and reports `CLAUDE.md routing: replaced`. A no leaves the file as it is and reports `CLAUDE.md routing: skipped (declined)`. A declined repo still passes the checker, because the checker finds a routing row anywhere in `CLAUDE.md`. If the heading cannot be found, the command does not guess where the hand lines end. It still carries the table out and says that every other line between the markers would be lost, so you can decline.
 
 ## One-time wiki setup
 
@@ -41,7 +57,7 @@ Publishing is one way, from `wiki/` to the wiki, and nothing syncs back. Each pu
 
 ## Re-running
 
-Every managed block sits between `jois-init:docs begin` and `jois-init:docs end` markers. A re-run replaces the block in place and never adds a second copy, and text outside the markers is kept. A hand edit between the markers is overwritten. A file that has no markers and differs from the template is shown as a diff and needs a yes before it changes. The two starter wiki pages are the exception: they are never changed once they exist.
+Every managed block sits between `jois-init:docs begin` and `jois-init:docs end` markers. A re-run replaces the block in place and never adds a second copy, and text outside the markers is kept. A hand edit between the markers is overwritten. A file that has no markers and differs from the template is shown as a diff and needs a yes before it changes. The two starter wiki pages and the routing table are the exception: they carry no markers and are never changed once they exist. Only the migration above moves table rows, and it keeps every one.
 
 ## What is unchecked
 

@@ -95,8 +95,8 @@ def test_command_is_model_startable_and_versioned():
     assert "disable-model-invocation" not in frontmatter
     description = frontmatter.split("description:", 1)[1].split("\nallowed-tools:", 1)[0]
     assert "Start only when the user asks or from /jois-code:run" in description
-    assert 'version: "2.1.0"' in frontmatter
-    assert 'last_updated: "2026-12-07"' in frontmatter
+    assert 'version: "2.2.0"' in frontmatter
+    assert 'last_updated: "2026-12-09"' in frontmatter
 
 
 def test_command_treats_text_read_as_data_and_deletes_only_through_the_script():
@@ -270,15 +270,17 @@ def test_command_carries_no_hooks():
     assert "powershell" not in _frontmatter()
 
 
-def test_writes_are_pre_approved_only_for_wiki_the_marker_and_the_decision_log():
+def test_writes_are_pre_approved_only_for_wiki_the_claude_md_edit_the_marker_and_the_decision_log():
     tools = _allowed_tools()
     assert "Write" not in tools and "Edit" not in tools
     for tool in ("Write", "Edit"):
         assert f"{tool}(wiki/**)" in tools
         assert f"{tool}(**/slices/*/ARCHIVED.md)" in tools
+    assert "Edit(CLAUDE.md)" in tools
+    assert "Write(CLAUDE.md)" not in tools
     assert [t for t in tools if t.startswith(("Write(", "Edit("))] == [
-        "Write(wiki/**)", "Edit(wiki/**)", "Write(**/slices/*/ARCHIVED.md)", "Edit(**/slices/*/ARCHIVED.md)",
-        "Write(**/slices/*/decisions.md)",
+        "Write(wiki/**)", "Edit(wiki/**)", "Edit(CLAUDE.md)", "Write(**/slices/*/ARCHIVED.md)",
+        "Edit(**/slices/*/ARCHIVED.md)", "Write(**/slices/*/decisions.md)",
     ]
 
 
@@ -291,6 +293,7 @@ def test_no_push_or_github_call_is_pre_approved_and_commit_only_in_its_one_form(
 def test_git_staging_and_diff_are_pre_approved_only_in_the_forms_the_steps_use():
     tools = _allowed_tools()
     assert "Bash(git add wiki/*)" in tools
+    assert "Bash(git add CLAUDE.md)" in tools
     assert "Bash(git diff --name-only:*)" in tools
     assert "Bash(git merge-base --is-ancestor:*)" in tools
     for loose in ("Bash(git add:*)", "Bash(git diff:*)", "Bash(git merge-base:*)", "Bash"):
@@ -520,9 +523,86 @@ def test_command_handles_a_review_question_the_user_cannot_answer():
 
 def test_new_page_is_linked_from_home_and_overlap_is_asked():
     step = _step(5, 6)
-    assert "Map a link to its `overview.md` from `wiki/Home.md`" in step
-    assert "`wiki/Home.md` gets no `## Sources` row" in step
+    assert "Map a link to its `overview.md` from `wiki/Home.md`" not in step
+    assert "`wiki/Home.md`, `wiki/_Sidebar.md` and `CLAUDE.md` get no `## Sources` row" in step
     assert "ask whether to extend that section or add the part beside it" in step
+
+
+def test_each_created_page_gets_a_home_link_and_a_sidebar_link_after_its_last_sibling():
+    step = _step(5, 6)
+    assert "A link in `wiki/Home.md` and a link in `wiki/_Sidebar.md`, for every created page" in step
+    assert "a page added to an existing folder (such as a new `reference.md`)" in step
+    assert "directly after the last link to a page in the same folder, in the form of that sibling" in step
+    assert "starts a new group at the end of that file's list" in step
+    assert "A page that already exists needs no entry" in step
+
+
+def test_a_routing_row_goes_in_the_root_claude_md_for_each_new_folder_only():
+    step = _step(5, 6)
+    assert "A routing row in the root `CLAUDE.md`, for each folder created directly under `wiki/`" in step
+    assert "A flat topic page and a page added to an existing folder get no row" in step
+    assert "links the folder's first page, its `overview.md`" in step
+    assert "the row links that page in the same cell too" in step
+    assert "in that table's column style" in step
+    assert "The routing row in the root `CLAUDE.md` is the one exception" in step
+
+
+def test_the_routing_table_is_found_by_its_links_in_a_fixed_order():
+    step = _step(5, 6)
+    first = "the first table with a row that links a page under a `wiki/<folder>/` folder"
+    second = "the table that links `wiki/Home.md`"
+    third = "a starter table, added at the end of the file"
+    for rule in (first, second, third):
+        assert step.count(rule) == 1
+    assert step.index(first) < step.index(second) < step.index(third)
+    assert "by its links, never by its header or by `jois-init:docs` markers" in step
+    assert "ignore a table inside a code fence" in step
+    assert "| If you work on | Read first |" in step
+    assert "| Anything (start here) | [Home](wiki/Home.md) |" in step
+    assert "A table that sits between `jois-init:docs` markers is appended to like any other table" in step
+
+
+def test_no_root_claude_md_means_no_row_and_the_file_is_never_created():
+    step = _step(5, 6)
+    assert "When the project has no root `CLAUDE.md`, write no routing row, never create the file and say so in the last report" in step
+    assert "Write(CLAUDE.md)" not in _text()
+
+
+def test_navigation_edits_are_shown_when_started_by_the_user_and_logged_in_run_mode():
+    modes = _modes()
+    assert "writes each navigation edit of step 5 (a Home link, a sidebar link, a routing row) without asking and logs one `decisions.md` bullet per edit" in modes
+    step = _step(7, 8)
+    assert "Show the navigation edits of step 5 with the others, each as its own diff" in step
+    assert "read the file back, `CLAUDE.md` included, and confirm every other line of it is unchanged" in step
+    assert "`- archive: navigation <file> adds <what> | write or change | write | follows the siblings`" in step
+    assert "- archive: navigation wiki/_Sidebar.md adds habits/reference.md | write or change | write |" in step
+    assert "- archive: navigation CLAUDE.md adds the row for wiki/habits/ | write or change | write |" in step
+    assert "one bullet per edit" in step
+    assert "so a file that gets two links gets two bullets" in step
+
+
+def test_the_write_scope_names_the_root_claude_md_as_append_only():
+    text = _text()
+    description = _frontmatter().split("description:", 1)[1].split("\nallowed-tools:", 1)[0]
+    assert "Writes only inside wiki/, plus appending to the root CLAUDE.md" in description
+    rules = text.split("## Rules", 1)[1].split("\n## ", 1)[0]
+    assert "plus appending to the root `CLAUDE.md`" in rules
+    assert "`Edit` alone for `CLAUDE.md`, so archive cannot create or overwrite that file" in rules
+    assert "Add a routing row to `CLAUDE.md` with `Edit`, never `Write`, and change no other line of it" in rules
+
+
+def test_the_spec_change_row_for_claude_md_is_still_refused():
+    step = _step(6, 7)
+    assert "A row whose page path leaves `wiki/` (for example `../CLAUDE.md`) is refused, reported and skipped whatever its change word" in step
+
+
+def test_claude_md_is_checked_and_staged_by_explicit_path_with_the_wiki_pages():
+    commit = _last_step(8).split("**8c. Stage and commit.**", 1)[1]
+    assert "the root `CLAUDE.md` when archive added a routing row to it" in commit
+    assert "`CLAUDE.md` (as `git add CLAUDE.md`) when archive added a routing row to it" in commit
+    assert "Name in the last report each navigation edit that was not written" in commit
+    rules = _text().split("## Rules", 1)[1].split("\n## ", 1)[0]
+    assert "Stage the root `CLAUDE.md` too, by its explicit path, only when archive appended a routing row or a starter table to it" in rules
 
 
 def test_write_step_names_contradictions_headings_and_the_stories_cell():

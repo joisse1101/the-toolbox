@@ -11,7 +11,7 @@ Checks:
      `docs-check: ignore`, is exempt)
   4. the root and one-level-nested `CLAUDE.md` files stay within their line limits
   5. the hand-written `_Sidebar.md` links every page except `Home.md` and itself exactly once,
-     and never links `Home.md`
+     and links `Home.md` at most once
   6. a link in a `CLAUDE.md` that points under `wiki/` names an existing file
   7. no file under `wiki/` other than markdown (it would not reach the wiki)
   8. no two pages share one flat name
@@ -136,14 +136,14 @@ def check_claude_sizes(root: Path, files: list[Path]) -> list[str]:
 
 
 def check_sidebar(wiki: Path, pages: list[str]) -> list[str]:
-    """The sidebar links every page but `Home.md` and itself once, and never links `Home.md`.
+    """The sidebar links every page but `Home.md` and itself once, and links `Home.md` at most once.
 
     A link that does not resolve is left to `check_links`, so it is reported once.
     """
     sidebar = wiki / build_wiki.SIDEBAR
     if not sidebar.is_file():
         return [f"{_wiki_rel(build_wiki.SIDEBAR)}:1: sidebar not found"]
-    problems, seen = [], set()
+    problems, seen, home_linked = [], set(), False
     for number, line in _lines_outside_fences(sidebar.read_text(encoding="utf-8")):
         for match in build_wiki.LINK_RE.finditer(line):
             resolved = build_wiki.resolve_link(build_wiki.SIDEBAR, match.group(2))
@@ -151,7 +151,9 @@ def check_sidebar(wiki: Path, pages: list[str]) -> list[str]:
                 continue
             target = resolved[0]
             if target == build_wiki.HOME:
-                problems.append(f"{_wiki_rel(build_wiki.SIDEBAR)}:{number}: sidebar links {build_wiki.HOME}, which it must not")
+                if home_linked:
+                    problems.append(f"{_wiki_rel(build_wiki.SIDEBAR)}:{number}: sidebar links {build_wiki.HOME} more than once")
+                home_linked = True
             elif target in seen:
                 problems.append(f"{_wiki_rel(build_wiki.SIDEBAR)}:{number}: page '{target}' is linked more than once")
             seen.add(target)

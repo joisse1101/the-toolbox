@@ -18,4 +18,4 @@
 - [Benchmark](toolkit/Benchmark.md)
 - [Workflow](Workflow.md)
 
-<!-- Edited by hand: list pages here in reading order, one link each. Do not link Home.md. -->
+<!-- Edited by hand: list pages here in reading order, one link each. Home.md may be linked once, at the top. -->
