@@ -15,7 +15,7 @@ The command first checks the project (a git repo, a GitHub remote, `wiki/`, a ro
 - One checklist line in `.github/pull_request_template.md`, created when the template is missing. <!-- docs-check: ignore -->
 - A starter `wiki/Home.md` and `wiki/_Sidebar.md`, each written only when missing and edited by hand from then on.
 - An optional routing section in the root `CLAUDE.md`: a heading and bullets between markers, and a starter routing table directly below them (see [The routing table](#the-routing-table)).
-- When `openspec/config.yaml` exists, optional archive guidance that tells the archiver to update the affected page first. The `jois-init:opsx` blocks are not touched.
+- When `openspec/config.yaml` exists, optional archive guidance that tells the archiver to update the affected page first, list each new page in `wiki/_Sidebar.md`, link a new topic folder from `wiki/Home.md` and add its row to the routing table in `CLAUDE.md`, then run `scripts/check_docs.py` and fix every problem it reports. The `jois-init:opsx` blocks are not touched.
 
 It ends with a one-line report, each part marked `added`, `replaced`, `unchanged` or `skipped`.
 

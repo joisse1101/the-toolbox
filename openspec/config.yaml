@@ -51,5 +51,5 @@ operations:
       - "Follow the jois-git-commit-hygiene rule for the archive commit: stage by explicit path, show the summary and message, name a confirmation word, and end the turn. Never commit in the turn you stage."
       # jois-init:opsx end
       # jois-init:docs begin (managed by /jois-init:docs; edits here are overwritten)
-      - "Before archiving, update the page in wiki/ that the change affects, so the docs match the new behavior. Then run python scripts/check_docs.py."
+      - "Before archiving, update the page in wiki/ that the change affects, so the docs match the new behavior. List each new page in wiki/_Sidebar.md. For a new topic folder, also link it from wiki/Home.md and add a row to the routing table in CLAUDE.md. Then run python scripts/check_docs.py and fix every problem it reports."
       # jois-init:docs end
