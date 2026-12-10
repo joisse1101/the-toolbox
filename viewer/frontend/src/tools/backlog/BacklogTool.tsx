@@ -9,7 +9,9 @@ import NotFoundPage from '#frontend/src/app/NotFoundPage.tsx';
 import { useConfirm } from '#frontend/src/shared/hooks/useConfirm.ts';
 import { useReviewFlow } from './features/review/useReviewFlow.ts';
 import { useProposedFlow } from './features/proposed/useProposedFlow.ts';
-import { useMigrateFlow } from './features/stories/useMigrateFlow.ts';
+import { useMigrateFlow } from './shared/useMigrateFlow.ts';
+import type { MigrateRequest } from './shared/useMigrateFlow.ts';
+import MigrateDialog from './shared/MigrateDialog.tsx';
 import { useOtherBacklogs } from './shared/useOtherBacklogs.ts';
 import { useShortcuts } from './shell/useShortcuts.ts';
 import { useLexicon } from './features/lexicon/useLexicon.ts';
@@ -44,6 +46,8 @@ export default function App() {
   const followIdChanges = useRef<(changes: ReadonlyMap<string, string>) => void>(() => {});
   // Set below, once the index of the other backlogs exists: it needs the backlog hook's state.
   const reloadOthers = useRef<() => void>(() => {});
+  // Set below, once the migration flow exists: it needs the review hook's rows, and the review hook opens it for a move suggestion.
+  const startMove = useRef<(request: MigrateRequest) => void>(() => {});
   const { state, selected, status, message, ready, actions } = useBacklog({ onIdChanges: (changes) => followIdChanges.current(changes), onRelinked: () => reloadOthers.current() });
   const { files, current, backlog, selectedId, checked, lastChecked } = state;
   const stories = useMemo(() => backlog?.stories ?? [], [backlog]);
@@ -70,13 +74,17 @@ export default function App() {
 
   // Review suggestions and Proposed stories for the open backlog (see the two flow hooks).
   const { review, suggestionCounts, orphans, selectedUnits, applyUnit, dismissUnit, acceptSummary, acceptUnits, openReviewCount, dismissOrphans } =
-    useReviewFlow({ current, stories, backlog, initials: state.initials, selected, actions, ask });
+    useReviewFlow({
+      current, stories, backlog, initials: state.initials, selected, files, backlogs: others.names, otherCodes: others.codes, actions, ask,
+      startMove: (request) => startMove.current(request), onIdChanges: (changes) => followIdChanges.current(changes), onWritten: others.reload,
+    });
   const reload = review.reload;
   // The tab comes from the address. It is only resolved once the backlog list and the review file have been read.
   const { tab, setTab } = useTab({ settled: ready && (!current || review.loaded), hasBacklog: !!current, hasReview: review.exists });
   const { proposals, proposedNotice, acceptSelected, acceptAll, moveToProposed } =
     useProposedFlow({ current, stories, backlog, initials: state.initials, actions, review, ask, reveal });
   const migrate = useMigrateFlow({ current, stories, headers: backlog?.headers ?? [], initials: state.initials, files, actions, review, ask, onIdChanges: (changes) => followIdChanges.current(changes), onMoved: others.reload });
+  startMove.current = migrate.openDialog;
   const refreshProposals = proposals.actions.refreshFromDisk;
   // Every save that changes story IDs (any cause) makes this backlog's open review rows and proposed stories follow. The
   // other backlogs' files are rewritten by the server (see useAutosave).
@@ -216,11 +224,12 @@ export default function App() {
           onSelect={actions.selectFile} onRename={actions.renameFile} onSetInitials={actions.setInitials} onNew={newBacklog} onOpenFolder={actions.openFolder} onRefresh={refreshAll}
         />
 
-        {(review.message || review.notice || acceptSummary || orphans.length > 0) && (
+        {(review.message || review.notice || acceptSummary || orphans.length > 0 || (tab === 'review' && migrate.note)) && (
           <div id="reviewNotices" role="status">
             {review.message && <p className="warning">{review.message}</p>}
             {review.notice && <p className="error">{review.notice}</p>}
             {acceptSummary && <p id="acceptSummary" className="card muted">{acceptSummary}</p>}
+            {tab === 'review' && migrate.note && <p id="migrateNote" className={migrate.note.kind === 'error' ? 'error' : 'card muted'}>{migrate.note.text}</p>}
             {orphans.length > 0 && (
               <p className="warning">
                 {`${orphans.length} review suggestion${orphans.length > 1 ? 's' : ''} no longer match a story (it was renumbered, moved or deleted). Run /jois-story:review again, or `}
@@ -244,7 +253,7 @@ export default function App() {
         </div>
 
         <EditorTab
-          hidden={!current || tab !== 'editor'} stories={stories} problems={problems} others={others.index} suggestionCounts={suggestionCounts} selectedId={selectedId} selected={selected}
+          hidden={!current || tab !== 'editor'} stories={stories} problems={problems} others={others.index} backlogs={others.names} suggestionCounts={suggestionCounts} selectedId={selectedId} selected={selected}
           selectedUnits={selectedUnits} focusRequest={focusRequest} renumberDisabled={renumberDisabled} collapse={collapse} actions={actions}
           onFocused={() => setFocusRequest(null)} onAdd={addStory} onMove={actions.moveStory} onMoveGroup={actions.moveGroup} onRenumber={actions.renumberDisplayed}
           onApplySuggestion={applyUnit} onDismissSuggestion={dismissUnit} onMoveToProposed={moveToProposed}
@@ -272,18 +281,25 @@ export default function App() {
         />
 
         <StoriesTab
-          stories={stories} headers={backlog?.headers ?? []} problems={problems} checked={checked} lastChecked={lastChecked} hidden={!current || tab !== 'stories'} current={current} migrate={migrate}
+          stories={stories} headers={backlog?.headers ?? []} problems={problems} checked={checked} lastChecked={lastChecked} hidden={!current || tab !== 'stories'} migrate={migrate}
           onOpen={openInEditor} onCheck={actions.toggleChecked} onCheckAll={actions.checkAll} onApplyBulk={actions.applyBulkPatch} onDeleteChecked={actions.deleteChecked}
         />
 
         {review.exists && (
           <ReviewTab
-            rows={review.rows} stories={stories} hidden={!current || tab !== 'review'}
+            rows={review.rows} stories={stories} backlogs={others.names} hidden={!current || tab !== 'review'}
             onOpen={openInEditor} onApply={applyUnit} onDismiss={dismissUnit} onAcceptAll={acceptUnits} onClear={review.clear}
           />
         )}
 
         <SettingsTab hidden={!showSettings} settingsState={settingsState} />
+
+        {migrate.dialog && current && (
+          <MigrateDialog
+            count={migrate.dialog.count} source={current} targets={migrate.dialog.targets} problem={migrate.dialog.problem} preset={migrate.dialog.target}
+            onMigrate={migrate.run} onCancel={migrate.closeDialog}
+          />
+        )}
 
         <GraphTab
           stories={stories} others={others.lists} unreadable={others.unreadable} initials={state.initials} problems={problems} current={current} hidden={!current || tab !== 'graph'}

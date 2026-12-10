@@ -208,6 +208,38 @@ test('Depends On add and remove, and a cycle is refused', () => {
   assert.equal(bad.stories, undefined);
 });
 
+test('a Depends On add naming a story of another backlog adds its code and is not refused as a missing story', () => {
+  const b = backlog();
+  const others = new Set(['B2-PAY-0001']);
+  const rows = rowsFor([finding({ storyId: 'B1-IAM-0003', field: 'Depends On', action: 'add', suggested: 'B2-PAY-0001' })], b);
+  assert.equal(suggestionState(rows[0], b.stories).state, 'open');
+
+  const refused = applySuggestions(b.stories, rows, b.headers, INITIALS) as Refused;
+  assert.match(refused.error, /needs both stories/); // without the other codes it is still a missing story
+
+  const r = applySuggestions(b.stories, rows, b.headers, INITIALS, others) as Applied;
+  assert.equal(r.error, undefined);
+  assert.deepEqual(r.stories.find((s) => s.code === 'B1-IAM-0003')!.dependsOn, ['B2-PAY-0001']);
+  assert.deepEqual(r.stories.find((s) => s.code === 'B1-IAM-0001')!.dependsOn, []); // nothing else changes
+
+  const again = applySuggestions(r.stories, rows, b.headers, INITIALS, others) as Refused;
+  assert.match(again.error, /already depends on B2-PAY-0001/); // the row is now stale, so a second apply adds no repeat
+});
+
+test('a Depends On add to a code no backlog holds is still refused', () => {
+  const b = backlog();
+  const rows = rowsFor([finding({ storyId: 'B1-IAM-0003', field: 'Depends On', action: 'add', suggested: 'B9-ZZZ-0001' })], b);
+  assert.match((applySuggestions(b.stories, rows, b.headers, INITIALS, new Set(['B2-PAY-0001'])) as Refused).error, /needs both stories/);
+});
+
+test('Accept all applies a ready Depends On add to a story of another backlog when given its code', () => {
+  const b = backlog();
+  const rows = rowsFor([finding({ storyId: 'B1-IAM-0003', field: 'Depends On', action: 'add', suggested: 'B2-PAY-0001' })], b);
+  const r = acceptAll(b.stories, unitsOf(rows), b.headers, INITIALS, new Set(['B2-PAY-0001']));
+  assert.equal(r.applied.length, 1);
+  assert.deepEqual(r.stories.find((s) => s.code === 'B1-IAM-0003')!.dependsOn, ['B2-PAY-0001']);
+});
+
 // B1-IAM-0003 lists a missing code, itself, a proposed story and a real one.
 const DANGLING_CSV = CSV.replace('SSO Login,"As a user, I want SSO, so that no credentials",55,,,', 'SSO Login,"As a user, I want SSO, so that no credentials",55,B1-IAM-0099;B1-IAM-0003;NEW-4;B1-IAM-0001,,');
 const danglingBacklog = () => load(DANGLING_CSV);

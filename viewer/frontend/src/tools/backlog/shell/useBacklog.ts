@@ -42,7 +42,7 @@ export type BacklogAction =
   | { type: 'deleteMany'; ids: ReadonlySet<number> }
   | { type: 'addDependency'; id: number; code: string }
   | { type: 'removeDependency'; id: number; code: string }
-  | { type: 'applySuggestions'; rows: readonly ReviewRow[] }
+  | { type: 'applySuggestions'; rows: readonly ReviewRow[]; otherCodes?: ReadonlySet<string> }
   | { type: 'acceptSuggestions'; stories: Story[] }
   | { type: 'replaceStories'; stories: Story[] }
   | { type: 'setInitials'; initials: string }
@@ -159,7 +159,7 @@ export function reducer(state: BacklogState, action: BacklogAction): BacklogStat
     // Apply one review suggestion or a whole split group. A failed apply (stale row, cycle) leaves the state alone;
     // the caller runs applySuggestions first to show the reason.
     case 'applySuggestions': {
-      const result = applySuggestions(state.backlog!.stories, action.rows, state.backlog!.headers, state.initials);
+      const result = applySuggestions(state.backlog!.stories, action.rows, state.backlog!.headers, state.initials, action.otherCodes);
       return 'error' in result ? state : withStories(state, result.stories);
     }
     // Accept all: the stories acceptAll (viewer/shared/review/review.js) computed for a whole run, stored as one edit.
@@ -263,6 +263,21 @@ export function useBacklog({ onIdChanges, onRelinked }: { onIdChanges: (changes:
 
     const edit = (id: number, change: (draft: Story) => void) => dispatch({ type: 'edit', id, change });
 
+    // Asks first; the save that follows relinks the other backlogs ('' = deleted). Resolves true when the story was deleted.
+    async function deleteStory(id: number | null) {
+      const { backlog } = stateRef.current;
+      const story = backlog?.stories.find((s) => s.id === id);
+      if (story?.frozen) {
+        setMessage('A frozen story cannot be deleted.');
+        return false;
+      }
+      if (id === null) return false;
+      const confirmed = await ask({ title: 'Delete this story?', message: `${story?.code || 'The selected story'} will be removed from the backlog.\n\nThis cannot be undone.`, confirmLabel: 'Delete', danger: true });
+      if (!confirmed) return false;
+      dispatch({ type: 'delete', id });
+      return true;
+    }
+
     return {
       // Resolves true once everything typed so far is on disk, false if saving is failing.
       settle: () => autosave.settle(),
@@ -335,20 +350,10 @@ export function useBacklog({ onIdChanges, onRelinked }: { onIdChanges: (changes:
       // `headers` is passed when the backlog was loaded in the same tick, before state has re-rendered.
       addStory,
 
-      // Asks first. Resolves true when the story was deleted.
-      async deleteSelected() {
-        const { backlog, selectedId } = stateRef.current;
-        if (backlog?.stories.find((s) => s.id === selectedId)?.frozen) {
-          setMessage('A frozen story cannot be deleted.');
-          return false;
-        }
-        if (selectedId === null) return false;
-        const story = backlog?.stories.find((s) => s.id === selectedId);
-        const confirmed = await ask({ title: 'Delete this story?', message: `${story?.code || 'The selected story'} will be removed from the backlog.\n\nThis cannot be undone.`, confirmLabel: 'Delete', danger: true });
-        if (!confirmed) return false;
-        dispatch({ type: 'delete', id: selectedId });
-        return true;
-      },
+      // Asks first. Resolves true when the story was deleted. The Editor deletes the selected story; a review's `delete`
+      // suggestion names its story by id.
+      deleteStory,
+      deleteSelected: () => deleteStory(stateRef.current.selectedId),
 
       // Asks first. Deletes the stories in `ids` (the ticked rows on screen) that are not frozen; `hiddenCount` ticked stories
       // the search or filters hide are kept and named in the question. Returns { deleted, skipped } (skipped: frozen ones kept);
@@ -432,19 +437,20 @@ export function useBacklog({ onIdChanges, onRelinked }: { onIdChanges: (changes:
         }
       },
 
-      // Resolves { ok: true } or { error } (the edit is not made on error).
-      applySuggestions(rows: readonly ReviewRow[]): { ok: true } | { error: string } {
+      // Resolves { ok: true } or { error } (the edit is not made on error). `otherCodes` are the other backlogs' story codes
+      // (a Depends On add may name one).
+      applySuggestions(rows: readonly ReviewRow[], otherCodes?: ReadonlySet<string>): { ok: true } | { error: string } {
         const backlog = stateRef.current.backlog!;
-        const result = applySuggestions(backlog.stories, rows, backlog.headers, stateRef.current.initials);
+        const result = applySuggestions(backlog.stories, rows, backlog.headers, stateRef.current.initials, otherCodes);
         if ('error' in result) return { error: result.error };
-        dispatch({ type: 'applySuggestions', rows });
+        dispatch({ type: 'applySuggestions', rows, otherCodes });
         return { ok: true };
       },
 
       // Applies the eligible units in order as one edit. Returns { applied, skipped } (see acceptAll in viewer/shared/review/review.js).
-      acceptAll(units: Parameters<typeof acceptAll>[1]) {
+      acceptAll(units: Parameters<typeof acceptAll>[1], otherCodes?: ReadonlySet<string>) {
         const backlog = stateRef.current.backlog!;
-        const result = acceptAll(backlog.stories, units, backlog.headers, stateRef.current.initials);
+        const result = acceptAll(backlog.stories, units, backlog.headers, stateRef.current.initials, otherCodes);
         if (result.applied.length) dispatch({ type: 'acceptSuggestions', stories: result.stories });
         return { applied: result.applied, skipped: result.skipped };
       },

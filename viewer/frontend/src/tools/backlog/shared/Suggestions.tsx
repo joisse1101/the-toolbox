@@ -5,7 +5,7 @@ import { unitState, displayRow } from '#shared/review/review.ts';
 import { wordDiff } from '#frontend/src/shared/lib/word-diff.ts';
 
 // An append adds to the field the row names (Notes text, or a Clarifications question).
-const VERB: Record<string, string> = { replace: 'Suggested', add: 'Add', remove: 'Remove', append: 'Add', resolve: 'Resolve', 'add-story': 'New story' };
+const VERB: Record<string, string> = { replace: 'Suggested', add: 'Add', remove: 'Remove', append: 'Add', resolve: 'Resolve', 'add-story': 'New story', move: 'Move', delete: 'Delete' };
 
 // What a row proposes, as text. Removing a criterion shows the criterion itself, not just its label.
 const valueOf = (row: ReviewRow) => (row.action === 'remove' && row.field === 'User Acceptance Criteria' ? row.current : row.suggested);
@@ -19,6 +19,7 @@ function SuggestedValue({ row }: { row: ReviewRow }) {
 }
 
 function rowLine(row: ReviewRow) {
+  if (row.action === 'add-story' && row.field === 'Backlog') return `${row.storyId} is created in the backlog ${row.suggested}`;
   if (row.action === 'add-story' || row.action === 'replace' || row.action === 'append') return `${row.storyId} ${row.field}: ${row.suggested}`;
   return `${VERB[row.action]} ${row.field}: ${valueOf(row)}`;
 }
@@ -26,20 +27,25 @@ function rowLine(row: ReviewRow) {
 // One suggestion unit (a row, or a whole split group): the proposed value, why, and Apply / Dismiss.
 // A stale unit explains itself and only offers Dismiss. A unit of a frozen story can be dismissed but never applied.
 // An unlock row left in an old review file is stale: it only offers Dismiss.
+// A move or a delete changes the story as a whole: its Apply opens the migration dialog or asks to delete, and a split with a
+// `Backlog` row writes the new story in another backlog. `backlogs` are the data folder's backlog names, so a move to a backlog
+// that is gone shows as out of date.
 // `heading` adds a line above (the Review tab names the story).
 interface SuggestionActions {
   stories: readonly Story[];
+  backlogs?: readonly string[];
   onApply: (unit: ReviewUnit) => void;
   onDismiss: (unit: ReviewUnit) => void;
 }
 
-export function Suggestion({ unit, stories, onApply, onDismiss, heading = null }: SuggestionActions & { unit: ReviewUnit; heading?: ReactNode }) {
-  const result = unitState(unit, stories);
+export function Suggestion({ unit, stories, backlogs, onApply, onDismiss, heading = null }: SuggestionActions & { unit: ReviewUnit; heading?: ReactNode }) {
+  const result = unitState(unit, stories, backlogs);
   const { state } = result;
   const why = 'why' in result ? result.why : undefined;
   const first = unit.group ? unit.rows[0] : displayRow(unit.rows[0], stories);
   const confirm = unit.rows.some((r) => r.confidence === 'confirm');
   const isGroup = !!unit.group;
+  const wholeStory = !isGroup && (first.action === 'move' || first.action === 'delete');
   if (first.action === 'unlock') {
     return (
       <div className="suggestion stale" role="group" aria-label="Old unlock suggestion">
@@ -57,12 +63,12 @@ export function Suggestion({ unit, stories, onApply, onDismiss, heading = null }
     );
   }
   return (
-    <div className={`suggestion${state === 'stale' ? ' stale' : ''}`} role="group" aria-label={isGroup ? `Split suggestion ${unit.group}` : `Suggestion for ${first.field}`}>
+    <div className={`suggestion${state === 'stale' ? ' stale' : ''}`} role="group" aria-label={isGroup ? `Split suggestion ${unit.group}` : wholeStory ? `${VERB[first.action]} suggestion` : `Suggestion for ${first.field}`}>
       {heading}
       <div className="suggestion-head">
-        <span className="suggestion-kind">{isGroup ? 'Suggested split' : first.action === 'append' ? `Add to ${first.field}` : first.action === 'resolve' ? 'Move to Notes' : `${VERB[first.action]}: ${first.field}`}</span>
+        <span className="suggestion-kind">{isGroup ? 'Suggested split' : wholeStory ? (first.action === 'move' ? 'Move to another backlog' : 'Delete this story') : first.action === 'append' ? `Add to ${first.field}` : first.action === 'resolve' ? 'Move to Notes' : `${VERB[first.action]}: ${first.field}`}</span>
         <span className="suggestion-area">{first.area}</span>
-        {confirm && <span className="suggestion-confirm" title="A proposed default: check it before applying">check this default</span>}
+        {confirm && <span className="suggestion-confirm" title="A proposed default: check it before applying">{wholeStory ? 'check before applying' : 'check this default'}</span>}
       </div>
       {isGroup ? (
         <ul className="suggestion-rows">
@@ -86,11 +92,11 @@ export function Suggestion({ unit, stories, onApply, onDismiss, heading = null }
 }
 
 // The suggestions for one field of the open story (nothing renders when there are none).
-export default function SuggestionList({ units, stories, onApply, onDismiss }: SuggestionActions & { units: ReviewUnit[] }) {
+export default function SuggestionList({ units, stories, backlogs, onApply, onDismiss }: SuggestionActions & { units: ReviewUnit[] }) {
   if (!units.length) return null;
   return (
     <div className="suggestion-list">
-      {units.map((u) => <Suggestion key={u.key} unit={u} stories={stories} onApply={onApply} onDismiss={onDismiss} />)}
+      {units.map((u) => <Suggestion key={u.key} unit={u} stories={stories} backlogs={backlogs} onApply={onApply} onDismiss={onDismiss} />)}
     </div>
   );
 }

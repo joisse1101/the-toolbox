@@ -533,6 +533,7 @@ export function acceptAll(
   units: readonly ReviewUnit[],
   headers: readonly string[],
   initials: string,
+  otherCodes: ReadonlySet<string> = new Set(),
 ): { stories: Story[]; applied: ReviewUnit[]; skipped: { unit: ReviewUnit; reason: SkipReason }[] } {
   let current = stories;
   const applied: ReviewUnit[] = [];
@@ -543,7 +544,7 @@ export function acceptAll(
       skipped.push({ unit, reason });
       continue;
     }
-    const result: ApplyResult = unitState(unit, current).state === 'stale' ? { error: 'stale' } : applySuggestions(current, unit.rows, headers, initials);
+    const result: ApplyResult = unitState(unit, current).state === 'stale' ? { error: 'stale' } : applySuggestions(current, unit.rows, headers, initials, otherCodes);
     if ('error' in result) {
       skipped.push({ unit, reason: 'failed' });
       continue;
@@ -687,7 +688,15 @@ function stateError(row: ReviewRow, stories: readonly Story[]): string | null {
 // and never changes the input. Edits go through the same helpers as manual edits (commitEpics / renumber), so IDs
 // and Depends On links keep following their stories. `initials` are the backlog's.
 // A unit that holds a move, a delete or a `Backlog` row is refused here: the viewer applies it by its own path.
-export function applySuggestions(stories: Story[], rows: readonly ReviewRow[], headers: readonly string[], initials: string): ApplyResult {
+// `otherCodes` are the codes of the data folder's other backlogs' stories: a Depends On `add` that names one is added as the
+// text of the code, as a manual edit adds a link to another backlog's story (without it such a link is refused as a missing story).
+export function applySuggestions(
+  stories: Story[],
+  rows: readonly ReviewRow[],
+  headers: readonly string[],
+  initials: string,
+  otherCodes: ReadonlySet<string> = new Set(),
+): ApplyResult {
   for (const row of rows) {
     const refused = ownPathError(row) ?? stateError(row, stories);
     if (refused) return { error: refused };
@@ -769,6 +778,11 @@ export function applySuggestions(stories: Story[], rows: readonly ReviewRow[], h
       next = next.map((s) => (s.id === l.from ? { ...s, dependsOn: s.dependsOn.filter((c) => c !== l.target), ambiguous: s.ambiguous.filter((c) => c !== l.target) } : s));
       continue;
     }
+    if (l.action === 'add' && !l.targetId && otherCodes.has(l.target)) {
+      if (!fromCode) return { error: 'Cannot apply: a dependency needs both stories to have an ID (set their Epic).' };
+      next = next.map((s) => (s.id === l.from && !s.dependsOn.includes(l.target) ? { ...s, dependsOn: [...s.dependsOn, l.target] } : s));
+      continue;
+    }
     const toCode = codeOf(l.targetId);
     if (!fromCode || !toCode) return { error: 'Cannot apply: a dependency needs both stories to have an ID (set their Epic).' };
     if (l.action === 'add') {
@@ -799,6 +813,7 @@ export type SplitResult =
 // `headers` and `initials` its own. The original is narrowed, each remote new story is built from its rows and placed
 // in its target as a migrated story is (after the last story of its Epic, numbered with the target's initials), and the
 // group's Depends On rows then name the final codes, also between backlogs.
+// `otherCodes` are the codes of the other backlogs' stories, as for applySuggestions: a link to one that is not a target is kept as text.
 // Pure: nothing is changed in the input. Returns the source's stories, `createdIds` (the new stories kept in the source)
 // and, for each target that gained stories, its new list and the stories created (with their final IDs); or { error } and
 // nothing is applied, for example when a target is not given.
@@ -808,8 +823,9 @@ export function splitAcrossBacklogs(args: {
   rows: readonly ReviewRow[];
   headers: readonly string[];
   initials: string;
+  otherCodes?: ReadonlySet<string>;
 }): SplitResult {
-  const { source, targets, rows, headers, initials } = args;
+  const { source, targets, rows, headers, initials, otherCodes = new Set<string>() } = args;
   const keyOf = (r: ReviewRow): string => `${r.group}|${r.storyId}`;
   const remoteTarget = new Map<string, string>(); // group|NEW-n -> name of the backlog it is created in
   for (const r of rows) if (r.action === 'add-story' && r.field === 'Backlog') remoteTarget.set(keyOf(r), r.suggested.trim());
@@ -829,7 +845,7 @@ export function splitAcrossBacklogs(args: {
   const deferred = rows.filter((r) => isRemote(r) || linksRemote(r));
   const local = rows.filter((r) => !deferred.includes(r));
 
-  const applied = applySuggestions(source, local, headers, initials);
+  const applied = applySuggestions(source, local, headers, initials, otherCodes);
   if ('error' in applied) return applied;
   const localKeys = [...new Set(local.filter((r) => r.action === 'add-story').map(keyOf))]; // in the order applySuggestions creates them
   const localId = new Map(localKeys.map((k, i) => [k, applied.createdIds[i]] as const));
@@ -866,7 +882,8 @@ export function splitAcrossBacklogs(args: {
       ? (made.get(keyOf(r))?.id ?? localId.get(keyOf(r)))
       : findStory(source, r.storyId)?.id;
     const fromCode = finalCode(fromId);
-    const toCode = finalCode(targetId(r));
+    const toId = targetId(r);
+    const toCode = toId === undefined && otherCodes.has(r.suggested) ? r.suggested : finalCode(toId); // a story of a backlog the split does not write to
     if (!fromCode || !toCode) return { error: 'Cannot apply: a dependency needs both stories to have an ID (set their Epic).' };
     const addTo = (s: Story): Story => (s.id === fromId && !s.dependsOn.includes(toCode) ? { ...s, dependsOn: [...s.dependsOn, toCode] } : s);
     const sameList = (stories: readonly Story[]): boolean => stories.some((s) => s.id === fromId) && stories.some((s) => s.code === toCode);

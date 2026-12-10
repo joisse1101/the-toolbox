@@ -26,12 +26,13 @@ const distinct = (values: string[]) => [...new Set(values.map((v) => v.trim()).f
 // The proposed tab passes no suggestions, so it needs no suggestion handlers.
 const noop = () => {};
 
-export default function StoryForm({ story: s, stories, problems, others, suggestions = [], focusRequest, onFocused, onEdit, onCommitEpic, onOpen, onApplySuggestion = noop, onDismissSuggestion = noop, onMoveToProposed, onDelete, onBench }: {
+export default function StoryForm({ story: s, stories, problems, others, suggestions = [], backlogs, focusRequest, onFocused, onEdit, onCommitEpic, onOpen, onApplySuggestion = noop, onDismissSuggestion = noop, onMoveToProposed, onDelete, onBench }: {
   story: Story;
   stories: Story[];
   problems: Map<number, string[]>;
   others: OtherBacklogsIndex;
   suggestions?: ReviewUnit[];
+  backlogs?: readonly string[]; // the data folder's backlog names, for the review's move suggestions
   focusRequest: { id: string | undefined } | null;
   onFocused: () => void;
   onEdit: (id: number, change: (draft: Story) => void) => void;
@@ -74,8 +75,9 @@ export default function StoryForm({ story: s, stories, problems, others, suggest
   const cues = fieldCues(s);
   const forField = (...fields: string[]) => suggestions.filter((u) => !u.group && fields.includes(u.rows[0]!.field));
   const groups = suggestions.filter((u) => u.group);
+  const wholeStory = forField('Backlog', 'Story'); // a move or a delete: the story as a whole, not one of its fields
   const listOf = (units: ReviewUnit[]) => (
-    <SuggestionList units={units} stories={stories} onApply={onApplySuggestion} onDismiss={onDismissSuggestion} />
+    <SuggestionList units={units} stories={stories} backlogs={backlogs} onApply={onApplySuggestion} onDismiss={onDismissSuggestion} />
   );
   const list: ListFields = (...fields) => listOf(forField(...fields));
 
@@ -89,6 +91,13 @@ export default function StoryForm({ story: s, stories, problems, others, suggest
       onKeyDown={(e) => onNavKeyDown(e, s)}
     >
       <StoryHeader story={s} cls={cls} frozen={frozen} onBench={onBench} onMoveToProposed={onMoveToProposed} onDelete={onDelete} />
+
+      {wholeStory.length > 0 && (
+        <fieldset>
+          <legend>Move or delete</legend>
+          {listOf(wholeStory)}
+        </fieldset>
+      )}
 
       <WhereItFitsSection story={s} frozen={frozen} cues={cues} list={list} setField={setField} onEpicInput={onEpicInput} onCommitEpic={onCommitEpic} />
 
@@ -112,7 +121,7 @@ export default function StoryForm({ story: s, stories, problems, others, suggest
       {groups.length > 0 && (
         <fieldset>
           <legend>Suggested split</legend>
-          <SuggestionList units={groups} stories={stories} onApply={onApplySuggestion} onDismiss={onDismissSuggestion} />
+          <SuggestionList units={groups} stories={stories} backlogs={backlogs} onApply={onApplySuggestion} onDismiss={onDismissSuggestion} />
         </fieldset>
       )}
 

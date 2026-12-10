@@ -11,8 +11,7 @@ import EmptyState from '#frontend/src/shared/ui/EmptyState.tsx';
 import StoriesBulkBar from './StoriesBulkBar.tsx';
 import StoriesFilters from './StoriesFilters.tsx';
 import StoriesTable from './StoriesTable.tsx';
-import MigrateDialog from './MigrateDialog.tsx';
-import type { MigrateFlow } from './useMigrateFlow.ts';
+import type { MigrateFlow } from '#frontend/src/tools/backlog/shared/useMigrateFlow.ts';
 import type { Column } from './storiesColumns.ts';
 import {
   COLUMNS, SIZED, FIXED_TOTAL, CHECK_WIDTH, COLUMN_LIMITS, COLUMN_DEFAULTS, SHRINK_ORDER, fittedWidth,
@@ -25,8 +24,8 @@ const distinct = (stories: readonly Story[], key: 'epic' | 'feature') => [...new
 const NO_FILTER: Filter = { epic: '', feature: '' };
 
 // Every story in one table, with ticks and a bulk edit bar. The table itself is read-only.
-export default function StoriesTab({ stories, headers, problems, checked, lastChecked, hidden, current, migrate, onOpen, onCheck, onCheckAll, onApplyBulk, onDeleteChecked }: {
-  stories: Story[]; headers: readonly string[]; problems: ReadonlyMap<number, string[]>; checked: ReadonlySet<number>; lastChecked: number | null; hidden: boolean; current: string | null; migrate: MigrateFlow;
+export default function StoriesTab({ stories, headers, problems, checked, lastChecked, hidden, migrate, onOpen, onCheck, onCheckAll, onApplyBulk, onDeleteChecked }: {
+  stories: Story[]; headers: readonly string[]; problems: ReadonlyMap<number, string[]>; checked: ReadonlySet<number>; lastChecked: number | null; hidden: boolean; migrate: MigrateFlow;
   onOpen: (id: number) => void; onCheck: (ids: number[], on: boolean, anchor: number | null) => void;
   onCheckAll: (on: boolean, ids: Iterable<number>) => void;
   onApplyBulk: (patch: BulkPatch, ids: ReadonlySet<number>) => { skipped: number };
@@ -142,7 +141,7 @@ export default function StoriesTab({ stories, headers, problems, checked, lastCh
       <StoriesBulkBar
         checkedCount={checked.size} n={n} hiddenChecked={hiddenChecked} epic={epic} feature={feature}
         isEmpty={isEmpty} migrateHint={migrateHint} migrateBusy={migrate.busy} note={migrate.note} onEpic={setEpic} onFeature={setFeature}
-        onApply={apply} onDelete={remove} onMigrate={migrate.openDialog} onDeselectAll={() => onCheckAll(false, [...checked])}
+        onApply={apply} onDelete={remove} onMigrate={() => migrate.openDialog({ ids: visibleIds })} onDeselectAll={() => onCheckAll(false, [...checked])}
       />
       <StoriesFilters
         query={query} filter={filter} options={options} filtering={filtering}
@@ -158,12 +157,6 @@ export default function StoriesTab({ stories, headers, problems, checked, lastCh
       {rows.length === 0 && (narrowed && allRows.length
         ? <EmptyState title="No story matches" help="Change the search or the filters to see more stories." action={{ id: 'clearSearchBtn', label: 'Clear filters', onClick: clearSearch }} />
         : <EmptyState title="No stories yet" help="Add a story in the Editor tab, or propose some with the story skills." />)}
-      {migrate.dialog && current && (
-        <MigrateDialog
-          count={n} source={current} targets={migrate.dialog.targets} problem={migrate.dialog.problem}
-          onMigrate={(name) => migrate.run(name, visibleIds)} onCancel={migrate.closeDialog}
-        />
-      )}
       <datalist id="bulkEpicList">{distinct(stories, 'epic').map((v) => <option key={v} value={v} />)}</datalist>
       <datalist id="bulkFeatureList">{distinct(stories, 'feature').map((v) => <option key={v} value={v} />)}</datalist>
     </section>

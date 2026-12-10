@@ -45,5 +45,7 @@ export function useOtherBacklogs({ current, files, stories }: { current: string 
 
   const index = useMemo(() => indexOtherBacklogs(lists, current ?? '', stories), [lists, current, stories]);
   const codes = useMemo(() => new Set(index.byCode.keys()), [index]);
-  return { index, codes, lists, unreadable, reload };
+  // The names of every other backlog of the data folder, also one that cannot be read (a review's move names one).
+  const names = useMemo(() => files.filter((f) => f !== current), [files, current]);
+  return { index, codes, names, lists, unreadable, reload };
 }

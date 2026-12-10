@@ -147,6 +147,16 @@ test('nothing is changed in the inputs, also on success', () => {
   assert.equal(JSON.stringify([c.stories, t.map((x) => x.stories)]), before);
 });
 
+test('a Depends On add in the group to a story of a backlog that is not a target is kept as its code', () => {
+  const c = core();
+  const links = split([row({ field: 'Depends On', action: 'add', suggested: 'B3-L-0001' }), link]);
+  const refused = splitAcrossBacklogs({ source: c.stories, targets: [target('payments', payments(), 'B2')], rows: rowsOf(links), headers: c.headers, initials: 'B1' });
+  assert.ok('error' in refused);
+  const r = ok(splitAcrossBacklogs({ source: c.stories, targets: [target('payments', payments(), 'B2')], rows: rowsOf(links), headers: c.headers, initials: 'B1', otherCodes: new Set(['B3-L-0001']) }));
+  const newCode = r.targets[0].created[0].code;
+  assert.deepEqual(r.stories.find((s) => s.code === 'B1-IAM-0003')?.dependsOn, ['B3-L-0001', newCode]);
+});
+
 test('a split with no Backlog row behaves as applySuggestions: the new story stays in the source and no target changes', () => {
   const local = [row({ field: 'Title', suggested: 'SSO sign-in' }), row({ storyId: 'NEW-1', action: 'add-story', field: 'Title', suggested: 'Local' })];
   const r = ok(run(local));

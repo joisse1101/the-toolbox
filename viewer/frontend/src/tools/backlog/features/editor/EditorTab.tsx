@@ -13,13 +13,14 @@ import StoryForm from '#frontend/src/tools/backlog/shared/story-form/StoryForm.t
 
 // The Editor tab: the story list beside the form of the selected story.
 export default function EditorTab({
-  hidden, stories, problems, others, suggestionCounts, selectedId, selected, selectedUnits, focusRequest, renumberDisabled, collapse, actions,
+  hidden, stories, problems, others, backlogs, suggestionCounts, selectedId, selected, selectedUnits, focusRequest, renumberDisabled, collapse, actions,
   onFocused, onAdd, onMove, onMoveGroup, onRenumber, onApplySuggestion, onDismissSuggestion, onMoveToProposed,
 }: {
   hidden: boolean;
   stories: Story[];
   problems: Map<number, string[]>;
   others: OtherBacklogsIndex;
+  backlogs: readonly string[];
   suggestionCounts: Map<string, number>;
   selectedId: number | null;
   selected: Story | null | undefined;
@@ -49,7 +50,7 @@ export default function EditorTab({
           <StoryList stories={stories} problems={problems} suggestionCounts={suggestionCounts} selectedId={selectedId} onSelect={actions.selectStory} onAdd={onAdd} onMove={onMove} onMoveGroup={onMoveGroup} onRenumber={onRenumber} renumberDisabled={renumberDisabled} collapse={collapse} />
           {selected && (
             <StoryForm
-              story={selected} stories={stories} problems={problems} others={others} suggestions={selectedUnits} focusRequest={focusRequest}
+              story={selected} stories={stories} problems={problems} others={others} suggestions={selectedUnits} backlogs={backlogs} focusRequest={focusRequest}
               onFocused={onFocused} onEdit={actions.editStory} onCommitEpic={actions.commitEpic} onOpen={actions.selectStory}
               onApplySuggestion={onApplySuggestion} onDismissSuggestion={onDismissSuggestion} onMoveToProposed={onMoveToProposed} onDelete={actions.deleteSelected}
             />
