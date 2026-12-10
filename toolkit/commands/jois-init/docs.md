@@ -1,10 +1,10 @@
 ---
 name: "JOIS: Init Docs"
-description: "Set up the docs process in this project, for GitHub or GitLab: nested pages in wiki/, a drift checker, a builder, a one-way wiki publish (workflows on GitHub, a publish script and a pre-push hook on GitLab) and a PR checklist line"
+description: "Set up the docs process in this project, for GitHub or GitLab: nested pages in wiki/, a drift checker, a builder, a one-way wiki publish (workflows on GitHub, a publish script and a pre-push hook on GitLab), a PR checklist line and a docs standard page"
 allowed-tools: Bash(git status:*), Bash(git remote:*), Bash(git diff:*), Bash(git rev-parse:*), Bash(git config --get:*), Bash(chmod +x:*), Bash(python scripts/build_wiki.py:*), Bash(python scripts/check_docs.py:*), Bash(python -m pytest scripts/tests:*), Read, Glob, Edit, Write
 disable-model-invocation: true
 metadata:
-  version: "1.6.0"
+  version: "1.7.0"
   last_updated: "2026-12-10"
 ---
 
@@ -29,7 +29,9 @@ The project's wiki on its host (GitHub or GitLab) is a one-way copy of them.
 - Write only inside this project.
 - The one exception is the git hooks folder, which the GitLab hook in step 3 uses. It is inside the project's git directory. In a worktree it is the main checkout's shared `.git/hooks`, and it counts as inside the project.
 - A re-run never changes an existing starter page. `wiki/Home.md` and `wiki/_Sidebar.md` carry no markers, because the repo owns them from the first write.
+- The one change a re-run may make to an existing Home or sidebar is one appended link line to `Writing-The-Docs.md`, after its own yes (step 4).
 - The `CLAUDE.md` routing table is repo-owned in the same way. It carries no markers, and a re-run never changes its rows. Only the migration in step 6 moves rows, and it keeps every one.
+- The `## This project's conventions` section of `wiki/Writing-The-Docs.md` is repo-owned in the same way. It carries no markers, and a re-run never changes it.
 
 ## Host
 
@@ -47,7 +49,7 @@ Classify the host:
 - A host name containing `gitlab` means GitLab.
 - Any other host, or no `origin`, means the host is not known. Ask one question: is the project on GitHub or GitLab? Name the evidence found: `.github/workflows/`, `.gitlab/` and `.gitlab-ci.yml`, each only when it exists.
 
-When the question gets no answer, such as in a headless run, the host stays unknown. Then write only the host-neutral parts: the checker, the builder, their tests, the starter pages and the OpenSpec guidance. Skip the workflows, the publisher, the hook, the PR line and the routing block, and say which parts were skipped.
+When the question gets no answer, such as in a headless run, the host stays unknown. Then write only the host-neutral parts: the checker, the builder, their tests, the starter pages, the docs standard page and the OpenSpec guidance. Skip the workflows, the publisher, the hook, the PR line and the routing block, and say which parts were skipped.
 
 Never call `glab` or `gh` to find the host. A repo with no `origin` still gets the setup, as far as the host allows.
 
@@ -67,6 +69,7 @@ Never call `glab` or `gh` to find the host. A repo with no `origin` still gets t
 - Never add a second copy of a block.
 - A hand edit between the markers is never overwritten without a yes.
 - The `CLAUDE.md` routing table is the exception. It is repo-owned, so it carries no markers and sits directly below the routing block's end marker. A re-run never compares it with the template and never changes its rows.
+- The `## This project's conventions` section of `wiki/Writing-The-Docs.md` is the second exception. The page's title and standard text sit between the markers. The section is repo-owned, so it carries no markers and sits directly below the end marker. A re-run never compares it with the template and never changes it.
 
 ## Files without markers
 
@@ -113,9 +116,26 @@ Never call `glab` or `gh` to find the host. A repo with no `origin` still gets t
 4. **Add the `wiki/` skeleton.**
    - Why: the checker and the publish step need a `Home.md` and a `_Sidebar.md`, and the repo then edits both by hand.
    - Ask first. Then copy the template's `wiki/Home.md` and `wiki/_Sidebar.md` into `wiki/`, each only when it is missing.
-   - Never change an existing `Home.md` or `_Sidebar.md`, and do not ask about one. Say that the repo edits them by hand.
-   - Skip this step if step 2 was refused, because the checker is not there. Say so.
-   - Then run `python scripts/check_docs.py` and report what it prints.
+   - Never change an existing `Home.md` or `_Sidebar.md`, except for the link append below. Ask about no other change. Say that the repo edits them by hand.
+   - Skip this step if step 2 was refused, because the checker is not there. Say so. That covers the docs standard page and its link questions too.
+   - **The docs standard page.** Ask on its own question, after the starter pages.
+     - Say that the two link questions for Home and the sidebar follow.
+     - Why: the page holds the docs standard that every page follows, and the checker wants each page linked from Home and the sidebar.
+     - The template is `wiki/Writing-The-Docs.md`. Copy it into `wiki/` when it is missing.
+     - When it exists, follow the Markers section.
+     - It does not depend on the host, so write it on an unknown host too.
+   - **The link appends.** Ask one question per file, for an existing `Home.md` or `_Sidebar.md` that does not link the page.
+     - A link counts as present when any line links `Writing-The-Docs.md`. Then ask nothing about that file.
+     - A Home or sidebar that this command just wrote from the template already holds the link, so it gets no question.
+     - If the page was declined and does not exist, ask no link question.
+     - Append one line and change no other line. Show the append as a diff. Write it in the file's own line ending.
+     - The Home line is `- [Writing the docs](Writing-The-Docs.md): page kinds, audience, readability rules, glossary and certainty labels`.
+     - Put it after the last link line of the `## Contributing` section, when Home has a `##` heading whose text starts with `Contributing`, in any letter case. When that section holds no link line, put it directly under the heading, after one blank line.
+     - Without that heading, put it after the last link line of the file.
+     - A file with no link line at all, such as a starter page from an older version that holds only a comment, gets the line before its closing comment, or at its end when it has none.
+     - The sidebar line is a top-level link, `- [Writing the docs](Writing-The-Docs.md)`, with no indent, even when the sidebar ends in an indented group. Give it a purpose only when the sidebar's top-level links have one. Put it after the last link line of the file.
+     - After a no, say that the check keeps failing until the link is added by hand, and on GitLab that pushes stay blocked.
+   - Then, after all these writes, run `python scripts/check_docs.py` and report what it prints.
    - If it fails on pages the project already had, show the failures and change nothing.
    - If it says `no routing row`, a topic folder of `wiki/` has no table row in the root `CLAUDE.md`. Tell the user to add one table row by hand that links a page under `wiki/<topic>/`. The row goes in the routing table, which the repo owns. Step 6 offers the routing section, with its starter table, when there is none. Outside step 6, the command never edits an existing `CLAUDE.md`, and it never changes the rows of a routing table.
 5. **Add the publisher.**
@@ -156,6 +176,8 @@ Never call `glab` or `gh` to find the host. A repo with no `origin` still gets t
 8. **Read back.**
    - Read each file written from disk and check its marker lines appear exactly once each, as the Markers section defines them.
    - Read a written hook back too, and check it has no CRLF line endings.
+   - Read `wiki/Writing-The-Docs.md` back too, and check its begin and end marker lines appear once each.
+   - Read a Home or sidebar that got a link append back, and check it holds that one line and the rest is as before.
    - The routing table carries no markers, so the read-back does not look for any around it. After a migration, read `CLAUDE.md` again and check that every row and every hand-written line of the old file is still there.
    - List a part as added only after this read-back matched.
 9. **Report in one line**, in the form below.
@@ -167,16 +189,20 @@ Never call `glab` or `gh` to find the host. A repo with no `origin` still gets t
    On GitHub:
 
    ```
-   host: github | checker: added | builder: added | workflows: added | PR line: added | CLAUDE.md routing: skipped | OpenSpec guidance: skipped
+   host: github | checker: added | builder: added | workflows: added | PR line: added | CLAUDE.md routing: skipped | OpenSpec guidance: skipped | docs standard: added
    ```
 
    On GitLab:
 
    ```
-   host: gitlab | checker: added | builder: added | publisher: added | pre-push hook: added | PR line: added | CLAUDE.md routing: skipped | OpenSpec guidance: skipped
+   host: gitlab | checker: added | builder: added | publisher: added | pre-push hook: added | PR line: added | CLAUDE.md routing: skipped | OpenSpec guidance: skipped | docs standard: added
    ```
 
-   When the host is not known, the line starts with `host: unknown`, and each host-dependent field (`workflows`, `publisher`, `pre-push hook`, `PR line`, `CLAUDE.md routing`) shows `skipped`.
+   When the host is not known, the line starts with `host: unknown`, and each host-dependent field (`workflows`, `publisher`, `pre-push hook`, `PR line`, `CLAUDE.md routing`) shows `skipped`. The last field, `docs standard`, does not depend on the host, so it still shows `added` when the page was written:
+
+   ```
+   host: unknown | checker: added | builder: added | workflows: skipped | PR line: skipped | CLAUDE.md routing: skipped | OpenSpec guidance: skipped | docs standard: added
+   ```
 
    Each field takes one value: `added`, `replaced`, `unchanged`, `skipped` or `skipped (declined)`.
    - `host`: `github`, `gitlab` or `unknown`. It is a name, not one of the values.
@@ -186,6 +212,10 @@ Never call `glab` or `gh` to find the host. A repo with no `origin` still gets t
    - `publisher` (GitLab only): `scripts/publish_wiki.py` and its test.
    - `pre-push hook` (GitLab only): the hook in the hooks folder. A foreign hook, or a set `core.hooksPath`, gives `skipped`.
    - `PR line`, `CLAUDE.md routing` and `OpenSpec guidance`: the block in its file. For `CLAUDE.md routing`, `replaced` also covers a migration the user accepted and `skipped (declined)` a migration the user refused.
+   - `docs standard`: `wiki/Writing-The-Docs.md` and its two link appends. It is separate from `builder`, which keeps covering the starter Home and sidebar.
+     - Start from the value of the page itself: `added`, `replaced`, `unchanged`, `skipped` (step 2 was refused) or `skipped (declined)`.
+     - When the page is `unchanged` and a link append was added, report `added`.
+     - When a link append was declined, write the page and the links apart, for example `page=added, links=skipped (declined)`, because the check keeps failing until the link is added.
 
 ## Setup notes
 

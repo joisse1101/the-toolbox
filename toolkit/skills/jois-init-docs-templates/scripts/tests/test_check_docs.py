@@ -321,7 +321,7 @@ STARTER_ROUTING = TEMPLATE_DIR / "claude-md-routing.md"
 
 
 def _copy_starter(root):
-    for name in ("Home.md", "_Sidebar.md"):
+    for name in ("Home.md", "_Sidebar.md", "Writing-The-Docs.md"):
         _file(root, f"wiki/{name}", (STARTER_WIKI / name).read_text(encoding="utf-8"))
 
 
@@ -331,6 +331,22 @@ def test_starter_wiki_passes_the_checker_in_an_empty_tree(tmp_path, capsys):
     assert _problems(tmp_path) == []
     assert check_docs.main(["--root", str(tmp_path)]) == 0
     assert "docs check passed" in capsys.readouterr().out
+
+
+@needs_template_folder
+def test_starter_wiki_with_the_standard_page_and_no_glossary_passes_the_checker(tmp_path):
+    _copy_starter(tmp_path)
+    _file(tmp_path, "scripts/check_docs.py", "")
+    assert not (tmp_path / "wiki/Glossary.md").exists()
+    assert (tmp_path / "wiki/Writing-The-Docs.md").is_file()
+    assert _problems(tmp_path) == []
+
+
+@needs_template_folder
+def test_starter_home_and_sidebar_link_the_standard_page_once(tmp_path):
+    _copy_starter(tmp_path)
+    for name in ("Home.md", "_Sidebar.md"):
+        assert (tmp_path / "wiki" / name).read_text(encoding="utf-8").count("(Writing-The-Docs.md)") == 1
 
 
 @needs_template_folder

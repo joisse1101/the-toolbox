@@ -2,7 +2,7 @@
 name: jois-init-docs-templates
 description: Template files for the `/jois-init:docs` command (docs checker, wiki builder, GitHub workflows, GitLab publisher and pre-push hook, and their tests). Not for direct use; run `/jois-init:docs` instead.
 metadata:
-  version: "1.4.0"
+  version: "1.5.0"
   last_updated: "2026-12-10"
 ---
 # Templates for /jois-init:docs
@@ -19,7 +19,8 @@ Both hosts:
 - `scripts/tests/test_build_wiki.py`: tests for the builder.
 - `scripts/check_docs.py`: the drift checker (links, orphans of `Home.md`, inline-code paths, `CLAUDE.md` sizes, unpublished files). It keeps the hand-written `_Sidebar.md` complete (every page linked once, every link resolving, at most one link to `Home.md`) and checks that a `CLAUDE.md` link into `wiki/` names an existing file. It also fails once per topic folder (the first folder under `wiki/`) when the root `CLAUDE.md` has no table row that links a page under it, and it skips that check when there is no root `CLAUDE.md`.
 - `scripts/tests/test_check_docs.py`: tests for the checker.
-- `wiki/Home.md` and `wiki/_Sidebar.md`: the starter pages, with no markers. The command copies each only when it is missing, and the repo edits them by hand.
+- `wiki/Home.md` and `wiki/_Sidebar.md`: the starter pages, with no markers. The command copies each only when it is missing, and the repo edits them by hand. The starter Home has a `## Using` and a `## Contributing` section, so each page goes in the section of its audience, and both starter pages link `Writing-The-Docs.md`.
+- `wiki/Writing-The-Docs.md`: the docs standard page. The title and the standard text sit between `jois-init:docs` markers, so a re-run offers template updates as a diff, and a `## This project's conventions` section sits below the end marker with no markers, because the repo owns it. The command copies the page on its own question, after the two starter pages.
 - `pr-checklist-line.md`: the one pull request checklist line. On GitHub it goes into `.github/pull_request_template.md`, and on GitLab into `.gitlab/merge_request_templates/Default.md`.
 - `openspec-archive-guidance.yml`: the archive guidance entry for `openspec/config.yaml` (`operations.archive.guidance`).
 

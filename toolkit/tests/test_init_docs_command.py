@@ -182,7 +182,10 @@ def test_host_section_writes_only_neutral_parts_without_an_answer():
     host = _section("Host")
     assert "When the question gets no answer" in host
     assert "write only the host-neutral parts" in host
-    assert "the checker, the builder, their tests, the starter pages and the OpenSpec guidance" in host
+    assert (
+        "the checker, the builder, their tests, the starter pages, the docs standard page and the OpenSpec guidance"
+        in host
+    )
     assert "Skip the workflows, the publisher, the hook, the PR line and the routing block, and say which parts were skipped" in host
 
 
@@ -341,10 +344,10 @@ def test_gitlab_routing_template_has_the_same_table_and_different_bullets():
 
 def test_command_is_versioned_for_the_host_aware_setup():
     frontmatter = _frontmatter()
-    assert re.search(r'version: "1\.6\.0"', frontmatter)
+    assert re.search(r'version: "1\.7\.0"', frontmatter)
     assert 'last_updated: "2026-12-10"' in frontmatter
     skill = (TEMPLATES / "SKILL.md").read_text(encoding="utf-8")
-    assert 'version: "1.4.0"' in skill
+    assert 'version: "1.5.0"' in skill
     assert 'last_updated: "2026-12-10"' in skill
 
 
@@ -359,3 +362,121 @@ def test_step_3_says_a_failing_check_keeps_pushes_blocked():
     step = _step(3, 4)
     assert "The hook blocks every push while the check fails" in step
     assert "say that pushes stay blocked until it passes" in step
+
+
+# The docs standard page (change add-docs-standard-page)
+
+PAGE = "Writing-The-Docs.md"
+
+
+def _report_lines():
+    return [line.strip() for line in _text().splitlines() if line.strip().startswith("host: ")]
+
+
+def test_all_three_report_lines_end_with_the_docs_standard_field():
+    lines = _report_lines()
+    assert len(lines) == 3
+    for line in lines:
+        assert line.endswith("| OpenSpec guidance: skipped | docs standard: added")
+    assert [line.split(" | ")[0] for line in lines] == ["host: github", "host: gitlab", "host: unknown"]
+
+
+def test_report_field_list_explains_the_docs_standard_field():
+    text = _text()
+    assert "`docs standard`: `wiki/Writing-The-Docs.md` and its two link appends" in text
+    assert "separate from `builder`, which keeps covering the starter Home and sidebar" in text
+    assert "When the page is `unchanged` and a link append was added, report `added`" in text
+    assert "`page=added, links=skipped (declined)`" in text
+    assert "Start from the value of the page itself" in text
+    assert "does not depend on the host" in text
+
+
+def test_rules_and_markers_name_the_page_and_its_repo_owned_conventions_section():
+    for section in (_rules(), _markers()):
+        assert PAGE in section
+        assert "`## This project's conventions` section of `wiki/Writing-The-Docs.md`" in section
+        assert "carries no markers" in section
+        assert "never changes it" in section
+    assert "sits directly below the end marker" in _markers()
+    assert "never compares it with the template" in _markers()
+
+
+def test_rules_make_the_link_appends_the_one_change_to_an_existing_home_or_sidebar():
+    rules = _rules()
+    assert "The one change a re-run may make to an existing Home or sidebar" in rules
+    assert "one appended link line to `Writing-The-Docs.md`, after its own yes" in rules
+
+
+def test_step_4_offers_the_page_on_its_own_question_after_the_starter_pages():
+    step = _step(4, 5)
+    assert step.count("**The docs standard page.**") == 1
+    assert "Ask on its own question, after the starter pages" in step
+    assert "Say that the two link questions for Home and the sidebar follow" in step
+    assert "The template is `wiki/Writing-The-Docs.md`" in step
+    assert "When it exists, follow the Markers section" in step
+    assert "so write it on an unknown host too" in step
+    assert step.index("**The docs standard page.**") > step.index("each only when it is missing")
+
+
+def test_step_4_skips_the_page_and_the_link_questions_when_the_checker_was_refused():
+    step = _step(4, 5)
+    assert "Skip this step if step 2 was refused" in step
+    assert "That covers the docs standard page and its link questions too" in step
+
+
+def test_step_4_asks_one_link_question_per_file_that_does_not_link_the_page():
+    step = _step(4, 5)
+    assert step.count("**The link appends.**") == 1
+    assert "Ask one question per file" in step
+    assert "A link counts as present when any line links `Writing-The-Docs.md`" in step
+    assert "just wrote from the template already holds the link, so it gets no question" in step
+    assert "If the page was declined and does not exist, ask no link question" in step
+    assert "Append one line and change no other line" in step
+    assert "Show the append as a diff" in step
+    assert "Write it in the file's own line ending" in step
+
+
+def test_step_4_places_the_home_link_after_the_contributing_links_or_the_last_link():
+    step = _step(4, 5)
+    home_line = (
+        "- [Writing the docs](Writing-The-Docs.md): "
+        "page kinds, audience, readability rules, glossary and certainty labels"
+    )
+    assert f"The Home line is `{home_line}`" in step
+    assert "after the last link line of the `## Contributing` section" in step
+    assert "a `##` heading whose text starts with `Contributing`, in any letter case" in step
+    assert "Without that heading, put it after the last link line of the file" in step
+    assert "When that section holds no link line, put it directly under the heading" in step
+    assert "gets the line before its closing comment, or at its end when it has none" in step
+
+
+def test_step_4_writes_the_sidebar_line_as_a_top_level_link():
+    step = _step(4, 5)
+    assert "The sidebar line is a top-level link" in step
+    assert "even when the sidebar ends in an indented group" in step
+    assert "Give it a purpose only when the sidebar's top-level links have one" in step
+
+
+def test_step_4_says_the_check_keeps_failing_after_a_declined_link():
+    step = _step(4, 5)
+    assert "After a no, say that the check keeps failing until the link is added by hand" in step
+    assert "on GitLab that pushes stay blocked" in step
+
+
+def test_step_4_runs_the_checker_after_the_link_writes():
+    step = _step(4, 5)
+    assert step.index("run `python scripts/check_docs.py`") > step.index("**The link appends.**")
+
+
+def test_step_8_reads_the_page_back_and_checks_its_markers_once_each():
+    step = _step(8, 9)
+    assert "Read `wiki/Writing-The-Docs.md` back too" in step
+    assert "begin and end marker lines appear once each" in step
+    assert "Read a Home or sidebar that got a link append back" in step
+
+
+def test_description_mentions_the_docs_standard_page():
+    description = next(
+        line for line in _frontmatter().splitlines() if line.startswith("description:")
+    )
+    assert "docs standard page" in description
