@@ -10,7 +10,7 @@ import * as bp from '../../../skills/jois-story-review/lib/storage/backlog-paths
 // A new empty data folder (the tests use no other).
 export const tempData = (prefix = 'backlog-tree-') => fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 
-// Writes one file of a backlog (kind: backlog, review, proposals, lexicon, lexicon-suggestions) and returns its path.
+// Writes one file of a backlog (kind: backlog, review, proposals) and returns its path.
 export function putFile(dataDir, name, kind, text) {
   const target = bp.backlogFile(dataDir, name, kind);
   fs.mkdirSync(path.dirname(target), { recursive: true });

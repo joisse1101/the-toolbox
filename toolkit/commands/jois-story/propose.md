@@ -8,7 +8,7 @@ metadata:
   last_updated: "2026-11-03"
 ---
 
-Propose the stories we just explored and write them to `<backlog>/user-stories/proposals.csv` now; write the changes agreed for stories already in the backlog as suggestions in `<backlog>/user-stories/review.csv` the same way, and the new terms agreed for the lexicon to `<backlog>/lexicon.csv`; an edit, rename or delete of a term that exists is written as a suggestion in `<backlog>/lexicon/lexicon-suggestions.csv` for the user to apply.
+Propose the stories we just explored and write them to `<backlog>/user-stories/proposals.csv` now; write the changes agreed for stories already in the backlog as suggestions in `<backlog>/user-stories/review.csv` the same way, and the new terms agreed for the lexicon to `<data folder>/lexicon.csv`, which every backlog shares; an edit, rename or delete of a term that exists is written as a suggestion in `<data folder>/lexicon-suggestions.csv` for the user to apply. While per-backlog lexicon files of an earlier version exist, the lexicon writers refuse: tell the user to run the merge in the viewer's Lexicon tab.
 
 1. First, before you read or draft anything: load the `jois-story-propose` skill with the Skill tool. If it is not installed, stop, say so, and read, draft and write nothing. Its folder is the `<skill folder>` of every script command below.
 2. Follow that skill for the input, the drafting rules and the writers (`write-proposal.mjs`, `write-review.mjs` for edits to backlog stories, `write-lexicon.mjs` for new terms and `suggest-lexicon.mjs` for editing, renaming or deleting one), with one change: **skip its "Confirm before writing" yes/no step**. This command is the user's go-ahead, so write in the same turn.

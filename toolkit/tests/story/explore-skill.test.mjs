@@ -10,8 +10,8 @@ const front = text.split('---')[1];
 
 test('the skill is named jois-story-explore, versioned, and may only run the reader script and read files', () => {
   assert.match(front, /^name: jois-story-explore$/m);
-  assert.match(front, /version: "1\.5\.0"/);
-  assert.match(front, /last_updated: "2026-12-04"/);
+  assert.match(front, /version: "1.6.0"/);
+  assert.match(front, /last_updated: "2026-12-10"/);
   assert.match(front, /^allowed-tools: Bash\(node \*read-story-context\.mjs\*\), Bash\(git remote get-url\*\), Bash\(gh issue view\*\), Bash\(glab issue view\*\), Bash\(glab auth status\*\), Read, Grep, Glob$/m);
   assert.doesNotMatch(front, /write-|mcp__/);
   const tracker = /^allowed-tools: (.*)$/m.exec(front)[1].split(/,\s*/).filter((t) => /\b(gh|glab)\b/.test(t));

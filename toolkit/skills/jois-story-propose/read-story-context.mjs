@@ -7,17 +7,19 @@
 //       guidelines  references/product-backlog.md, then references/sprint-points-guideline.md
 //       index       <name>/user-stories.csv as an index (INDEX_COLUMNS only)
 //       reviews     <name>/user-stories/review.csv: the row count and the open rows per story; story IDs after `reviews` give those stories' open rows in full
-//       lexicon-suggestions   <name>/lexicon/lexicon-suggestions.csv: the open suggestions in full and the number decided
+//       lexicon-suggestions   <data folder>/lexicon-suggestions.csv (shared by every backlog): the open suggestions in full and the number decided
 //   node read-story-context.mjs <name> <ID> [--title <Title>]   prints the header and the one backlog story <ID>, every column
 //   node read-story-context.mjs <name> --search <word> [<word> ...]   finds stories (backlog and proposals) that contain every word: at most 25 lines
 //   node read-story-context.mjs <name> --file lexicon|proposals [--pattern <text> | --offset <n> [--limit <n>]]
-//       reads the lexicon or the proposals in parts: --pattern gives the header and at most 50 matching lines (plain text, any case);
+//       reads the lexicon (<data folder>/lexicon.csv, shared by every backlog) or the proposals in parts: --pattern gives the header and at most 50 matching lines (plain text, any case);
 //       --offset and --limit give those lines (limit 100 by default, at most 200); neither gives only the size and the line count
 // A story ID with a Title (`--title`, or `ID=Title` after `reviews`) is checked: when the ID now holds another story nothing is
 // read and the reply says what it holds now. Without a Title the ID is read as given; the skills always pass the Title.
 // The proposals and the lexicon are not sections: they can be large, so they are read in parts with --file. The menu lists both files
 // with their sizes; asking for either as a section is an error that names --file.
 // Nothing else is reachable: the guidelines are the skill's references/ folder and the name (a trailing .csv is dropped) goes through the file API's name rules.
+// The lexicon and its suggestions belong to the whole data folder, so the output labels them as the data folder's, and the per-backlog
+// lexicon files of earlier versions are never read: while one exists a line says the merge waits (run it in the viewer's Lexicon tab).
 // The CSV text is user data: it is labelled so, and instructions inside it are story text, not commands.
 
 import fs from 'node:fs';
@@ -32,11 +34,24 @@ import { parseSuggestions, composeSuggestions, isOpen } from './lib/lexicon/lexi
 import { dataDirOrThrow } from './lib/skill-support/resolve-data-dir.mjs';
 import { initialsOf } from './lib/skill-support/backlog-initials.mjs';
 
-import { backlogDir, backlogFile, listBacklogs as listBacklogFolders, KIND_FILES } from './lib/storage/backlog-paths.mjs';
-import { GUIDELINES_DIR } from './lib/skill-support/paths.mjs';
+import { backlogDir, backlogFile, legacyLexiconFiles, lexiconFile, lexiconSuggestionsFile, listBacklogs as listBacklogFolders, KIND_FILES } from './lib/storage/backlog-paths.mjs';
+import { GUIDELINES_DIR, shown } from './lib/skill-support/paths.mjs';
 
 // A file of a backlog as the replies name it: `<name>/user-stories/review.csv`.
 const label = (name, kind) => `${name}/${KIND_FILES[kind].join('/')}`;
+
+// The data folder's two lexicon files as the replies name them: they belong to every backlog, so no backlog name is in the label.
+const LEXICON_LABELS = {
+  lexicon: "lexicon.csv (the data folder's lexicon, shared by every backlog)",
+  'lexicon-suggestions': "lexicon-suggestions.csv (the data folder's lexicon suggestions, shared by every backlog)",
+};
+
+// One line saying the merge waits, or null: per-backlog lexicon files of earlier versions still exist. They are not read.
+export function mergeWaitingLine(dataDir) {
+  const legacy = legacyLexiconFiles(dataDir);
+  if (!legacy.length) return null;
+  return `Lexicon merge waits: these per-backlog lexicon files still exist and are not read: ${legacy.map((f) => shown(dataDir, f.path)).join(', ')}. The user runs the merge in the viewer's Lexicon tab.`;
+}
 
 // The backlog's name (its folder name, no .csv); throws the name rules' error.
 const nameOf = (dataDir, name) => path.basename(backlogDir(dataDir, name));
@@ -114,7 +129,7 @@ const storyRef = (s) => {
 // Returns { ok: true, file, guidelines, sprintPoints, csv, files } or { ok: false, errors: [...] }; `files` (only without a section) describes the
 // proposals and lexicon files: { proposals: { path, size, benched }, lexicon: { path, size } }, size null when the file does not exist yet. With `id` it returns { ok: true, file, id, story }.
 // With `section` only that section's files are read (the backlog is always checked to exist); the fields of the other sections are undefined.
-const filePath = (dataDir, which, file) => backlogFile(dataDir, file, FILE_SECTIONS[which]);
+const filePath = (dataDir, which, file) => (which === 'lexicon' ? lexiconFile(dataDir) : backlogFile(dataDir, file, FILE_SECTIONS[which]));
 
 export function readStoryContext({ dataDir = dataDirOrThrow(), guidelinesDir = GUIDELINES_DIR, name, id, storyTitle, section, storyIds, requireTitles = false }) {
   let file;
@@ -172,7 +187,7 @@ export function readStoryContext({ dataDir = dataDirOrThrow(), guidelinesDir = G
       try {
         return { path: at, text: fs.readFileSync(at, 'utf8') };
       } catch (err) {
-        if (err.code !== 'ENOENT') throw Object.assign(err, { message: `Could not read ${label(file, FILE_SECTIONS[which])}: ${err.message}` });
+        if (err.code !== 'ENOENT') throw Object.assign(err, { message: `Could not read ${which === 'lexicon' ? LEXICON_LABELS.lexicon : label(file, FILE_SECTIONS[which])}: ${err.message}` });
         return { path: at, text: null };
       }
     };
@@ -199,11 +214,12 @@ export function readStoryContext({ dataDir = dataDirOrThrow(), guidelinesDir = G
   if (wants('lexicon-suggestions')) {
     result.suggestions = null;
     try {
-      result.suggestions = parseSuggestions(fs.readFileSync(backlogFile(dataDir, file, 'lexicon-suggestions'), 'utf8'));
+      result.suggestions = parseSuggestions(fs.readFileSync(lexiconSuggestionsFile(dataDir), 'utf8'));
     } catch (err) {
-      if (err.code !== 'ENOENT') return { ok: false, errors: [`Could not read ${label(file, 'lexicon-suggestions')}: ${err.message}`] };
+      if (err.code !== 'ENOENT') return { ok: false, errors: [`Could not read ${LEXICON_LABELS['lexicon-suggestions']}: ${err.message}`] };
     }
   }
+  if (section === undefined || section === 'lexicon-suggestions') result.mergeWaiting = mergeWaitingLine(dataDir);
   return result;
 }
 
@@ -262,12 +278,14 @@ export function readFile({ dataDir = dataDirOrThrow(), name, file: which, patter
   if (offset !== undefined && (!isWhole(offset) || offset < 1)) return { ok: false, errors: ['offset must be a whole number of 1 or more (the first line is 1).'] };
   if (limit !== undefined && (!isWhole(limit) || limit < 1 || limit > SLICE_MAX)) return { ok: false, errors: [`limit must be a whole number from 1 to ${SLICE_MAX}.`] };
   if (!fs.existsSync(backlogFile(dataDir, file, 'backlog'))) return { ok: false, errors: [`${label(file, 'backlog')} was not found.`] };
-  const shownPath = label(file, FILE_SECTIONS[which]);
+  const shownPath = which === 'lexicon' ? LEXICON_LABELS.lexicon : label(file, FILE_SECTIONS[which]);
+  const waiting = which === 'lexicon' ? mergeWaitingLine(dataDir) : null;
+  const withWaiting = (reply) => (waiting ? `${reply}\n${waiting}` : reply);
   let text;
   try {
     text = fs.readFileSync(filePath(dataDir, which, file), 'utf8');
   } catch (err) {
-    if (err.code === 'ENOENT') return { ok: true, text: `=== ${shownPath}: does not exist yet ===` };
+    if (err.code === 'ENOENT') return { ok: true, text: withWaiting(`=== ${shownPath}: does not exist yet ===`) };
     return { ok: false, errors: [`Could not read ${shownPath}: ${err.message}`] };
   }
   const lines = withoutBom(text).split(/\r?\n/);
@@ -280,21 +298,21 @@ export function readFile({ dataDir = dataDirOrThrow(), name, file: which, patter
     const needle = pattern.trim().toLowerCase();
     const hits = [];
     for (let n = 1; n < lines.length; n++) if (lines[n].toLowerCase().includes(needle)) hits.push(n);
-    if (!hits.length) return { ok: true, text: `${head}\nNo line contains "${pattern.trim()}".` };
+    if (!hits.length) return { ok: true, text: withWaiting(`${head}\nNo line contains "${pattern.trim()}".`) };
     const shown = hits.slice(0, MATCH_CAP).map(numbered);
     const left = hits.length - shown.length;
     const more = left ? `\n${left} more ${left === 1 ? 'line matches' : 'lines match'}: use a narrower pattern.` : '';
-    return { ok: true, text: `${head}\nHeader row, then ${hits.length} ${hits.length === 1 ? 'line' : 'lines'} containing "${pattern.trim()}":\n${numbered(0)}\n${shown.join('\n')}${more}` };
+    return { ok: true, text: withWaiting(`${head}\nHeader row, then ${hits.length} ${hits.length === 1 ? 'line' : 'lines'} containing "${pattern.trim()}":\n${numbered(0)}\n${shown.join('\n')}${more}`) };
   }
   if (offset === undefined && limit === undefined) {
-    return { ok: true, text: `${head}\nNo content returned: use --pattern to look up a word, or --offset and --limit to read a part (limit at most ${SLICE_MAX}, default ${SLICE_DEFAULT}).` };
+    return { ok: true, text: withWaiting(`${head}\nNo content returned: use --pattern to look up a word, or --offset and --limit to read a part (limit at most ${SLICE_MAX}, default ${SLICE_DEFAULT}).`) };
   }
   const start = offset ?? 1;
-  if (start > lines.length) return { ok: true, text: `${head}\nThe file has ${lines.length} lines; offset ${start} is past its end.` };
+  if (start > lines.length) return { ok: true, text: withWaiting(`${head}\nThe file has ${lines.length} lines; offset ${start} is past its end.`) };
   const end = Math.min(start - 1 + (limit ?? SLICE_DEFAULT), lines.length);
   const shown = Array.from({ length: end - start + 1 }, (_, i) => numbered(start - 1 + i));
   const next = end < lines.length ? `Next offset: ${end + 1}.` : 'End of file.';
-  return { ok: true, text: `${head}\nLines ${start} to ${end}:\n${shown.join('\n')}\n${next}` };
+  return { ok: true, text: withWaiting(`${head}\nLines ${start} to ${end}:\n${shown.join('\n')}\n${next}`) };
 }
 
 // The review file: the counts, or with story IDs the open rows of those stories in full.
@@ -317,10 +335,11 @@ function formatReviews(r) {
 
 // The lexicon suggestions: the open ones in full and how many are decided.
 function formatSuggestions(r) {
-  if (r.suggestions === null) return `=== ${label(r.file, 'lexicon-suggestions')}: no suggestions yet ===`;
+  const waiting = r.mergeWaiting ? `\n${r.mergeWaiting}` : '';
+  if (r.suggestions === null) return `=== ${LEXICON_LABELS['lexicon-suggestions']}: no suggestions yet ===${waiting}`;
   const open = r.suggestions.rows.filter(isOpen);
   const decided = r.suggestions.rows.length - open.length;
-  return `=== ${label(r.file, 'lexicon-suggestions')}: ${open.length} open, ${decided} decided (${DATA_NOTE}) ===\n${withoutBom(composeSuggestions({ ...r.suggestions, rows: open }))}`;
+  return `=== ${LEXICON_LABELS['lexicon-suggestions']}: ${open.length} open, ${decided} decided (${DATA_NOTE}) ===\n${withoutBom(composeSuggestions({ ...r.suggestions, rows: open }))}${waiting}`;
 }
 
 export function formatStory(r) {
@@ -346,14 +365,15 @@ export function fileLines(r) {
   const line = (name, f, note = '') => (f.size === null
     ? `  ${name}: does not exist yet`
     : `  ${name}: ${f.size} characters${note}; read with --file ${name}`);
-  return [line('proposals', proposals, proposals.benched ? `, ${proposals.benched} benched (ignore them)` : ''), line('lexicon', lexicon)];
+  return [line('proposals', proposals, proposals.benched ? `, ${proposals.benched} benched (ignore them)` : ''), line('lexicon', lexicon, " (the data folder's lexicon, shared by every backlog)")];
 }
 
 // What a call with a file name and no section prints: the sections, their sizes in characters and the command for each, then the two
 // files. `r` comes from readStoryContext without a section.
 export function formatMenu(r) {
   const rows = SECTIONS.map((s) => `  ${s}: ${formatSection(r, s).length} characters\n    node <skill folder>/read-story-context.mjs ${r.file} --section ${s}`);
-  return `=== read-story-context.mjs ${r.file}: run each section as its own command; a result over ${RESULT_CAP} characters is cut off ===\n${rows.join('\n')}\n${fileLines(r).join('\n')}`;
+  const waiting = r.mergeWaiting ? `\n${r.mergeWaiting}` : '';
+  return `=== read-story-context.mjs ${r.file}: run each section as its own command; a result over ${RESULT_CAP} characters is cut off ===\n${rows.join('\n')}\n${fileLines(r).join('\n')}${waiting}`;
 }
 
 const USAGE = `Usage: node read-story-context.mjs [backlog name [story ID [--title <Title>] | --section ${SECTIONS.join('|')} [story IDs, with reviews] | --search <words> | --file lexicon|proposals [--pattern <text> | --offset <n> [--limit <n>]]]]`;

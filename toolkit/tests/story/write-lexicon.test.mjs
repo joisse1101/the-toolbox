@@ -2,7 +2,8 @@ import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathOf } from './helpers/backlog-tree.mjs';
+import { putFile, pathOf } from './helpers/backlog-tree.mjs';
+import { lexiconFile } from '../../skills/jois-story-propose/lib/storage/backlog-paths.mjs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { writeLexicon, checkLexicon } from '../../skills/jois-story-propose/write-lexicon.mjs';
@@ -20,14 +21,12 @@ function temp() {
 }
 
 const run = (root, items, name = 'data.csv') => writeLexicon({ dataDir: root, name, input: JSON.stringify(items) });
-const lexiconPath = (root) => pathOf(root, 'data', 'lexicon');
+const lexiconPath = (root) => lexiconFile(root);
+const backlogFolder = (root) => path.dirname(pathOf(root, 'data', 'backlog'));
 const load = (root) => parseLexicon(fs.readFileSync(lexiconPath(root), 'utf8'));
-const seed = (root, text) => {
-  fs.mkdirSync(path.dirname(pathOf(root, 'data', 'lexicon')), { recursive: true });
-  fs.writeFileSync(lexiconPath(root), text);
-};
+const seed = (root, text) => fs.writeFileSync(lexiconPath(root), text);
 
-test('valid input creates lexicons/<name> and leaves the backlog byte-for-byte unchanged', () => {
+test('valid input creates the data folder\'s lexicon.csv and leaves the backlog and its folder as they were', () => {
   const root = temp();
   const before = fs.readFileSync(pathOf(root, 'data', 'backlog'));
   const result = run(root, [{ term: 'User', definition: 'A person with a login.', avoid: ['customer'] }]);
@@ -35,7 +34,8 @@ test('valid input creates lexicons/<name> and leaves the backlog byte-for-byte u
   assert.deepEqual(load(root).terms.map((t) => [t.name, t.avoid]), [['User', ['customer']]]);
   assert.ok(fs.readFileSync(lexiconPath(root), 'utf8').startsWith('﻿Term,Part of,Definition,Avoid,Notes\r\n'));
   assert.deepEqual(fs.readFileSync(pathOf(root, 'data', 'backlog')), before);
-  assert.deepEqual(fs.readdirSync(path.dirname(pathOf(root, 'data', 'lexicon'))), ['lexicon.csv', 'user-stories.csv'], 'no temp file is left');
+  assert.deepEqual(fs.readdirSync(root).sort(), ['data', 'lexicon.csv'], 'the lexicon lands in the data folder and no temp file is left');
+  assert.deepEqual(fs.readdirSync(backlogFolder(root)), ['user-stories.csv'], 'the backlog folder gains no file');
 });
 
 test('a parent and its child can be added in one run', () => {
@@ -93,7 +93,7 @@ test('a backlog that does not exist is refused', () => {
   const result = run(root, [{ term: 'User', definition: 'x' }], 'missing.csv');
   assert.equal(result.ok, false);
   assert.match(result.errors[0], /missing\/user-stories\.csv was not found/);
-  assert.equal(fs.existsSync(pathOf(root, 'data', 'lexicon')), false);
+  assert.equal(fs.existsSync(lexiconPath(root)), false);
 });
 
 test('file names follow the file store rules', () => {
@@ -101,7 +101,7 @@ test('file names follow the file store rules', () => {
   for (const bad of ['../x.csv', 'sub/x.csv', 'a:b.csv']) {
     assert.equal(run(root, [{ term: 'A', definition: 'b' }], bad).ok, false, bad);
   }
-  assert.equal(fs.existsSync(pathOf(root, 'data', 'lexicon')), false);
+  assert.equal(fs.existsSync(lexiconPath(root)), false);
 });
 
 test('invalid JSON is reported with a position and writes nothing', () => {
@@ -110,7 +110,7 @@ test('invalid JSON is reported with a position and writes nothing', () => {
   assert.equal(result.ok, false);
   assert.match(result.errors[0], /^The terms on stdin are not valid JSON/);
   assert.match(result.errors[0], /line 1, column/);
-  assert.equal(fs.existsSync(pathOf(root, 'data', 'lexicon')), false);
+  assert.equal(fs.existsSync(lexiconPath(root)), false);
 });
 
 test('the script reports what it did, and a refused run exits 1', () => {
@@ -118,7 +118,7 @@ test('the script reports what it did, and a refused run exits 1', () => {
   const cwd = path.dirname(root);
   const ok = spawnSync('node', [SCRIPT, 'data.csv'], { input: '[{"term":"User","definition":"A person."}]', cwd, encoding: 'utf8' });
   assert.equal(ok.status, 0);
-  assert.match(ok.stdout, /^Added 1 term to the lexicon of data \(User\); 1 in the lexicon now\./);
+  assert.match(ok.stdout, /^Added 1 term to the lexicon \(User\); 1 in the lexicon now\./);
   const again = spawnSync('node', [SCRIPT, 'data.csv'], { input: '[{"term":"User","definition":"A person."}]', cwd, encoding: 'utf8' });
   assert.equal(again.status, 1);
   assert.match(again.stderr, /"User" is already a term/);
@@ -133,7 +133,7 @@ test('a check reports the same problems and the terms it would add, and changes 
   const check = (items) => checkLexicon({ dataDir: root, name: 'data.csv', input: JSON.stringify(items) });
   const ok = check([{ term: 'User', definition: 'A person with a login.' }]);
   assert.deepEqual([ok.ok, ok.added], [true, ['User']]);
-  assert.equal(fs.existsSync(pathOf(root, 'data', 'lexicon')), false, 'a check creates nothing');
+  assert.equal(fs.existsSync(lexiconPath(root)), false, 'a check creates nothing');
 
   const bad = [{ term: 'User' }];
   assert.deepEqual(check(bad).errors, run(root, bad).errors, 'same problems as the writer');
@@ -165,13 +165,43 @@ test('a write that does not stick fails naming the missing term', () => {
 test('CLI: --check reports the terms it would add and writes no file; a bad item fails the check', () => {
   const root = temp();
   const cwd = path.dirname(root);
-  const before = fs.readdirSync(path.dirname(pathOf(root, 'data', 'lexicon')));
+  const before = fs.readdirSync(root);
   const ok = spawnSync('node', [SCRIPT, 'data.csv', '--check'], { input: '[{"term":"User","definition":"A person."}]', cwd, encoding: 'utf8' });
   assert.equal(ok.status, 0);
-  assert.match(ok.stdout, /^Check passed, nothing written\. Would add 1 term to the lexicon of data \(User\)\./);
+  assert.match(ok.stdout, /^Check passed, nothing written\. Would add 1 term to the lexicon \(User\)\./);
   const bad = spawnSync('node', [SCRIPT, 'data.csv', '--check'], { input: '[{"term":"X"}]', cwd, encoding: 'utf8' });
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /Nothing was written\. 1 problem:/);
   assert.equal(spawnSync('node', [SCRIPT, 'data.csv', '--oops'], { input: '[]', cwd, encoding: 'utf8' }).status, 2);
-  assert.deepEqual(fs.readdirSync(path.dirname(pathOf(root, 'data', 'lexicon'))), before, 'no file was created');
+  assert.deepEqual(fs.readdirSync(root), before, 'no file was created');
+});
+
+test('a per-backlog lexicon file makes the write and the check refuse, naming the file and the merge, and nothing is written', () => {
+  const root = temp();
+  putFile(root, 'other', 'backlog', BACKLOG);
+  fs.mkdirSync(path.join(root, 'other'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'other', 'lexicon.csv'), 'Term,Definition\r\nSecret,x\r\n');
+  const input = [{ term: 'User', definition: 'A person.' }];
+  const written = run(root, input);
+  assert.equal(written.ok, false);
+  assert.match(written.errors[0], /other\/lexicon\.csv/);
+  assert.match(written.errors[0], /Run the merge in the viewer's Lexicon tab/);
+  const checked = checkLexicon({ dataDir: root, name: 'data.csv', input: JSON.stringify(input) });
+  assert.deepEqual(checked, written, 'the check refuses the same way');
+  assert.equal(fs.existsSync(lexiconPath(root)), false, 'no lexicon was written');
+  assert.deepEqual(fs.readdirSync(backlogFolder(root)), ['user-stories.csv'], 'the backlog folder gains no file');
+  const cli = spawnSync('node', [SCRIPT, 'data.csv'], { input: JSON.stringify(input), cwd: path.dirname(root), encoding: 'utf8' });
+  assert.equal(cli.status, 1);
+  assert.match(cli.stderr, /^Nothing was written\. 1 problem:/);
+  assert.match(cli.stderr, /other\/lexicon\.csv/);
+});
+
+test('a per-backlog suggestions file of an earlier version makes the writer refuse too', () => {
+  const root = temp();
+  fs.mkdirSync(path.join(backlogFolder(root), 'lexicon'));
+  fs.writeFileSync(path.join(backlogFolder(root), 'lexicon', 'lexicon-suggestions.csv'), 'Term,Action\r\n');
+  const r = run(root, [{ term: 'User', definition: 'A person.' }]);
+  assert.equal(r.ok, false);
+  assert.match(r.errors[0], /data\/lexicon\/lexicon-suggestions\.csv/);
+  assert.equal(fs.existsSync(lexiconPath(root)), false);
 });

@@ -4,7 +4,9 @@
 //   node read-backlog.mjs <name> <section>   prints one section
 // Sections: guidelines, sizing, lexicon, proposals, checks, and epic-<n> (the stories of the n-th Epic). The review is read
 // in sections so that a large backlog never has to fit in one output. Nothing else is reachable: the guideline paths are
-// fixed, the lexicon and proposals are the named backlog's own files, and the name (a trailing .csv is dropped) goes through the file API's name rules.
+// fixed, the proposals are the named backlog's own file, the lexicon is the data folder's (<data folder>/lexicon.csv, shared by every
+// backlog, labelled so in the output), and the name (a trailing .csv is dropped) goes through the file API's name rules. The per-backlog
+// lexicon files of earlier versions are never read: while one exists the menu and the lexicon section say the merge waits.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,8 +18,15 @@ import { dataDirOrThrow } from './lib/skill-support/resolve-data-dir.mjs';
 import { initialsOf } from './lib/skill-support/backlog-initials.mjs';
 import { backlogChecks } from './backlog-checks.js';
 
-import { backlogDir, backlogFile, listBacklogs as listBacklogFolders } from './lib/storage/backlog-paths.mjs';
+import { backlogDir, backlogFile, legacyLexiconFiles, lexiconFile, listBacklogs as listBacklogFolders } from './lib/storage/backlog-paths.mjs';
 import { GUIDELINES_DIR, shown } from './lib/skill-support/paths.mjs';
+
+// One line saying the merge waits, or null: per-backlog lexicon files of earlier versions still exist. They are not read.
+export function mergeWaitingLine(dataDir) {
+  const legacy = legacyLexiconFiles(dataDir);
+  if (!legacy.length) return null;
+  return `Lexicon merge waits: these per-backlog lexicon files still exist and are not read: ${legacy.map((f) => shown(dataDir, f.path)).join(', ')}. The user runs the merge in the viewer's Lexicon tab.`;
+}
 
 export function listBacklogs({ dataDir = dataDirOrThrow() } = {}) {
   return listBacklogFolders(dataDir);
@@ -89,7 +98,7 @@ const readOptional = (file) => {
 function openBacklog({ dataDir, guidelinesDir, name }) {
   const read = readBacklog({ dataDir, guidelinesDir, name });
   if (!read.ok) return read;
-  const lexiconText = readOptional(backlogFile(dataDir, read.file, 'lexicon'));
+  const lexiconText = readOptional(lexiconFile(dataDir));
   const proposalsText = readOptional(backlogFile(dataDir, read.file, 'proposals'));
   const backlog = loadBacklog(read.csv, { initials: read.initials });
   return {
@@ -97,6 +106,7 @@ function openBacklog({ dataDir, guidelinesDir, name }) {
     backlog,
     epics: groupByEpic(backlog.stories),
     otherCodes: otherBacklogCodes(dataDir, read.file),
+    mergeWaiting: mergeWaitingLine(dataDir),
     lexiconText,
     lexicon: lexiconText === null ? null : parseLexicon(lexiconText),
     proposalsText,
@@ -123,12 +133,14 @@ export function checksText(problems) {
 }
 
 const sizeOf = (text) => `${text.length} characters`;
+const LEXICON_NOTE = "the data folder's lexicon, shared by every backlog";
+const waitingAfter = (b, text) => (b.mergeWaiting ? `${text}\n${b.mergeWaiting}` : text);
 
 function sectionTexts(b) {
   return {
     guidelines: b.guidelines,
     sizing: b.sizing,
-    lexicon: b.lexiconText === null ? '(no lexicon file)' : b.lexiconText,
+    lexicon: waitingAfter(b, b.lexiconText === null ? '(no lexicon file)' : b.lexiconText),
     proposals: proposalsText(b),
     checks: checksText(backlogChecks({ stories: b.backlog.stories, lexicon: b.lexicon, proposals: b.proposals?.stories ?? [], otherCodes: b.otherCodes })),
   };
@@ -137,10 +149,10 @@ function sectionTexts(b) {
 // The menu: the scope line, then each section with its size.
 export function menuText(b) {
   const texts = sectionTexts(b);
-  const lines = FIXED.map((k) => `${k}: ${sizeOf(texts[k])}`);
+  const lines = FIXED.map((k) => `${k}: ${sizeOf(texts[k])}${k === 'lexicon' ? ` (${LEXICON_NOTE})` : ''}`);
   b.epics.forEach((e, i) => lines.push(`epic-${i + 1}: ${e.label} (${e.stories.length} ${e.stories.length === 1 ? 'story' : 'stories'}, ${sizeOf(epicCsv(b, e))})`));
   const scope = b.scope ? `${scopeLine(b.scope)}\n` : '';
-  return `${scope}Sections of ${b.file} (read each with: read-backlog.mjs ${b.file} <section>):\n${lines.join('\n')}`;
+  return waitingAfter(b, `${scope}Sections of ${b.file} (read each with: read-backlog.mjs ${b.file} <section>):\n${lines.join('\n')}`);
 }
 
 // { ok: true, text } for one section of the named backlog, or { ok: false, errors }.
@@ -160,7 +172,7 @@ export function readSection({ dataDir = dataDirOrThrow(), guidelinesDir = GUIDEL
     return { ok: true, text: `${header(`${section}: ${epic.label}`)}\n${epicCsv(b, epic)}` };
   }
   const text = sectionTexts(b)[section];
-  return { ok: true, text: `${header(section, section === 'lexicon' || section === 'proposals')}\n${text}` };
+  return { ok: true, text: `${header(section === 'lexicon' ? `lexicon: ${LEXICON_NOTE}` : section, section === 'lexicon' || section === 'proposals')}\n${text}` };
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
