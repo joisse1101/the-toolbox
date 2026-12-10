@@ -2,7 +2,7 @@
 // Errors are thrown as FileApiError with a readable message; `locked` is true when the file
 // is held open by another program (for example Excel).
 
-import type { BacklogKind, RelinkReply, SavedProject } from '#shared/types.ts';
+import type { BacklogKind, LexiconMergeReply, LexiconMergeStatus, RelinkReply, SavedProject } from '#shared/types.ts';
 
 export class FileApiError extends Error {
   status: number;
@@ -200,7 +200,7 @@ export function relink(from: string, changes: ReadonlyMap<string, string>, only?
   return call<RelinkReply>('POST', '/api/relink', { json: { from, changes: Object.fromEntries(changes), only } }); // an undefined `only` is left out of the JSON
 }
 
-// `kind` is one of backlog, review, proposals, lexicon, lexicon-suggestions. Files are named by backlog, without ".csv".
+// `kind` is one of backlog, review, proposals. Files are named by backlog, without ".csv".
 export function createFileStore(kind: BacklogKind): FileStore {
   const base = `/api/${encodeURIComponent(kind)}`;
   const file = (name: string) => `${base}/files/${encodeURIComponent(name)}`;
@@ -236,4 +236,36 @@ export function createFileStore(kind: BacklogKind): FileStore {
       await call('POST', `${base}/open`);
     },
   };
+}
+// The files shared by the whole data folder: the lexicon and its suggestions. read() resolves to the file text ('' when the file is
+// not there); write(text) replaces it and creates it when it is missing.
+export interface SharedFileStore {
+  read(): Promise<string>;
+  write(text: string): Promise<void>;
+}
+
+function createSharedFileStore(route: string): SharedFileStore {
+  const url = `/api/${route}`;
+  return {
+    async read() {
+      return (await call<{ content: string }>('GET', url)).content;
+    },
+    async write(text) {
+      await call('PUT', url, { text });
+    },
+  };
+}
+
+export const lexiconStore = createSharedFileStore('lexicon');
+export const lexiconSuggestionsStore = createSharedFileStore('lexicon-suggestions');
+
+// The one-off merge of the per-backlog lexicons into the data folder's lexicon. lexiconMergePlan resolves to { waiting, files, plan }
+// and changes nothing. lexiconMerge sends the version picked for each conflict (`choices`: term key -> version index); it resolves to
+// { written, renamed, failed }. A refused merge throws a FileApiError with status 409 and code 'unsettled' (its message names the terms) or 'changed'.
+export function lexiconMergePlan() {
+  return call<LexiconMergeStatus>('GET', '/api/lexicon/merge');
+}
+
+export function lexiconMerge(fingerprint: string, choices: Readonly<Record<string, number>>) {
+  return call<LexiconMergeReply>('POST', '/api/lexicon/merge', { json: { fingerprint, choices } });
 }

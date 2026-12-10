@@ -54,6 +54,11 @@ function mergedName(file: string): string {
 
 const relative = (dataDir: string, file: string): string => path.relative(dataDir, file).split(path.sep).join('/');
 
+// The per-backlog files that make the data folder wait, as paths relative to the data folder.
+export function waitingFiles(dataDir: string, files: readonly LegacyLexiconFile[]): string[] {
+  return files.map((file) => relative(dataDir, file.path));
+}
+
 // Writes the two merged files, each in one step. Only when both are written does it rename each source in `files` to its
 // `.merged` name, so a failure leaves the sources in place and the merge can be run again. A file that cannot be written or
 // renamed is listed in `failed` and the others go on (after a failed write, no source is renamed).

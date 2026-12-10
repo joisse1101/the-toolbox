@@ -54,14 +54,15 @@ const files = () => fs.readdirSync(root, { recursive: true, withFileTypes: true 
   .map((e) => path.relative(root, path.join(e.parentPath, e.name)).split(path.sep).join('/'))
   .sort();
 const snapshot = () => Object.fromEntries(files().map((f) => [f, fs.readFileSync(at(f))]));
-const getMerge = async () => (await (await fetch(`${origin}/api/lexicon/merge`)).json()) as { waiting: boolean; plan: MergePlan };
+const getMerge = async () => (await (await fetch(`${origin}/api/lexicon/merge`)).json()) as { waiting: boolean; files: string[]; plan: MergePlan };
 const post = (body: unknown) => fetch(`${origin}/api/lexicon/merge`, { method: 'POST', headers: HEADERS, body: JSON.stringify(body) });
 
 test('GET plan: waiting, one conflict for Role naming both backlogs, three terms, one suggestion, and nothing written', async () => {
   reset();
   const before = snapshot();
-  const { waiting, plan } = await getMerge();
+  const { waiting, files: waitingFiles, plan } = await getMerge();
   assert.equal(waiting, true);
+  assert.deepEqual(waitingFiles, ['iam/lexicon.csv', 'iam/lexicon/lexicon-suggestions.csv', 'reports/lexicon.csv'], 'the files that make it wait, relative to the data folder');
   assert.equal(plan.conflicts.length, 1);
   assert.equal(plan.conflicts[0].key, 'role');
   assert.deepEqual(plan.conflicts[0].versions.map((v) => v.sources), [['iam'], ['reports']]);
@@ -75,7 +76,9 @@ test('GET plan: a data folder with no per-backlog file is not waiting', async ()
   fs.rmSync(at('iam/lexicon.csv'));
   fs.rmSync(at('reports/lexicon.csv'));
   fs.rmSync(at('iam/lexicon'), { recursive: true });
-  assert.equal((await getMerge()).waiting, false);
+  const status = await getMerge();
+  assert.equal(status.waiting, false);
+  assert.deepEqual(status.files, []);
 });
 
 test('POST without a choice answers 409 naming the term and changes no file', async () => {

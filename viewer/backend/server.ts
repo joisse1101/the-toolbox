@@ -9,10 +9,10 @@ import { spawn } from 'node:child_process';
 import { HttpError, validateBacklogName } from '#shared/storage/file-name.ts';
 import { writeBacklogFiles } from './storage/backlog-files.ts';
 import { startingFiles } from './storage/starting-files.ts';
-import { readMergeSources, writeMerge } from './storage/lexicon-merge-files.ts';
+import { readMergeSources, waitingFiles, writeMerge } from './storage/lexicon-merge-files.ts';
 import { codeOf, messageOf } from './storage/errors.ts';
 import { validateInitials, readInitials, writeInitials, findConflict, defaultInitials } from '#shared/storage/backlog-initials.ts';
-import { PLANS_DIR, KINDS, BACKLOG_FILE, backlogDir, backlogFile, lexiconFile, lexiconSuggestionsFile, legacyLexiconFiles, listBacklogs, detectOlderLayout } from '#shared/storage/backlog-paths.ts';
+import { PLANS_DIR, KINDS, BACKLOG_FILE, backlogDir, backlogFile, lexiconFile, lexiconSuggestionsFile, listBacklogs, detectOlderLayout } from '#shared/storage/backlog-paths.ts';
 import { planMerge, applyMerge } from '#shared/lexicon/lexicon-merge.ts';
 import { loadBacklog } from '#shared/backlog/model.ts';
 import { relinkBacklogText, relinkProposalsText, relinkReviewText, relinkDesignIndexText } from '#shared/backlog/relink-text.ts';
@@ -20,7 +20,7 @@ import {
   ROOT, loadConfig, saveConfig, configPath, confineDir, confineCodeBase, checkFolder, checkCodeBase, initFolders, initCodeBase, copyData, copyToCodeBase, planCopy, migrateOlderLayout,
 } from './storage/project-config.ts';
 import type { ConfigChanges } from './storage/project-config.ts';
-import type { ApiError, RelinkReply } from '#shared/types.ts';
+import type { ApiError, LexiconMergeStatus, RelinkReply } from '#shared/types.ts';
 
 // The config is read when paths.ts loads. Run as the server, a bad config ends the process with the message that names the key.
 let paths: typeof import('./storage/paths.ts');
@@ -760,15 +760,17 @@ function refusedMerge(unsettled: string[], changed: boolean): ReplyError {
   return e;
 }
 
-// GET /api/lexicon/merge: { waiting, plan }, read only. `waiting` is true while a backlog folder holds a lexicon or suggestions file.
+// GET /api/lexicon/merge: { waiting, files, plan }, read only. `waiting` is true while a backlog folder holds a lexicon or suggestions
+// file; `files` names those files, relative to the data folder.
 // POST /api/lexicon/merge: { fingerprint, choices: { <term key>: <version index> } }. Refused with 409 (naming the unsettled terms,
 // or `changed`) and nothing written unless every conflict has a valid choice and the sources are the ones the fingerprint was made for;
 // otherwise writes the two shared files, then renames each merged source, and replies { written, renamed, failed }.
 async function handleLexiconMerge(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
   const dataDir = getDataDir();
   if (req.method === 'GET') {
-    const { input } = readMergeSources(dataDir);
-    return send(res, 200, { waiting: legacyLexiconFiles(dataDir).length > 0, plan: planMerge(input) });
+    const { input, files } = readMergeSources(dataDir);
+    const status: LexiconMergeStatus = { waiting: files.length > 0, files: waitingFiles(dataDir, files), plan: planMerge(input) };
+    return send(res, 200, status);
   }
   requireHeader(req);
   if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');

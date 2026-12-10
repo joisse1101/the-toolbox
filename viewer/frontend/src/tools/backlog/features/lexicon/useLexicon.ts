@@ -1,34 +1,27 @@
 import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import type { Lexicon, LexiconSuggestion, LexiconTerm } from '#shared/types.ts';
-import { FileApiError, createFileStore, messageOf } from '#frontend/src/shared/api/files.ts';
+import { lexiconStore, messageOf } from '#frontend/src/shared/api/files.ts';
 import { composeLexicon, deleteTerm, emptyLexicon, findTerm, parseLexicon, saveTerm } from '#shared/lexicon/lexicon.ts';
 import { applySuggestion } from '#shared/lexicon/lexicon-suggestions.ts';
 import { useAutosave } from '#frontend/src/shared/hooks/useAutosave.ts';
 import type { StatusReport } from '#frontend/src/shared/hooks/useAutosave.ts';
 
-const lexiconStore = createFileStore('lexicon');
+// The lexicon is one file of the data folder, so the state's `current` is this one name once it is loaded.
+const LEXICON_NAME = 'lexicon.csv';
 
-// Saving a lexicon file that is not there yet creates it (the file API's write never does).
 const store = {
-  ...lexiconStore,
-  // The server answers an empty file for a backlog without a lexicon; an empty text is the same as no file here.
-  async read(name: string): Promise<string | null> {
-    return (await lexiconStore.read(name)) || null;
+  // The server answers an empty text for a data folder without a lexicon; an empty text is the same as no file here.
+  async read(): Promise<string | null> {
+    return (await lexiconStore.read()) || null;
   },
-  async write(name: string, text: string) {
-    try {
-      await lexiconStore.write(name, text);
-    } catch (err) {
-      if (!(err instanceof FileApiError) || err.code !== 'not-found') throw err;
-      await lexiconStore.create(name, text);
-    }
-  },
+  // Saving creates the file when it is not there yet. The name only tells useAutosave that a file is open.
+  write: (_name: string, text: string) => lexiconStore.write(text),
 };
 
 type TermInput = Parameters<typeof saveTerm>[1];
 
 export interface LexiconState {
-  current: string | null; // the backlog file name; the lexicon file has the same name
+  current: string | null; // LEXICON_NAME once the lexicon is loaded: the file belongs to the data folder, not to a backlog
   backlog: Lexicon | null; // the parsed lexicon, under the name useAutosave expects
   selected: string | null; // name of the selected term
   error: string[] | null; // the messages when the last change was refused by a rule; the lexicon is then unchanged
@@ -96,9 +89,9 @@ export function reducer(state: LexiconState, action: LexiconAction): LexiconStat
   }
 }
 
-// The lexicon of the open backlog (`current`, a file name): loads lexicons/<current>, edits it and keeps it on
-// disk. A missing file is an empty lexicon; the first save creates it.
-export function useLexicon(current: string | null | undefined) {
+// The lexicon of the data folder (lexicon.csv): loads it, edits it and keeps it on disk. A missing file is an empty lexicon; the
+// first save creates it. A switch of data folder reloads the page, so the file is read again then.
+export function useLexicon() {
   const [state, dispatch] = useReducer(reducer, initial);
   const [status, setStatus] = useState<StatusReport>({ kind: 'idle', detail: '' });
   const [message, setMessage] = useState<string | null>(null);
@@ -114,18 +107,13 @@ export function useLexicon(current: string | null | undefined) {
   }, [state.edits, autosave]);
 
   const actions = useMemo(() => {
-    // Returns nothing; a stale call (another backlog opened meanwhile) is dropped.
-    async function load(name: string, keepSelection: boolean) {
+    // Returns nothing; a stale call (a newer load started meanwhile) is dropped.
+    async function load(keepSelection: boolean) {
       const token = ++loadToken.current;
-      let text: string | null = null;
-      try {
-        text = await store.read(name);
-      } catch (err) {
-        if (!(err instanceof FileApiError) || err.code !== 'not-found') throw err;
-      }
+      const text = await store.read();
       if (token !== loadToken.current) return;
       autosave.loaded(text);
-      dispatch({ type: 'loaded', name, lexicon: text === null ? emptyLexicon() : parseLexicon(text), keepSelection });
+      dispatch({ type: 'loaded', name: LEXICON_NAME, lexicon: text === null ? emptyLexicon() : parseLexicon(text), keepSelection });
       autosave.setStatus('saved');
     }
 
@@ -133,38 +121,21 @@ export function useLexicon(current: string | null | undefined) {
       // Resolves true once everything typed so far is on disk, false if saving is failing.
       settle: () => autosave.settle(),
 
-      // Switch to the lexicon of another backlog (or none). Edits still waiting for a save are saved first.
-      async open(name: string | null) {
+      // Reads the lexicon file when the page opens.
+      async open() {
         try {
-          if (stateRef.current.current && !(await autosave.settle())) {
-            setMessage('Lexicon edits could not be saved and were discarded.');
-            autosave.discardPending();
-          }
-          if (!name) {
-            loadToken.current++;
-            autosave.loaded(null);
-            dispatch({ type: 'cleared' });
-            autosave.setStatus('idle');
-            return;
-          }
-          await load(name, false);
+          await load(false);
         } catch (err) {
           setMessage(messageOf(err));
         }
       },
 
-      // On Reload: pick up a file changed outside (for example written by a skill). Local unsaved edits win.
+      // On Reload, and after the merge: pick up a file changed outside (for example written by a skill). Local unsaved edits win.
       async refreshFromDisk() {
-        const name = stateRef.current.current;
-        if (!name) return;
+        if (!stateRef.current.current) return;
         try {
-          let text: string | null = null;
-          try {
-            text = await store.read(name);
-          } catch (err) {
-            if (!(err instanceof FileApiError) || err.code !== 'not-found') throw err;
-          }
-          if (text !== autosave.lastText() && !autosave.isBusy()) await load(name, true);
+          const text = await store.read();
+          if (text !== autosave.lastText() && !autosave.isBusy()) await load(true);
         } catch (err) {
           setMessage(messageOf(err));
         }
@@ -192,10 +163,9 @@ export function useLexicon(current: string | null | undefined) {
     };
   }, [autosave]);
 
-  // Follow the open backlog.
   useEffect(() => {
-    actions.open(current ?? null);
-  }, [current, actions]);
+    actions.open();
+  }, [actions]);
 
   const lexicon = state.backlog ?? emptyLexicon();
   const selected = state.selected ? findTerm(lexicon, state.selected) : null;

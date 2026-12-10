@@ -11,6 +11,8 @@ import EmptyState from '#frontend/src/shared/ui/EmptyState.tsx';
 import useListWidth from '#frontend/src/shared/hooks/useListWidth.ts';
 import { useConfirm } from '#frontend/src/shared/hooks/useConfirm.ts';
 import { Row, Grid } from '#frontend/src/shared/ui/Layout.tsx';
+import LexiconMergePanel from './LexiconMergePanel.tsx';
+import { useLexiconMerge } from './useLexiconMerge.ts';
 
 // A term as the form edits it: every field is text, Avoid is one string separated by semicolons.
 interface Draft {
@@ -46,7 +48,8 @@ function inTreeOrder(terms: LexiconTerm[]): { term: LexiconTerm; depth: number }
 
 const matches = (t: LexiconTerm, q: string) => [t.name, t.definition, t.notes, ...t.avoid].some((text) => text.toLowerCase().includes(q));
 
-// The Lexicon tab: the defined terms of the open backlog. A term's fields are saved when a field is left; a change a rule
+// The Lexicon tab: the defined terms of the data folder (the same for every backlog). While per-backlog lexicon files wait to be merged
+// it shows only the merge panel (see LexiconMergePanel). A term's fields are saved when a field is left; a change a rule
 // refuses (`error`, a list of messages) is shown and the term on screen stays as typed until it is fixed or discarded.
 // `onSave(term, replaces)` and `onRemove(name)` return { ok }.
 interface LexiconTabProps {
@@ -63,13 +66,17 @@ interface LexiconTabProps {
   onSave: (term: TermFields, replaces: string | null) => LexiconResult;
   onRemove: (name: string) => void;
   onClearError: () => void;
+  onMerged: () => Promise<void>; // after a merge: reload the lexicon and its suggestions
 }
 
-export default function LexiconTab({ hidden, lexicon, selected, error, message, suggestions, suggestionsMessage, onApplySuggestion, onDismissSuggestion, onSelect, onSave, onRemove, onClearError }: LexiconTabProps) {
+export default function LexiconTab({ hidden, lexicon, selected, error, message, suggestions, suggestionsMessage, onApplySuggestion, onDismissSuggestion, onSelect, onSave, onRemove, onClearError, onMerged }: LexiconTabProps) {
   const ask = useConfirm();
   const [query, setQuery] = useState('');
   const [adding, setAdding] = useState(false);
   const list = useListWidth('lexicon');
+  const merge = useLexiconMerge(!hidden, onMerged);
+  const waiting = merge.status?.waiting === true;
+  const checking = merge.status === null && merge.notice === null; // the plan is not asked yet: show no term that could be edited
   const q = query.trim().toLowerCase();
   const rows = useMemo(() => inTreeOrder(lexicon.terms), [lexicon.terms]);
   const shown = q ? rows.filter((r) => matches(r.term, q)) : rows;
@@ -88,8 +95,13 @@ export default function LexiconTab({ hidden, lexicon, selected, error, message, 
       {!hidden && (
         <>
           <TabHeader title="Lexicon">
-            <button type="button" id="addTermBtn" className="primary" onClick={start}>Add term</button>
+            {!waiting && <button type="button" id="addTermBtn" className="primary" onClick={start}>Add term</button>}
           </TabHeader>
+          {waiting && merge.status && (
+            <LexiconMergePanel key={merge.status.plan.fingerprint} status={merge.status} notice={merge.notice} working={merge.working} onMerge={merge.merge} />
+          )}
+          {!waiting && merge.notice && <p className="warning" role="status">{merge.notice.text}</p>}
+          {!waiting && !checking && (
           <div className="editor" style={list.style}>
           <div className="card story-list-panel">
             <Row>
@@ -140,6 +152,7 @@ export default function LexiconTab({ hidden, lexicon, selected, error, message, 
           </div>
           <ResizeHandle className="list-divider" {...list.handleProps} />
           </div>
+          )}
         </>
       )}
     </div>

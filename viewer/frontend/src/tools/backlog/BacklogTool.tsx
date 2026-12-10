@@ -85,10 +85,10 @@ export default function App() {
     proposals.actions.relinkStories(changes);
   };
 
-  // The lexicon of the open backlog (its lexicon file); the tab is always there, the file may not be.
-  const lexicon = useLexicon(current);
+  // The lexicon of the data folder (one file for every backlog); the tab is always there, the file may not be.
+  const lexicon = useLexicon();
   const refreshLexicon = lexicon.actions.refreshFromDisk;
-  const lexiconSuggestions = useLexiconSuggestions(current);
+  const lexiconSuggestions = useLexiconSuggestions();
   const reloadLexiconSuggestions = lexiconSuggestions.reload;
   const openSuggestions = openRows(lexiconSuggestions.file).length;
 
@@ -268,6 +268,7 @@ export default function App() {
           }}
           onDismissSuggestion={(index: number) => lexiconSuggestions.decide(index, 'dismissed')}
           onSelect={lexicon.actions.select} onSave={lexicon.actions.save} onRemove={lexicon.actions.remove} onClearError={lexicon.actions.clearError}
+          onMerged={async () => { await Promise.all([refreshLexicon(), reloadLexiconSuggestions()]); }}
         />
 
         <StoriesTab
