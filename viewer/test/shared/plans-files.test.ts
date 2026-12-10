@@ -10,10 +10,10 @@ const pathsWith = (lifecycle: string) => PLANS_FILES.filter((row) => row.lifecyc
 const EXPECTED_PLANS_BLOCK = `# planner data: committed files only (printed by jois-story-plan/print-gitignore.mjs)
 !.plans/
 .plans/*
+!.plans/lexicon.csv
 !.plans/*/
 .plans/*/*
 !.plans/*/user-stories.csv
-!.plans/*/lexicon.csv
 !.plans/*/backlog.json
 !.plans/*/context-map.json
 !.plans/*/context-map.md
@@ -32,12 +32,12 @@ const root = path.resolve('some', 'project');
 
 test('the rows hold the paths and lifecycles of the spec', () => {
   assert.deepEqual(pathsWith('committed'), [
-    'user-stories.csv', 'lexicon.csv', 'backlog.json', 'context-map.json', 'context-map.md',
+    'user-stories.csv', '<data folder>/lexicon.csv', 'backlog.json', 'context-map.json', 'context-map.md',
     'design-index.csv',
     'slices/<slice>/ARCHIVED.md', 'slices/<slice>/source.json',
   ]);
   assert.deepEqual(pathsWith('local'), [
-    'designs.json', 'user-stories/proposals.csv', 'user-stories/review.csv', 'user-stories/review.csv.decided', 'lexicon/lexicon-suggestions.csv',
+    'designs.json', 'user-stories/proposals.csv', 'user-stories/review.csv', 'user-stories/review.csv.decided', '<data folder>/lexicon-suggestions.csv',
   ]);
   assert.deepEqual(pathsWith('user decides, removed by archive'), ['slices/<slice>/UC-<slice>.md', 'slices/<slice>/tasks.md']);
   assert.deepEqual(pathsWith('local, removed by archive'), [
@@ -55,6 +55,15 @@ test('every row names a writer and each path appears once', () => {
 
 test('the block for .plans equals the block of the design', () => {
   assert.equal(gitignoreBlock({ dataDir: path.join(root, '.plans'), root }), EXPECTED_PLANS_BLOCK);
+});
+
+test('the block re-includes the shared lexicon and not its suggestions, right after the data folder contents are ignored', () => {
+  const lines = (gitignoreBlock({ dataDir: path.join(root, '.plans'), root }) as string).split('\n');
+  assert.equal(lines[lines.indexOf('.plans/*') + 1], '!.plans/lexicon.csv');
+  assert.ok(!lines.includes('!.plans/lexicon-suggestions.csv'));
+  assert.ok(!lines.some((line) => line.includes('lexicon-suggestions')));
+  assert.ok(!lines.some((line) => line.includes('<data folder>')));
+  assert.ok(!lines.includes('!.plans/*/lexicon.csv'));
 });
 
 test('no line ignores a folder without its /*', () => {

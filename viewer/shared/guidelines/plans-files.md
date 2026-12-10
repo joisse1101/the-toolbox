@@ -1,13 +1,13 @@
 # Files under the data folder
 
-This page lists every file the story skills, the `jois-code` commands and the planner portal write under `<data folder>/<backlog>/`, who writes each one and how long it lives. Read it to decide what belongs in git before any skill runs. The same table is kept as data in `viewer/shared/skill-support/plans-files.mjs`, and a test fails when the two differ.
+This page lists every file the story skills, the `jois-code` commands and the planner portal write under the data folder, who writes each one and how long it lives. Most sit under `<data folder>/<backlog>/`; the lexicon and its suggestions are shared by every backlog and sit directly in `<data folder>/`. Read it to decide what belongs in git before any skill runs. The same table is kept as data in `viewer/shared/skill-support/plans-files.mjs`, and a test fails when the two differ.
 
 ## The table
 
-| Path under `<backlog>/` | Written by | Lifecycle |
+| Path under `<backlog>/` (or `<data folder>/` where shown) | Written by | Lifecycle |
 |---|---|---|
 | `user-stories.csv` | portal, jois-story-plan (Frozen cell) | committed |
-| `lexicon.csv` | portal, jois-story-propose | committed |
+| `<data folder>/lexicon.csv` | portal, jois-story-propose | committed |
 | `backlog.json` | portal (story-ID initials) | committed |
 | `context-map.json` | jois-story-plan | committed |
 | `context-map.md` | jois-story-plan | committed |
@@ -16,7 +16,7 @@ This page lists every file the story skills, the `jois-code` commands and the pl
 | `user-stories/proposals.csv` | jois-story-propose | local |
 | `user-stories/review.csv` | jois-story-review, jois-story-propose, portal | local |
 | `user-stories/review.csv.decided` | jois-story-review, jois-story-propose, portal | local |
-| `lexicon/lexicon-suggestions.csv` | jois-story-propose | local |
+| `<data folder>/lexicon-suggestions.csv` | jois-story-propose, portal | local |
 | `slices/<slice>/ARCHIVED.md` | /jois-code:archive | committed |
 | `slices/<slice>/source.json` | jois-story-plan | committed |
 | `slices/<slice>/UC-<slice>.md` | jois-story-plan | user decides, removed by archive |
