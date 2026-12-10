@@ -120,6 +120,38 @@ test('Depends On: a backlog ID is kept, an unknown one is refused', () => {
   assert.match(errorsOf([story({ dependsOn: ['B1-IAM-0099'] })]).join(), /B1-IAM-0099/);
 });
 
+const PAYMENTS = HEAD + 'PAY-P-0001,Payments,Refunds,Refund a card payment,"As a user, I want a refund, so that I get my money back",3,,,,\r\n';
+const otherBacklogs = () => [{ name: 'payments', stories: loadBacklog(PAYMENTS, { initials: 'PAY' }).stories }];
+
+test('Depends On: a story of another backlog is stored as its ID, bare or with its Title', () => {
+  const others = otherBacklogs();
+  const bare = build([story({ dependsOn: ['PAY-P-0001'] })], { others });
+  assert.equal(bare.ok, true);
+  assert.deepEqual(bare.stories[0].dependsOn, ['PAY-P-0001']);
+  const titled = build([story({ dependsOn: [{ id: 'PAY-P-0001', title: 'Refund a card payment' }, 'B1-IAM-0001'] })], { others });
+  assert.equal(titled.ok, true);
+  assert.deepEqual(titled.stories[0].dependsOn, ['PAY-P-0001', 'B1-IAM-0001']);
+});
+
+test("Depends On: a Title that the other backlog's story does not have names that backlog", () => {
+  const errors = errorsOf([story({ dependsOn: [{ id: 'PAY-P-0001', title: 'Login' }] })], { others: otherBacklogs() });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /Depends On: PAY-P-0001 is now "Refund a card payment".*not "Login"/);
+  assert.match(errors[0], /backlog payments/);
+});
+
+test('Depends On: an ID in no backlog of the data folder is refused, naming the data folder', () => {
+  const errors = errorsOf([story({ dependsOn: ['ZZZ-0009'] })], { others: otherBacklogs() });
+  assert.match(errors.join(), /ZZZ-0009, which is not a story in the backlog or in another backlog of the data folder/);
+  assert.equal(build([story({ dependsOn: [{ id: 'ZZZ-0009', title: 'Nothing' }] })], { others: otherBacklogs() }).ok, false);
+});
+
+test('Depends On: without others, a story of another backlog is refused as before', () => {
+  assert.match(errorsOf([story({ dependsOn: ['PAY-P-0001'] })]).join(), /PAY-P-0001, which is not a story in the backlog/);
+  assert.match(errorsOf([story({ dependsOn: [{ id: 'PAY-P-0001', title: 'Refund a card payment' }] })]).join(), /PAY-P-0001/);
+  assert.equal(build([story({ dependsOn: ['PAY-P-0001'] })], { others: [] }).ok, false);
+});
+
 test('Depends On: NEW-<k> names the k-th story of the input and is stored as its allocated ID', () => {
   const r = build([story(), story({ title: 'Two', dependsOn: ['NEW-1'] })]);
   assert.deepEqual(r.stories[1].dependsOn, [r.ids[0]]);
@@ -191,6 +223,12 @@ const patchErrors = (input, rows = [ROW('NEW-10')]) => {
   assert.equal(r.ok, false, JSON.stringify(input));
   return r.errors;
 };
+
+test('a patch can link to a story of another backlog', () => {
+  const r = buildProposals({ input: [patch({ dependsOn: ['PAY-P-0001'] })], backlog: backlog(), proposals: withRows(ROW('NEW-10')), others: otherBacklogs() });
+  assert.equal(r.ok, true, JSON.stringify(r.errors));
+  assert.deepEqual(r.proposed[0].dependsOn, ['PAY-P-0001']);
+});
 
 test('a patch changes only the fields it names, in place', () => {
   const r = patchOf([patch({ points: 5 })], [ROW('NEW-9'), ROW('NEW-10'), ROW('NEW-11')]);

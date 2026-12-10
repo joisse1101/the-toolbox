@@ -4,6 +4,7 @@
 // Reads <name>/user-stories.csv, validates the input against it and writes <name>/user-stories/proposals.csv. The input is a JSON list whose
 // items are either new stories (no "id"), which are ADDED with NEW-<n> IDs, or patches (an "id" such as NEW-8 plus
 // only the fields to change), which change that proposed story in place. One invalid item means nothing is written.
+// A Depends On may also name a story of another backlog of the data folder; those backlogs are only read, never written.
 // There is no output path argument: the target is fixed, and user-stories.csv is only ever read. Rows the input does not
 // name are kept as they are (the user edits the proposals file in the portal) and nothing is removed. A new story that
 // repeats a stored proposal (same Epic, Feature and Title) is skipped, so running the same batch twice adds it once.
@@ -18,8 +19,23 @@ import { describeParseError, writeAtomic } from './lib/skill-support/write-atomi
 import { dataDirOrThrow } from './lib/skill-support/resolve-data-dir.mjs';
 import { initialsOf } from './lib/skill-support/backlog-initials.mjs';
 
-import { backlogDir, backlogFile } from './lib/storage/backlog-paths.mjs'; // same name rules as the file API
+import { backlogDir, backlogFile, listBacklogs } from './lib/storage/backlog-paths.mjs'; // same name rules as the file API
 import { shown } from './lib/skill-support/paths.mjs';
+
+// The stories of every other backlog of the data folder, read only, as [{ name, stories }] (a Depends On may name one of them).
+// A sibling that cannot be read holds no stories, so a link to one of its stories is rejected as unknown.
+function otherBacklogsOf(dataDir, file) {
+  return listBacklogs(dataDir)
+    .filter((n) => n !== file)
+    .map((n) => {
+      try {
+        const { stories } = loadBacklog(fs.readFileSync(backlogFile(dataDir, n, 'backlog'), 'utf8'), { initials: initialsOf(dataDir, n) });
+        return { name: n, stories };
+      } catch {
+        return { name: n, stories: [] };
+      }
+    });
+}
 
 // Reads the backlog and the proposals and validates the input against them. Returns { ok: true, file, backlog,
 // proposals, built } (built: the buildProposals result) or { ok: false, errors }. Writes nothing.
@@ -58,7 +74,7 @@ function prepare({ dataDir, name, input, requireTitles }) {
   } catch (err) {
     return { ok: false, errors: [describeParseError(err, input)] };
   }
-  const built = buildProposals({ input: stories, backlog, proposals, requireTitles });
+  const built = buildProposals({ input: stories, backlog, proposals, requireTitles, others: otherBacklogsOf(dataDir, file) });
   if (!built.ok) return built;
   return { ok: true, file, initials, backlog, proposals, built, proposalsPath, proposalsShown };
 }

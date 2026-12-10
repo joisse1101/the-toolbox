@@ -2,7 +2,7 @@ import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { pathOf } from './helpers/backlog-tree.mjs';
+import { pathOf, putFile, backlogPath } from './helpers/backlog-tree.mjs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { writeProposal, checkProposal, missingAfterWrite } from '../../skills/jois-story-propose/write-proposal.mjs';
@@ -450,4 +450,62 @@ test('requireTitles: a bare ID writes nothing, the Title form writes, and check 
   assert.match(stale.errors[0], /B1-IAM-0001 is now "Login" \(Identity & Access Management > Auth\), not "Logout"/);
   assert.equal(strict([story({ dependsOn: [{ id: 'B1-IAM-0001', title: 'Login' }] })]).ok, true);
   assert.deepEqual(load(root).stories[0].dependsOn, ['B1-IAM-0001']);
+});
+
+// ---- a Depends On on a story of another backlog of the data folder ----
+const COLUMNS = 'ID,Epic,Feature,Title,User Story,Sprint points,Depends On,User Acceptance Criteria,Notes,Team\r\n';
+const CORE_CSV = COLUMNS + 'CORE-IAM-0001,Identity & Access Management,Auth,Login,"As a user, I want to log in, so that I can access the portal",5,,"AC1: Given a, when b, then c",,Blue\r\n';
+const PAYMENTS_CSV = COLUMNS + 'PAY-P-0001,Payments,Refunds,Refund a card payment,"As a user, I want a refund, so that I get my money back",3,,"AC1: Given a, when b, then c",,Blue\r\n';
+
+// A data folder with the made-up backlogs `core` (initials CORE) and `payments` (initials PAY).
+function twoBacklogs() {
+  const root = tempProject().dataDir;
+  for (const [name, initials, csv] of [['core', 'CORE', CORE_CSV], ['payments', 'PAY', PAYMENTS_CSV]]) {
+    putFile(root, name, 'backlog', csv);
+    fs.writeFileSync(path.join(backlogPath(root, name), 'backlog.json'), JSON.stringify({ initials }));
+  }
+  return root;
+}
+// Every file under a folder with its bytes, to compare before and after.
+const snapshot = (dir) => Object.fromEntries(fs.readdirSync(dir, { recursive: true, withFileTypes: true })
+  .filter((e) => e.isFile()).map((e) => [path.join(e.parentPath, e.name), fs.readFileSync(path.join(e.parentPath, e.name)).toString('base64')]));
+const coreProposals = (root) => loadBacklog(fs.readFileSync(pathOf(root, 'core', 'proposals'), 'utf8'), { placeholderIds: true, initials: 'CORE' });
+const crossStory = (dependsOn) => story({ dependsOn });
+const inCore = (root, stories, fn = writeProposal) => fn({ dataDir: root, name: 'core', input: JSON.stringify(stories) });
+
+test('a Depends On on a story of another backlog is written to the given backlog only, as the other story\'s ID', () => {
+  const root = twoBacklogs();
+  const paymentsBefore = snapshot(backlogPath(root, 'payments'));
+  const r = inCore(root, [crossStory([{ id: 'PAY-P-0001', title: 'Refund a card payment' }]), story({ title: 'Two', dependsOn: ['PAY-P-0001', 'CORE-IAM-0001'] })]);
+  assert.deepEqual([r.ok, r.ids], [true, ['NEW-1', 'NEW-2']], JSON.stringify(r.errors));
+  assert.deepEqual(coreProposals(root).stories.map((x) => x.dependsOn), [['PAY-P-0001'], ['PAY-P-0001', 'CORE-IAM-0001']]);
+  assert.deepEqual(snapshot(backlogPath(root, 'payments')), paymentsBefore, 'no file of payments changes');
+  assert.equal(fs.existsSync(pathOf(root, 'payments', 'proposals')), false);
+});
+
+test('a link to a story in no backlog, or with a wrong Title, writes nothing and changes no file', () => {
+  const root = twoBacklogs();
+  const before = { core: snapshot(backlogPath(root, 'core')), payments: snapshot(backlogPath(root, 'payments')) };
+  const unknown = inCore(root, [crossStory(['ZZZ-0009'])]);
+  assert.equal(unknown.ok, false);
+  assert.match(unknown.errors[0], /Story 1 Depends On lists ZZZ-0009, which is not a story in the backlog or in another backlog of the data folder/);
+  const stale = inCore(root, [crossStory([{ id: 'PAY-P-0001', title: 'Login' }])]);
+  assert.equal(stale.ok, false);
+  assert.match(stale.errors[0], /PAY-P-0001 is now "Refund a card payment".*not "Login".*backlog payments/);
+  assert.deepEqual({ core: snapshot(backlogPath(root, 'core')), payments: snapshot(backlogPath(root, 'payments')) }, before);
+  assert.equal(fs.existsSync(pathOf(root, 'core', 'proposals')), false);
+});
+
+test('--check validates a link to another backlog the same way and writes nothing', () => {
+  const root = twoBacklogs();
+  const ok = inCore(root, [crossStory(['PAY-P-0001'])], checkProposal);
+  assert.deepEqual([ok.ok, ok.ids], [true, ['NEW-1']]);
+  assert.equal(inCore(root, [crossStory(['ZZZ-0009'])], checkProposal).ok, false);
+  assert.equal(fs.existsSync(pathOf(root, 'core', 'proposals')), false);
+});
+
+test('a backlog whose file cannot be read holds no stories, so a link to it is refused', () => {
+  const root = twoBacklogs();
+  fs.writeFileSync(pathOf(root, 'payments', 'backlog'), '');
+  assert.match(inCore(root, [crossStory(['PAY-P-0001'])]).errors[0], /PAY-P-0001, which is not a story/);
 });
