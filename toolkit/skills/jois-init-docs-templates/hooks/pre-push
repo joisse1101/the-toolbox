@@ -1,0 +1,45 @@
+#!/bin/sh
+# jois-init:docs begin
+# pre-push: blocks a push when `python scripts/check_docs.py` fails, so docs that drift from the repo never reach the remote.
+#
+# `/jois-init:docs` installs this file into the hooks folder of each clone (the folder that `git rev-parse --git-path hooks` names),
+# so every clone runs that command once. The check reads the working tree, not the commits being pushed, so an uncommitted fix passes.
+# The hook ignores the list of refs that git sends on standard input.
+#
+# It tries `python3`, `python` and `py -3` and takes the first that is Python 3.9 or later (the Windows Store stub on PATH fails the probe).
+# When no such Python or no scripts/check_docs.py is found the push is blocked, because a check that silently skips is worse than a
+# blocked push. `git push --no-verify` skips the hook, for a branch that has no checker.
+
+top=$(git rev-parse --show-toplevel 2>/dev/null)
+if [ -z "$top" ]; then
+  echo "pre-push (docs check): cannot find the repository top, so the docs were not checked. To push anyway, run: git push --no-verify" >&2
+  exit 1
+fi
+
+checker="$top/scripts/check_docs.py"
+if [ ! -f "$checker" ]; then
+  echo "pre-push (docs check): scripts/check_docs.py is missing on this branch, so the docs were not checked. To push anyway, run: git push --no-verify" >&2
+  exit 1
+fi
+
+python_cmd=""
+for candidate in "python3" "python" "py -3"; do
+  # The candidate runs as words on purpose: `py -3` is two words.
+  # shellcheck disable=SC2086
+  if $candidate -c 'import sys; sys.exit(0 if sys.version_info >= (3, 9) else 1)' >/dev/null 2>&1; then
+    python_cmd="$candidate"
+    break
+  fi
+done
+if [ -z "$python_cmd" ]; then
+  echo "pre-push (docs check): no Python 3.9 or later found (tried python3, python, py -3), so the docs were not checked. To push anyway, run: git push --no-verify" >&2
+  exit 1
+fi
+
+# shellcheck disable=SC2086
+if $python_cmd "$checker" --root "$top" </dev/null >&2; then
+  exit 0
+fi
+echo "pre-push (docs check): the docs check failed, so the push was stopped. Run python scripts/check_docs.py to see the problems and fix them, then push again." >&2
+exit 1
+# jois-init:docs end
