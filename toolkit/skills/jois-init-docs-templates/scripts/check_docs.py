@@ -3,6 +3,7 @@
 
 Standard library only. The repo root is the parent of this script's folder (override with `--root`).
 Exits 1 and prints one `file:line: message` per problem, else prints a one-line pass.
+The same checks run for a project on any git host.
 
 Checks:
   1. every relative `.md` link in a page resolves to a page
@@ -14,8 +15,8 @@ Checks:
      and links `Home.md` at most once
   6. a link in a `CLAUDE.md` that points under `wiki/` names an existing file
   7. no file under `wiki/` other than markdown (it would not reach the wiki)
-  8. no two pages share one flat name
-  9. `.github/workflows/wiki-publish.yml`, when present, has a non-comment line that runs
+  8. no two pages share one flat name (a GitHub wiki flattens names; the check runs on every host)
+  9. a GitHub project's `.github/workflows/wiki-publish.yml`, when present, has a non-comment line that runs
      `build_wiki.py --out` (without it `.md` links reach the wiki unrewritten)
   10. every topic folder directly under `wiki/` has a routing row in the root `CLAUDE.md`: a
      table line that links a page under that folder (skipped when there is no root `CLAUDE.md`)

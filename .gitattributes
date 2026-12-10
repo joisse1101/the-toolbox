@@ -8,6 +8,9 @@ toolkit/sample/story-to-code/** text eol=lf
 # The git hooks run with sh, so they need LF endings even in a CRLF checkout.
 toolkit/protect/hooks/* text eol=lf
 
+# The docs pre-push hook template is copied into a clone's hooks folder and run with sh, so it needs LF endings even in a CRLF checkout.
+toolkit/skills/jois-init-docs-templates/hooks/* text eol=lf
+
 # The benchmark tests read their fixtures as text, and `git apply` reads the seeded-defect patch, so both keep LF in a CRLF checkout.
 toolkit/tests/fixtures/benchmark/** text eol=lf
 toolkit/benchmark/cases/** text eol=lf
