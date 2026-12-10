@@ -95,7 +95,7 @@ def test_command_is_model_startable_and_versioned():
     assert "disable-model-invocation" not in frontmatter
     description = frontmatter.split("description:", 1)[1].split("\nallowed-tools:", 1)[0]
     assert "Start only when the user asks or from /jois-code:run" in description
-    assert 'version: "2.2.0"' in frontmatter
+    assert 'version: "2.2.1"' in frontmatter
     assert 'last_updated: "2026-12-09"' in frontmatter
 
 
@@ -276,12 +276,20 @@ def test_writes_are_pre_approved_only_for_wiki_the_claude_md_edit_the_marker_and
     for tool in ("Write", "Edit"):
         assert f"{tool}(wiki/**)" in tools
         assert f"{tool}(**/slices/*/ARCHIVED.md)" in tools
-    assert "Edit(CLAUDE.md)" in tools
-    assert "Write(CLAUDE.md)" not in tools
+    assert "Edit(/CLAUDE.md)" in tools
+    assert "Write(CLAUDE.md)" not in tools and "Write(/CLAUDE.md)" not in tools
     assert [t for t in tools if t.startswith(("Write(", "Edit("))] == [
-        "Write(wiki/**)", "Edit(wiki/**)", "Edit(CLAUDE.md)", "Write(**/slices/*/ARCHIVED.md)",
+        "Write(wiki/**)", "Edit(wiki/**)", "Edit(/CLAUDE.md)", "Write(**/slices/*/ARCHIVED.md)",
         "Edit(**/slices/*/ARCHIVED.md)", "Write(**/slices/*/decisions.md)",
     ]
+
+
+def test_the_claude_md_edit_is_anchored_to_the_root_because_the_other_forms_match_nested_files():
+    # Observed on Claude Code 2.1.337: a bare name and `./CLAUDE.md` also match a nested CLAUDE.md.
+    header = _frontmatter()
+    assert "Edit(CLAUDE.md)" not in header
+    assert "Edit(./CLAUDE.md)" not in header
+    assert "Edit(/CLAUDE.md)" in _allowed_tools()
 
 
 def test_no_push_or_github_call_is_pre_approved_and_commit_only_in_its_one_form():
