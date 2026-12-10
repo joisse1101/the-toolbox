@@ -54,9 +54,10 @@ The target is written first, then the open backlog, and then the links in every 
 
 Use the review skill, then the Review tab or the story form. The skill writes `<backlog>/user-stories/review.csv`, and applying a suggestion edits `<backlog>/user-stories.csv` and marks the row in `review.csv`.
 
-1. Ask Claude to use `jois-story-review` on the backlog. It reads the backlog Epic by Epic against `viewer/shared/guidelines/product-backlog.md`, then writes its findings to `<backlog>/user-stories/review.csv` and reports them in the chat. It never edits `user-stories.csv`, and it treats frozen stories as reference only.
+1. Ask Claude to use `jois-story-review` on the backlog. It reads the backlog Epic by Epic against `viewer/shared/guidelines/product-backlog.md`, and the stories of every other backlog of the data folder, then writes its findings to `<backlog>/user-stories/review.csv` and reports them in the chat. It never edits `user-stories.csv`, and it treats frozen stories as reference only.
 2. Open the **Review** tab, which appears once the review file exists. Each suggestion shows its story, the proposed value, the reason, and Apply and Dismiss. The same suggestion also shows next to its field in the Editor's story form, and the story list shows a count.
 3. Press **Apply** to make the edit, or **Dismiss** to drop it. A suggestion marked out of date can only be dismissed, and one on a frozen story cannot be applied. **Accept all** applies a whole area after you confirm the count.
+   A **Move to <backlog>** suggestion opens the Migrate dialog with the target chosen (see [Migrate stories to another backlog](#migrate-stories-to-another-backlog)), and a **Delete story** suggestion opens the delete confirmation. Accept all leaves both open, because each needs your confirmation.
    Clear all on the Review tab and every other delete or clear in the portal opens one confirmation dialog first, which names what will go and how many. Cancel is focused, and nothing is removed until you press the red button.
 4. Re-run the review after large changes. A later full review replaces the suggestions that are still open, so apply the ones you want first.
 
