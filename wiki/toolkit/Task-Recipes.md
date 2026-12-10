@@ -60,8 +60,8 @@ It asks for every gap, shows the full minutes and saves a file only after you co
 ## Set up the docs
 
 1. Install the skill folder `jois-init-docs-templates`, in the project or in `~/.claude`. The next command reads every file it writes from there and writes nothing when the folder is missing.
-2. `/jois-init:docs` checks the project, then asks one yes or no per write: the checker and builder scripts, the `docs-check` workflow, the pull request checklist line, the `wiki/` starter pages, the publish workflow, the `CLAUDE.md` routing table and the OpenSpec archive guidance.
-3. Do the one-time wiki setup that the command states after it adds the publish workflow: enable the wiki, create one first page in the web interface and set the Actions permission to read and write.
+2. `/jois-init:docs` reads the host from the `origin` remote (GitHub or GitLab, and it asks when the host name is not clear), checks the project, then asks one yes or no per write. Both hosts get the checker and builder scripts, the `wiki/` starter pages, the `CLAUDE.md` routing table and the OpenSpec archive guidance. On GitHub it also asks about the `docs-check` workflow, the publish workflow and the pull request checklist line. On GitLab it asks about the publish script and its test, a git `pre-push` hook that runs the checker, and the checklist line for the merge request template.
+3. Do the one-time wiki setup that the command states after it adds the publish workflow, the publish script or the hook. On GitHub: enable the wiki, create one first page in the web interface and set the Actions permission to read and write. On GitLab: turn the wiki on, put a token with wiki permissions in `WIKI_PUSH_TOKEN` (or keep a saved git login), run `/jois-init:docs` once in each clone to install the hook, and publish by hand after a merge with `python scripts/publish_wiki.py`.
 4. `python scripts/check_docs.py` runs the checker. It fails on a broken link, a page not linked from `Home.md` or the sidebar, a second sidebar link to `Home.md`, a topic folder with no routing row in the root `CLAUDE.md`, or a path in inline code that does not exist.
 
-The first real publish to the GitHub wiki is unchecked until it runs on GitHub.
+The first real publish is unchecked on both hosts until someone runs it. The details are on [Docs Setup](Docs-Setup.md).

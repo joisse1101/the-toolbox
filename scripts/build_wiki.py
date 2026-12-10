@@ -1,5 +1,8 @@
 # jois-init:docs begin
-"""Builds the GitHub wiki from the nested pages under `wiki/`.
+"""Builds the flat pages of a GitHub wiki from the nested pages under `wiki/`.
+
+A GitHub wiki has no folders, so this script flattens the names. A GitLab wiki keeps the folder tree
+and is published with `publish_wiki.py`, which does not use this script's link rewriting.
 
 Standard library only. The repo root is the parent of this script's folder (override with `--root`).
 
@@ -113,7 +116,7 @@ def build_output(wiki: Path, out: Path) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Build the GitHub wiki from wiki/.")
+    parser = argparse.ArgumentParser(description="Build the flat GitHub wiki pages from wiki/.")
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent,
                         help="the repo root (default: the parent of this script's folder)")
     parser.add_argument("--out", type=Path, help="write the flat wiki pages to this folder")

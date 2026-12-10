@@ -1,9 +1,9 @@
 ---
 name: jois-init-docs-templates
-description: Template files for the `/jois-init:docs` command (docs checker, wiki builder, workflows and their tests). Not for direct use; run `/jois-init:docs` instead.
+description: Template files for the `/jois-init:docs` command (docs checker, wiki builder, GitHub workflows, GitLab publisher and pre-push hook, and their tests). Not for direct use; run `/jois-init:docs` instead.
 metadata:
-  version: "1.3.0"
-  last_updated: "2026-12-09"
+  version: "1.4.0"
+  last_updated: "2026-12-10"
 ---
 # Templates for /jois-init:docs
 
@@ -11,16 +11,30 @@ Purpose: this folder holds the files that `/jois-init:docs` copies into a projec
 
 ## Contents
 
+Each file serves one host, or both. The command reads the host from the `origin` remote and copies only the files of that host.
+
+Both hosts:
+
 - `scripts/build_wiki.py`: lists the pages under `wiki/` and flattens them for the GitHub wiki. It writes neither `Home.md` nor `_Sidebar.md`.
 - `scripts/tests/test_build_wiki.py`: tests for the builder.
 - `scripts/check_docs.py`: the drift checker (links, orphans of `Home.md`, inline-code paths, `CLAUDE.md` sizes, unpublished files). It keeps the hand-written `_Sidebar.md` complete (every page linked once, every link resolving, at most one link to `Home.md`) and checks that a `CLAUDE.md` link into `wiki/` names an existing file. It also fails once per topic folder (the first folder under `wiki/`) when the root `CLAUDE.md` has no table row that links a page under it, and it skips that check when there is no root `CLAUDE.md`.
 - `scripts/tests/test_check_docs.py`: tests for the checker.
 - `wiki/Home.md` and `wiki/_Sidebar.md`: the starter pages, with no markers. The command copies each only when it is missing, and the repo edits them by hand.
+- `pr-checklist-line.md`: the one pull request checklist line. On GitHub it goes into `.github/pull_request_template.md`, and on GitLab into `.gitlab/merge_request_templates/Default.md`.
+- `openspec-archive-guidance.yml`: the archive guidance entry for `openspec/config.yaml` (`operations.archive.guidance`).
+
+GitHub only:
+
 - `workflows/docs-check.yml`: runs the checker on every pull request.
 - `workflows/wiki-publish.yml`: builds the flat pages and mirrors them one way into the GitHub wiki.
-- `pr-checklist-line.md`: the one pull request checklist line.
 - `claude-md-routing.md`: the routing section for the root `CLAUDE.md`. Its heading and bullets sit between the markers, and the starter table sits directly below the end marker with no markers, because the repo owns the table.
-- `openspec-archive-guidance.yml`: the archive guidance entry for `openspec/config.yaml` (`operations.archive.guidance`).
+
+GitLab only:
+
+- `scripts/publish_wiki.py`: publishes `wiki/` by hand to the GitLab wiki, keeping the folders. It runs the checker first.
+- `scripts/tests/test_publish_wiki.py`: tests for the publisher, run against a local bare repository.
+- `hooks/pre-push`: the git hook that runs the checker before each push, because the project has no CI runner. The command writes it into the clone's hooks folder with LF line endings.
+- `claude-md-routing-gitlab.md`: the same routing section as `claude-md-routing.md`, with bullets that name the GitLab wiki, the publisher and the hook. The starter table below the end marker is the same.
 
 ## Rules
 

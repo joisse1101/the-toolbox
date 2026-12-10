@@ -1,17 +1,17 @@
 ---
 name: "JOIS: Init Docs"
-description: "Set up the docs process in this project: nested pages in wiki/, a drift checker, a builder, a one-way wiki publish and a PR checklist line"
-allowed-tools: Bash(git status:*), Bash(git remote:*), Bash(git diff:*), Bash(python scripts/build_wiki.py:*), Bash(python scripts/check_docs.py:*), Bash(python -m pytest scripts/tests:*), Read, Glob, Edit, Write
+description: "Set up the docs process in this project, for GitHub or GitLab: nested pages in wiki/, a drift checker, a builder, a one-way wiki publish (workflows on GitHub, a publish script and a pre-push hook on GitLab) and a PR checklist line"
+allowed-tools: Bash(git status:*), Bash(git remote:*), Bash(git diff:*), Bash(git rev-parse:*), Bash(git config --get:*), Bash(chmod +x:*), Bash(python scripts/build_wiki.py:*), Bash(python scripts/check_docs.py:*), Bash(python -m pytest scripts/tests:*), Read, Glob, Edit, Write
 disable-model-invocation: true
 metadata:
-  version: "1.5.0"
-  last_updated: "2026-12-09"
+  version: "1.6.0"
+  last_updated: "2026-12-10"
 ---
 
 Set the docs process up in the project this runs in.
 
 The pages live in `wiki/` at the repo root as nested topic folders and are the source of truth.
-The GitHub wiki is a one-way copy of them.
+The project's wiki on its host (GitHub or GitLab) is a one-way copy of them.
 
 ## Rules
 
@@ -27,8 +27,29 @@ The GitHub wiki is a one-way copy of them.
 - Never create a `docs/wiki/` folder.
 - Build the flat output only in a temporary folder, never in the repo.
 - Write only inside this project.
+- The one exception is the git hooks folder, which the GitLab hook in step 3 uses. It is inside the project's git directory. In a worktree it is the main checkout's shared `.git/hooks`, and it counts as inside the project.
 - A re-run never changes an existing starter page. `wiki/Home.md` and `wiki/_Sidebar.md` carry no markers, because the repo owns them from the first write.
 - The `CLAUDE.md` routing table is repo-owned in the same way. It carries no markers, and a re-run never changes its rows. Only the migration in step 6 moves rows, and it keeps every one.
+
+## Host
+
+The host decides which files the command writes. Read it once, in step 1, and use it in every later step.
+
+Run `git remote get-url origin` and take the host name from the URL. Three forms occur:
+
+- `https://<host>/<path>`
+- `ssh://git@<host>/<path>`
+- `git@<host>:<path>`
+
+Classify the host:
+
+- `github.com` means GitHub.
+- A host name containing `gitlab` means GitLab.
+- Any other host, or no `origin`, means the host is not known. Ask one question: is the project on GitHub or GitLab? Name the evidence found: `.github/workflows/`, `.gitlab/` and `.gitlab-ci.yml`, each only when it exists.
+
+When the question gets no answer, such as in a headless run, the host stays unknown. Then write only the host-neutral parts: the checker, the builder, their tests, the starter pages and the OpenSpec guidance. Skip the workflows, the publisher, the hook, the PR line and the routing block, and say which parts were skipped.
+
+Never call `glab` or `gh` to find the host. A repo with no `origin` still gets the setup, as far as the host allows.
 
 ## Markers
 
@@ -54,28 +75,41 @@ The GitHub wiki is a one-way copy of them.
 - Otherwise show the diff and ask before changing it.
 - A whole-file template (script, test, workflow): a yes replaces the file.
 - A section template (`CLAUDE.md` routing, PR line, OpenSpec guidance): a yes adds the block and keeps the rest of the file. The `CLAUDE.md` routing section also brings its starter table, unless the file already has a routing table (step 6).
+- Add a section after one blank line, and write it in the target file's line ending (LF or CRLF), so the file never mixes the two.
 - On a no, leave the file untouched and report `skipped`.
+- A `pre-push` hook without markers is never replaced and never appended to. Step 3 says what to do.
 
 ## Steps
 
 1. **Check the project (read-only).**
    - Run `git status`. If this is not a git repository, say so and stop. Write nothing.
-   - Run `git remote -v`. Note whether a GitHub remote exists.
-   - Look for `wiki/`, a root `CLAUDE.md`, `openspec/config.yaml` and a PR template (`.github/pull_request_template.md`).
+   - Read the host, as the Host section says. Run `git remote get-url origin`, classify the URL and report the host. If the host is not known, ask the one host question now, before any question about a write.
+   - A missing `origin` does not stop the setup. Say the wiki cannot be published until one exists.
+   - Look for `wiki/`, a root `CLAUDE.md`, `openspec/config.yaml` and the host's PR template: `.github/pull_request_template.md` on GitHub, `.gitlab/merge_request_templates/Default.md` on GitLab.
+   - Look for managed files of the other host, which means files that hold `jois-init:docs` markers. On GitLab these are `.github/workflows/docs-check.yml`, `.github/workflows/wiki-publish.yml` and `.github/pull_request_template.md`. On GitHub these are `scripts/publish_wiki.py`, a `pre-push` hook in the hooks folder and `.gitlab/merge_request_templates/Default.md`. Name each one found, say it does not run on this host and delete none of them.
    - Look for the template folder, as in the Rules.
    - Report all findings in plain words before the first question about a write.
-   - A missing GitHub remote does not stop the setup. Say the publish workflow will not work until one exists.
 2. **Add the checker, builder and tests.**
    - Files: `scripts/check_docs.py`, `scripts/build_wiki.py`, `scripts/tests/test_check_docs.py`, `scripts/tests/test_build_wiki.py`, all from the template's `scripts/` folder.
    - Why: the checker fails the build when a page drifts from the repo, and the builder makes the flat wiki pages.
    - Ask once per file, as the Rules say. A file that matches its template is reported as unchanged and not asked about.
    - The scripts need only Python.
-3. **Add the `docs-check` workflow and the PR line.**
-   - Ask separately about `.github/workflows/docs-check.yml` (from `workflows/docs-check.yml`) and about the PR checklist line.
+3. **Add the docs check and the PR line.**
+   - On GitHub, ask separately about `.github/workflows/docs-check.yml` (from `workflows/docs-check.yml`) and about the PR checklist line.
    - The workflow runs the checker on every pull request.
-   - The PR line comes from `pr-checklist-line.md`. It goes into `.github/pull_request_template.md`.
+   - On GitLab, write no workflow. Ask separately about the `pre-push` hook and about the PR checklist line.
+   - On an unknown host, skip both and say so.
+   - The PR line comes from `pr-checklist-line.md`. On GitHub it goes into `.github/pull_request_template.md`. On GitLab it goes into `.gitlab/merge_request_templates/Default.md`.
    - Create the template with the block when none exists.
    - Otherwise add the block and leave the other text as it is.
+   - **The GitLab hook.** The template is `hooks/pre-push`. It runs `scripts/check_docs.py` before each push, because the project has no CI runner.
+     - The target is the file `pre-push` in the folder that `git rev-parse --git-path hooks` names.
+     - Write it with LF line endings, exactly as the template has them, even when the installed template copy has CRLF. Then run `chmod +x` on it.
+     - First run `git config --get core.hooksPath`. If it prints a value, write nothing, show the line to add to the hook in that folder, and report `skipped`.
+     - If a `pre-push` hook exists and holds no markers, never replace it and never append to it. Show the line to add, `python scripts/check_docs.py || exit 1`, and say to put it before any `exec` line of that hook and to use `python3` where `python` is not Python 3. Report `skipped`.
+     - If it holds the markers, follow the Markers section.
+     - Skip the hook when step 2 was refused, because the checker is not there. Say why.
+     - The hook blocks every push while the check fails. So when the check in step 4 or step 9 still fails, for example on a missing routing row, say that pushes stay blocked until it passes.
 4. **Add the `wiki/` skeleton.**
    - Why: the checker and the publish step need a `Home.md` and a `_Sidebar.md`, and the repo then edits both by hand.
    - Ask first. Then copy the template's `wiki/Home.md` and `wiki/_Sidebar.md` into `wiki/`, each only when it is missing.
@@ -84,14 +118,19 @@ The GitHub wiki is a one-way copy of them.
    - Then run `python scripts/check_docs.py` and report what it prints.
    - If it fails on pages the project already had, show the failures and change nothing.
    - If it says `no routing row`, a topic folder of `wiki/` has no table row in the root `CLAUDE.md`. Tell the user to add one table row by hand that links a page under `wiki/<topic>/`. The row goes in the routing table, which the repo owns. Step 6 offers the routing section, with its starter table, when there is none. Outside step 6, the command never edits an existing `CLAUDE.md`, and it never changes the rows of a routing table.
-5. **Add the publish workflow.**
+5. **Add the publisher.**
    - This comes after the checks, so a repo never publishes pages that nothing guards.
-   - Ask first. Then write `.github/workflows/wiki-publish.yml` from `workflows/wiki-publish.yml`.
+   - On GitHub, ask first. Then write `.github/workflows/wiki-publish.yml` from `workflows/wiki-publish.yml`.
    - If the file already holds the markers, follow Markers instead: show the diff and ask before replacing.
-   - After it is added or replaced, state the setup notes below.
-   - After a no, or when the block is unchanged, do not state them.
+   - On GitLab, write no workflow. Ask once per file about `scripts/publish_wiki.py` and `scripts/tests/test_publish_wiki.py`, both from the template's `scripts/` folder.
+   - The GitLab publisher runs the checker before it publishes, so skip it when step 2 was refused, and say why.
+   - Never run a real publish from this command.
+   - On an unknown host, skip this step and say so.
+   - After the workflow, the script or the test is added or replaced, state the setup notes for the host.
+   - After a no, or when everything is unchanged, do not state them.
 6. **Offer `CLAUDE.md` routing.**
-   - Ask separately, as one diff with one question. The section comes from `claude-md-routing.md`: the heading and bullets sit between the markers, and the starter table with its Home row sits directly below the end marker.
+   - Ask separately, as one diff with one question. The section comes from `claude-md-routing.md` on GitHub and from `claude-md-routing-gitlab.md` on GitLab. The heading and bullets sit between the markers, and the starter table with its Home row sits directly below the end marker.
+   - On an unknown host, skip the routing block and say so.
    - The table carries no markers. The repo owns it from the first write, so a re-run never compares it with the template and never changes its rows.
    - **Finding a routing table outside the markers.** It is the first markdown table, outside fenced code and outside the markers, that has a row linking a page under `wiki/<folder>/`. A link into a nested page counts. This is the rule `check_docs.py` and the archive command use for a routing row.
    - **No root `CLAUDE.md`.** Create it with the routing section: the block and the starter table.
@@ -116,30 +155,58 @@ The GitHub wiki is a one-way copy of them.
    - Show the diff (`git diff openspec/config.yaml`) and ask before keeping it.
 8. **Read back.**
    - Read each file written from disk and check its marker lines appear exactly once each, as the Markers section defines them.
+   - Read a written hook back too, and check it has no CRLF line endings.
    - The routing table carries no markers, so the read-back does not look for any around it. After a migration, read `CLAUDE.md` again and check that every row and every hand-written line of the old file is still there.
    - List a part as added only after this read-back matched.
 9. **Report in one line**, in the form below.
-   - Then state the setup notes if the publish workflow was added or replaced.
+   - Then state the setup notes of the host if the publish workflow, the publisher or the hook was added or replaced.
+   - Then, if the other host's managed files were found in step 1, name them again in one line, say they do not run on this host and say none was deleted.
    - Then, if the user declined a replacement and `python scripts/check_docs.py` still fails, name the file and say the check keeps failing until the block is replaced or fixed by hand.
-   - Then say the first real publish is unchecked: it runs only on GitHub.
+   - Then say the first real publish is unchecked. On GitHub, say the first real publish is unchecked: it runs only on GitHub. On GitLab, say the first real publish to the GitLab wiki is unchecked until someone runs the publisher.
+
+   On GitHub:
 
    ```
-   checker: added | builder: added | workflows: added | PR line: added | CLAUDE.md routing: skipped | OpenSpec guidance: skipped
+   host: github | checker: added | builder: added | workflows: added | PR line: added | CLAUDE.md routing: skipped | OpenSpec guidance: skipped
    ```
+
+   On GitLab:
+
+   ```
+   host: gitlab | checker: added | builder: added | publisher: added | pre-push hook: added | PR line: added | CLAUDE.md routing: skipped | OpenSpec guidance: skipped
+   ```
+
+   When the host is not known, the line starts with `host: unknown`, and each host-dependent field (`workflows`, `publisher`, `pre-push hook`, `PR line`, `CLAUDE.md routing`) shows `skipped`.
 
    Each field takes one value: `added`, `replaced`, `unchanged`, `skipped` or `skipped (declined)`.
+   - `host`: `github`, `gitlab` or `unknown`. It is a name, not one of the values.
    - `checker`: `scripts/check_docs.py` and its test.
    - `builder`: `scripts/build_wiki.py`, its test and the skeleton.
-   - `workflows`: `docs-check.yml` and `wiki-publish.yml`. If the two differ, write `docs-check=added, wiki-publish=skipped (declined)` when a replacement was declined.
+   - `workflows` (GitHub only): `docs-check.yml` and `wiki-publish.yml`. If the two differ, write `docs-check=added, wiki-publish=skipped (declined)` when a replacement was declined.
+   - `publisher` (GitLab only): `scripts/publish_wiki.py` and its test.
+   - `pre-push hook` (GitLab only): the hook in the hooks folder. A foreign hook, or a set `core.hooksPath`, gives `skipped`.
    - `PR line`, `CLAUDE.md routing` and `OpenSpec guidance`: the block in its file. For `CLAUDE.md routing`, `replaced` also covers a migration the user accepted and `skipped (declined)` a migration the user refused.
 
 ## Setup notes
 
-State these four facts once the publish workflow is added or replaced, before the report:
+State the notes of the host once the publish workflow, the publisher or the hook is added or replaced, before the report. None of these can be set by this command.
+
+### GitHub
+
+State these four facts:
 
 - The repo's wiki must be enabled (Settings, Features, Wikis).
 - One first wiki page must be created once in the web interface. Git cannot clone an empty wiki.
 - Actions workflow permission must be set to read and write (Settings, Actions, General, Workflow permissions).
 - Publishing deletes every wiki page that is not in `wiki/`. Wiki edits are warned about and then overwritten.
 
-None of these can be set by this command.
+### GitLab
+
+State these facts:
+
+- The project's wiki must be turned on (Settings, General, Visibility, Wiki).
+- Publishing needs a token in `WIKI_PUSH_TOKEN`, or a saved git login, that can push to the wiki: a fine-grained token with the wiki create, read, update and delete permissions, or a token with the `write_repository` scope from an account with a role such as Developer.
+- Publish by hand from the default branch after a merge, with `python scripts/publish_wiki.py`. The option `--out DIR` builds the pages without pushing.
+- Install the hook once in each clone, by running this command there. Or copy the template hook into the folder that `git rev-parse --git-path hooks` names.
+- The hook checks the working tree, so an uncommitted fix passes it.
+- Publishing deletes every wiki page that is not in `wiki/`. Wiki edits are warned about and then overwritten.
