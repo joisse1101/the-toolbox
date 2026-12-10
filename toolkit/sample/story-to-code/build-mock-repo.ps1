@@ -71,7 +71,8 @@ $upTo = [array]::IndexOf($Stages, $Stage)
 # A relative -Path is taken from the repo root. The trailing separator keeps '.scratchy' out, and '.scratch' itself is refused.
 $Mock = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($RepoRoot, $Path)).TrimEnd('\', '/')
 $ScratchRoot = Join-Path $RepoRoot '.scratch'
-if (-not $Mock.StartsWith($ScratchRoot + '\', [System.StringComparison]::OrdinalIgnoreCase)) {
+# Use the platform's separator: a literal '\' refuses every path on Linux, where CI runs this script with pwsh.
+if (-not $Mock.StartsWith($ScratchRoot + [System.IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase)) {
     Stop-Script "Refusing -Path '$Path': it resolves to $Mock, which is not a folder inside $ScratchRoot. Nothing was changed."
 }
 
@@ -127,7 +128,7 @@ try {
         # The patch adds wiki/Streaks.md and a Home link but no sidebar line, and the docs checker fails a page the sidebar does not list.
         # The archived stage lists it in the same form, so add that line here, in a commit of its own, to keep the working tree clean.
         if ($name -eq 'built') {
-            $sidebar = Join-Path $Mock 'wiki\_Sidebar.md'
+            $sidebar = Join-Path (Join-Path $Mock 'wiki') '_Sidebar.md'
             $sidebarText = [System.IO.File]::ReadAllText($sidebar)
             if ($sidebarText -notmatch 'Streaks\.md') {
                 $eol = if ($sidebarText.Contains("`r`n")) { "`r`n" } else { "`n" }
