@@ -177,7 +177,7 @@ The command SHALL offer one checklist line for the pull request template: if beh
 - **THEN** the line SHALL be added between markers and the template's other text SHALL be unchanged
 
 ### Requirement: OpenSpec archive guidance
-When the project has an `openspec/config.yaml`, the command SHALL offer archive guidance between `jois-init:docs` markers. The guidance SHALL tell the archiver to update the affected page in `wiki/` first, to list each new page in `wiki/_Sidebar.md`, to link a new topic folder from `wiki/Home.md` and give it a row in the `CLAUDE.md` routing table, and then to run the checker and fix every problem it reports. It SHALL NOT touch the guidance managed by `jois-init:opsx`.
+When the project has an `openspec/config.yaml`, the command SHALL offer archive guidance between `jois-init:docs` markers. The guidance SHALL tell the archiver to update the affected page in `wiki/` first, to list each new page in `wiki/_Sidebar.md`, to link a new topic folder from `wiki/Home.md` and give it a row in the `CLAUDE.md` routing table, and then to run the checker and fix every problem it reports. It SHALL also tell the archiver that a change to a design that a wiki page holding `archive:` blocks (a `design.md` or a flat topic page) records edits that page's `## Current design` section, adding the section under the page title on a `design.md` or before the first block on a flat page when it is missing, edits a row in place and keeps its key at the start of the Source cell, never deletes a row but marks it `Superseded by ...` instead, and never edits a slice's marked `archive:` block or a `## Sources` row. It SHALL NOT touch the guidance managed by `jois-init:opsx`.
 
 #### Scenario: Both commands managed
 - **WHEN** `openspec/config.yaml` holds `jois-init:opsx` blocks and the user agrees
@@ -186,6 +186,10 @@ When the project has an `openspec/config.yaml`, the command SHALL offer archive 
 #### Scenario: Guidance names the navigation edits
 - **WHEN** the guidance block is added
 - **THEN** it SHALL name `wiki/_Sidebar.md`, `wiki/Home.md`, the routing table in `CLAUDE.md` and `python scripts/check_docs.py`
+
+#### Scenario: Guidance names the current design section
+- **WHEN** the guidance block is added
+- **THEN** it SHALL name `## Current design` and say that slice blocks and `## Sources` rows are not edited
 
 ### Requirement: Shipped scripts are tested
 The templates the command ships SHALL include tests for the checker and the builder. The tests SHALL cover a nested page for each check and for flattening, and the toolkit's checks SHALL fail when a template is missing its tests.
@@ -292,6 +296,7 @@ The shipped checker SHALL fail, once per topic folder, when the topic is missing
 #### Scenario: Broken routing link reported once
 - **WHEN** a table row links `wiki/payments/gone.md`, which does not exist, and no other row links the topic
 - **THEN** the broken link SHALL be reported once by the `CLAUDE.md` link check, and the topic SHALL count as routed
+
 ### Requirement: Routing table owned by the repo
 The `CLAUDE.md` routing section SHALL hold, between `jois-init:docs` markers, only its heading and its fixed bullets, one of which asks for one row per topic folder. The routing table SHALL sit directly below the end marker, with no markers of its own. The repo SHALL own the table from its first write, and a re-run SHALL NOT compare it with the template or change its rows.
 

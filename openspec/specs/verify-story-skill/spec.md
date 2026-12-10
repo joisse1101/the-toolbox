@@ -115,11 +115,15 @@ Verify SHALL check that each task of the stored slice can be built in the curren
 - **THEN** verify reports a feasibility finding naming the task by id, the page or file that states the rule and the line that decides it
 
 ### Requirement: Verify finds silent contradictions with the wiki
-Verify SHALL report a statement of the slice that a wiki page contradicts when no row of the slice's `Changes to existing specs` section records the change.
+Verify SHALL report a statement of the slice that a wiki page contradicts when no row of the slice's `Changes to existing specs` section records the change. On a wiki page that holds `archive:` blocks (a `design.md` or a flat topic page) it SHALL compare the slice's decisions with the `## Current design` section first, because a slice block is history and may be out of date.
 
 #### Scenario: Silent contradiction
 - **WHEN** the slice says a user has many roles and a wiki page says one, with no row recording the change
 - **THEN** verify reports a contradiction naming the wiki page and the line that decides it, and tells the user to answer it with a story or a spec-change row
+
+#### Scenario: Current design decides
+- **WHEN** a slice block names framework A, the page's `## Current design` names framework B, and the slice assumes framework B
+- **THEN** verify reports no contradiction for that decision
 
 ### Requirement: Verify checks spec-change rows against the wiki
 Verify SHALL compare each row of the slice's `Changes to existing specs` section with the wiki. A row is wrong when an `added` row names an existing page, when a `modified` or `removed` row names a missing page, or when its "What changes" cell does not match the page.
