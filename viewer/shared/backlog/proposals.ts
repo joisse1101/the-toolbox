@@ -197,6 +197,19 @@ export interface StoryList {
 }
 
 const headerKey = (h: string): string => h.trim().toLowerCase();
+
+// Place each copy (a story with no code yet) after the last story of its Epic in `target`, or at the end when the target
+// has none, and renumber the target with its `initials`. A migration and a split that creates a story in another backlog
+// place their stories this way. Returns a new list; the input is not changed.
+export function placeAfterEpic(target: readonly Story[], copies: readonly Story[], initials: string): Story[] {
+  const placed = target.slice();
+  for (const c of copies) {
+    const last = placed.map(liveEpic).lastIndexOf(liveEpic(c));
+    placed.splice(last < 0 ? placed.length : last + 1, 0, c);
+  }
+  return renumber(placed, initials);
+}
+
 const TEMP_CODE = (i: number): string => `\u0000migrating-${i}`; // cannot clash with a real ID
 
 // Move the source stories whose internal `id` is in `ids` into the target backlog. `source` and `target` are the two
@@ -247,12 +260,7 @@ export function migrateStories(args: {
     const cells = targetHeaders.map((h) => s.cells[sourceAt.get(headerKey(h)) ?? -1] ?? '');
     return { ...s, id: nextId++, code: '', frozen: false, epic, codedEpic: epic, cells, dependsOn: [...s.dependsOn], ambiguous: [...s.ambiguous] };
   });
-  const placed = target.stories.map(padded);
-  for (const c of copies) {
-    const last = placed.map(liveEpic).lastIndexOf(c.epic);
-    placed.splice(last < 0 ? placed.length : last + 1, 0, c);
-  }
-  const newTarget = renumber(placed, targetInitials);
+  const newTarget = placeAfterEpic(target.stories.map(padded), copies, targetInitials);
   const newCode = new Map(newTarget.map((s) => [s.id, s.code] as const));
   const forwards = new Map(chosen.map((s, i) => [s.code, newCode.get(copies[i].id) ?? ''] as const));
 

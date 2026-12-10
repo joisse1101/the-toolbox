@@ -8,6 +8,7 @@ import { parseStory, roleIsBlank, parseCriteria } from '../backlog/story-text.ts
 import { POINTS, newStory, storyCellText, emptyCriterion } from '../backlog/model.ts';
 import { renumber, commitEpics, wouldCycle } from '../backlog/ids.ts';
 import { resolveStoryRef } from '../backlog/story-ref.ts';
+import { placeAfterEpic } from '../backlog/proposals.ts';
 
 // A finding as the model sends it: loose until validateFindings has checked it.
 export type Finding = Record<string, unknown>;
@@ -38,8 +39,9 @@ export const REVIEW_COLUMNS = [
 ];
 export const FIELDS = [
   'Epic', 'Feature', 'Title', 'User Story', 'Sprint points', 'Depends On', 'User Acceptance Criteria', 'Notes', 'Clarifications',
+  'Backlog', 'Story', // whole-story rows: Backlog (a move, or the backlog a new story is created in) and Story (a delete)
 ];
-export const ACTIONS = ['replace', 'add', 'remove', 'append', 'resolve', 'add-story'];
+export const ACTIONS = ['replace', 'add', 'remove', 'append', 'resolve', 'add-story', 'move', 'delete'];
 // Actions an older version wrote. The writer rejects them; a file that holds one still loads, and the row is shown as stale.
 const LEGACY_ACTIONS = ['unlock'];
 export const AREAS = ['Hierarchy', 'INVEST', 'Acceptance criteria', 'Clarification', 'Consistency'];
@@ -57,7 +59,17 @@ const ALLOWED_ACTIONS: Record<string, string[]> = {
   Clarifications: ['append', 'resolve'], // append: the question to ask, Apply adds it with an empty answer; resolve: the decision for Notes, Apply also removes the question
   'Depends On': ['add', 'remove'],
   'User Acceptance Criteria': ['add', 'replace', 'remove'],
+  Backlog: ['move'], // an `add-story` row may also use it, to name the backlog the new story is created in
+  Story: ['delete'],
 };
+// The one field each whole-story action fits.
+const WHOLE_STORY_FIELD: Record<string, string> = { move: 'Backlog', delete: 'Story' };
+
+// The data folder as the validator needs it: the reviewed backlog's name and every other backlog with its stories.
+export interface DataFolder {
+  backlog: string;
+  others: { name: string; stories: Story[] }[];
+}
 
 const NEW_ID = /^NEW-\d+$/;
 const AC_LABEL = /^\s*AC(\d+)\s*:/i;
@@ -193,19 +205,32 @@ const pairNumber = (v: unknown): number => (typeof v === 'number' ? v : Number(/
 // A finding on a frozen story is rejected. A finding may carry `storyTitle` (the Title of the story it
 // names) and a Depends On finding `targetTitle` (the Title of the story in Suggested): a Title that is given is checked against the
 // backlog, and with `requireTitles` it must be given. The Titles are not part of the stored row.
-export function validateFindings(findings: unknown, backlog: { stories: Story[] }, { requireTitles = false }: { requireTitles?: boolean } = {}): string[] {
+// `dataFolder` (the reviewed backlog's name and the other backlogs) lets a move or a split's new story name another
+// backlog, and a Depends On add name a story of another backlog; without it those rows are rejected as unchecked and
+// a Depends On add may name only a story of this backlog.
+export function validateFindings(
+  findings: unknown,
+  backlog: { stories: Story[] },
+  { requireTitles = false, dataFolder }: { requireTitles?: boolean; dataFolder?: DataFolder } = {},
+): string[] {
   if (!Array.isArray(findings)) return ['The input must be a JSON array of findings.'];
   const errors: string[] = [];
   const stories = backlog.stories;
   const byCode = new Map<string, Story[]>();
   for (const s of stories) if (s.code) byCode.set(s.code, [...(byCode.get(s.code) ?? []), s]);
+  const others = dataFolder?.others ?? [];
+  const otherCodes = new Set(others.flatMap((o) => o.stories.map((s) => s.code)).filter(Boolean));
+  const holdsStory = (code: string): boolean => byCode.has(code) || otherCodes.has(code);
 
   const rows = (findings as (Finding | null | undefined)[]).map((f) => ({
     storyId: str(f?.storyId), field: str(f?.field), action: str(f?.action), suggested: str(f?.suggested),
     reason: str(f?.reason), area: str(f?.area), confidence: str(f?.confidence), group: str(f?.group),
     storyTitle: str(f?.storyTitle), targetTitle: str(f?.targetTitle), pair: pairNumber(f?.pair),
   }));
-  const refs = stories.filter((s) => s.code).map((s) => ({ code: s.code, title: s.title, epic: s.epic, feature: s.feature }));
+  const refOf = (s: Story) => ({ code: s.code, title: s.title, epic: s.epic, feature: s.feature });
+  const refs = stories.filter((s) => s.code).map(refOf);
+  // Every story a Depends On entry may name: this backlog's and, with the data folder, the other backlogs'.
+  const linkRefs = [...refs, ...others.flatMap((o) => o.stories.filter((s) => s.code).map(refOf))];
 
   // New stories declared per group, for Depends On targets and the Title check.
   const newIds = new Map<string, Set<string>>(); // group -> Set of NEW ids
@@ -216,6 +241,10 @@ export function validateFindings(findings: unknown, backlog: { stories: Story[] 
     newIds.get(r.group)!.add(r.storyId);
     if (r.field === 'Title' && r.suggested) newTitles.set(`${r.group}|${r.storyId}`, true);
   }
+  // Findings per story: a story with a move or a delete takes no other finding.
+  const findingsOn = new Map<string, number>();
+  for (const r of rows) findingsOn.set(r.storyId, (findingsOn.get(r.storyId) ?? 0) + 1);
+  const backlogRowOf = new Set<string>(); // group|id of the new stories that already have a Backlog row
 
   rows.forEach((r, i) => {
     const at = `Finding ${i + 1}${r.storyId ? ` (${r.storyId} ${r.field})` : ''}`;
@@ -225,12 +254,19 @@ export function validateFindings(findings: unknown, backlog: { stories: Story[] 
     if (!ACTIONS.includes(r.action)) bad(`Action "${r.action}" is not one of ${ACTIONS.join(', ')}.`);
     if (!AREAS.includes(r.area)) bad(`Area "${r.area}" is not one of ${AREAS.join(', ')}.`);
     if (!CONFIDENCES.includes(r.confidence)) bad(`Confidence "${r.confidence}" is not one of ${CONFIDENCES.join(', ')}.`);
-    if (!r.suggested) bad('Suggested is empty: every finding must carry a field edit.');
+    if (!r.suggested && r.action !== 'delete') bad('Suggested is empty: every finding must carry a field edit.');
     if (!r.reason) bad('Reason is empty.');
     if (!r.storyId) {
       bad('Story ID is empty.');
       return;
     }
+
+    // A backlog named by a move, or by a split's new story: another backlog of the data folder.
+    const checkTarget = (target: string): void => {
+      if (!dataFolder) bad(`the backlog ${target} cannot be checked: the data folder was not given.`);
+      else if (target === dataFolder.backlog) bad(`${target} is the reviewed backlog: name another backlog of the data folder.`);
+      else if (!others.some((o) => o.name === target)) bad(`${target} is not a backlog of the data folder (the others are ${others.map((o) => o.name).join(', ') || 'none'}).`);
+    };
 
     const isNew = r.action === 'add-story';
     let story: Story | null = null;
@@ -238,6 +274,11 @@ export function validateFindings(findings: unknown, backlog: { stories: Story[] 
       if (!NEW_ID.test(r.storyId)) bad(`an add-story row needs a Story ID like NEW-1, not "${r.storyId}".`);
       if (!r.group) bad('an add-story row needs a Group.');
       else if (!newTitles.get(`${r.group}|${r.storyId}`)) bad(`new story ${r.storyId} in group "${r.group}" has no Title row.`);
+      if (r.field === 'Backlog') {
+        const own = `${r.group}|${r.storyId}`;
+        if (backlogRowOf.has(own)) bad(`new story ${r.storyId} has more than one Backlog row: it is created in one backlog.`);
+        backlogRowOf.add(own);
+      }
     } else {
       if (NEW_ID.test(r.storyId)) bad(`${r.storyId} is a new-story ID, so the Action must be add-story.`);
       const ref = resolveStoryRef(refs, { id: r.storyId, title: r.storyTitle }, { required: requireTitles });
@@ -251,13 +292,22 @@ export function validateFindings(findings: unknown, backlog: { stories: Story[] 
       else story = matches[0];
       if (story?.frozen) bad(`${r.storyId} is frozen: leave it out of the review and suggest a superseding story in the report.`);
       if (FIELDS.includes(r.field) && ACTIONS.includes(r.action) && !ALLOWED_ACTIONS[r.field].includes(r.action)) {
-        bad(`Action ${r.action} does not fit Field ${r.field} (allowed: ${ALLOWED_ACTIONS[r.field].join(', ')}).`);
+        const only = WHOLE_STORY_FIELD[r.action];
+        bad(`Action ${r.action} does not fit Field ${r.field}${only ? `: ${r.action} fits only ${only}` : ` (allowed: ${ALLOWED_ACTIONS[r.field].join(', ')})`}.`);
+      }
+      if (r.action === 'move' || r.action === 'delete') {
+        if (r.confidence !== 'confirm') bad(`a ${r.action} is always confirm, so the user decides at Apply.`);
+        if (r.group) bad(`a ${r.action} row takes no Group.`);
+        if (r.action === 'delete' && r.suggested) bad('a delete row has an empty Suggested: there is no new value to suggest.');
+        if ((findingsOn.get(r.storyId) ?? 0) > 1) bad(`${r.storyId} is ${r.action === 'move' ? 'moved' : 'deleted'}, and a ${r.action === 'move' ? 'moved' : 'deleted'} story takes no other suggestion in the same review.`);
       }
     }
 
     // Value checks per field.
     if (r.suggested && FIELDS.includes(r.field)) {
-      if (r.field === 'User Story') {
+      if (r.field === 'Backlog') {
+        if (r.action === 'move' || isNew) checkTarget(r.suggested);
+      } else if (r.field === 'User Story') {
         const us = parseStory(r.suggested);
         if (!us.ok || roleIsBlank(us.asA) || blank(us.iWant) || blank(us.soThat)) bad('User Story must read "As a ..., I want ..., so that ...".');
       } else if (r.field === 'Sprint points') {
@@ -293,17 +343,17 @@ export function validateFindings(findings: unknown, backlog: { stories: Story[] 
         if (r.action === 'remove') {
           // A remove deletes an entry the story lists, whether or not a story holds it (a missing code, itself, a NEW-<n>).
           if (story && !story.dependsOn.includes(target)) bad(`${r.storyId} does not depend on ${target}.`);
-          else if (byCode.has(target) && target !== r.storyId) {
-            const named = resolveStoryRef(refs, { id: target, title: r.targetTitle }, { required: requireTitles, key: 'targetTitle' });
+          else if (holdsStory(target) && target !== r.storyId) {
+            const named = resolveStoryRef(linkRefs, { id: target, title: r.targetTitle }, { required: requireTitles, key: 'targetTitle' });
             if (!named.ok) bad(`Suggested: ${named.message}`);
           }
         } else if (target === r.storyId) bad('a story cannot depend on itself.');
         else if (NEW_ID.test(target)) {
           if (!inGroup) bad(`${target} is not a new story in group "${r.group}".`);
         } else {
-          const named = resolveStoryRef(refs, { id: target, title: r.targetTitle }, { required: requireTitles, key: 'targetTitle' });
+          const named = resolveStoryRef(linkRefs, { id: target, title: r.targetTitle }, { required: requireTitles, key: 'targetTitle' });
           if (!named.ok) bad(`Suggested: ${named.message}`);
-          else if (!byCode.has(target)) bad(`${target} is not a story in the backlog.`);
+          else if (!holdsStory(target)) bad(`${target} is not a story in the backlog${dataFolder ? ' or in another backlog of the data folder' : ''}.`);
         }
       }
     }
@@ -321,7 +371,8 @@ export function validateFindings(findings: unknown, backlog: { stories: Story[] 
 }
 
 // Adds Current (from the backlog as read) and Status open. Assumes validateFindings found no errors.
-export function fillCurrent(findings: readonly Finding[], backlog: { stories: Story[] }): ReviewRow[] {
+// A move's Current is the reviewed backlog's name (`dataFolder.backlog`), a delete's the story's Title.
+export function fillCurrent(findings: readonly Finding[], backlog: { stories: Story[] }, dataFolder?: Pick<DataFolder, 'backlog'>): ReviewRow[] {
   const byCode = new Map(backlog.stories.filter((s) => s.code).map((s) => [s.code, s]));
   return findings.map((f) => {
     const row: ReviewRow = {
@@ -329,6 +380,14 @@ export function fillCurrent(findings: readonly Finding[], backlog: { stories: St
       reason: str(f.reason), area: str(f.area), confidence: str(f.confidence) as ReviewRow['confidence'], group: str(f.group), status: 'open', // validateFindings checked the confidence
     };
     const story = byCode.get(row.storyId);
+    if (row.action === 'move') {
+      row.current = dataFolder?.backlog ?? '';
+      return row;
+    }
+    if (row.action === 'delete') {
+      row.current = story?.title ?? '';
+      return row;
+    }
     if (story && row.action === 'resolve') {
       row.current = readPairs(story)[pairNumber(f.pair) - 1]?.q ?? '';
       return row;
@@ -366,18 +425,25 @@ const findStory = (stories: readonly Story[], code: string): Story | null => {
 // { state: 'open' }, { state: 'stale', why } or { state: 'frozen' } (current, but its story is frozen, so it can never
 // be applied). add-story rows are never stale on their own (their group decides).
 // An old unlock row is always stale: a story cannot be unlocked or unfrozen any more.
-export function suggestionState(row: ReviewRow, stories: readonly Story[]): SuggestionState {
+// `backlogs` are the names of the data folder's backlogs: with it a move is stale when its target is not one of them
+// (without it the target is not checked). A move or a delete of a frozen story is frozen.
+export function suggestionState(row: ReviewRow, stories: readonly Story[], backlogs?: readonly string[]): SuggestionState {
   if (LEGACY_ACTIONS.includes(row.action)) return { state: 'stale', why: 'unlock rows are no longer used: a frozen story cannot be unfrozen' };
-  const base = editState(row, stories);
+  const base = editState(row, stories, backlogs);
   if (base.state === 'open' && row.action !== 'add-story' && findStory(stories, row.storyId)?.frozen) return { state: 'frozen' };
   return base;
 }
 
-function editState(row: ReviewRow, stories: readonly Story[]): SuggestionState {
+function editState(row: ReviewRow, stories: readonly Story[], backlogs?: readonly string[]): SuggestionState {
   if (row.action === 'add-story') return { state: 'open' };
   const story = findStory(stories, row.storyId);
   if (!story) return { state: 'stale', why: `${row.storyId} no longer exists or was renumbered` };
   const stale = (why: string): SuggestionState => ({ state: 'stale', why });
+
+  if (row.action === 'delete') return { state: 'open' };
+  if (row.action === 'move') {
+    return backlogs && !backlogs.includes(row.suggested) ? stale(`the backlog ${row.suggested} no longer exists`) : { state: 'open' };
+  }
 
   if (row.field === 'Depends On') {
     const has = story.dependsOn.includes(row.suggested);
@@ -437,20 +503,25 @@ export function unitsOf(rows: readonly ReviewRow[]): ReviewUnit[] {
 }
 
 // { state: 'open' }, { state: 'stale', why } or { state: 'frozen' } for a whole unit (stale wins over frozen).
-export function unitState(unit: ReviewUnit, stories: readonly Story[]): SuggestionState {
+// `backlogs` as for suggestionState.
+export function unitState(unit: ReviewUnit, stories: readonly Story[], backlogs?: readonly string[]): SuggestionState {
   let frozen = false;
   for (const row of unit.rows) {
-    const s = suggestionState(row, stories);
+    const s = suggestionState(row, stories, backlogs);
     if (s.state === 'stale') return s;
     if (s.state === 'frozen') frozen = true;
   }
   return frozen ? { state: 'frozen' } : { state: 'open' };
 }
 
+// A row this module does not apply as an edit of the one backlog: a move, a delete, or a split's new story in another
+// backlog. The viewer applies these by its own paths (the migration, the delete, splitAcrossBacklogs).
+const needsOwnPath = (r: ReviewRow): boolean => r.action === 'move' || r.action === 'delete' || r.field === 'Backlog';
+
 // Why Accept all leaves a unit alone before trying it, or null when it may be tried: a `confirm` default needs a
-// human check, and a frozen story cannot be edited.
+// human check (so does a move, a delete or a split into another backlog), and a frozen story cannot be edited.
 function skipReason(unit: ReviewUnit, stories: readonly Story[]): SkipReason | null {
-  if (unit.rows.some((r) => r.confidence === 'confirm')) return 'check';
+  if (unit.rows.some((r) => r.confidence === 'confirm' || needsOwnPath(r))) return 'check';
   return unitState(unit, stories).state === 'frozen' ? 'frozen' : null;
 }
 
@@ -507,8 +578,11 @@ export function criterionNumberOf(unit: ReviewUnit, story: Story): number | null
 
 // The row as the screen shows it: the AC<n> labels are generated numbers, so a criterion row shows the number its
 // criterion has now (a replace or remove) or will get (an add: the end of the list), not the one the review saw.
+// A move reads "Move to <backlog>" and a delete "Delete story" (the Title stays in `current`).
 // Display only: the stored row, and so the matching, is untouched.
 export function displayRow(row: ReviewRow, stories: readonly Story[]): ReviewRow {
+  if (row.action === 'move') return { ...row, suggested: `Move to ${row.suggested}` };
+  if (row.action === 'delete') return { ...row, suggested: 'Delete story' };
   if (row.field !== 'User Acceptance Criteria' || !['replace', 'remove', 'add'].includes(row.action)) return row;
   const story = findStory(stories, row.storyId);
   if (!story || story.rawCriteria !== null) return row;
@@ -593,14 +667,30 @@ function buildNewStory(headers: readonly string[], rows: readonly ReviewRow[], o
   return s;
 }
 
+// The error for a row that is not an edit of this backlog, or null.
+function ownPathError(row: ReviewRow): string | null {
+  if (row.action === 'move') return 'Cannot apply: a move is applied by migrating the story to its backlog, not as an edit of this one.';
+  if (row.action === 'delete') return 'Cannot apply: a delete is applied by deleting the story, not as an edit of its fields.';
+  if (row.field === 'Backlog') return 'Cannot apply: a new story in another backlog is created in that backlog, not in this one.';
+  return null;
+}
+
+// The error for a row whose suggestion is stale or whose story is frozen, or null.
+function stateError(row: ReviewRow, stories: readonly Story[]): string | null {
+  const s = suggestionState(row, stories);
+  if (s.state === 'stale') return `Cannot apply: ${s.why}.`;
+  if (s.state === 'frozen') return `Cannot apply: ${row.storyId} is frozen and cannot be edited.`;
+  return null;
+}
+
 // Apply the rows of one unit (one row, or a whole group) to the stories. Pure: returns { stories } or { error }
 // and never changes the input. Edits go through the same helpers as manual edits (commitEpics / renumber), so IDs
 // and Depends On links keep following their stories. `initials` are the backlog's.
+// A unit that holds a move, a delete or a `Backlog` row is refused here: the viewer applies it by its own path.
 export function applySuggestions(stories: Story[], rows: readonly ReviewRow[], headers: readonly string[], initials: string): ApplyResult {
   for (const row of rows) {
-    const s = suggestionState(row, stories);
-    if (s.state === 'stale') return { error: `Cannot apply: ${s.why}.` };
-    if (s.state === 'frozen') return { error: `Cannot apply: ${row.storyId} is frozen and cannot be edited.` };
+    const refused = ownPathError(row) ?? stateError(row, stories);
+    if (refused) return { error: refused };
   }
 
   interface DependsOnLink {
@@ -691,16 +781,122 @@ export function applySuggestions(stories: Story[], rows: readonly ReviewRow[], h
   return { stories: next, createdIds: [...created.values()].map((s) => s.id) };
 }
 
+// A backlog a split may create stories in: its name (as a `Backlog` row writes it), its stories, its own headers (the
+// source's are used when absent) and its initials.
+export interface SplitTarget {
+  name: string;
+  stories: Story[];
+  headers?: readonly string[];
+  initials: string;
+}
+
+export type SplitResult =
+  | { stories: Story[]; createdIds: number[]; targets: { name: string; stories: Story[]; created: Story[] }[] }
+  | { error: string };
+
+// Apply a split group whose new stories may go to other backlogs: a new story with a `Backlog` row is created in that
+// target, the others in the source as applySuggestions creates them. `source` is the reviewed backlog's stories,
+// `headers` and `initials` its own. The original is narrowed, each remote new story is built from its rows and placed
+// in its target as a migrated story is (after the last story of its Epic, numbered with the target's initials), and the
+// group's Depends On rows then name the final codes, also between backlogs.
+// Pure: nothing is changed in the input. Returns the source's stories, `createdIds` (the new stories kept in the source)
+// and, for each target that gained stories, its new list and the stories created (with their final IDs); or { error } and
+// nothing is applied, for example when a target is not given.
+export function splitAcrossBacklogs(args: {
+  source: Story[];
+  targets: readonly SplitTarget[];
+  rows: readonly ReviewRow[];
+  headers: readonly string[];
+  initials: string;
+}): SplitResult {
+  const { source, targets, rows, headers, initials } = args;
+  const keyOf = (r: ReviewRow): string => `${r.group}|${r.storyId}`;
+  const remoteTarget = new Map<string, string>(); // group|NEW-n -> name of the backlog it is created in
+  for (const r of rows) if (r.action === 'add-story' && r.field === 'Backlog') remoteTarget.set(keyOf(r), r.suggested.trim());
+
+  for (const row of rows) {
+    const refused = row.action === 'move' || row.action === 'delete' ? ownPathError(row) : stateError(row, source);
+    if (refused) return { error: refused };
+  }
+  const byName = new Map(targets.map((t) => [t.name, t] as const));
+  for (const name of new Set(remoteTarget.values())) {
+    if (!byName.has(name)) return { error: `Cannot apply: the backlog ${name} is not available.` };
+  }
+
+  // The rows of a remote new story, and the links that name one, wait until every story has its final code.
+  const isRemote = (r: ReviewRow): boolean => r.action === 'add-story' && remoteTarget.has(keyOf(r));
+  const linksRemote = (r: ReviewRow): boolean => r.field === 'Depends On' && r.action !== 'remove' && remoteTarget.has(`${r.group}|${r.suggested}`);
+  const deferred = rows.filter((r) => isRemote(r) || linksRemote(r));
+  const local = rows.filter((r) => !deferred.includes(r));
+
+  const applied = applySuggestions(source, local, headers, initials);
+  if ('error' in applied) return applied;
+  const localKeys = [...new Set(local.filter((r) => r.action === 'add-story').map(keyOf))]; // in the order applySuggestions creates them
+  const localId = new Map(localKeys.map((k, i) => [k, applied.createdIds[i]] as const));
+  const anchor = rows.find((r) => r.action !== 'add-story');
+  const anchorId = anchor ? findStory(source, anchor.storyId)?.id : undefined;
+  const original = applied.stories.find((s) => s.id === anchorId);
+
+  // Build each remote new story and place it in its target.
+  let nextId = Math.max(0, ...applied.stories.map((s) => s.id), ...targets.flatMap((t) => t.stories.map((s) => s.id))) + 1;
+  const made = new Map<string, Story>(); // group|NEW-n -> the story, as built
+  for (const [key, name] of remoteTarget) {
+    const target = byName.get(name) as SplitTarget; // checked above
+    const fields = rows.filter((r) => isRemote(r) && keyOf(r) === key && r.field !== 'Depends On' && r.field !== 'Backlog');
+    made.set(key, { ...buildNewStory(target.headers ?? headers, fields, original), id: nextId++ });
+  }
+  const placed = new Map<string, Story[]>(); // target name -> its list with the new stories
+  for (const target of targets) {
+    const mine = [...made].filter(([key]) => remoteTarget.get(key) === target.name).map(([, s]) => s);
+    if (mine.length) placed.set(target.name, placeAfterEpic(target.stories, mine, target.initials));
+  }
+
+  // Depends On last. Every story is found by its id, because its code may have changed in the renumbers above.
+  let list = applied.stories;
+  const lists = new Map(placed);
+  const everyStory = [...source, ...targets.flatMap((t) => t.stories)];
+  const finalCode = (id: number | undefined): string => [list, ...lists.values()].flat().find((s) => s.id === id)?.code ?? '';
+  const targetId = (r: ReviewRow): number | undefined => {
+    const t = r.suggested;
+    if (NEW_ID.test(t)) return made.get(`${r.group}|${t}`)?.id ?? localId.get(`${r.group}|${t}`);
+    return everyStory.find((s) => s.code === t)?.id;
+  };
+  for (const r of deferred.filter((x) => x.field === 'Depends On')) {
+    const fromId = r.action === 'add-story'
+      ? (made.get(keyOf(r))?.id ?? localId.get(keyOf(r)))
+      : findStory(source, r.storyId)?.id;
+    const fromCode = finalCode(fromId);
+    const toCode = finalCode(targetId(r));
+    if (!fromCode || !toCode) return { error: 'Cannot apply: a dependency needs both stories to have an ID (set their Epic).' };
+    const addTo = (s: Story): Story => (s.id === fromId && !s.dependsOn.includes(toCode) ? { ...s, dependsOn: [...s.dependsOn, toCode] } : s);
+    const sameList = (stories: readonly Story[]): boolean => stories.some((s) => s.id === fromId) && stories.some((s) => s.code === toCode);
+    if (sameList(list) && wouldCycle(list, fromCode, toCode)) return { error: `Cannot apply: ${fromCode} depending on ${toCode} would create a dependency cycle.` };
+    list = list.map(addTo);
+    for (const [name, stories] of lists) lists.set(name, stories.map(addTo));
+  }
+
+  return {
+    stories: list,
+    createdIds: applied.createdIds,
+    targets: targets.filter((t) => lists.has(t.name)).map((t) => {
+      const stories = lists.get(t.name) as Story[];
+      const ids = new Set([...made].filter(([key]) => remoteTarget.get(key) === t.name).map(([, s]) => s.id));
+      return { name: t.name, stories, created: stories.filter((s) => ids.has(s.id)) };
+    }),
+  };
+}
+
 // The story a unit is shown on: the story of its first row that edits an existing story (a split group is shown
 // on the story it narrows). undefined for a unit that only creates stories.
 export const unitStoryCode = (unit: ReviewUnit): string | undefined => unit.rows.find((r) => r.action !== 'add-story')?.storyId;
 
 // Open suggestions per story code (stale ones do not count; ones held back because the story is frozen do). A group counts once.
-export function openCounts(rows: readonly ReviewRow[], stories: readonly Story[]): Map<string, number> {
+// `backlogs` as for suggestionState.
+export function openCounts(rows: readonly ReviewRow[], stories: readonly Story[], backlogs?: readonly string[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const unit of unitsOf(rows)) {
     const code = unitStoryCode(unit);
-    if (!code || unitState(unit, stories).state === 'stale') continue;
+    if (!code || unitState(unit, stories, backlogs).state === 'stale') continue;
     counts.set(code, (counts.get(code) ?? 0) + 1);
   }
   return counts;
@@ -783,9 +979,11 @@ export function orphanUnits(rows: readonly ReviewRow[], stories: readonly Story[
 
 // The Review tab: open suggestions grouped by Area (in backlog order within an Area), and a separate list of the
 // ones that are out of date (stale, or their story is gone). Every unit still has its row indexes for Dismiss.
+// `backlogs` (the data folder's names) lets a move to a backlog that is gone show as out of date.
 export function reviewOverview(
   rows: readonly ReviewRow[],
   stories: readonly Story[],
+  backlogs?: readonly string[],
 ): { sections: { area: string; units: ReviewUnit[] }[]; outOfDate: ReviewUnit[]; openCount: number } {
   const order = new Map<string, number>();
   stories.forEach((s, i) => {
@@ -795,7 +993,7 @@ export function reviewOverview(
   const outOfDate: ReviewUnit[] = [];
   for (const unit of unitsOf(rows)) {
     const code = unitStoryCode(unit);
-    const state: SuggestionState = code !== undefined && order.has(code) ? unitState(unit, stories) : { state: 'stale', why: `${code ?? 'the story'} no longer exists or was renumbered` };
+    const state: SuggestionState = code !== undefined && order.has(code) ? unitState(unit, stories, backlogs) : { state: 'stale', why: `${code ?? 'the story'} no longer exists or was renumbered` };
     if (state.state === 'stale') {
       outOfDate.push(unit);
       continue;

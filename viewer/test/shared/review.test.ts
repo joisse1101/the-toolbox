@@ -5,7 +5,7 @@ import {
   parseReview, serializeReview, validateFindings, fillCurrent, mergeStatus, suggestionState, applySuggestions,
   unitsOf, unitState, acceptAll, acceptSummaryText, criterionNumberOf, displayRow, openCounts, openUnitsFor, moveReviewRows, retargetRows, reviewOverview, REVIEW_COLUMNS,
 } from '#shared/review/review.ts';
-import type { ApplyResult, Finding, ReviewUnit, SkipReason } from '#shared/review/review.ts';
+import type { ApplyResult, DataFolder, Finding, ReviewUnit, SkipReason } from '#shared/review/review.ts';
 import type { Criterion, ReviewRow, Story } from '#shared/types.ts';
 
 type Applied = Extract<ApplyResult, { stories: Story[] }> & { error?: undefined };
@@ -62,11 +62,11 @@ test('valid findings pass validation', () => {
 
 test('unknown story, bad enums and empty suggestion are all reported together', () => {
   const errors = validateFindings(
-    [finding({ storyId: 'ZZ-0009' }), finding({ action: 'delete' }), finding({ suggested: '' }), finding({ area: 'Misc' })],
+    [finding({ storyId: 'ZZ-0009' }), finding({ action: 'archive' }), finding({ suggested: '' }), finding({ area: 'Misc' })],
     backlog(),
   );
   assert.ok(errors.some((e) => e.includes('ZZ-0009')));
-  assert.ok(errors.some((e) => e.includes('Action "delete"')));
+  assert.ok(errors.some((e) => e.includes('Action "archive"')));
   assert.ok(errors.some((e) => e.includes('Suggested is empty')));
   assert.ok(errors.some((e) => e.includes('Area "Misc"')));
 });
@@ -920,4 +920,211 @@ test('moveReviewRows: an empty target gets the moved rows alone, and nothing mov
   assert.deepEqual(none.source, rows);
   assert.deepEqual(none.target, []);
   assert.deepEqual(moveReviewRows([], [], ['B1-IAM-0001']), { source: [], target: [], moved: 0, indexes: [] });
+});
+
+// ---------- whole-story rows and other backlogs (move, delete, Backlog, Depends On across backlogs) ----------
+
+// The data folder as the writer sees it from `core` (the reviewed backlog): one other backlog, `payments`.
+const PAYMENTS_CSV =
+  'ID,Epic,Feature,Title,User Story,Sprint points,Depends On,User Acceptance Criteria,Notes\r\n' +
+  'B2-P-0001,Payments,Cards,Pay by card,"As a user, I want to pay by card, so that I can buy",5,,,\r\n' +
+  'B2-B-0001,Billing,Invoices,Send invoice,"As a user, I want an invoice, so that I can book it",3,,,\r\n';
+const payments = () => loadBacklog(PAYMENTS_CSV, { initials: 'B2' });
+const folder = (): DataFolder => ({ backlog: 'core', others: [{ name: 'payments', stories: payments().stories }] });
+
+const move = (over: Finding = {}): Finding => finding({
+  storyId: 'B1-IAM-0003', field: 'Backlog', action: 'move', suggested: 'payments', confidence: 'confirm', area: 'Hierarchy', ...over,
+});
+const remove = (over: Finding = {}): Finding => finding({
+  storyId: 'B1-IAM-0001', field: 'Story', action: 'delete', suggested: '', confidence: 'confirm', ...over,
+});
+const withFolder = { dataFolder: folder() };
+
+test('Move written: the row holds the reviewed backlog in Current and stays confirm', () => {
+  const b = backlog();
+  assert.deepEqual(validateFindings([move()], b, withFolder), []);
+  const [row] = fillCurrent([move()], b, withFolder.dataFolder);
+  assert.equal(row.current, 'core');
+  assert.equal(row.suggested, 'payments');
+  assert.equal(row.confidence, 'confirm');
+  assert.equal(row.status, 'open');
+  assert.equal(row.group, '');
+});
+
+test('Unknown move target: a backlog the data folder lacks, or the reviewed backlog itself, is rejected naming it', () => {
+  const b = backlog();
+  const unknown = validateFindings([move({ suggested: 'billing' })], b, withFolder);
+  assert.equal(unknown.length, 1);
+  assert.match(unknown[0], /billing is not a backlog of the data folder/);
+  const same = validateFindings([move({ suggested: 'core' })], b, withFolder);
+  assert.equal(same.length, 1);
+  assert.match(same[0], /core is the reviewed backlog/);
+  assert.ok(validateFindings([move()], b).some((e) => e.includes('payments cannot be checked'))); // no data folder: the target cannot be trusted
+});
+
+test('A moved story takes no other suggestion in the same review', () => {
+  const b = backlog();
+  const errors = validateFindings([move(), finding({ storyId: 'B1-IAM-0003', field: 'Title', suggested: 'SSO sign-in' })], b, withFolder);
+  assert.ok(errors.some((e) => /moved story takes no other suggestion in the same review/.test(e)), errors.join('|'));
+  assert.deepEqual(validateFindings([move(), finding({ storyId: 'B1-IAM-0001' })], b, withFolder), []); // another story is free
+});
+
+test('Move fits only the Backlog field, is always confirm and takes no Group', () => {
+  const b = backlog();
+  assert.ok(validateFindings([move({ field: 'Epic' })], b, withFolder).some((e) => e.includes('move fits only Backlog')));
+  assert.ok(validateFindings([move({ confidence: 'ready' })], b, withFolder).some((e) => e.includes('move is always confirm')));
+  assert.ok(validateFindings([move({ group: 'g' })], b, withFolder).some((e) => e.includes('takes no Group')));
+  assert.ok(validateFindings([move({ suggested: '' })], b, withFolder).some((e) => e.includes('Suggested is empty')));
+});
+
+test('Delete written: Current is the story Title and Suggested stays empty', () => {
+  const b = backlog();
+  assert.deepEqual(validateFindings([remove()], b, withFolder), []);
+  assert.deepEqual(validateFindings([remove()], b), []); // a delete needs no data folder
+  const [row] = fillCurrent([{ ...remove(), current: 'LIES' }], b);
+  assert.equal(row.current, 'Login');
+  assert.equal(row.suggested, '');
+  assert.equal(row.confidence, 'confirm');
+});
+
+test('Delete must be confirmed, with an empty Suggested, no Group and no other suggestion', () => {
+  const b = backlog();
+  assert.ok(validateFindings([remove({ confidence: 'ready' })], b).some((e) => e.includes('delete is always confirm')));
+  assert.ok(validateFindings([remove({ suggested: 'x' })], b).some((e) => e.includes('empty Suggested')));
+  assert.ok(validateFindings([remove({ group: 'g' })], b).some((e) => e.includes('takes no Group')));
+  assert.ok(validateFindings([remove({ field: 'Title' })], b).some((e) => e.includes('delete fits only Story')));
+  const both = validateFindings([remove(), finding()], b); // finding() is a Title replace on the same story
+  assert.ok(both.some((e) => e.includes('deleted story takes no other suggestion')), both.join('|'));
+  assert.ok(validateFindings([remove(), move({ storyId: 'B1-IAM-0001' })], b, withFolder).length >= 2); // a story is moved or deleted, not both
+});
+
+test('Move and delete of a frozen story are rejected naming the story', () => {
+  const frozen = frozenBacklog();
+  for (const f of [move({ storyId: 'B1-IAM-0002' }), remove({ storyId: 'B1-IAM-0002' })]) {
+    const errors = validateFindings([f], frozen, withFolder);
+    assert.ok(errors.some((e) => e.includes('B1-IAM-0002 is frozen')), errors.join('|'));
+  }
+});
+
+test('Frozen after the review: a move or a delete row shows as frozen and is never applied', () => {
+  const b = backlog();
+  const rows = rowsFor([move({ storyId: 'B1-IAM-0002' }), remove({ storyId: 'B1-IAM-0003' })], b);
+  const frozen = b.stories.map((s) => ({ ...s, frozen: s.code === 'B1-IAM-0002' || s.code === 'B1-IAM-0003' }));
+  assert.deepEqual(suggestionState(rows[0], frozen), { state: 'frozen' });
+  assert.deepEqual(suggestionState(rows[1], frozen), { state: 'frozen' });
+  assert.equal(unitState(unitsOf(rows)[0], frozen).state, 'frozen');
+  assert.ok((applySuggestions(frozen, rows, b.headers, INITIALS) as Refused).error);
+});
+
+test('A split group may create a new story in another backlog: one Backlog row per new story, naming another backlog', () => {
+  const b = backlog();
+  const group = (extra: Finding[] = []) => [
+    finding({ storyId: 'B1-IAM-0003', field: 'Title', suggested: 'SSO sign-in', confidence: 'confirm', group: 'split-3' }),
+    finding({ storyId: 'NEW-1', field: 'Title', action: 'add-story', suggested: 'Send invoice by SSO', confidence: 'confirm', group: 'split-3' }),
+    finding({ storyId: 'NEW-1', field: 'Backlog', action: 'add-story', suggested: 'payments', confidence: 'confirm', group: 'split-3' }),
+    ...extra,
+  ];
+  assert.deepEqual(validateFindings(group(), b, withFolder), []);
+  const second = finding({ storyId: 'NEW-1', field: 'Backlog', action: 'add-story', suggested: 'payments', confidence: 'confirm', group: 'split-3' });
+  assert.ok(validateFindings(group([second]), b, withFolder).some((e) => e.includes('more than one Backlog row')));
+  const unknown = group().map((r) => (r.field === 'Backlog' ? { ...r, suggested: 'billing' } : r));
+  assert.ok(validateFindings(unknown, b, withFolder).some((e) => e.includes('billing is not a backlog of the data folder')));
+  const reviewed = group().map((r) => (r.field === 'Backlog' ? { ...r, suggested: 'core' } : r));
+  assert.ok(validateFindings(reviewed, b, withFolder).some((e) => e.includes('core is the reviewed backlog')));
+  assert.ok(validateFindings(group(), b).some((e) => e.includes('cannot be checked'))); // without the data folder
+  const [back] = fillCurrent(group(), b).filter((r) => r.field === 'Backlog');
+  assert.equal(back.current, '');
+  assert.equal(back.suggested, 'payments');
+});
+
+test('Depends On a story of another backlog: accepted with the data folder, still rejected for a story no backlog holds', () => {
+  const b = backlog();
+  const dep = (over: Finding = {}) => finding({ storyId: 'B1-IAM-0003', field: 'Depends On', action: 'add', suggested: 'B2-P-0001', ...over });
+  assert.deepEqual(validateFindings([dep()], b, withFolder), []);
+  assert.deepEqual(validateFindings([dep({ storyTitle: 'SSO Login', targetTitle: 'Pay by card' })], b, { ...withFolder, requireTitles: true }), []);
+  assert.ok(validateFindings([dep()], b).length); // without the data folder nothing changes: not a story of this backlog
+  const none = validateFindings([dep({ suggested: 'B9-ZZZ-0001' })], b, withFolder);
+  assert.ok(none.some((e) => e.includes('B9-ZZZ-0001')), none.join('|'));
+  const title = validateFindings([dep({ targetTitle: 'Something else' })], b, withFolder);
+  assert.ok(title.some((e) => e.includes('B2-P-0001 is now "Pay by card"') && e.includes('not "Something else"')), title.join('|'));
+  assert.ok(validateFindings([dep()], b, { ...withFolder, requireTitles: true }).some((e) => e.includes('needs the story\'s current Title')));
+});
+
+test('a Depends On remove names a story of another backlog by its Title only when the data folder holds it', () => {
+  const linked = loadBacklog(CSV.replace('SSO Login,"As a user, I want SSO, so that no credentials",55,,,', 'SSO Login,"As a user, I want SSO, so that no credentials",55,B2-P-0001,,'), { initials: INITIALS });
+  const rm = finding({ storyId: 'B1-IAM-0003', field: 'Depends On', action: 'remove', suggested: 'B2-P-0001', targetTitle: 'Wrong' });
+  assert.deepEqual(validateFindings([rm], linked), []);
+  assert.ok(validateFindings([rm], linked, withFolder).some((e) => e.includes('B2-P-0001 is now "Pay by card"')));
+});
+
+test('a file with a move row and a delete row round-trips and loads as two suggestions, each with its own unit', () => {
+  const b = backlog();
+  const rows = rowsFor([move(), remove()], b);
+  rows[0].current = 'core';
+  const back = parseReview(serializeReview(rows)) as Parsed;
+  assert.equal(back.skipped, 0);
+  assert.deepEqual(back.rows, rows);
+  const units = unitsOf(back.rows);
+  assert.equal(units.length, 2);
+  assert.deepEqual(back.rows.map((r) => [r.field, r.action]), [['Backlog', 'move'], ['Story', 'delete']]);
+  assert.deepEqual(suggestionState(back.rows[0], b.stories, ['core', 'payments']), { state: 'open' });
+  assert.deepEqual(suggestionState(back.rows[1], b.stories), { state: 'open' });
+});
+
+test('Target gone: a move is stale when its backlog is not listed or its story is gone; without a list the target is not checked', () => {
+  const b = backlog();
+  const [row] = rowsFor([move()], b).map((r) => ({ ...r, current: 'core' }));
+  assert.equal(suggestionState(row, b.stories).state, 'open');
+  assert.equal(suggestionState(row, b.stories, ['core', 'payments']).state, 'open');
+  const gone = suggestionState(row, b.stories, ['core', 'payments-2']);
+  assert.equal(gone.state, 'stale');
+  assert.match('why' in gone ? gone.why : '', /payments/);
+  assert.equal(suggestionState(row, b.stories.filter((s) => s.code !== 'B1-IAM-0003'), ['payments']).state, 'stale');
+  assert.equal(unitState(unitsOf([row])[0], b.stories, ['payments-2']).state, 'stale');
+  const overview = reviewOverview([row], b.stories, ['payments-2']);
+  assert.equal(overview.outOfDate.length, 1);
+  assert.equal(reviewOverview([row], b.stories, ['payments']).openCount, 1);
+  assert.equal(openCounts([row], b.stories, ['payments-2']).size, 0);
+});
+
+test('a delete is stale when its story is gone', () => {
+  const b = backlog();
+  const [row] = rowsFor([remove()], b);
+  assert.equal(suggestionState(row, b.stories.filter((s) => s.code !== 'B1-IAM-0001')).state, 'stale');
+});
+
+test('applySuggestions refuses a move, a delete and a split with a Backlog row, naming the action', () => {
+  const b = backlog();
+  const [mv, del] = rowsFor([move(), remove()], b);
+  assert.match((applySuggestions(b.stories, [mv], b.headers, INITIALS) as Refused).error, /move/);
+  assert.match((applySuggestions(b.stories, [del], b.headers, INITIALS) as Refused).error, /delete/);
+  const split = rowsFor([
+    finding({ storyId: 'B1-IAM-0003', field: 'Title', suggested: 'SSO sign-in', confidence: 'confirm', group: 'g' }),
+    finding({ storyId: 'NEW-1', field: 'Title', action: 'add-story', suggested: 'Elsewhere', confidence: 'confirm', group: 'g' }),
+    finding({ storyId: 'NEW-1', field: 'Backlog', action: 'add-story', suggested: 'payments', confidence: 'confirm', group: 'g' }),
+  ], b);
+  assert.match((applySuggestions(b.stories, split, b.headers, INITIALS) as Refused).error, /another backlog/);
+});
+
+test('Accept all leaves a move, a delete and a split into another backlog open, as needs a check', () => {
+  const b = backlog();
+  const rows = rowsFor([move(), remove(), finding({ storyId: 'B1-IAM-0002', suggested: 'Sign out' })], b);
+  // Even a row written as `ready` is left alone: this module never moves or deletes.
+  const loose = rows.map((r) => (r.action === 'move' || r.action === 'delete' ? { ...r, confidence: 'ready' as const } : r));
+  const r = acceptAll(b.stories, unitsOf(loose), b.headers, INITIALS);
+  assert.equal(r.applied.length, 1);
+  assert.deepEqual(r.skipped.map((s) => s.reason), ['check', 'check']);
+  assert.equal(r.stories.length, 3);
+  assert.ok(r.stories.some((s) => s.code === 'B1-IAM-0001'));
+  assert.ok(r.stories.some((s) => s.code === 'B1-IAM-0003'));
+});
+
+test('displayRow reads a move as "Move to <backlog>" and a delete as "Delete story", leaving the stored row alone', () => {
+  const b = backlog();
+  const [mv, del] = rowsFor([move(), remove()], b);
+  assert.equal(displayRow(mv, b.stories).suggested, 'Move to payments');
+  assert.equal(displayRow(del, b.stories).suggested, 'Delete story');
+  assert.equal(displayRow(del, b.stories).current, 'Login');
+  assert.equal(mv.suggested, 'payments');
+  assert.equal(del.suggested, '');
 });
