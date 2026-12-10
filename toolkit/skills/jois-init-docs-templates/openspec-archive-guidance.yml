@@ -1,3 +1,4 @@
       # jois-init:docs begin (managed by /jois-init:docs; edits here are overwritten)
       - "Before archiving, update the page in wiki/ that the change affects, so the docs match the new behavior. List each new page in wiki/_Sidebar.md. For a new topic folder, also link it from wiki/Home.md and add a row to the routing table in CLAUDE.md. Then run python scripts/check_docs.py and fix every problem it reports."
+      - "When the change alters a design that a wiki page holding archive: blocks records (a design.md or a flat topic page), edit that page's ## Current design section (when it is missing, add it under the page title on a design.md, or before the first block on a flat page). Edit a row in place and keep its key at the start of the Source cell; never delete a row, mark it Superseded by ... instead. Never edit a slice's marked archive: block or a ## Sources row, because they are history that /jois-code:archive rewrites."
       # jois-init:docs end
