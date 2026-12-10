@@ -151,12 +151,211 @@ def test_step_4_leaves_the_routing_rows_to_the_repo():
     assert "never changes the rows of a routing table" in step
 
 
-# Task 2.5: the version
+# Host-aware setup (change host-aware-init-docs)
 
-def test_command_is_versioned_for_the_migration():
+def _section(heading):
+    return _text().split(f"\n## {heading}", 1)[1].split("\n## ", 1)[0]
+
+
+def _setup_notes(host):
+    return _section("Setup notes").split(f"\n### {host}", 1)[1].split("\n### ", 1)[0]
+
+
+def test_host_section_names_the_url_forms_and_the_classification():
+    host = _section("Host")
+    assert "`git remote get-url origin`" in host
+    assert "`https://<host>/<path>`" in host
+    assert "`ssh://git@<host>/<path>`" in host
+    assert "`git@<host>:<path>`" in host
+    assert "`github.com` means GitHub" in host
+    assert "A host name containing `gitlab` means GitLab" in host
+
+
+def test_host_section_asks_one_question_with_evidence_for_an_unknown_host():
+    host = _section("Host")
+    assert "Any other host, or no `origin`" in host
+    assert "Ask one question: is the project on GitHub or GitLab?" in host
+    assert "`.github/workflows/`, `.gitlab/` and `.gitlab-ci.yml`" in host
+
+
+def test_host_section_writes_only_neutral_parts_without_an_answer():
+    host = _section("Host")
+    assert "When the question gets no answer" in host
+    assert "write only the host-neutral parts" in host
+    assert "the checker, the builder, their tests, the starter pages and the OpenSpec guidance" in host
+    assert "Skip the workflows, the publisher, the hook, the PR line and the routing block, and say which parts were skipped" in host
+
+
+def test_host_section_never_calls_a_host_cli_and_keeps_going_without_origin():
+    host = _section("Host")
+    assert "Never call `glab`" in host
+    assert "A repo with no `origin` still gets the setup" in host
+
+
+def test_step_1_reports_the_host_and_managed_files_of_the_other_host():
+    step = _step(1, 2)
+    assert "Read the host, as the Host section says" in step
+    assert "report the host" in step
+    assert "`.gitlab/merge_request_templates/Default.md` on GitLab" in step
+    assert "managed files of the other host" in step
+    assert "delete none of them" in step
+
+
+def test_step_3_writes_the_workflow_on_github_and_no_workflow_on_gitlab():
+    step = _step(3, 4)
+    assert "On GitHub, ask separately about `.github/workflows/docs-check.yml`" in step
+    assert "On GitLab, write no workflow" in step
+
+
+def test_step_3_pins_the_gitlab_hook_rules():
+    step = _step(3, 4)
+    assert "The template is `hooks/pre-push`" in step
+    assert "the folder that `git rev-parse --git-path hooks` names" in step
+    assert "Write it with LF line endings" in step
+    assert "even when the installed template copy has CRLF" in step
+    assert "run `chmod +x` on it" in step
+    assert "`git config --get core.hooksPath`" in step
+    assert "write nothing, show the line to add" in step
+    assert "never replace it and never append to it" in step
+    assert "`python scripts/check_docs.py || exit 1`" in step
+    assert "before any `exec` line of that hook" in step
+    assert "use `python3` where `python` is not Python 3" in step
+    assert "report `skipped`" in step
+    assert "follow the Markers section" in step
+    assert "Skip the hook when step 2 was refused" in step
+
+
+def test_step_3_sends_the_pr_line_to_the_merge_request_template_on_gitlab():
+    step = _step(3, 4)
+    assert "On GitHub it goes into `.github/pull_request_template.md`" in step
+    assert "On GitLab it goes into `.gitlab/merge_request_templates/Default.md`" in step
+    assert "Create the template with the block when none exists" in step
+
+
+def test_step_5_writes_the_publish_workflow_on_github_and_the_publisher_on_gitlab():
+    step = _step(5, 6)
+    assert "On GitHub, ask first. Then write `.github/workflows/wiki-publish.yml`" in step
+    assert "Ask once per file about `scripts/publish_wiki.py` and `scripts/tests/test_publish_wiki.py`" in step
+    assert "so skip it when step 2 was refused" in step
+    assert "Never run a real publish from this command" in step
+
+
+def test_step_6_uses_the_gitlab_routing_template_on_gitlab():
+    step = _step(6, 7)
+    assert "`claude-md-routing.md` on GitHub and from `claude-md-routing-gitlab.md` on GitLab" in step
+
+
+def test_step_9_names_the_unchecked_first_publish_for_the_host():
+    step = _text().split("\n9. **", 1)[1].split("\n## ", 1)[0]
+    assert "say the first real publish is unchecked: it runs only on GitHub" in step
+    assert "say the first real publish to the GitLab wiki is unchecked until someone runs the publisher" in step
+
+
+def test_report_lists_the_fields_per_host():
+    text = _text()
+    assert "host: github | checker: added | builder: added | workflows: added | PR line: added" in text
+    assert (
+        "host: gitlab | checker: added | builder: added | publisher: added | pre-push hook: added | PR line: added"
+        in text
+    )
+    gitlab_line = next(line for line in text.splitlines() if line.strip().startswith("host: gitlab"))
+    assert "workflows" not in gitlab_line
+    assert "`host: unknown`" in text
+    assert "`publisher` (GitLab only)" in text
+    assert "`pre-push hook` (GitLab only)" in text
+
+
+def test_setup_notes_are_split_into_github_and_gitlab_lists():
+    github = _setup_notes("GitHub")
+    assert "State these four facts" in github
+    assert "(Settings, Features, Wikis)" in github
+    assert "Git cannot clone an empty wiki" in github
+    assert "(Settings, Actions, General, Workflow permissions)" in github
+    assert "Publishing deletes every wiki page that is not in `wiki/`" in github
+    gitlab = _setup_notes("GitLab")
+    assert "(Settings, General, Visibility, Wiki)" in gitlab
+    assert "can push to the wiki: a fine-grained token with the wiki create, read, update and delete permissions" in gitlab
+    assert "`write_repository` scope from an account with a role such as Developer" in gitlab
+    assert "a saved git login" in gitlab
+    assert "Publish by hand from the default branch after a merge, with `python scripts/publish_wiki.py`" in gitlab
+    assert "`--out DIR`" in gitlab
+    assert "Install the hook once in each clone" in gitlab
+    assert "The hook checks the working tree, so an uncommitted fix passes it" in gitlab
+    assert "Publishing deletes every wiki page that is not in `wiki/`" in gitlab
+
+
+def test_rules_make_the_hooks_folder_an_exception_to_writing_only_inside_the_project():
+    rules = _rules()
+    assert "Write only inside this project." in rules
+    assert "The one exception is the git hooks folder" in rules
+    assert "In a worktree it is the main checkout's shared `.git/hooks`" in rules
+    assert "it counts as inside the project" in rules
+
+
+def test_allowed_tools_cover_the_hook_commands():
+    allowed = next(
+        line for line in _frontmatter().splitlines() if line.startswith("allowed-tools:")
+    )
+    assert "Bash(git rev-parse:*)" in allowed
+    assert "Bash(git config --get:*)" in allowed
+    assert "Bash(chmod +x:*)" in allowed
+
+
+def test_description_names_both_hosts():
+    description = next(
+        line for line in _frontmatter().splitlines() if line.startswith("description:")
+    )
+    assert "GitHub" in description
+    assert "GitLab" in description
+
+
+def test_step_headings_keep_their_numbers_one_to_nine():
+    numbers = re.findall(r"^(\d+)\. \*\*", _text(), flags=re.MULTILINE)
+    assert numbers == [str(n) for n in range(1, 10)]
+
+
+# Task 3.1: the GitLab routing template
+
+def _routing_parts(name):
+    lines = (TEMPLATES / name).read_text(encoding="utf-8").splitlines()
+    begin = lines.index("<!-- jois-init:docs begin -->")
+    end = lines.index("<!-- jois-init:docs end -->")
+    return lines[begin:end + 1], lines[end + 1:]
+
+
+def test_gitlab_routing_template_has_the_same_table_and_different_bullets():
+    github_block, github_table = _routing_parts("claude-md-routing.md")
+    gitlab_block, gitlab_table = _routing_parts("claude-md-routing-gitlab.md")
+    assert gitlab_table == github_table
+    assert gitlab_block != github_block
+    assert gitlab_block[:2] == github_block[:2]
+    assert "- The GitLab wiki is a one-way copy. Never edit it; the next publish overwrites it." in gitlab_block
+    assert not any("GitHub" in line for line in gitlab_block)
+    assert any("`python scripts/publish_wiki.py`" in line for line in gitlab_block)
+    assert any("pre-push hook" in line and "`python scripts/check_docs.py`" in line for line in gitlab_block)
+    assert "- Add one row per topic folder as `wiki/` grows." in gitlab_block
+    assert not any(line.startswith("|") for line in gitlab_block)
+
+
+# The versions
+
+def test_command_is_versioned_for_the_host_aware_setup():
     frontmatter = _frontmatter()
-    assert re.search(r'version: "1\.5\.0"', frontmatter)
-    assert 'last_updated: "2026-12-09"' in frontmatter
+    assert re.search(r'version: "1\.6\.0"', frontmatter)
+    assert 'last_updated: "2026-12-10"' in frontmatter
     skill = (TEMPLATES / "SKILL.md").read_text(encoding="utf-8")
-    assert 'version: "1.3.0"' in skill
-    assert 'last_updated: "2026-12-09"' in skill
+    assert 'version: "1.4.0"' in skill
+    assert 'last_updated: "2026-12-10"' in skill
+
+
+# Found by the live run (task 5.1)
+
+def test_added_sections_keep_the_target_line_ending():
+    section = _text().split("\n## Files without markers", 1)[1].split("\n## ", 1)[0]
+    assert "write it in the target file's line ending (LF or CRLF), so the file never mixes the two" in section
+
+
+def test_step_3_says_a_failing_check_keeps_pushes_blocked():
+    step = _step(3, 4)
+    assert "The hook blocks every push while the check fails" in step
+    assert "say that pushes stay blocked until it passes" in step
