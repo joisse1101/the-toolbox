@@ -8,13 +8,10 @@ const { loadConfig, saveConfig, DEFAULT_DATA_DIR } = await import('#backend/stor
 // Temp folders live under the project's .scratch/ (git-ignored) and are removed afterwards.
 const SCRATCH = path.resolve(import.meta.dirname, '..', '..', '..', '.scratch', 'project-config-projects');
 fs.mkdirSync(SCRATCH, { recursive: true });
-const made: string[] = [];
-after(() => { for (const d of made) fs.rmSync(d, { recursive: true }); });
+after(() => fs.rmSync(SCRATCH, { recursive: true, force: true }));
 
 function tmp() {
-  const dir = fs.mkdtempSync(path.join(SCRATCH, 't-'));
-  made.push(dir);
-  return dir;
+  return fs.mkdtempSync(path.join(SCRATCH, 't-'));
 }
 function write(dir: string, text: string) {
   const file = path.join(dir, 'viewer.config.yaml');

@@ -71,7 +71,8 @@ $upTo = [array]::IndexOf($Stages, $Stage)
 # A relative -Path is taken from the repo root. The trailing separator keeps '.scratchy' out, and '.scratch' itself is refused.
 $Mock = [System.IO.Path]::GetFullPath([System.IO.Path]::Combine($RepoRoot, $Path)).TrimEnd('\', '/')
 $ScratchRoot = Join-Path $RepoRoot '.scratch'
-if (-not $Mock.StartsWith($ScratchRoot + '\', [System.StringComparison]::OrdinalIgnoreCase)) {
+# Use the platform's separator: a literal '\' refuses every path on Linux, where CI runs this script with pwsh.
+if (-not $Mock.StartsWith($ScratchRoot + [System.IO.Path]::DirectorySeparatorChar, [System.StringComparison]::OrdinalIgnoreCase)) {
     Stop-Script "Refusing -Path '$Path': it resolves to $Mock, which is not a folder inside $ScratchRoot. Nothing was changed."
 }
 
@@ -124,6 +125,29 @@ try {
         }
         Get-ChildItem -LiteralPath $dir -Force | Where-Object { $_.Name -ne 'built.patch' } |
             ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $Mock -Recurse -Force }
+        # The patch adds wiki/Streaks.md and a Home link but no sidebar line, and the docs checker fails a page the sidebar does not list.
+        # The archived stage lists it in the same form, so add that line here, in a commit of its own, to keep the working tree clean.
+        if ($name -eq 'built') {
+            $sidebar = Join-Path (Join-Path $Mock 'wiki') '_Sidebar.md'
+            $sidebarText = [System.IO.File]::ReadAllText($sidebar)
+            if ($sidebarText -notmatch 'Streaks\.md') {
+                $eol = if ($sidebarText.Contains("`r`n")) { "`r`n" } else { "`n" }
+                $sidebarText = $sidebarText.Replace('- [Future Releases](Future-Releases.md)', "- [Streaks](Streaks.md)$eol- [Future Releases](Future-Releases.md)")
+                [System.IO.File]::WriteAllText($sidebar, $sidebarText, (New-Object System.Text.UTF8Encoding($false)))
+                Invoke-Native 'git add' { git add wiki/_Sidebar.md }
+                Invoke-Native 'git commit' { git commit -q -m 'docs(wiki): list the Streaks page in the sidebar' }
+            }
+        }
+        # Rebuilding with git am gives the commits new ids, so the commit the saved review and validation name is in no rebuilt repo.
+        # Point both at HEAD, which is the code they describe: .plans/ is git-ignored, and the archive stage adds only a wiki commit.
+        foreach ($record in @(@{ File = 'review.md'; Label = 'Reviewed commit' }, @{ File = 'validation.md'; Label = 'Tested commit' })) {
+            $head = (git rev-parse HEAD).Trim()
+            Get-ChildItem -LiteralPath (Join-Path $Mock '.plans') -Recurse -Filter $record.File -ErrorAction SilentlyContinue | ForEach-Object {
+                $text = [System.IO.File]::ReadAllText($_.FullName)
+                $fixed = [regex]::Replace($text, "(?m)^($($record.Label): )[0-9a-f]{40}(?=\r?$)", "`${1}$head")
+                if ($fixed -ne $text) { [System.IO.File]::WriteAllText($_.FullName, $fixed, (New-Object System.Text.UTF8Encoding($false))) }
+            }
+        }
         # Wiki pages are tracked, so the archive stage commits them as the flow would.
         if ($name -eq 'archived') {
             Invoke-Native 'git add' { git add wiki }

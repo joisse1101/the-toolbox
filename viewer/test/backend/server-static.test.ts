@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 const scratch = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '.scratch');
 fs.mkdirSync(scratch, { recursive: true });
 const dist = fs.mkdtempSync(path.join(scratch, 'server-static-test-'));
+// Runs even when this file throws before the after hook is registered, so a failed import leaves no folder.
+process.on('exit', () => fs.rmSync(dist, { recursive: true, force: true }));
 const INDEX = '<!doctype html><title>temp app</title>';
 fs.mkdirSync(path.join(dist, 'assets'));
 fs.writeFileSync(path.join(dist, 'index.html'), INDEX);
