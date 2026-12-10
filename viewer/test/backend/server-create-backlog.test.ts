@@ -13,6 +13,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const scratch = path.resolve(here, '..', '..', '..', '.scratch');
 fs.mkdirSync(scratch, { recursive: true });
 const root = fs.mkdtempSync(path.join(scratch, 'server-create-backlog-'));
+// Runs even when this file throws before the after hook is registered, so a failed import leaves no folder.
+process.on('exit', () => fs.rmSync(root, { recursive: true, force: true }));
 fs.cpSync(path.join(here, '..', 'sample-data'), root, { recursive: true });
 process.env.VIEWER_CONFIG = tempConfig(root);
 const { server } = await import('#backend/server.ts');
