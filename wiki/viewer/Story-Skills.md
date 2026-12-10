@@ -51,8 +51,9 @@ Use it to save what you agreed. The skill turns the session into four kinds of o
 
 - New stories and patches to proposed stories go to `<backlog>/user-stories/proposals.csv` (`write-proposal.mjs`). The Proposed tab shows them.
 - Changes to stories already in the backlog go to `<backlog>/user-stories/review.csv` as suggestions (`write-review.mjs`). The Editor and Review tabs show them.
-- New terms go straight into `<backlog>/lexicon.csv` (`write-lexicon.mjs`).
-- An edit, rename or delete of an existing term goes to `<backlog>/lexicon/lexicon-suggestions.csv` (`suggest-lexicon.mjs`). The Lexicon tab shows it, and the term changes only when you apply it.
+- New terms go straight into the data folder's shared `lexicon.csv` (`write-lexicon.mjs`).
+- An edit, rename or delete of an existing term goes to the data folder's `lexicon-suggestions.csv` (`suggest-lexicon.mjs`). The Lexicon tab shows it, and the term changes only when you apply it.
+- Both writers refuse while a backlog folder still holds a lexicon file of an earlier version; run the merge in the Lexicon tab first.
 
 New stories get the next free placeholder ID `NEW-<n>`, or patch a proposed story in place. A new story whose Epic, Feature and Title are already in the proposals is skipped, so sending a batch again is safe. An agreed change to a story already in the backlog becomes one review row, and review rows from this skill always append. An edit to a locked story comes with an `unlock` row. A benched story is skipped by the skills.
 

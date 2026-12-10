@@ -43,7 +43,7 @@ Other backlogs' links to a story must follow its ID, so `ids.ts` also holds the 
 
 ## Lexicon module
 
-`viewer/shared/lexicon/lexicon.ts` handles the backlog's lexicon, `<backlog>/lexicon.csv`. It is a CSV with `Term`, `Part of`, `Definition`, `Avoid` and `Notes`, where `Avoid` is `;`-separated and unknown columns round-trip in `cells`. It has `parseLexicon` and `composeLexicon`, and it holds the term rules in one place for the Lexicon tab and the writer script:
+`viewer/shared/lexicon/lexicon.ts` handles the data folder's one lexicon, `<data folder>/lexicon.csv`, which every backlog shares. It is a CSV with `Term`, `Part of`, `Definition`, `Avoid` and `Notes`, where `Avoid` is `;`-separated and unknown columns round-trip in `cells`. It has `parseLexicon` and `composeLexicon`, and it holds the term rules in one place for the Lexicon tab and the writer script:
 
 - Names are unique, ignoring case.
 - A definition is required.
@@ -52,7 +52,7 @@ Other backlogs' links to a story must follow its ID, so `ids.ts` also holds the 
 - A term with children cannot be deleted.
 - A rename rewrites its children's `Part of`.
 
-Only problems a change introduces are refused, so an old problem in a hand-edited file never blocks an unrelated save. `applyTermItems` is the writer's add step, and it refuses a term that exists. The suggestion rules are in `viewer/shared/lexicon/lexicon-suggestions.ts`.
+Only problems a change introduces are refused, so an old problem in a hand-edited file never blocks an unrelated save. `applyTermItems` is the writer's add step, and it refuses a term that exists. The suggestion rules are in `viewer/shared/lexicon/lexicon-suggestions.ts`. `viewer/shared/lexicon/lexicon-merge.ts` holds the one-off merge of per-backlog lexicons from earlier versions: `planMerge` lists the conflicts, warnings and counts with a fingerprint of the sources, and `applyMerge` builds the two shared files only when every conflict has a chosen version (see [Data Folder](Data-Folder.md#the-shared-lexicon)).
 
 ## Storage modules
 
