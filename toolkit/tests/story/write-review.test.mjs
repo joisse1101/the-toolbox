@@ -382,3 +382,103 @@ test('a Depends On row names the Title of its target; a stale target writes noth
   assert.equal(strict([dep({ targetTitle: 'Login' })]).ok, true);
   assert.equal(run(temp(), [dep({ storyTitle: undefined })]).ok, true, 'the CLI form without Titles is unchanged');
 });
+
+// ---------- review-across-backlogs: the writers read the other backlogs of the data folder ----------
+
+import { writeReview as proposeWriteReview } from '../../skills/jois-story-propose/write-review.mjs';
+
+const CORE_CSV =
+  'ID,Epic,Feature,Title,User Story,Sprint points,Depends On,User Acceptance Criteria,Notes,Frozen\r\n' +
+  'B1-IAM-0001,Identity & Access Management,Auth,Login,"As a user, I want to log in, so that I can access the portal",5,,"AC1: Given a, when b, then c",,\r\n' +
+  'B1-IAM-0002,Identity & Access Management,Auth,Invoice list,"As a user, I want invoices, so that I can pay",3,,"AC1: Given a, when b, then c",,\r\n' +
+  'B1-IAM-0003,Identity & Access Management,Auth,Old banner,"As a user, I want a banner, so that I see news",1,,"AC1: Given a, when b, then c",,Yes\r\n';
+const PAYMENTS_CSV =
+  'ID,Epic,Feature,Title,User Story,Sprint points,Depends On,User Acceptance Criteria,Notes,Frozen\r\n' +
+  'B2-P-0001,Payments,Cards,Pay by card,"As a user, I want to pay, so that I am done",3,,"AC1: Given a, when b, then c",,\r\n';
+
+// A data folder with the reviewed backlog `core` and a second backlog `payments`, each with its own initials.
+function twoBacklogs() {
+  const root = tempProject().dataDir;
+  for (const [name, csv, initials] of [['core', CORE_CSV, 'B1'], ['payments', PAYMENTS_CSV, 'B2']]) {
+    const dir = path.dirname(pathOf(root, name, 'backlog'));
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(pathOf(root, name, 'backlog'), csv);
+    fs.writeFileSync(path.join(dir, 'backlog.json'), JSON.stringify({ initials }));
+  }
+  return root;
+}
+// Every file under a folder with its bytes, to show that a run changed nothing there.
+const snapshot = (dir) => fs.readdirSync(dir, { recursive: true }).sort().map((f) => {
+  const full = path.join(dir, f);
+  return [f, fs.statSync(full).isFile() ? fs.readFileSync(full, 'utf8') : '<dir>'];
+});
+const paymentsDir = (root) => path.dirname(pathOf(root, 'payments', 'backlog'));
+const coreReview = (root) => pathOf(root, 'core', 'review');
+const across = (over = {}) => finding({ storyId: 'B1-IAM-0001', field: 'Depends On', action: 'add', suggested: 'B2-P-0001', area: 'INVEST', ...over });
+const moveRow = (over = {}) => finding({ storyId: 'B1-IAM-0002', field: 'Backlog', action: 'move', suggested: 'payments', confidence: 'confirm', reason: 'Invoices belong with the Payments Epic of payments.', ...over });
+const deleteRow = (over = {}) => finding({ storyId: 'B1-IAM-0002', field: 'Story', action: 'delete', suggested: '', confidence: 'confirm', area: 'Consistency', reason: 'Same as Pay by card in payments.', ...over });
+
+for (const [skill, write] of [['jois-story-review', writeReview], ['jois-story-propose', proposeWriteReview]]) {
+  const go = (root, findings, extra = {}) => write({ dataDir: root, name: 'core', input: JSON.stringify(findings), ...extra });
+
+  test(`${skill}: a Depends On add naming a story of another backlog is written; one naming no story anywhere is rejected`, () => {
+    const root = twoBacklogs();
+    const ok = go(root, [across()]);
+    assert.equal(ok.ok, true, JSON.stringify(ok.errors));
+    const [row] = parseReview(fs.readFileSync(coreReview(root), 'utf8')).rows;
+    assert.deepEqual([row.storyId, row.field, row.action, row.suggested], ['B1-IAM-0001', 'Depends On', 'add', 'B2-P-0001']);
+    const before = fs.readFileSync(coreReview(root), 'utf8');
+    const bad = go(root, [across({ suggested: 'B9-ZZZ-0001' })]);
+    assert.equal(bad.ok, false);
+    assert.match(bad.errors.join('\n'), /B9-ZZZ-0001 is not a story in the backlog or in another backlog of the data folder/);
+    assert.equal(fs.readFileSync(coreReview(root), 'utf8'), before, 'the earlier review is kept');
+  });
+
+  test(`${skill}: with requireTitles the other backlog's story is checked against its Title`, () => {
+    const root = twoBacklogs();
+    const strict = (over) => go(root, [across({ storyTitle: 'Login', ...over })], { requireTitles: true });
+    assert.match(strict({}).errors[0], /needs the story's current Title next to it \(targetTitle\)/);
+    assert.match(strict({ targetTitle: 'Pay by cash' }).errors[0], /is now "Pay by card".*not "Pay by cash"/);
+    assert.equal(strict({ targetTitle: 'Pay by card' }).ok, true);
+  });
+
+  test(`${skill}: a move and a delete are written with their Current, and payments is not touched`, () => {
+    const root = twoBacklogs();
+    const before = snapshot(paymentsDir(root));
+    const r = go(root, [moveRow({ storyId: 'B1-IAM-0001', reason: 'Login belongs with Payments.' }), deleteRow()]);
+    assert.equal(r.ok, true, JSON.stringify(r.errors));
+    const rows = parseReview(fs.readFileSync(coreReview(root), 'utf8')).rows;
+    assert.deepEqual(rows.map((x) => [x.storyId, x.field, x.action, x.current, x.suggested]), [
+      ['B1-IAM-0001', 'Backlog', 'move', 'core', 'payments'],
+      ['B1-IAM-0002', 'Story', 'delete', 'Invoice list', ''],
+    ]);
+    assert.deepEqual(snapshot(paymentsDir(root)), before, 'payments has no new or changed file');
+    assert.deepEqual(fs.readdirSync(path.dirname(coreReview(root))), ['review.csv']);
+  });
+
+  test(`${skill}: a move to the reviewed backlog or to a backlog that does not exist is rejected, and nothing is written`, () => {
+    const root = twoBacklogs();
+    assert.match(go(root, [moveRow({ suggested: 'core' })]).errors.join('\n'), /core is the reviewed backlog/);
+    assert.match(go(root, [moveRow({ suggested: 'billing' })]).errors.join('\n'), /billing is not a backlog of the data folder \(the others are payments\)/);
+    assert.equal(fs.existsSync(coreReview(root)), false);
+  });
+
+  test(`${skill}: a move or delete of a frozen story is rejected, naming it, and nothing is written`, () => {
+    const root = twoBacklogs();
+    const before = snapshot(paymentsDir(root));
+    for (const row of [moveRow({ storyId: 'B1-IAM-0003' }), deleteRow({ storyId: 'B1-IAM-0003' })]) {
+      const r = go(root, [row]);
+      assert.equal(r.ok, false, row.action);
+      assert.ok(r.errors.some((e) => e.includes('B1-IAM-0003') && e.includes('frozen')), JSON.stringify(r.errors));
+    }
+    assert.equal(fs.existsSync(path.dirname(coreReview(root))), false);
+    assert.deepEqual(snapshot(paymentsDir(root)), before);
+  });
+
+  test(`${skill}: a data folder with one backlog still writes, and a move is rejected as having no other backlog`, () => {
+    const root = twoBacklogs();
+    fs.rmSync(path.dirname(pathOf(root, 'payments', 'backlog')), { recursive: true });
+    assert.equal(go(root, [finding({ storyId: 'B1-IAM-0001' })]).ok, true);
+    assert.match(go(root, [moveRow()]).errors.join('\n'), /not a backlog of the data folder \(the others are none\)/);
+  });
+}

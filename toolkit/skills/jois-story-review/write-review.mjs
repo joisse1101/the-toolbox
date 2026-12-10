@@ -2,7 +2,8 @@
 //   node write-review.mjs <backlog name>            (findings as JSON on stdin)
 //   node write-review.mjs <backlog name> --append   (add a batch to the review)
 //   node write-review.mjs <backlog name> [--append] --check   (validate only: report what would be added, write nothing)
-// Reads <name>/user-stories.csv, validates the findings against it and writes <name>/user-stories/review.csv. There is no output
+// Reads <name>/user-stories.csv, validates the findings against it and writes <name>/user-stories/review.csv. The other
+// backlogs of the data folder are read too (a move target, a link to their stories) and never written. There is no output
 // path argument: the target is fixed, and user-stories.csv is only ever read. Without --append the run replaces the
 // review; with it the batch is validated alone and its rows are added after the existing ones, so a long review
 // can be written as several small commands. Statuses the user already decided (applied/dismissed) are kept in
@@ -19,7 +20,7 @@ import { describeParseError as describeJsonError, writeAtomic } from './lib/skil
 import { dataDirOrThrow } from './lib/skill-support/resolve-data-dir.mjs';
 import { initialsOf } from './lib/skill-support/backlog-initials.mjs';
 
-import { backlogDir, backlogFile, reviewDecidedFile } from './lib/storage/backlog-paths.mjs'; // same name rules as the file API
+import { backlogDir, backlogFile, listBacklogs, reviewDecidedFile } from './lib/storage/backlog-paths.mjs'; // same name rules as the file API
 import { shown } from './lib/skill-support/paths.mjs';
 
 // Rows already decided by the user, keyed like mergeStatus does; later lists win.
@@ -40,6 +41,20 @@ function readRows(filePath) {
     return { ok: true, rows: [] };
   }
   return parseReview(text);
+}
+
+// The reviewed backlog's name and the stories of every other backlog of the data folder, read only (the validator checks a move
+// target and a link to another backlog's story against them). A sibling that cannot be read holds no stories.
+function readDataFolder(dataDir, file) {
+  const others = listBacklogs(dataDir).filter((n) => n !== file).map((n) => {
+    try {
+      const { stories } = loadBacklog(fs.readFileSync(backlogFile(dataDir, n, 'backlog'), 'utf8'), { initials: initialsOf(dataDir, n) });
+      return { name: n, stories };
+    } catch {
+      return { name: n, stories: [] };
+    }
+  });
+  return { backlog: file, others };
 }
 
 // Reads the backlog and the review and validates the findings against them. Returns { ok: true, file, batch, rows,
@@ -67,6 +82,7 @@ function prepare({ dataDir, name, input, append, requireTitles }) {
     return { ok: false, errors: [`${shown(dataDir, backlogPath)} was not found.`] };
   }
   const backlog = loadBacklog(backlogText, { initials: initialsOf(dataDir, file) });
+  const dataFolder = readDataFolder(dataDir, file);
 
   let findings;
   try {
@@ -76,7 +92,7 @@ function prepare({ dataDir, name, input, append, requireTitles }) {
   }
   const old = readRows(reviewPath);
   const earlier = readRows(decidedPath);
-  const errors = validateFindings(findings, backlog, { requireTitles }).map((e) => e.replace(/^Finding (\d+)/, 'Finding $1 in this batch'));
+  const errors = validateFindings(findings, backlog, { requireTitles, dataFolder }).map((e) => e.replace(/^Finding (\d+)/, 'Finding $1 in this batch'));
 
   if (append && !old.ok) errors.push(`${reviewShown} cannot be appended to: ${old.error}`);
   if (append && old.ok && Array.isArray(findings)) {
@@ -92,7 +108,7 @@ function prepare({ dataDir, name, input, append, requireTitles }) {
     earlier.ok ? earlier.rows : [],
     !append && old.ok ? old.rows.filter((r) => r.status !== 'open') : [],
   );
-  const batch = mergeStatus(fillCurrent(findings, backlog), decided);
+  const batch = mergeStatus(fillCurrent(findings, backlog, dataFolder), decided);
   const rows = append && old.ok ? [...old.rows, ...batch] : batch;
   return { ok: true, file, batch, rows, decided, reviewPath, decidedPath, reviewShown };
 }
