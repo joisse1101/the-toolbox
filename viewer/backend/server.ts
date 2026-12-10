@@ -1,5 +1,6 @@
 // Local server for the team-lead tools: the built app from dist/ plus a CSV file API
-// restricted to the six kinds of file of a backlog folder (shared/storage/backlog-paths.ts). Node built-ins only.
+// restricted to the four kinds of file of a backlog folder (shared/storage/backlog-paths.ts), the data folder's lexicon and
+// suggestions files and the one-off lexicon merge. Node built-ins only.
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -8,9 +9,11 @@ import { spawn } from 'node:child_process';
 import { HttpError, validateBacklogName } from '#shared/storage/file-name.ts';
 import { writeBacklogFiles } from './storage/backlog-files.ts';
 import { startingFiles } from './storage/starting-files.ts';
+import { readMergeSources, writeMerge } from './storage/lexicon-merge-files.ts';
 import { codeOf, messageOf } from './storage/errors.ts';
 import { validateInitials, readInitials, writeInitials, findConflict, defaultInitials } from '#shared/storage/backlog-initials.ts';
-import { PLANS_DIR, KINDS, BACKLOG_FILE, backlogDir, backlogFile, listBacklogs, detectOlderLayout } from '#shared/storage/backlog-paths.ts';
+import { PLANS_DIR, KINDS, BACKLOG_FILE, backlogDir, backlogFile, lexiconFile, lexiconSuggestionsFile, legacyLexiconFiles, listBacklogs, detectOlderLayout } from '#shared/storage/backlog-paths.ts';
+import { planMerge, applyMerge } from '#shared/lexicon/lexicon-merge.ts';
 import { loadBacklog } from '#shared/backlog/model.ts';
 import { relinkBacklogText, relinkProposalsText, relinkReviewText, relinkDesignIndexText } from '#shared/backlog/relink-text.ts';
 import {
@@ -42,9 +45,10 @@ const PORT = Number(process.env.PORT) || 3000;
 const DIST_DIR = process.env.VIEWER_DIST_DIR ? path.resolve(process.env.VIEWER_DIST_DIR) : path.join(import.meta.dirname, '..', 'frontend', 'dist');
 const MAX_BODY = 10 * 1024 * 1024;
 
-// Allow-list of the kinds of file the API reaches: `backlog`, `review`, `proposals`, `lexicon`, `lexicon-suggestions` and `design-index`.
+// Allow-list of the kinds of file the API reaches by backlog: `backlog`, `review`, `proposals` and `design-index`.
 // A request names a backlog, and shared/storage/backlog-paths.ts maps (backlog, kind) to the fixed file in the backlog's folder.
-// `slices`, `designs` (designs.json) and `logs` are not kinds, so the API cannot reach them.
+// `slices`, `designs` (designs.json) and `logs` are not kinds, so the API cannot reach them. The lexicon and its suggestions belong
+// to the data folder, not to a backlog: they are no kinds and have their own routes (handleSharedLexicon).
 const STORES = new Set<string>(KINDS);
 
 // Number of requests that write (file save, create, rename, init, copy) and have not finished.
@@ -711,10 +715,84 @@ async function handleRelink(req: http.IncomingMessage, res: http.ServerResponse,
   }
 }
 
+// The shared files of the data folder: `/api/lexicon` and `/api/lexicon-suggestions`. GET reads the file (a missing file reads as an
+// empty one); PUT writes the body and creates the file when it is missing, because no backlog could have created it.
+const SHARED_FILES: Record<string, { file: (dataDir: string) => string; name: string }> = {
+  lexicon: { file: lexiconFile, name: 'lexicon.csv' },
+  'lexicon-suggestions': { file: lexiconSuggestionsFile, name: 'lexicon-suggestions.csv' },
+};
+
+async function handleSharedLexicon(req: http.IncomingMessage, res: http.ServerResponse, route: string): Promise<void> {
+  const { file, name } = SHARED_FILES[route];
+  const full = file(getDataDir());
+  if (req.method !== 'GET') requireHeader(req);
+  try {
+    if (req.method === 'GET') {
+      const content = await fs.promises.readFile(full, 'utf8').catch((err: unknown) => {
+        if (codeOf(err) === 'ENOENT') return '';
+        throw err;
+      });
+      return send(res, 200, { content });
+    }
+    if (req.method === 'PUT') {
+      const content = await readBody(req);
+      busy++;
+      try {
+        await fs.promises.writeFile(full, content, 'utf8');
+      } finally {
+        busy--;
+      }
+      return send(res, 200, { ok: true });
+    }
+  } catch (err) {
+    throw mapFsError(err, name);
+  }
+  throw new HttpError(405, 'Method not allowed');
+}
+
+// The unsettled terms of a refused merge, as the 409 reply names them.
+function refusedMerge(unsettled: string[], changed: boolean): ReplyError {
+  const message = changed
+    ? 'The lexicons changed since the merge was planned. Reload the plan and choose again.'
+    : `Choose a version of each term before merging: ${unsettled.join(', ')}.`;
+  const e: ReplyError = new HttpError(409, message, changed ? 'changed' : 'unsettled');
+  e.detail = { unsettled, changed };
+  return e;
+}
+
+// GET /api/lexicon/merge: { waiting, plan }, read only. `waiting` is true while a backlog folder holds a lexicon or suggestions file.
+// POST /api/lexicon/merge: { fingerprint, choices: { <term key>: <version index> } }. Refused with 409 (naming the unsettled terms,
+// or `changed`) and nothing written unless every conflict has a valid choice and the sources are the ones the fingerprint was made for;
+// otherwise writes the two shared files, then renames each merged source, and replies { written, renamed, failed }.
+async function handleLexiconMerge(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+  const dataDir = getDataDir();
+  if (req.method === 'GET') {
+    const { input } = readMergeSources(dataDir);
+    return send(res, 200, { waiting: legacyLexiconFiles(dataDir).length > 0, plan: planMerge(input) });
+  }
+  requireHeader(req);
+  if (req.method !== 'POST') throw new HttpError(405, 'Method not allowed');
+  const body = await readJson(req);
+  const { fingerprint, choices } = body;
+  if (typeof fingerprint !== 'string') throw new HttpError(400, 'fingerprint must be text.', 'refused');
+  if (typeof choices !== 'object' || choices === null || Array.isArray(choices)) throw new HttpError(400, 'choices must be an object of term to version.', 'refused');
+  busy++;
+  try {
+    const { input, files } = readMergeSources(dataDir);
+    const merged = applyMerge(input, { fingerprint, choices: choices as Record<string, number> });
+    if (!merged.ok) throw refusedMerge(merged.unsettled, merged.changed === true);
+    send(res, 200, writeMerge(dataDir, files, merged));
+  } finally {
+    busy--;
+  }
+}
+
 // Counts a write as busy for as long as it runs, so a switch of data folder cannot land in the middle of it.
 async function handleApi(req: http.IncomingMessage, res: http.ServerResponse, segments: string[]): Promise<void> {
   if (segments[1] === 'project') return handleProject(req, res, segments);
   if (segments[1] === 'relink') return handleRelink(req, res, segments);
+  if (segments[1] === 'lexicon' && segments[2] === 'merge' && segments.length === 3) return handleLexiconMerge(req, res);
+  if ((segments[1] === 'lexicon' || segments[1] === 'lexicon-suggestions') && segments.length === 2) return handleSharedLexicon(req, res, segments[1]);
   const writes = req.method !== 'GET' && req.method !== 'HEAD';
   if (writes) busy++;
   try {
@@ -724,7 +802,7 @@ async function handleApi(req: http.IncomingMessage, res: http.ServerResponse, se
   }
 }
 
-// A missing optional file (proposals, lexicon, lexicon-suggestions, review) of a backlog that exists reads as an empty file,
+// A missing optional file (proposals, review, design-index) of a backlog that exists reads as an empty file,
 // because the browser logs every failed request. A missing backlog folder, or a missing user-stories.csv, is still not found.
 async function readOrEmpty(dataDir: string, name: string, kind: string, full: string): Promise<string> {
   try {

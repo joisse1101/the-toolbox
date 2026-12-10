@@ -151,6 +151,22 @@ export interface RelinkReply {
   failed: RelinkFailure[];
 }
 
+// The reply of POST /api/lexicon/merge (backend/server.ts): the shared files written (relative to the data folder), each per-backlog
+// source renamed to its `.merged` name (paths relative to the data folder), and one entry per file that could not be written or renamed.
+export interface LexiconMergeRenamed {
+  from: string;
+  to: string;
+}
+export interface LexiconMergeFailure {
+  file: string;
+  message: string;
+}
+export interface LexiconMergeReply {
+  written: string[];
+  renamed: LexiconMergeRenamed[];
+  failed: LexiconMergeFailure[];
+}
+
 // The body of an error reply (backend/server.ts).
 export interface ApiError {
   error: string;

@@ -38,12 +38,12 @@ const snapshot = (dir: string) => Object.fromEntries(
     .map((e) => { const f = path.join(e.parentPath, e.name); return [path.relative(dir, f), fs.readFileSync(f, 'utf8')]; }),
 );
 
-test('New creates all five files, each holding only its header row', async () => {
+test('New creates the three starting files, each holding only its header row', async () => {
   const res = await create('new-backlog');
   assert.equal(res.status, 201);
   assert.deepEqual(await res.json(), { name: 'new-backlog' });
   const files = startingFiles();
-  assert.equal(files.length, 5);
+  assert.equal(files.length, 3);
   for (const { kind, text } of files) {
     const file = fileOf('new-backlog', kind);
     assert.equal(fs.readFileSync(file, 'utf8'), text, kind);
@@ -56,13 +56,33 @@ test('a second New is numbered and leaves the first unchanged', async () => {
   const res = await create('new-backlog');
   assert.deepEqual(await res.json(), { name: 'new-backlog-2' });
   assert.deepEqual(snapshot(path.join(root, 'new-backlog')), before);
-  assert.equal(Object.keys(snapshot(path.join(root, 'new-backlog-2'))).length, 6, 'the five starting files and backlog.json');
+  assert.equal(Object.keys(snapshot(path.join(root, 'new-backlog-2'))).length, 4, 'the three starting files and backlog.json');
+});
+
+test('a new backlog holds the three starting files and backlog.json, and no lexicon file', async () => {
+  const res = await create('only-starting');
+  assert.equal(res.status, 201);
+  const held = Object.keys(snapshot(path.join(root, 'only-starting'))).map((f) => f.split(path.sep).join('/')).sort();
+  assert.deepEqual(held, ['backlog.json', 'user-stories.csv', 'user-stories/proposals.csv', 'user-stories/review.csv']);
+});
+
+test('the shared lexicon and suggestions files of the data folder are unchanged by New', async () => {
+  const lexicon = 'Term,Part of,Definition,Avoid,Notes\r\nWidget,,A thing,,\r\n';
+  const suggestions = 'Term,Action,New name,Add to Avoid,Reason,Status,Edit\r\nWidget,delete,,,Unused,open,\r\n';
+  fs.writeFileSync(path.join(root, 'lexicon.csv'), lexicon);
+  fs.writeFileSync(path.join(root, 'lexicon-suggestions.csv'), suggestions);
+  const before = { lexicon: fs.readFileSync(path.join(root, 'lexicon.csv')), suggestions: fs.readFileSync(path.join(root, 'lexicon-suggestions.csv')) };
+
+  assert.equal((await create('with-shared-lexicon')).status, 201);
+
+  assert.equal(fs.readFileSync(path.join(root, 'lexicon.csv')).equals(before.lexicon), true);
+  assert.equal(fs.readFileSync(path.join(root, 'lexicon-suggestions.csv')).equals(before.suggestions), true);
+  assert.equal(fs.existsSync(path.join(root, 'with-shared-lexicon', 'lexicon.csv')), false, 'the new backlog gets no lexicon of its own');
 });
 
 test('nothing is taken from an existing backlog, and the existing backlog is unchanged', async () => {
   const sample = path.join(root, 'sample');
   fs.mkdirSync(path.join(sample, 'user-stories'), { recursive: true });
-  fs.writeFileSync(path.join(sample, 'lexicon.csv'), 'Term,Part of,Definition,Avoid,Notes\r\nWidget,,A thing,,\r\n');
   fs.writeFileSync(path.join(sample, 'user-stories', 'proposals.csv'), 'ID,Title\r\nNEW-1,Proposed one\r\n');
   const before = snapshot(sample);
   assert.ok(before['user-stories.csv'].split(/\r?\n/).length > 2, 'the sample backlog has stories');

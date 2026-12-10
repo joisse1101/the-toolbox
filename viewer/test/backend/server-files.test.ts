@@ -38,8 +38,8 @@ test('list: the subfolders holding user-stories.csv, sorted, by folder name; log
 });
 
 test('list of another kind: only the backlogs that have that file', async () => {
-  put('a', 'lexicon.csv', 'Term\r\n');
-  assert.deepEqual(await listed('lexicon'), ['a']);
+  put('a', 'user-stories/review.csv', 'R\r\n');
+  assert.deepEqual(await listed('review'), ['a']);
   assert.deepEqual(await listed('proposals'), []);
 });
 
@@ -50,24 +50,24 @@ test('read and write go to the fixed file of the kind; a write never creates', a
   assert.deepEqual(read, { name: 'a', content: 'ID\r\nA-1\r\n', initials: 'B1' }, 'a backlog comes with its initials (the default, on first open)');
   assert.equal((await (await fetch(`${origin}/api/backlog/files/a.csv`)).json()).name, 'a', 'a trailing .csv is dropped');
   assert.equal((await (await fetch(`${origin}/api/review/files/a`)).json()).content, 'R\r\n');
-  assert.equal((await fetch(`${origin}/api/lexicon/files/no-such-backlog`)).status, 404, 'a file of a missing backlog is not found');
+  assert.equal((await fetch(`${origin}/api/review/files/no-such-backlog`)).status, 404, 'a file of a missing backlog is not found');
 
-  const saved = await fetch(`${origin}/api/lexicon/files/a`, { method: 'PUT', headers: HEADERS, body: 'Term\r\nx\r\n' });
+  const saved = await fetch(`${origin}/api/review/files/a`, { method: 'PUT', headers: HEADERS, body: 'R\r\nx\r\n' });
   assert.equal(saved.status, 200);
-  assert.equal(fs.readFileSync(path.join(root, 'a', 'lexicon.csv'), 'utf8'), 'Term\r\nx\r\n');
+  assert.equal(fs.readFileSync(path.join(root, 'a', 'user-stories', 'review.csv'), 'utf8'), 'R\r\nx\r\n');
   assert.equal((await fetch(`${origin}/api/proposals/files/a`, { method: 'PUT', headers: HEADERS, body: 'x' })).status, 404);
   assert.equal(fs.existsSync(path.join(root, 'a', 'user-stories', 'proposals.csv')), false, 'PUT did not create it');
 });
 
 test('a missing optional file of an existing backlog reads as empty; a missing backlog is still not found', async () => {
   put('stories-only', 'user-stories.csv', 'ID\r\n');
-  for (const kind of ['proposals', 'lexicon', 'lexicon-suggestions', 'review', 'design-index']) {
+  for (const kind of ['proposals', 'review', 'design-index']) {
     const res = await fetch(`${origin}/api/${kind}/files/stories-only`);
     assert.equal(res.status, 200, kind);
     assert.deepEqual(await res.json(), { name: 'stories-only', content: '' }, kind);
     assert.equal((await fetch(`${origin}/api/${kind}/files/no-such-backlog`)).status, 404, `${kind} of a missing backlog`);
   }
-  assert.equal(fs.existsSync(path.join(root, 'stories-only', 'lexicon.csv')), false, 'reading did not create the file');
+  assert.equal(fs.existsSync(path.join(root, 'stories-only', 'user-stories', 'proposals.csv')), false, 'reading did not create the file');
 });
 
 test('unsafe names are rejected and touch nothing', async () => {
@@ -155,13 +155,13 @@ test('design-index: reads an existing file and a missing one as empty, creates o
 
 test('rename: the folder moves with all its files and slices; the target must be free and valid', async () => {
   put('iam', 'user-stories.csv', 'ID\r\n');
-  put('iam', 'lexicon.csv', 'Term\r\n');
+  put('iam', 'user-stories/review.csv', 'R\r\n');
   put('iam', 'slices/login/UC-login.md', 'doc');
   const ok = await call('PATCH', '/api/backlog/files/iam', { name: 'identity' });
   assert.equal(ok.status, 200);
   assert.deepEqual(await ok.json(), { name: 'identity' });
   assert.equal(fs.existsSync(path.join(root, 'iam')), false);
-  assert.equal(fs.readFileSync(path.join(root, 'identity', 'lexicon.csv'), 'utf8'), 'Term\r\n');
+  assert.equal(fs.readFileSync(path.join(root, 'identity', 'user-stories', 'review.csv'), 'utf8'), 'R\r\n');
   assert.equal(fs.readFileSync(path.join(root, 'identity', 'slices', 'login', 'UC-login.md'), 'utf8'), 'doc');
 
   const conflict = await call('PATCH', '/api/backlog/files/identity', { name: 'a' });
@@ -174,7 +174,7 @@ test('rename: the folder moves with all its files and slices; the target must be
   assert.equal((await call('PATCH', '/api/backlog/files/identity', { name: '' })).status, 400);
   assert.equal((await call('PATCH', '/api/backlog/files/identity', { name: 'a:b' })).status, 400);
   assert.deepEqual(await (await call('PATCH', '/api/backlog/files/identity', { name: 'identity' })).json(), { name: 'identity' });
-  assert.equal((await call('PATCH', '/api/lexicon/files/a', { name: 'zzz' })).status, 405, 'only a backlog is renamed');
+  assert.equal((await call('PATCH', '/api/review/files/a', { name: 'zzz' })).status, 405, 'only a backlog is renamed');
 });
 
 test('rename: a folder another program holds open answers locked and keeps its name', async (t) => {
