@@ -33,6 +33,13 @@ The script builds `.scratch/mock-app/` as its own git repository on the branch `
 
 Run the script with `-Reset -Stage <name>`. It builds the baseline, then applies each saved stage in order up to the one named. The `built` stage holds `built.patch`, applied with `git am`, so the repo shows the commits that apply would have made.
 
+The script also corrects two things the rebuild changes, so a mock repo built at `built` or later passes `python scripts/check_docs.py` and archive accepts a `validated` one with no hand fix. It never edits a file under `stages/` or `built.patch`.
+
+- **The sidebar link.** The patch adds `wiki/Streaks.md` but no line in `wiki/_Sidebar.md`, and the docs checker fails a page the sidebar does not list. After the `built` stage the script adds `- [Streaks](Streaks.md)` (the line the `archived` stage has) and commits it by itself.
+- **The two recorded commit ids.** `git am` gives the commits new ids, so the `Reviewed commit` in `review.md` and the `Tested commit` in `validation.md` name commits no rebuilt repo holds, and archive would call them stale. After each stage's files are copied, the script sets any such line under `.plans/` to `git rev-parse HEAD` and leaves every other line alone. `.plans/` is git-ignored and the archive stage adds only a wiki commit, so HEAD is the code those results describe. No stage before `built` records an id, so none is rewritten there.
+
+The ids are rewritten only so the rebuilt repo is accepted: the mock's results are a recorded walk, not a fresh run.
+
 ## Test an edited skill
 
 A saved stage shows what a skill wrote on the day it was recorded, so it cannot prove an edit works. Build the stage just before the skill under test, start Claude in `.scratch/mock-app/` and run the skill live. The toolkit is installed at project scope, so reinstall an edited skill with `Install-Toolkit.ps1 -Scope project -Path .scratch/mock-app -Skill <name> -Force` after each edit (see the next paragraph for which copy a session then uses).
@@ -45,7 +52,7 @@ To compare models on a stage, run `node toolkit/benchmark/run-benchmark.mjs` fro
 
 ## Keep the stages valid
 
-`node --test toolkit/tests/story/sample-stages.test.mjs` runs each saved stage's backlog, slice and diagrams through the toolkit's own checkers and applies `built.patch` to the baseline app, with no model. When a skill's output format changes and this test fails, record the walk again. No other test reads `stages/`: the story-skill tests use their own hand-written fixture in `toolkit/tests/story/fixtures/habits/`, so recording again never breaks them.
+`node --test toolkit/tests/story/sample-stages.test.mjs` runs each saved stage's backlog, slice and diagrams through the toolkit's own checkers and applies `built.patch` to the baseline app, with no model. It also builds the mock repo at `validated` with `-NoInstall`, runs `scripts/check_docs.py` there and compares both recorded commit ids with `HEAD`, so a drift in the two corrections above fails it. That one test skips, with a message, when neither `pwsh` nor `powershell` is installed. When a skill's output format changes and this test fails, record the walk again. No other test reads `stages/`: the story-skill tests use their own hand-written fixture in `toolkit/tests/story/fixtures/habits/`, so recording again never breaks them.
 
 ## Record the walk
 

@@ -142,6 +142,38 @@ test('stage built: built.patch applies to the baseline app with git am', () => {
   }
 });
 
+// The first of these commands that starts, or null. The build script is PowerShell, so a machine without it cannot run the next test.
+function firstRunnable(commands, args) {
+  return commands.find((command) => spawnSync(command, args, { encoding: 'utf8' }).status === 0) ?? null;
+}
+
+const POWERSHELL = firstRunnable(['pwsh', 'powershell'], ['-NoProfile', '-Command', 'exit 0']);
+
+test('a mock repo built at validated passes the docs check and records the commit it is at', { skip: POWERSHELL ? false : 'neither pwsh nor powershell is installed, and build-mock-repo.ps1 needs one' }, () => {
+  const dir = scratchDir();
+  try {
+    const script = path.join(SAMPLE_DIR, 'build-mock-repo.ps1');
+    const build = spawnSync(POWERSHELL, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Stage', 'validated', '-Reset', '-NoInstall', '-Path', dir], { encoding: 'utf8' });
+    assert.equal(build.status, 0, `build-mock-repo.ps1 -Stage validated failed: ${build.stderr}`);
+
+    const python = firstRunnable(['python', 'python3'], ['--version']);
+    assert.ok(python, 'python is needed to run scripts/check_docs.py');
+    const docs = spawnSync(python, [path.join('scripts', 'check_docs.py')], { cwd: dir, encoding: 'utf8' });
+    assert.equal(docs.status, 0, `the docs check fails in the built mock repo: ${docs.stdout}${docs.stderr}`);
+
+    const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: dir, encoding: 'utf8' }).stdout.trim();
+    assert.match(head, /^[0-9a-f]{40}$/, 'git rev-parse HEAD in the built mock repo');
+    const recorded = (file, label) => {
+      const text = lf(fs.readFileSync(path.join(dir, sliceFile(file)), 'utf8'));
+      return text.match(new RegExp(`^${label}: ([0-9a-f]{40})$`, 'm'))?.[1];
+    };
+    assert.equal(recorded('review.md', 'Reviewed commit'), head, 'review.md: Reviewed commit is not HEAD');
+    assert.equal(recorded('validation.md', 'Tested commit'), head, 'validation.md: Tested commit is not HEAD');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('the designed stage holds an index that matches the accepted backlog and has an artboard for every criterion', () => {
   const files = filesAt('designed');
   const stories = loadBacklog(files.get(plans('user-stories.csv')), { initials: INITIALS }).stories;
