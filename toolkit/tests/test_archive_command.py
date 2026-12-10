@@ -95,8 +95,8 @@ def test_command_is_model_startable_and_versioned():
     assert "disable-model-invocation" not in frontmatter
     description = frontmatter.split("description:", 1)[1].split("\nallowed-tools:", 1)[0]
     assert "Start only when the user asks or from /jois-code:run" in description
-    assert 'version: "2.2.1"' in frontmatter
-    assert 'last_updated: "2026-12-09"' in frontmatter
+    assert 'version: "2.3.0"' in frontmatter
+    assert 'last_updated: "2026-12-10"' in frontmatter
 
 
 def test_command_treats_text_read_as_data_and_deletes_only_through_the_script():
@@ -916,3 +916,90 @@ def test_command_names_review_comments_in_files_rules_and_cleanup():
     cleanup = text.split("## Cleanup mode", 1)[1]
     assert "`decisions.md` and `review-comments.md`), so it is the only part" in cleanup
     assert "`review-comments.md` included" in text
+
+
+# Current design section
+
+def _current_design_rules():
+    step = _step(7, 8)
+    return step.split("Keep the `## Current design` section", 1)[1].split("\n   - Wrap what the slice adds", 1)[0]
+
+
+def test_the_current_design_section_sits_under_the_title_and_has_a_fixed_table_and_comment():
+    layout = _text().split("## Wiki layout", 1)[1].split("\n## ", 1)[0]
+    assert "a `## Current design` section directly under its title" in layout
+    assert "The blocks are read-only history that only archive writes" in layout
+    rules = _current_design_rules()
+    assert "It sits directly under the page title on `design.md`" in rules
+    assert "directly before the first marked block on a flat topic page (before `## Sources` when the page has no block)" in rules
+    assert "<!-- Current design: edit this section for any change to the design. Keep each row's key at the start of its Source cell, and never delete a row: rewrite it as \"Superseded by ...\". The archive blocks below are history; only /jois-code:archive writes them. -->" in rules
+    assert "`| Decision | Why | Source |`" in rules
+    assert "When the section exists but holds no table, add the `| Decision | Why | Source |` table directly under the comment" in rules
+    step = _step(7, 8)
+    assert "then the `## Current design` section, then the blocks" in step
+    assert step.index("# <Topic>: design") < step.index("then the `## Current design` section")
+
+
+def test_the_map_sends_the_decisions_to_the_block_and_to_the_current_design_table():
+    step = _step(5, 6)
+    assert "go to that page twice: into the slice's block, and into the `## Current design` table" in step
+    assert "the `## Current design` section directly before its first marked block (or before `## Sources` when it has no block yet)" in step
+
+
+def test_archive_only_appends_rows_to_the_first_table_of_the_current_design():
+    rules = _current_design_rules()
+    assert "Append one row to the first table of the section for each decision of the slice whose key no Source cell of that table starts with" in rules
+    assert "Never edit or delete a row, and never change any other text of the section, on a first run or on a rerun" in rules
+    assert rules.count("Never edit or delete a row") == 1
+    assert "Started by the user, show the seeded section and the appended rows as a diff" in rules
+    rules_section = _text().split("## Rules", 1)[1].split("\n## ", 1)[0]
+    assert "The `## Current design` section is append-only: add rows to its first table, and never edit or delete a line of it" in rules_section
+
+
+def test_a_key_matches_as_the_leading_token_of_the_source_cell():
+    rules = _current_design_rules()
+    assert "`<backlog>/<slice> <D id>`, with the D id copied verbatim from the slice's `## Design decisions` table" in rules
+    assert "Match a key as the leading token of the Source cell" in rules
+    assert "`habits/streaks D1, changed by mock-refactor` still holds the key `habits/streaks D1`" in rules
+    assert "`D1` does not match `D1a`" in rules
+    assert "A row that reads `Superseded by ...` still holds its key" in rules
+
+
+def test_a_page_with_blocks_and_no_section_is_seeded_before_any_block_is_replaced():
+    rules = _current_design_rules()
+    assert "When the page holds marked blocks and no `## Current design` section, add the section first, before any block is replaced" in rules
+    assert "copying the Decision and Why cells as the block reads now" in rules
+    assert "Key a seeded row by position against the `## Design decisions` table of that block's `UC-<slice>.md`" in rules
+    assert "has as many rows as the block's" in rules
+    assert "Otherwise key it `<backlog>/<slice> row <n>`, with `n` the 1-based row number" in rules
+    assert "name each such key in the last report (8c)" in rules
+    assert rules.index("seed it when it is missing") < rules.index("then replace or add the slice's block")
+
+
+def test_a_kept_key_and_a_row_key_are_named_in_the_last_report_and_resuming_says_so():
+    rules = _current_design_rules()
+    assert "keep the row as it is and name the key in the last report (8c)" in rules
+    commit = _last_step(8).split("**8c. Stage and commit.**", 1)[1]
+    assert "each key of a `## Current design` section that was kept with other text than the plan" in commit
+    assert "each seeded key of the form `<backlog>/<slice> row <n>`" in commit
+    resuming = _text().split("## Resuming", 1)[1]
+    assert "leaves the `## Current design` section as it is and only appends the rows the section lacks" in resuming
+
+
+def test_the_rerun_leaves_the_current_design_outside_the_markers():
+    step = _step(7, 8)
+    assert "The `## Current design` section sits outside the markers, so a rerun leaves it as it is and only adds rows to its table" in step
+
+
+def test_run_mode_does_not_stop_on_the_slices_own_current_design_row_but_does_on_another():
+    step = _step(7, 8)
+    assert "A row of the `## Current design` section whose key names the slice being archived is no contradiction: keep it and report it as a kept key" in step
+    assert "A row keyed for another slice or change that contradicts the slice still stops run mode" in step
+
+
+def test_run_mode_logs_the_current_design_edits_in_three_bullet_shapes():
+    step = _step(7, 8)
+    assert "**Run mode, current design section:** write its edits without showing them" in step
+    assert "- archive: current design wiki/habits/design.md appends habits/streaks D3 | write or change | write | the key was missing" in step
+    assert "- archive: current design wiki/habits/design.md seeded from 2 blocks | write or change | write | the page had blocks and no section" in step
+    assert "- archive: current design keeps habits/streaks D1 | keep or replace | keep | the section is never rewritten" in step
