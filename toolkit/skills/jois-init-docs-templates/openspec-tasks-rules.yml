@@ -1,0 +1,5 @@
+    # jois-init:docs begin (managed by /jois-init:docs; edits here are overwritten)
+    - "Cover every page of the proposal's Wiki pages list with a docs task in the group whose work changes that page, so every docs task comes before any final test or integration-check task. A list that says Wiki pages: none needs no docs task."
+    - "Start a docs task with Docs task: and name each page with added, modified or removed. It lists a new page in wiki/_Sidebar.md, links a new topic folder from wiki/Home.md and adds its row to the routing table in CLAUDE.md, and removes the links to a removed page."
+    - "Give each docs task a Verify line that runs the docs check, python scripts/check_docs.py. The docs check is not a test run, so it stays in the docs task's own group."
+    # jois-init:docs end

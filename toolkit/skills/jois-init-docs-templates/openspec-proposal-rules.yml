@@ -1,0 +1,5 @@
+    # jois-init:docs begin (managed by /jois-init:docs; edits here are overwritten)
+    - "End the Impact section with a Wiki pages list: one line per page under wiki/ that this change adds, modifies or removes, written as added, modified or removed followed by the page path."
+    - "Find the pages through the routing table in CLAUDE.md and wiki/Home.md. List wiki/_Sidebar.md, wiki/Home.md and CLAUDE.md too when a new, moved or removed page or topic folder changes them."
+    - "When no wiki page changes, write the line Wiki pages: none, followed by the reason in a few words."
+    # jois-init:docs end

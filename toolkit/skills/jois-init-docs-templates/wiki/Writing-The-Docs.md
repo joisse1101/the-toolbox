@@ -1,7 +1,7 @@
 <!-- jois-init:docs begin -->
 # Writing the docs
 
-This page says how the pages in `wiki/` are written, so that every page reads the same way whoever writes it: a person, an OpenSpec archive or `/jois-code:archive`. Read it before you add or change a page.
+This page says how the pages in `wiki/` are written, so that every page reads the same way whoever writes it: a person, an OpenSpec docs task or `/jois-code:archive`. Read it before you add or change a page.
 
 <!-- The toolkit's standard, managed by /jois-init:docs: a re-run offers template updates as a diff. Add this project's own rules under "This project's conventions" below the end marker. The readability rules follow the jois-comms-documents rule of the toolkit. -->
 

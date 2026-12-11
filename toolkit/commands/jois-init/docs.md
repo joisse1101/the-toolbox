@@ -1,10 +1,10 @@
 ---
 name: "JOIS: Init Docs"
 description: "Set up the docs process in this project, for GitHub or GitLab: nested pages in wiki/, a drift checker, a builder, a one-way wiki publish (workflows on GitHub, a publish script and a pre-push hook on GitLab), a PR checklist line and a docs standard page"
-allowed-tools: Bash(git status:*), Bash(git remote:*), Bash(git diff:*), Bash(git rev-parse:*), Bash(git config --get:*), Bash(chmod +x:*), Bash(python scripts/build_wiki.py:*), Bash(python scripts/check_docs.py:*), Bash(python -m pytest scripts/tests:*), Read, Glob, Edit, Write
+allowed-tools: Bash(git status:*), Bash(git remote:*), Bash(git diff:*), Bash(git rev-parse:*), Bash(git config --get:*), Bash(chmod +x:*), Bash(python scripts/build_wiki.py:*), Bash(python scripts/check_docs.py:*), Bash(python -m pytest scripts/tests:*), Bash(openspec list:*), Bash(openspec status:*), Read, Glob, Edit, Write
 disable-model-invocation: true
 metadata:
-  version: "1.7.0"
+  version: "1.8.0"
   last_updated: "2026-12-10"
 ---
 
@@ -65,8 +65,9 @@ Never call `glab` or `gh` to find the host. A repo with no `origin` still gets t
 - If they differ, show the diff and ask before replacing the block.
 - A yes replaces the lines from the begin marker to the end marker in place.
 - A no leaves the block as it is and the report shows the part as `skipped (declined)`.
-- Keep every line outside the markers as it is.
+- Keep every line outside the markers as it is. The one exception is a hand-written `wiki/` entry in `operations.archive.guidance`, removed only after its own yes (step 7).
 - Never add a second copy of a block.
+- The four OpenSpec blocks in `openspec/config.yaml` share one marker text. Tell them apart by the list that holds each, never by the marker alone, and compare and replace each against its own template (step 7).
 - A hand edit between the markers is never overwritten without a yes.
 - The `CLAUDE.md` routing table is the exception. It is repo-owned, so it carries no markers and sits directly below the routing block's end marker. A re-run never compares it with the template and never changes its rows.
 - The `## This project's conventions` section of `wiki/Writing-The-Docs.md` is the second exception. The page's title and standard text sit between the markers. The section is repo-owned, so it carries no markers and sits directly below the end marker. A re-run never compares it with the template and never changes it.
@@ -77,8 +78,9 @@ Never call `glab` or `gh` to find the host. A repo with no `origin` still gets t
 - If it is the same as the template, ignoring line endings, report it as unchanged.
 - Otherwise show the diff and ask before changing it.
 - A whole-file template (script, test, workflow): a yes replaces the file.
-- A section template (`CLAUDE.md` routing, PR line, OpenSpec guidance): a yes adds the block and keeps the rest of the file. The `CLAUDE.md` routing section also brings its starter table, unless the file already has a routing table (step 6).
+- A section template (`CLAUDE.md` routing, PR line, OpenSpec guidance): a yes adds the block and keeps the rest of the file. The OpenSpec section template is four blocks, one per list, written as step 7 says. The `CLAUDE.md` routing section also brings its starter table, unless the file already has a routing table (step 6).
 - Add a section after one blank line, and write it in the target file's line ending (LF or CRLF), so the file never mixes the two.
+- A YAML block is the exception to the blank line: it goes at the end of its list with no blank line.
 - On a no, leave the file untouched and report `skipped`.
 - A `pre-push` hook without markers is never replaced and never appended to. Step 3 says what to do.
 
@@ -167,14 +169,37 @@ Never call `glab` or `gh` to find the host. A repo with no `origin` still gets t
      - A yes writes the file and reports `replaced`. A no leaves the file as it is and reports `skipped (declined)`.
 7. **Offer OpenSpec guidance.**
    - This applies only when `openspec/config.yaml` exists. Otherwise report it as `skipped` with "no OpenSpec".
-   - Ask first. The block comes from `openspec-archive-guidance.yml`.
-   - Put it in the `guidance:` list of `operations.archive`.
-   - Create the keys when they are missing.
-   - Indent the lines to match the file.
-   - Never touch the `jois-init:opsx` blocks.
-   - Show the diff (`git diff openspec/config.yaml`) and ask before keeping it.
+   - **The four blocks are one write.** Ask once. The templates and their lists are:
+     - `openspec-proposal-rules.yml` into the list `rules.proposal`
+     - `openspec-tasks-rules.yml` into the list `rules.tasks`
+     - `openspec-apply-guidance.yml` into the `guidance:` list of `operations.apply`
+     - `openspec-archive-guidance.yml` into the `guidance:` list of `operations.archive`
+   - Why one write: the archive check needs the planning rules, so a yes to the archive block alone would check work that nobody planned. It is one file and one setting, like step 4 of `/jois-init:opsx`, which writes two blocks on one question.
+   - **Placement.**
+     - All four blocks share the marker text, so identify a block by the list that holds it.
+     - Create `rules:` before `operations:` when the file has no uncommented top-level `rules:` key. The stock config has a commented example, and it does not count.
+     - Create each missing key and list.
+     - Append each block at the end of its list, after the project's own entries. Never move or change those entries.
+     - Indent each block to match its list. The templates carry four spaces for a rules list and six for a guidance list.
+     - Skip a list that is not a block list, such as one written in flow style (`[a, b]`) or as a scalar, and report it. Never rewrite it. The other blocks are still offered.
+     - Never touch the `jois-init:opsx` blocks.
+   - **The write.**
+     - Follow the Markers section for each block: compare it with its template, report a match as unchanged, and replace the block in place when it differs.
+     - Show one diff (`git diff openspec/config.yaml`) for all four and ask once before keeping it.
+     - A no restores the file as it was before the blocks were written, and reports `skipped (declined)`. The old archive block then stays, because it works on its own.
+     - Do not ask when all four blocks already match their templates. Report `unchanged`.
+   - **Hand-written docs lines come after a yes.** After the user keeps the four blocks, look for entries outside every marker block that name `wiki/`. Blocks that already match their templates count as kept.
+     - In `operations.archive.guidance`, show each such entry and ask on its own question whether to remove it. Why: a line such as "update the page before archiving" contradicts the archive check of the new block.
+     - A yes removes the whole entry. A no keeps it, and say that it may repeat or contradict the managed lines.
+     - In `rules.proposal` and `rules.tasks`, only name each such entry in the findings and change nothing. Why: a project rule that names `wiki/` is not always a duplicate or a contradiction.
+     - Never look inside a `jois-init:opsx` block.
+     - After a no to the four blocks, ask no removal question, because the hand line is then the project's only docs guidance besides the old block.
+   - **The parse check.**
+     - After each write to the file in this step, run `openspec list`, or `openspec status` when that is not available.
+     - If it fails, the YAML no longer parses. Restore the file, report `skipped` and say it was restored.
 8. **Read back.**
    - Read each file written from disk and check its marker lines appear exactly once each, as the Markers section defines them.
+   - In `openspec/config.yaml`, check the markers once per list: each of the four lists holds one begin and one end marker line of its docs block, and the `jois-init:opsx` blocks are as before.
    - Read a written hook back too, and check it has no CRLF line endings.
    - Read `wiki/Writing-The-Docs.md` back too, and check its begin and end marker lines appear once each.
    - Read a Home or sidebar that got a link append back, and check it holds that one line and the rest is as before.
@@ -183,6 +208,7 @@ Never call `glab` or `gh` to find the host. A repo with no `origin` still gets t
 9. **Report in one line**, in the form below.
    - Then state the setup notes of the host if the publish workflow, the publisher or the hook was added or replaced.
    - Then, if the other host's managed files were found in step 1, name them again in one line, say they do not run on this host and say none was deleted.
+   - Then, if step 7 skipped a list because it is not a block list, name the list and say its block was not written.
    - Then, if the user declined a replacement and `python scripts/check_docs.py` still fails, name the file and say the check keeps failing until the block is replaced or fixed by hand.
    - Then say the first real publish is unchecked. On GitHub, say the first real publish is unchecked: it runs only on GitHub. On GitLab, say the first real publish to the GitLab wiki is unchecked until someone runs the publisher.
 
@@ -212,6 +238,7 @@ Never call `glab` or `gh` to find the host. A repo with no `origin` still gets t
    - `publisher` (GitLab only): `scripts/publish_wiki.py` and its test.
    - `pre-push hook` (GitLab only): the hook in the hooks folder. A foreign hook, or a set `core.hooksPath`, gives `skipped`.
    - `PR line`, `CLAUDE.md routing` and `OpenSpec guidance`: the block in its file. For `CLAUDE.md routing`, `replaced` also covers a migration the user accepted and `skipped (declined)` a migration the user refused.
+     - `OpenSpec guidance` covers all four blocks of step 7. It is `replaced` when any block was replaced, otherwise `added` when any block was added, otherwise `unchanged`. A removed hand-written line does not change it.
    - `docs standard`: `wiki/Writing-The-Docs.md` and its two link appends. It is separate from `builder`, which keeps covering the starter Home and sidebar.
      - Start from the value of the page itself: `added`, `replaced`, `unchanged`, `skipped` (step 2 was refused) or `skipped (declined)`.
      - When the page is `unchanged` and a link append was added, report `added`.

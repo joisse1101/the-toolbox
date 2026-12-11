@@ -342,12 +342,12 @@ def test_gitlab_routing_template_has_the_same_table_and_different_bullets():
 
 # The versions
 
-def test_command_is_versioned_for_the_host_aware_setup():
+def test_command_is_versioned_for_the_openspec_planning_rules():
     frontmatter = _frontmatter()
-    assert re.search(r'version: "1\.7\.0"', frontmatter)
+    assert re.search(r'version: "1\.8\.0"', frontmatter)
     assert 'last_updated: "2026-12-10"' in frontmatter
     skill = (TEMPLATES / "SKILL.md").read_text(encoding="utf-8")
-    assert 'version: "1.5.0"' in skill
+    assert 'version: "1.6.0"' in skill
     assert 'last_updated: "2026-12-10"' in skill
 
 
@@ -480,3 +480,103 @@ def test_description_mentions_the_docs_standard_page():
         line for line in _frontmatter().splitlines() if line.startswith("description:")
     )
     assert "docs standard page" in description
+
+
+# OpenSpec planning rules (change plan-wiki-pages-in-opsx)
+
+def _step_7():
+    return _step(7, 8)
+
+
+def test_step_7_writes_the_four_blocks_as_one_write_with_one_question():
+    step = _step_7()
+    assert "**The four blocks are one write.**" in step
+    assert "**The four blocks are one write.** Ask once. The templates" in step
+    assert "the archive check needs the planning rules" in step
+    assert "like step 4 of `/jois-init:opsx`, which writes two blocks on one question" in step
+    assert "Show one diff (`git diff openspec/config.yaml`) for all four and ask once before keeping it" in step
+    assert "A no restores the file as it was before the blocks were written, and reports `skipped (declined)`" in step
+    assert "The old archive block then stays, because it works on its own" in step
+
+
+def test_step_7_names_the_four_templates_and_their_lists():
+    step = _step_7()
+    assert "`openspec-proposal-rules.yml` into the list `rules.proposal`" in step
+    assert "`openspec-tasks-rules.yml` into the list `rules.tasks`" in step
+    assert "`openspec-apply-guidance.yml` into the `guidance:` list of `operations.apply`" in step
+    assert "`openspec-archive-guidance.yml` into the `guidance:` list of `operations.archive`" in step
+    for name in (
+        "openspec-proposal-rules.yml",
+        "openspec-tasks-rules.yml",
+        "openspec-apply-guidance.yml",
+        "openspec-archive-guidance.yml",
+    ):
+        assert step.count(name) == 1
+        assert (TEMPLATES / name).is_file()
+
+
+def test_step_7_places_the_blocks_by_list_and_keeps_the_project_entries():
+    step = _step_7()
+    assert "identify a block by the list that holds it" in step
+    assert "Create `rules:` before `operations:`" in step
+    assert "no uncommented top-level `rules:` key" in step
+    assert "The stock config has a commented example, and it does not count" in step
+    assert "Append each block at the end of its list, after the project's own entries" in step
+    assert "Indent each block to match its list" in step
+    assert "four spaces for a rules list and six for a guidance list" in step
+    assert "Skip a list that is not a block list" in step
+    assert "flow style" in step
+    assert "Never rewrite it" in step
+
+
+def test_step_7_checks_that_the_yaml_parses_and_restores_the_file():
+    step = _step_7()
+    assert "run `openspec list`, or `openspec status`" in step
+    assert "Restore the file, report `skipped` and say it was restored" in step
+    allowed = next(line for line in _frontmatter().splitlines() if line.startswith("allowed-tools:"))
+    assert "Bash(openspec list:*)" in allowed
+    assert "Bash(openspec status:*)" in allowed
+
+
+def test_step_7_offers_hand_written_archive_lines_for_removal_after_the_blocks_are_accepted():
+    step = _step_7()
+    assert "**Hand-written docs lines come first.**" not in step
+    assert step.index("**The four blocks are one write.**") < step.index("**The write.**")
+    assert step.index("A no restores the file as it was before the blocks were written") < step.index("**Hand-written docs lines come after a yes.**")
+    assert "After the user keeps the four blocks, look for entries outside every marker block that name `wiki/`" in step
+    assert "After a no to the four blocks, ask no removal question, because the hand line is then the project's only docs guidance besides the old block" in step
+    assert "In `operations.archive.guidance`, show each such entry and ask on its own question whether to remove it" in step
+    assert "A no keeps it, and say that it may repeat or contradict the managed lines" in step
+    assert "In `rules.proposal` and `rules.tasks`, only name each such entry in the findings and change nothing" in step
+    assert "Never look inside a `jois-init:opsx` block" in step
+    assert "Never touch the `jois-init:opsx` blocks" in step
+
+
+def test_markers_section_allows_the_one_hand_line_exception():
+    markers = _markers()
+    assert "Keep every line outside the markers as it is. The one exception is a hand-written `wiki/` entry in `operations.archive.guidance`, removed only after its own yes (step 7)." in markers
+
+
+def test_markers_section_tells_the_four_openspec_blocks_apart_by_their_list():
+    markers = _markers()
+    assert "The four OpenSpec blocks in `openspec/config.yaml` share one marker text" in markers
+    assert "by the list that holds each, never by the marker alone" in markers
+
+
+def test_files_without_markers_says_the_openspec_section_is_four_blocks():
+    section = _section("Files without markers")
+    assert "The OpenSpec section template is four blocks, one per list, written as step 7 says" in section
+    assert "A YAML block is the exception to the blank line: it goes at the end of its list with no blank line" in section
+
+
+def test_step_8_checks_the_openspec_markers_once_per_list():
+    step = _step(8, 9)
+    assert "check the markers once per list" in step
+    assert "each of the four lists holds one begin and one end marker line of its docs block" in step
+
+
+def test_step_9_defines_the_mixed_openspec_guidance_value():
+    step = _text().split("\n9. **", 1)[1].split("\n## ", 1)[0]
+    assert "`OpenSpec guidance` covers all four blocks of step 7" in step
+    assert "It is `replaced` when any block was replaced, otherwise `added` when any block was added, otherwise `unchanged`" in step
+    assert "name the list and say its block was not written" in step
