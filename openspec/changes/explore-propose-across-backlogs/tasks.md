@@ -15,4 +15,4 @@
 
 ## 4. Whole-change checks
 
-- [ ] 4.1 Run the project's own commands for the whole change and fix every failure they report: from `viewer/` `npm run build`, `npm run lint`, `npm run typecheck` and `npm test`; from `toolkit/` `python check_toolkit.py` and `python -m pytest`; `node --test <abs path>/toolkit/tests/story/*.test.mjs`; and from the repo root `python scripts/check_docs.py`. Verify that each exits 0 and that no test wrote to `viewer/data/`.
+- [x] 4.1 Run the project's own commands for the whole change and fix every failure they report: from `viewer/` `npm run build`, `npm run lint`, `npm run typecheck` and `npm test`; from `toolkit/` `python check_toolkit.py` and `python -m pytest`; `node --test <abs path>/toolkit/tests/story/*.test.mjs`; and from the repo root `python scripts/check_docs.py`. Verify that each exits 0 and that no test wrote to `viewer/data/`.
