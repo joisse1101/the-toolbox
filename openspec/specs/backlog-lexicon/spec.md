@@ -4,17 +4,6 @@ Gives each backlog one place to define the terms its stories use, so names and m
 
 ## Requirements
 
-### Requirement: Lexicon file per backlog
-Each backlog SHALL have at most one lexicon, the file `lexicon.csv` in its backlog folder. The file API SHALL expose it as the kind `lexicon`. The lexicon of one backlog SHALL NOT be visible in or affect another backlog. A backlog without a lexicon file SHALL work without error, and the file SHALL be created when the first term is saved.
-
-#### Scenario: Lexicon follows the backlog
-- **WHEN** the open backlog is `IAM`
-- **THEN** the Lexicon tab shows the terms of `IAM/lexicon.csv`, and a backlog `Reports` shows its own `Reports/lexicon.csv`
-
-#### Scenario: No lexicon yet
-- **WHEN** the open backlog has no lexicon file
-- **THEN** the Lexicon tab shows an empty list with no error, and saving a first term creates the file
-
 ### Requirement: Term format
 A term SHALL be one row of the lexicon CSV. The columns, matched by header name ignoring case, SHALL be `Term` (the full phrase stories use, for example "Dataset attribute"), `Part of` (optional, the name of another term), `Definition` (required), `Avoid` (optional, a `;`-separated list of words stories must not use for this term) and `Notes` (optional, free text). Cells MAY span several lines. Term names SHALL be unique ignoring case. A column that is not one of these SHALL be kept unchanged, and a known column missing from the file SHALL be added when the file is saved. Other cells SHALL NOT change when a term is saved.
 
@@ -94,3 +83,26 @@ When the open backlog has open lexicon suggestions, the Lexicon tab SHALL show t
 #### Scenario: Edit not applied by itself
 - **WHEN** the tab is opened with an open edit of a term's definition
 - **THEN** the term still has its old definition and the suggestion shows the difference
+
+### Requirement: One lexicon for the data folder
+A data folder SHALL have at most one lexicon, the file `lexicon.csv` directly inside the data folder. Every backlog of the data folder SHALL use that one lexicon: the portal's Lexicon tab of any backlog, and every story skill (`jois-story-explore`, `jois-story-propose`, `jois-story-review`, `jois-story-plan`, `jois-story-design`, `jois-story-verify`), SHALL read and write only that file. No reader or writer SHALL read a `lexicon.csv` inside a backlog folder as a lexicon; only the merge of `lexicon-merge` reads one. A data folder without the file SHALL work without error, its lexicon SHALL be empty, and the file SHALL be created when the first term is saved.
+
+#### Scenario: Same lexicon in every backlog
+- **WHEN** the data folder holds the backlogs `iam` and `reports` and the file `lexicon.csv` with the term "User"
+- **THEN** the Lexicon tab shows "User" whether `iam` or `reports` is open
+
+#### Scenario: A term saved in one backlog is seen in the other
+- **WHEN** the user adds the term "Dataset" while `iam` is open, then opens `reports`
+- **THEN** the Lexicon tab of `reports` shows "Dataset", and `<data folder>/lexicon.csv` holds it
+
+#### Scenario: No lexicon yet
+- **WHEN** the data folder has no `lexicon.csv`
+- **THEN** the Lexicon tab shows an empty list with no error, and saving a first term creates `<data folder>/lexicon.csv`
+
+#### Scenario: Per-backlog file not read
+- **WHEN** `iam/lexicon.csv` holds the term "Role" and `<data folder>/lexicon.csv` does not
+- **THEN** neither the Lexicon tab nor any story skill's script shows "Role" as a term, and the lexicon checks of `jois-story-review` do not use it
+
+#### Scenario: Skill writer targets the data folder
+- **WHEN** `jois-story-propose` adds a term while working on the backlog `iam`
+- **THEN** the term is written to `<data folder>/lexicon.csv` and `iam/` holds no new file

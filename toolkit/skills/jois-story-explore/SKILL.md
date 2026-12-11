@@ -3,8 +3,8 @@ name: jois-story-explore
 description: Think through new user stories, from an idea or from an issue of the hosting tracker (read only), for a backlog (a folder of the data folder that holds `user-stories.csv`) with the user, against references/product-backlog.md and the stories already in the backlog and the proposals. Discusses scope, splitting, Epic and Feature placement, dependencies and acceptance criteria, and may sketch draft stories in the conversation. Never writes any file. Use when the user wants to explore, shape, brainstorm or discuss new stories or a new feature before writing them down; hand over to jois-story-propose to save them.
 allowed-tools: Bash(node *read-story-context.mjs*), Bash(git remote get-url*), Bash(gh issue view*), Bash(glab issue view*), Bash(glab auth status*), Read, Grep, Glob
 metadata:
-  version: "1.5.0"
-  last_updated: "2026-12-04"
+  version: "1.6.0"
+  last_updated: "2026-12-10"
 ---
 
 # Explore new stories
@@ -36,11 +36,11 @@ Then carry on with "Input" and the rest of this skill, skipping only the reads t
 
 1. Read backlog data through `read-story-context.mjs`, run with `node <skill folder>/read-story-context.mjs ...`; it is the only command that reads backlog data, and it never writes. The only other commands you run are the read-only ones of "From an issue". It stays the default for backlog data: use `Read`, `Grep` and `Glob` for wiki pages (see "Contradictions") and for what the script's caps cut off, never to write. Its forms:
    - no argument: the backlog names.
-   - `<backlog>`: a menu of the sections with their sizes, then the proposals and lexicon files with their sizes.
+   - `<backlog>`: a menu of the sections with their sizes, then the proposals file and the data folder's lexicon (one for every backlog) with their sizes. A line that starts `Lexicon merge waits` means per-backlog lexicon files of an earlier version still exist and are not read; the lexicon shown is the data folder's and lacks their terms until the user runs the merge in the viewer's Lexicon tab.
    - `<backlog> --section <section>`: one section.
    - `<backlog> <ID> --title "<Title>"`: one backlog story with every column.
    - `<backlog> --search <words>`: finds stories.
-   - `<backlog> --file lexicon|proposals --pattern <text>` or `--offset <n> --limit <n>`: reads the lexicon or the proposals in parts.
+   - `<backlog> --file lexicon|proposals --pattern <text>` or `--offset <n> --limit <n>`: reads the data folder's lexicon (`<data folder>/lexicon.csv`, shared by every backlog) or the backlog's proposals in parts.
 
    Ask only for what is missing, backlog first:
    - **Backlog.** Use the one named in the opening prompt or by the user. Otherwise run the script with no argument to list the backlog names. With one backlog, use it and say which. With several, ask with `AskUserQuestion` (the names as the options, at most 4; with more than 4, name them all in the question and let the user type one). A name that is not in the list is not a backlog: say so, show the list and ask again.

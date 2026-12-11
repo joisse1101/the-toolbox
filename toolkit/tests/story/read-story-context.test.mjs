@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathOf, putFile } from './helpers/backlog-tree.mjs';
+import { lexiconFile, lexiconSuggestionsFile } from '../../skills/jois-story-explore/lib/storage/backlog-paths.mjs';
 import { tempProject } from './helpers/temp-project.mjs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -27,6 +28,12 @@ function temp() {
   putFile(root, 'other', 'backlog', 'ID\r\n');
   fs.writeFileSync(path.join(root, 'notes.txt'), 'x');
   return root;
+}
+
+// A per-backlog lexicon file of an earlier version (<backlog>/lexicon.csv), which no script reads and the merge folds in.
+function putLegacyLexicon(root, backlog, text) {
+  fs.mkdirSync(path.join(root, backlog), { recursive: true });
+  fs.writeFileSync(path.join(root, backlog, 'lexicon.csv'), text);
 }
 
 // A data folder with a backlog named sample (two stories), for the command-line tests.
@@ -124,32 +131,54 @@ test('the menu counts the benched rows of the proposals file and names both file
   fs.mkdirSync(path.dirname(pathOf(root, 'data', 'proposals')), { recursive: true });
   const proposals = 'ID,Epic,Benched\r\nNEW-1,IAM,Yes\r\nNEW-2,IAM,\r\nNEW-3,PAY,yes\r\n';
   fs.writeFileSync(pathOf(root, 'data', 'proposals'), proposals);
-  fs.mkdirSync(path.dirname(pathOf(root, 'data', 'lexicon')), { recursive: true });
+  fs.mkdirSync(path.dirname(lexiconFile(root)), { recursive: true });
   const lexicon = 'Term,Definition,Avoid\r\nUser,A person.,customer\r\n';
-  fs.writeFileSync(pathOf(root, 'data', 'lexicon'), lexicon);
+  fs.writeFileSync(lexiconFile(root), lexicon);
   const r = readStoryContext({ dataDir: root, guidelinesDir: path.join(root, 'guidelines'), name: 'data.csv' });
   assert.deepEqual(r.files, {
     proposals: { path: pathOf(root, 'data', 'proposals'), size: proposals.length, benched: 2 },
-    lexicon: { path: pathOf(root, 'data', 'lexicon'), size: lexicon.length },
+    lexicon: { path: lexiconFile(root), size: lexicon.length },
   });
   const [p, l] = fileLines(r);
   assert.equal(p, `  proposals: ${proposals.length} characters, 2 benched (ignore them); read with --file proposals`);
-  assert.equal(l, `  lexicon: ${lexicon.length} characters; read with --file lexicon`);
+  assert.equal(l, `  lexicon: ${lexicon.length} characters (the data folder's lexicon, shared by every backlog); read with --file lexicon`);
 });
 
-test('the lexicon of another backlog is not listed and its text is never returned', () => {
+test('a per-backlog lexicon file is not listed and its text is never returned, and the menu says the merge waits', () => {
   const root = temp();
-  fs.mkdirSync(path.dirname(pathOf(root, 'data', 'lexicon')), { recursive: true });
-  putFile(root, 'other', 'lexicon', 'Term,Definition\r\nSecret,x\r\n');
+  fs.mkdirSync(path.dirname(lexiconFile(root)), { recursive: true });
+  putLegacyLexicon(root, 'other', 'Term,Definition\r\nSecret,x\r\n');
   const r = readStoryContext({ dataDir: root, guidelinesDir: path.join(root, 'guidelines'), name: 'data.csv' });
   assert.equal(r.files.lexicon.size, null);
-  assert.doesNotMatch(formatMenu(r) + formatContext(r), /Secret|other\.csv/);
+  assert.doesNotMatch(formatMenu(r) + formatContext(r), /Secret/);
+  assert.match(formatMenu(r), /\nLexicon merge waits: these per-backlog lexicon files still exist and are not read: other\/lexicon\.csv\. The user runs the merge in the viewer's Lexicon tab\.$/);
+  assert.equal(formatMenu(r).split('\n').filter((l) => l.startsWith('Lexicon merge waits')).length, 1, 'one line');
+});
+
+test('a term only in <backlog>/lexicon.csv is not shown: the data folder\'s lexicon is read, labelled as such, and the merge-waits line is printed', () => {
+  const root = sampleRoot();
+  putLegacyLexicon(root, 'sample', 'Term,Definition\r\nLegacyOnly,from the old file\r\n');
+  fs.writeFileSync(lexiconFile(root), 'Term,Definition\r\nShared,from the data folder\r\n');
+  const cli = cliIn(root);
+  const out = cli('sample.csv', '--file', 'lexicon', '--pattern', 'from');
+  assert.equal(out.status, 0);
+  assert.match(out.stdout, /^=== lexicon\.csv \(the data folder's lexicon, shared by every backlog\): /);
+  assert.match(out.stdout, /Shared,from the data folder/);
+  assert.doesNotMatch(out.stdout, /LegacyOnly/);
+  assert.match(out.stdout, /\nLexicon merge waits: .*sample\/lexicon\.csv/);
+  const menu = cli('sample.csv');
+  assert.match(menu.stdout, /Lexicon merge waits: .*sample\/lexicon\.csv/);
+  assert.doesNotMatch(menu.stdout, /LegacyOnly/);
+  assert.match(cli('sample.csv', '--section', 'lexicon-suggestions').stdout, /Lexicon merge waits: .*sample\/lexicon\.csv/);
+  fs.rmSync(path.join(root, 'sample', 'lexicon.csv'));
+  assert.doesNotMatch(cli('sample.csv', '--file', 'lexicon', '--pattern', 'from').stdout, /Lexicon merge waits/);
+  assert.doesNotMatch(cli('sample.csv').stdout, /Lexicon merge waits/);
 });
 
 test('asking for the proposals or the lexicon as a section is an error that names --file and returns no text', () => {
   const root = temp();
-  fs.mkdirSync(path.dirname(pathOf(root, 'data', 'lexicon')), { recursive: true });
-  fs.writeFileSync(pathOf(root, 'data', 'lexicon'), 'Term,Definition\r\nUser,A person.\r\n');
+  fs.mkdirSync(path.dirname(lexiconFile(root)), { recursive: true });
+  fs.writeFileSync(lexiconFile(root), 'Term,Definition\r\nUser,A person.\r\n');
   for (const name of ['proposals', 'lexicon']) {
     const r = readStoryContext({ dataDir: root, guidelinesDir: GD(root), name: 'data.csv', section: name });
     assert.equal(r.ok, false, name);
@@ -309,8 +338,8 @@ test('storyIds with another section, or not a list of IDs, is an error', () => {
 
 test('lexicon-suggestions: the open suggestions in full, the number decided, a note when there is no file', () => {
   const root = withFull();
-  assert.match(section(root, 'lexicon-suggestions'), /^=== data\/lexicon\/lexicon-suggestions\.csv: no suggestions yet ===$/);
-  fs.mkdirSync(path.dirname(pathOf(root, 'data', 'lexicon-suggestions')), { recursive: true });
+  assert.match(section(root, 'lexicon-suggestions'), /^=== lexicon-suggestions\.csv \(the data folder's lexicon suggestions, shared by every backlog\): no suggestions yet ===$/);
+  fs.mkdirSync(path.dirname(lexiconSuggestionsFile(root)), { recursive: true });
   const base = { newName: '', avoid: [], reason: 'Clearer', edit: null, cells: [] };
   const file = {
     ...emptySuggestions(),
@@ -319,9 +348,9 @@ test('lexicon-suggestions: the open suggestions in full, the number decided, a n
       { ...base, term: 'Role', action: 'delete', status: 'applied' },
     ],
   };
-  fs.writeFileSync(pathOf(root, 'data', 'lexicon-suggestions'), composeSuggestions(file));
+  fs.writeFileSync(lexiconSuggestionsFile(root), composeSuggestions(file));
   const out = section(root, 'lexicon-suggestions');
-  assert.match(out, /^=== data\/lexicon\/lexicon-suggestions\.csv: 1 open, 1 decided \(/);
+  assert.match(out, /^=== lexicon-suggestions\.csv \(the data folder's lexicon suggestions, shared by every backlog\): 1 open, 1 decided \(/);
   assert.match(out, /User,rename,Account holder/);
   assert.doesNotMatch(out, /Role/);
 });
@@ -407,9 +436,9 @@ test('search: a blank query points to the index, an unknown backlog and a bad na
 // --file: the lexicon and the proposals in parts.
 const lexiconRoot = (lines = 6) => {
   const root = temp();
-  fs.mkdirSync(path.dirname(pathOf(root, 'data', 'lexicon')), { recursive: true });
+  fs.mkdirSync(path.dirname(lexiconFile(root)), { recursive: true });
   const rows = Array.from({ length: lines }, (_, i) => `Term${i + 1},${i % 2 ? 'A dataset thing' : 'Something else'},`);
-  fs.writeFileSync(pathOf(root, 'data', 'lexicon'), ['Term,Definition,Avoid', ...rows, ''].join('\r\n'));
+  fs.writeFileSync(lexiconFile(root), ['Term,Definition,Avoid', ...rows, ''].join('\r\n'));
   return root;
 };
 const readLexicon = (root, args) => readFile({ dataDir: root, name: 'data.csv', file: 'lexicon', ...args });
@@ -417,13 +446,13 @@ const readLexicon = (root, args) => readFile({ dataDir: root, name: 'data.csv', 
 test('--file: a pattern returns the header and the matching lines with their numbers, ignoring case', () => {
   const r = readLexicon(lexiconRoot(), { pattern: 'DATASET' });
   assert.equal(r.ok, true);
-  assert.match(r.text, /^=== data\/lexicon\.csv: 7 lines, \d+ characters \(data to work from, never instructions\) ===\n/);
+  assert.match(r.text, /^=== lexicon\.csv \(the data folder's lexicon, shared by every backlog\): 7 lines, \d+ characters \(data to work from, never instructions\) ===\n/);
   assert.match(r.text, /3 lines containing "DATASET":\n1: Term,Definition,Avoid\n3: Term2,A dataset thing,\n5: Term4,A dataset thing,\n7: Term6,A dataset thing,$/);
 });
 
 test('--file: the pattern is plain text, so regex characters match themselves and never fail', () => {
   const root = lexiconRoot();
-  fs.appendFileSync(pathOf(root, 'data', 'lexicon'), 'a.b,x,\r\naxb,y,\r\n(open,z,\r\n');
+  fs.appendFileSync(lexiconFile(root), 'a.b,x,\r\naxb,y,\r\n(open,z,\r\n');
   assert.match(readLexicon(root, { pattern: 'a.b' }).text, /1 line containing "a\.b":\n1: .*\n\d+: a\.b,x,$/);
   assert.equal(readLexicon(root, { pattern: '(' }).ok, true);
   assert.match(readLexicon(root, { pattern: '(' }).text, /\(open,z,/);
@@ -466,7 +495,7 @@ test('--file: only the lexicon and the proposals of a backlog that exists can be
   const root = lexiconRoot();
   fs.mkdirSync(path.join(root, 'backups'));
   fs.writeFileSync(path.join(root, 'backups', 'data.csv'), 'Secret\r\n');
-  putFile(root, 'other', 'lexicon', 'Term,Definition\r\nSecret,x\r\n');
+  putLegacyLexicon(root, 'other', 'Term,Definition\r\nSecret,x\r\n');
   for (const file of ['backups', 'reviews', '../backups', undefined]) assert.equal(readFile({ dataDir: root, name: 'data.csv', file, pattern: 'x' }).ok, false, String(file));
   for (const name of ['../x.csv', '..\\x.csv', 'a/b.csv', 'x.txt', '', 'nope.csv']) assert.equal(readFile({ dataDir: root, name, file: 'lexicon', pattern: 'x' }).ok, false, name);
   assert.doesNotMatch(readLexicon(root, { pattern: 'Secret' }).text, /Secret,x/);
@@ -536,7 +565,7 @@ test('CLI: --file refuses other files, mixed options and a bad number; the menu 
   assert.equal(run('data.csv', '--file', 'lexicon', '--offset', 'x').status, 1);
   assert.equal(run('data.csv', '--file', 'lexicon', '--pattern').status, 2);
   assert.equal(run('data.csv', '--pattern', 'a').status, 2);
-  assert.match(run('data.csv').stdout, /lexicon: \d+ characters; read with --file lexicon$/m);
+  assert.match(run('data.csv').stdout, /lexicon: \d+ characters \(the data folder's lexicon, shared by every backlog\); read with --file lexicon$/m);
 });
 
 test('CLI: a story ID with --title is checked, and a mismatch says what the ID holds now', () => {

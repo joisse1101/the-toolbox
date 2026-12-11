@@ -64,7 +64,7 @@ Use the review skill, then the Review tab or the story form. The skill writes `<
 
 ## Edit the lexicon
 
-Use the Lexicon tab, or the propose skill. Both work on `<backlog>/lexicon.csv`. Suggested changes to existing terms go through `<backlog>/lexicon/lexicon-suggestions.csv`.
+Use the Lexicon tab, or the propose skill. Both work on the data folder's one `lexicon.csv`, which every backlog shares. Suggested changes to existing terms go through the data folder's `lexicon-suggestions.csv`. A data folder from an earlier version first shows the merge panel in the Lexicon tab: pick one version of each term two backlogs define differently, then press **Merge**.
 
 1. Open the **Lexicon** tab. Press **Add term**, type a name and a definition, and add the words stories must not use in Avoid. Choose a parent in Part of when the term belongs to another.
 2. Edit an existing term by changing its fields. The term saves when you leave a field, and a change that breaks a term rule stays on screen with the reason.
@@ -73,7 +73,7 @@ Use the Lexicon tab, or the propose skill. Both work on `<backlog>/lexicon.csv`.
 
 ## Plan a slice
 
-Use the plan skill. It reads `<backlog>/user-stories.csv` and `<backlog>/lexicon.csv` and writes a slice, `<backlog>/slices/<slice>/`, holding the document `UC-<slice>.md`, the build tasks `tasks.md` and `source.json`. It may also write the context map, `<backlog>/context-map.json` and `<backlog>/context-map.md`.
+Use the plan skill. It reads `<backlog>/user-stories.csv` and the data folder's `lexicon.csv` and writes a slice, `<backlog>/slices/<slice>/`, holding the document `UC-<slice>.md`, the build tasks `tasks.md` and `source.json`. It may also write the context map, `<backlog>/context-map.json` and `<backlog>/context-map.md`.
 
 1. Ask Claude to use `jois-story-plan` on the backlog. Say whether you want the slice for an Epic, a Feature or one story. The skill recommends one with a reason.
 2. Optionally ask it to draw the context map first, which sets bounded contexts, owners and links between contexts. It shows the whole map and asks "Write this map?".

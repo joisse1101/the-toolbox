@@ -9,6 +9,11 @@ import { PLANS_FILES, gitignoreBlock } from '#shared/skill-support/plans-files.t
 // "Status matches the table": a mock .plans tree with one file per row, the printed block as .gitignore, and real git.
 // The mock repo is its own git repo under the project's .scratch/, so git applies its .gitignore and not the outer one.
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+const DATA_FOLDER_PREFIX = '<data folder>/';
+// Where a row's file sits in the mock tree, relative to the repo: directly in `.plans/` or inside the backlog `b1`.
+const mockPath = (row: { path: string }): string => (row.path.startsWith(DATA_FOLDER_PREFIX)
+  ? `.plans/${row.path.slice(DATA_FOLDER_PREFIX.length)}`
+  : `.plans/b1/${row.path.replace(/<slice>/g, 's1')}`);
 const git = (cwd: string, ...args: string[]) => {
   const run = spawnSync('git', args, { cwd, encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
@@ -23,7 +28,7 @@ test('git status lists exactly the committed and user decides files of a mock .p
     git(repo, 'init', '--quiet');
     fs.writeFileSync(path.join(repo, '.gitignore'), gitignoreBlock({ dataDir: path.join(repo, '.plans'), root: repo })!);
     for (const row of PLANS_FILES) {
-      const file = path.join(repo, '.plans', 'b1', ...row.path.replace(/<slice>/g, 's1').split('/'));
+      const file = path.join(repo, ...mockPath(row).split('/'));
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, 'x\n');
     }
@@ -31,9 +36,11 @@ test('git status lists exactly the committed and user decides files of a mock .p
       .map((line) => line.slice(3)).filter((file) => file !== '.gitignore').sort();
     const expected = PLANS_FILES
       .filter((row) => row.lifecycle.includes('committed') || row.lifecycle.includes('user decides'))
-      .map((row) => `.plans/b1/${row.path.replace(/<slice>/g, 's1')}`).sort();
+      .map(mockPath).sort();
     assert.deepEqual(listed, expected);
     assert.equal(expected.length, 10);
+    assert.ok(listed.includes('.plans/lexicon.csv'), 'the shared lexicon.csv is untracked and not ignored');
+    assert.ok(!listed.includes('.plans/lexicon-suggestions.csv'), 'the shared suggestions file is ignored');
     assert.ok(listed.includes('.plans/b1/design-index.csv'), 'design-index.csv is untracked and not ignored');
     assert.ok(!listed.includes('.plans/b1/designs.json'), 'designs.json is ignored');
   } finally {

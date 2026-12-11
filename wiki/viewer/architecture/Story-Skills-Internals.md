@@ -44,7 +44,7 @@ Every story has a `Clarifications` column of `Q1: ...` and `A1: ...` pairs, wher
 
 `jois-story-review` reviews a backlog against `viewer/shared/guidelines/product-backlog.md` and writes suggestions to `review.csv` through `write-review.mjs`. It never edits `user-stories.csv`, and its writer rejects any row for a frozen story (an old `unlock` row in a review file is shown as stale). It cites the guidelines through its `references/` copy and does not restate them. `read-backlog.mjs <backlog> [section]` serves the context in sections: `guidelines`, `sizing`, `lexicon`, `proposals`, `checks` and `epic-<n>`. The scope line counts frozen stories (`N of M stories submitted for review, K frozen (reference only)`), and frozen stories are reference only.
 
-`viewer/shared/review/review.ts` is shared with the portal's Apply and Dismiss, so a suggestion applies the same way in both places. Each backlog has a lexicon, `<backlog>/lexicon.csv`, and its rules are in `viewer/shared/lexicon/lexicon.ts` and `viewer/shared/lexicon/lexicon-suggestions.ts`.
+`viewer/shared/review/review.ts` is shared with the portal's Apply and Dismiss, so a suggestion applies the same way in both places. Every backlog of the data folder shares one lexicon, `<data folder>/lexicon.csv`, and its rules are in `viewer/shared/lexicon/lexicon.ts` and `viewer/shared/lexicon/lexicon-suggestions.ts`.
 
 ## The plan skill
 

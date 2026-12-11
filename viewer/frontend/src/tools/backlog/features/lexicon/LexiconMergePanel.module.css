@@ -1,0 +1,144 @@
+/* The merge panel of the Lexicon tab. Sizes, colours, radius and shadow come from the tokens in shared/style.css. */
+.panel {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 960px;
+}
+
+.intro {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 75ch;
+}
+
+.intro p,
+.intro ul {
+  margin: 0;
+}
+
+.files {
+  padding-left: var(--space-5);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--text-sm);
+}
+
+.conflicts {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.conflict {
+  display: grid;
+  gap: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-1);
+  padding: var(--space-4);
+  margin: 0;
+}
+
+.conflict legend {
+  font-weight: 600;
+  padding: 0 var(--space-2);
+}
+
+.versions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-3);
+}
+
+.option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2) var(--space-3);
+  align-items: start;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  cursor: pointer;
+}
+
+.option:hover {
+  border-color: var(--accent);
+}
+
+.option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.option:has(input:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.option input {
+  margin-top: var(--space-1);
+}
+
+.fields {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  min-width: 0;
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.fields dt {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.fields dd {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.empty {
+  color: var(--muted);
+}
+
+.holders {
+  grid-column: 2;
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+.summary {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 75ch;
+}
+
+.summary h3,
+.summary p,
+.summary ul {
+  margin: 0;
+}
+
+.summary ul {
+  padding-left: var(--space-5);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}

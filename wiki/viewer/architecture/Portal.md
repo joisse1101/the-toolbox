@@ -8,15 +8,16 @@ The portal is the viewer's server and web app. It shows and edits the backlog fi
 
 ### File API
 
-`STORES` at the top of the file is an allow-list of the five kinds defined in `viewer/shared/storage/backlog-paths.ts`:
+`STORES` at the top of the file is an allow-list of the four kinds defined in `viewer/shared/storage/backlog-paths.ts`:
 
 - `backlog`
 - `review` (review suggestions)
 - `proposals` (proposed stories not yet in the backlog)
-- `lexicon` (the backlog's defined terms)
-- `lexicon-suggestions` (suggested term renames, deletes and edits)
+- `design-index` (the story index of a design)
 
-The API is `/api/<kind>/<backlog name>`. The name carries no `.csv`, and the server resolves it to the kind's fixed file in the backlog's folder under the current data folder. `list` returns the backlog folders, create makes the folder with the five empty starting files and a `backlog.json` holding the default initials (numbered on a name conflict; the folder is removed if `backlog.json` cannot be written) and rename renames the folder, so the initials stay. A read of kind `backlog` also returns `initials`, and a backlog without `backlog.json` is given the default, which is saved on that first read. `PATCH /api/backlog/files/<name>` with `{ "initials": "OPS" }` changes the initials: the value is validated (`400` with the rule when invalid), uppercased and refused with `409` (`initials-taken`) when a sibling backlog uses it or holds a frozen ID that starts with it, and the message names that sibling. The check covers the data folder being served only. The rules and the file are described in [Data Folder](Data-Folder.md). A read of `proposals`, `lexicon`, `lexicon-suggestions` or `review` for a backlog whose folder exists but whose file does not answers `200` with empty content, because the browser logs every failed request; the client treats that empty text as no file. A read for a backlog whose folder is missing, and every write to a missing file, still answers `404`. Slices, `logs` and everything else are not kinds, so the file API cannot reach them.
+The API is `/api/<kind>/<backlog name>`. The name carries no `.csv`, and the server resolves it to the kind's fixed file in the backlog's folder under the current data folder. `list` returns the backlog folders, create makes the folder with the three empty starting files and a `backlog.json` holding the default initials (numbered on a name conflict; the folder is removed if `backlog.json` cannot be written) and rename renames the folder, so the initials stay. A read of kind `backlog` also returns `initials`, and a backlog without `backlog.json` is given the default, which is saved on that first read. `PATCH /api/backlog/files/<name>` with `{ "initials": "OPS" }` changes the initials: the value is validated (`400` with the rule when invalid), uppercased and refused with `409` (`initials-taken`) when a sibling backlog uses it or holds a frozen ID that starts with it, and the message names that sibling. The check covers the data folder being served only. The rules and the file are described in [Data Folder](Data-Folder.md). A read of `proposals`, `design-index` or `review` for a backlog whose folder exists but whose file does not answers `200` with empty content, because the browser logs every failed request; the client treats that empty text as no file. A read for a backlog whose folder is missing, and every write to a missing file, still answers `404`. Slices, `logs` and everything else are not kinds, so the file API cannot reach them.
+
+The data folder's shared lexicon has its own routes, which name no backlog (see [Data Folder](Data-Folder.md#the-shared-lexicon)). `GET` and `PUT /api/lexicon` and `/api/lexicon-suggestions` read and write the two shared files; a missing file reads as empty, and `PUT` creates it. `GET /api/lexicon/merge` answers whether the merge waits, the files that wait and the merge plan, and writes nothing. `POST /api/lexicon/merge` with `{ fingerprint, choices }` writes the merge, or answers `409` naming each unsettled term, or saying the files changed since the plan. The frontend reaches them through `lexiconStore`, `lexiconSuggestionsStore`, `lexiconMergePlan` and `lexiconMerge` in `viewer/frontend/src/shared/api/files.ts`.
 
 ### Relink route
 
@@ -172,7 +173,7 @@ Skill sessions use the new folder once they are restarted. The FileBar shows a n
 
 ### Lexicon tab
 
-`viewer/frontend/src/tools/backlog/features/lexicon/LexiconTab.tsx` works with `viewer/frontend/src/tools/backlog/features/lexicon/useLexicon.ts`, which reuses `useAutosave` through its `serialize` option. An existing term saves when a field is left, and a refused change stays on screen with the reason.
+`viewer/frontend/src/tools/backlog/features/lexicon/LexiconTab.tsx` works with `viewer/frontend/src/tools/backlog/features/lexicon/useLexicon.ts`, which reuses `useAutosave` through its `serialize` option. An existing term saves when a field is left, and a refused change stays on screen with the reason. `useLexicon` and `useLexiconSuggestions` read the data folder's shared files, so every backlog shows the same terms. While the merge waits, `useLexiconMerge.ts` holds the plan and `LexiconMergePanel.tsx` replaces the term list and form; the pure check that every conflict has a choice is `merge-choices.ts`.
 
 ## Adding a tool
 

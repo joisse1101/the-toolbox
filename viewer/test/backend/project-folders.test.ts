@@ -33,7 +33,7 @@ function scratch() {
 test.after(() => fs.rmSync(SCRATCH, { recursive: true, force: true }));
 
 const loadStartingFiles = async () => (await import('#backend/storage/starting-files.ts')).startingFiles();
-const KIND_PATHS = { backlog: 'user-stories.csv', review: 'user-stories/review.csv', proposals: 'user-stories/proposals.csv', lexicon: 'lexicon.csv', 'lexicon-suggestions': 'lexicon/lexicon-suggestions.csv' };
+const KIND_PATHS = { backlog: 'user-stories.csv', review: 'user-stories/review.csv', proposals: 'user-stories/proposals.csv' };
 
 async function assertStartingFiles(backlogDir: string) {
   for (const { kind, text } of await loadStartingFiles()) {
@@ -41,7 +41,7 @@ async function assertStartingFiles(backlogDir: string) {
   }
 }
 
-test('init on a missing folder creates the data folder and new-backlog with its five starting files', async () => {
+test('init on a missing folder creates the data folder and new-backlog with its three starting files', async () => {
   const dir = path.join(scratch(), 'data');
   const r = await initFolders(dir);
   assert.deepEqual(r.created, ['data', 'new-backlog']);
@@ -110,6 +110,20 @@ test('copy into an empty target copies everything and leaves the source unchange
   assert.equal(fs.readFileSync(path.join(t, 'diagrams', 'iam', 'slice', 'UC-slice.md'), 'utf8'), 'doc');
   assert.ok(fs.statSync(path.join(t, 'logs')).isDirectory());
   assert.equal(fs.readFileSync(path.join(s, 'backlogs', 'iam.csv'), 'utf8'), 'backlog');
+});
+
+test('copy keeps the data folder\'s shared lexicon and suggestions files, with the same contents', () => {
+  const s = scratch();
+  put(s, 'iam/user-stories.csv', 'backlog');
+  put(s, 'lexicon.csv', 'Term\r\nUser\r\n');
+  put(s, 'lexicon-suggestions.csv', 'Term,Action\r\nUser,delete\r\n');
+  const t = path.join(scratch(), 'new');
+  const r = copyData(s, t) as CopyResult;
+  assert.deepEqual(r.copied.sort(), ['iam/user-stories.csv', 'lexicon-suggestions.csv', 'lexicon.csv']);
+  assert.deepEqual(r.skipped, []);
+  assert.deepEqual(r.failed, []);
+  assert.equal(fs.readFileSync(path.join(t, 'lexicon.csv'), 'utf8'), 'Term\r\nUser\r\n');
+  assert.equal(fs.readFileSync(path.join(t, 'lexicon-suggestions.csv'), 'utf8'), 'Term,Action\r\nUser,delete\r\n');
 });
 
 test('copy leaves out any backups folder, at any depth, without listing it as skipped', () => {

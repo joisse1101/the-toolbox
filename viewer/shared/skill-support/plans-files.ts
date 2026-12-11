@@ -1,4 +1,6 @@
-// The one table of the files written under `<data folder>/<backlog>/`: path, who writes it and how long it lives.
+// The one table of the files written under the data folder: path, who writes it and how long it lives. A path is relative to
+// `<data folder>/<backlog>/`, except a path that starts with `<data folder>/` (the shared lexicon and its suggestions), which
+// sits directly in the data folder.
 // viewer/shared/guidelines/plans-files.md shows the same table to people, and a test keeps the two equal. The .gitignore block
 // the story skills print is built from these rows, so a file the table lacks is a file the block would not cover.
 //
@@ -22,7 +24,7 @@ export interface PlansFile {
 
 export const PLANS_FILES: PlansFile[] = [
   { path: 'user-stories.csv', writer: 'portal, jois-story-plan (Frozen cell)', lifecycle: ['committed'] },
-  { path: 'lexicon.csv', writer: 'portal, jois-story-propose', lifecycle: ['committed'] },
+  { path: '<data folder>/lexicon.csv', writer: 'portal, jois-story-propose', lifecycle: ['committed'] },
   { path: 'backlog.json', writer: 'portal (story-ID initials)', lifecycle: ['committed'] },
   { path: 'context-map.json', writer: 'jois-story-plan', lifecycle: ['committed'] },
   { path: 'context-map.md', writer: 'jois-story-plan', lifecycle: ['committed'] },
@@ -31,7 +33,7 @@ export const PLANS_FILES: PlansFile[] = [
   { path: 'user-stories/proposals.csv', writer: 'jois-story-propose', lifecycle: ['local'] },
   { path: 'user-stories/review.csv', writer: 'jois-story-review, jois-story-propose, portal', lifecycle: ['local'] },
   { path: 'user-stories/review.csv.decided', writer: 'jois-story-review, jois-story-propose, portal', lifecycle: ['local'] },
-  { path: 'lexicon/lexicon-suggestions.csv', writer: 'jois-story-propose', lifecycle: ['local'] },
+  { path: '<data folder>/lexicon-suggestions.csv', writer: 'jois-story-propose, portal', lifecycle: ['local'] },
   { path: 'slices/<slice>/ARCHIVED.md', writer: '/jois-code:archive', lifecycle: ['committed'] },
   { path: 'slices/<slice>/source.json', writer: 'jois-story-plan', lifecycle: ['committed'] },
   { path: 'slices/<slice>/UC-<slice>.md', writer: 'jois-story-plan', lifecycle: ['user decides', 'removed by archive'] },
@@ -43,8 +45,12 @@ export const PLANS_FILES: PlansFile[] = [
   { path: 'slices/<slice>/review-comments.md', writer: '/jois-code:triage, /jois-code:apply (fix mode marks entries fixed)', lifecycle: ['local', 'removed by archive'] },
 ];
 
+// The start of a row's path when the file sits directly in the data folder, not in a backlog folder.
+const DATA_FOLDER_PREFIX = '<data folder>/';
+
 // A row's path as a gitignore pattern under the backlog folder: `<slice>` stands for any slice name.
 const pattern = (rowPath: string): string => rowPath.replace(/<slice>/g, '*');
+const inDataFolder = (row: PlansFile): boolean => row.path.startsWith(DATA_FOLDER_PREFIX);
 const kept = (row: PlansFile): boolean => row.lifecycle.includes('committed') || row.lifecycle.includes('user decides');
 
 export const BLOCK_COMMENT = '# planner data: committed files only (printed by jois-story-plan/print-gitignore.mjs)';
@@ -59,13 +65,16 @@ export function relativeDataDir({ dataDir, root }: { dataDir: string; root: stri
 export function gitignoreBlock({ dataDir, root }: { dataDir: string; root: string }): string | null {
   const base = relativeDataDir({ dataDir, root });
   if (base === null) return null;
-  const direct = PLANS_FILES.filter((row) => kept(row) && !row.path.startsWith('slices/'));
+  const shared = PLANS_FILES.filter((row) => kept(row) && inDataFolder(row));
+  const direct = PLANS_FILES.filter((row) => kept(row) && !inDataFolder(row) && !row.path.startsWith('slices/'));
   const inSlices = PLANS_FILES.filter((row) => kept(row) && row.path.startsWith('slices/'));
   const lines = [
     BLOCK_COMMENT,
     // Each folder level ignores its contents (`x/*`), never the folder, so a file below can still be re-included.
     `!${base}/`,
     `${base}/*`,
+    // A file directly in the data folder is re-included right after the folder's contents are ignored.
+    ...shared.map((row) => `!${base}/${row.path.slice(DATA_FOLDER_PREFIX.length)}`),
     `!${base}/*/`,
     `${base}/*/*`,
     ...direct.map((row) => `!${base}/*/${pattern(row.path)}`),

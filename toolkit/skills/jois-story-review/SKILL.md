@@ -1,10 +1,10 @@
 ---
 name: jois-story-review
-description: Review a user-story backlog CSV (`<backlog>/user-stories.csv`) against references/product-backlog.md (Epic > Feature > Story hierarchy, INVEST, acceptance-criteria quality and edge cases) and across stories, the backlog's lexicon and its proposals (duplicates, overlaps, contradictions, role and term drift), and report findings with suggested fixes, also written as a review CSV the portal can apply. Never edits the backlog CSV. Use when the user asks to review, audit, sanity-check, consistency-check or "INVEST-check" a backlog or its stories.
+description: Review a user-story backlog CSV (`<backlog>/user-stories.csv`) against references/product-backlog.md (Epic > Feature > Story hierarchy, INVEST, acceptance-criteria quality and edge cases) and across stories, the data folder's lexicon (shared by every backlog) and the backlog's proposals (duplicates, overlaps, contradictions, role and term drift), and report findings with suggested fixes, also written as a review CSV the portal can apply. Never edits the backlog CSV. Use when the user asks to review, audit, sanity-check, consistency-check or "INVEST-check" a backlog or its stories.
 allowed-tools: Bash(node *read-backlog.mjs*), Bash(node *write-review.mjs*), Bash(node *init-plans.mjs*)
 metadata:
-  version: "1.2.1"
-  last_updated: "2026-11-10"
+  version: "1.3.0"
+  last_updated: "2026-12-10"
 ---
 
 # Review a backlog
@@ -44,7 +44,7 @@ The scripts find the backlog data folder themselves, in the current folder only 
 1. Read only through `read-backlog.mjs`; do not open any other file. If the user named a backlog, use it. Otherwise run `node <skill folder>/read-backlog.mjs` with no argument to list the backlog names and ask which one to review.
 2. Run `node <skill folder>/read-backlog.mjs <backlog name>`. It prints the scope line and a menu of sections with their sizes, so a large backlog is never read in one piece. Read the sections one command each, `node <skill folder>/read-backlog.mjs <backlog name> <section>`, in this order:
    - `checks`: the mechanical problems found without judgement (see "Start from the checks").
-   - `lexicon`: the backlog's defined terms (`Term, Part of, Definition, Avoid, Notes`; `Avoid` is a `;`-separated list of words stories must not use). It says "no lexicon file" when there is none.
+   - `lexicon`: the data folder's defined terms, shared by every backlog (`<data folder>/lexicon.csv`; `Term, Part of, Definition, Avoid, Notes`; `Avoid` is a `;`-separated list of words stories must not use). It says "no lexicon file" when there is none. A line that starts `Lexicon merge waits` means per-backlog lexicon files of an earlier version still exist and are not read; the lexicon shown is the data folder's and lacks their terms until the user runs the merge in the viewer's Lexicon tab.
    - `proposals`: the stories proposed but not yet in the backlog (IDs `NEW-<n>`; benched ones are left out and counted).
    - `sizing`: `references/sprint-points-guideline.md`, to judge whether a story's points fit.
    - `guidelines`: `references/product-backlog.md`, the rules for each level. Do not restate or replace them from memory.

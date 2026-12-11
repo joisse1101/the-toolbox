@@ -1,21 +1,22 @@
 ---
 name: jois-story-propose
-description: Turn agreed user stories into proposed stories in `<backlog>/user-stories/proposals.csv`, where the portal's Proposed tab shows them for review and acceptance, agreed changes to stories already in the backlog into suggestions in `<backlog>/user-stories/review.csv`, which the story editor shows next to the field, agreed new terms into the backlog's lexicon in `<backlog>/lexicon.csv`, shown in the Lexicon tab, and agreed changes to terms already there (edit, rename, delete) into suggestions in `<backlog>/lexicon/lexicon-suggestions.csv`, which the user applies in the Lexicon tab. Shows the full drafts, edits and terms, asks one yes/no question, and writes only after the user confirms. Validates everything against the guidelines' format, the backlog and the lexicon rules, and never touches the backlog CSV. Use when the user wants to write, save or propose new stories, edits to existing stories or terms for the lexicon, or to continue from jois-story-explore.
+description: Turn agreed user stories into proposed stories in `<backlog>/user-stories/proposals.csv`, where the portal's Proposed tab shows them for review and acceptance, agreed changes to stories already in the backlog into suggestions in `<backlog>/user-stories/review.csv`, which the story editor shows next to the field, agreed new terms into the data folder's lexicon in `<data folder>/lexicon.csv` (one for every backlog), shown in the Lexicon tab, and agreed changes to terms already there (edit, rename, delete) into suggestions in `<data folder>/lexicon-suggestions.csv`, which the user applies in the Lexicon tab. The lexicon writers refuse while the merge of older per-backlog lexicon files waits. Shows the full drafts, edits and terms, asks one yes/no question, and writes only after the user confirms. Validates everything against the guidelines' format, the backlog and the lexicon rules, and never touches the backlog CSV. Use when the user wants to write, save or propose new stories, edits to existing stories or terms for the lexicon, or to continue from jois-story-explore.
 allowed-tools: Bash(node *read-story-context.mjs*), Bash(node *write-proposal.mjs*), Bash(node *write-lexicon.mjs*), Bash(node *suggest-lexicon.mjs*), Bash(node *write-review.mjs*), Bash(node *init-plans.mjs*), Skill, Read, Grep, Glob
 metadata:
-  version: "1.5.0"
-  last_updated: "2026-12-04"
+  version: "1.6.0"
+  last_updated: "2026-12-10"
 ---
 
 # Propose new stories
 
-Draft new stories with the user and, once they confirm, write them to `<backlog>/user-stories/proposals.csv`; the same way, change a proposed story that is already there, and suggest edits to stories that are already in the backlog; add the backlog's agreed new terms to its lexicon, and suggest changes to terms it already has. **Never edit the backlog CSV or any other file.** You run five scripts from this skill's folder with Bash, and nothing else (the one other thing you start is `jois-story-review`, with the Skill tool, in "Review the written stories"):
+Draft new stories with the user and, once they confirm, write them to `<backlog>/user-stories/proposals.csv`; the same way, change a proposed story that is already there, and suggest edits to stories that are already in the backlog; add the agreed new terms to the data folder's lexicon (one for every backlog, not one per backlog), and suggest changes to terms it already has. **Never edit the backlog CSV or any other file.** You run five scripts from this skill's folder with Bash, and nothing else (the one other thing you start is `jois-story-review`, with the Skill tool, in "Review the written stories"):
 
 - `read-story-context.mjs` reads and never writes.
 - `write-proposal.mjs` writes the proposals file.
 - `write-review.mjs` writes `<backlog>/user-stories/review.csv`, always with `--append`.
-- `write-lexicon.mjs` writes `<backlog>/lexicon.csv`, new terms only.
-- `suggest-lexicon.mjs` appends to `<backlog>/lexicon/lexicon-suggestions.csv`; it never changes the lexicon.
+- `write-lexicon.mjs` writes `<data folder>/lexicon.csv`, which every backlog shares, new terms only. It still takes the backlog name, which must exist.
+- `suggest-lexicon.mjs` appends to `<data folder>/lexicon-suggestions.csv`, which every backlog shares; it never changes the lexicon. It also takes the backlog name.
+- Both lexicon writers refuse, with `--check` too and with nothing written, while per-backlog lexicon files of an earlier version (`<backlog>/lexicon.csv`, `<backlog>/lexicon/lexicon-suggestions.csv`) still exist. The error names those files. Tell the user to run the merge in the viewer's Lexicon tab, then run the writer again.
 
 Each writer also takes `--check`, which runs the same validation and writes nothing. Each writer takes its JSON on standard input and the backlog name as its argument, and its error text tells you what to fix. The proposal writer adds new stories and patches the fields you name on an existing proposed story; it never removes one, and it leaves every other row as the user edited it in the portal. The user reviews and accepts proposed stories into the backlog from the portal's Proposed tab, and applies or dismisses edit suggestions from the story form.
 
@@ -23,12 +24,15 @@ Each writer also takes `--check`, which runs the same validation and writes noth
 
 ## Files this skill writes
 
-This skill writes these files under `<backlog>/`, each through its writer script:
+This skill writes these files, each through its writer script. Under `<backlog>/`:
 
 - `user-stories/proposals.csv`
 - `user-stories/review.csv` and `user-stories/review.csv.decided`
+
+Directly in the data folder, shared by every backlog:
+
 - `lexicon.csv`
-- `lexicon/lexicon-suggestions.csv`
+- `lexicon-suggestions.csv`
 
 When this skill creates `.plans` with `init-plans.mjs`, show the `.gitignore` block the script prints after its "Created" line, and say the user reviews it and adds it to `.gitignore` themselves. Nothing writes `.gitignore`. The lifecycle of each file is in [the file table](references/plans-files.md).
 
@@ -40,7 +44,7 @@ The scripts find the backlog data folder themselves, in the current folder only 
 
 1. Read backlog data through `read-story-context.mjs`, run with `node <skill folder>/read-story-context.mjs ...`. It stays the default for backlog data: use `Read`, `Grep` and `Glob` for wiki pages (see "Check for contradictions") and for what the script's caps cut off, never to write. Its forms:
    - no argument: the backlog names.
-   - `<backlog>`: a menu of the sections with their sizes, then the proposals and lexicon files with their sizes.
+   - `<backlog>`: a menu of the sections with their sizes, then the proposals file and the data folder's lexicon with their sizes. A line that starts `Lexicon merge waits` means per-backlog lexicon files of an earlier version still exist and are not read; the lexicon shown is the data folder's and lacks their terms until the user runs the merge in the viewer's Lexicon tab.
    - `<backlog> --section <section>`: one section.
    - `<backlog> --section reviews <ID>=<Title> ...`: the open review rows of those stories in full.
    - `<backlog> <ID> --title "<Title>"`: one backlog story with every column.
@@ -226,7 +230,7 @@ A change to a story that is already in the backlog is written as a **review row*
 
 ## Define lexicon terms
 
-The lexicon is the backlog's list of agreed terms (`<backlog>/lexicon.csv`, the portal's **Lexicon** tab). Add a term when a draft needs a concept the lexicon does not define. New terms go to `write-lexicon.mjs <backlog>` as a JSON list on standard input; a term that already exists is never changed there (see "Suggest changing a term"):
+The lexicon is the list of agreed terms shared by every backlog of the data folder (`<data folder>/lexicon.csv`, the portal's **Lexicon** tab). The writers refuse while the merge waits: when per-backlog lexicon files of an earlier version still exist, `write-lexicon.mjs` and `suggest-lexicon.mjs` write nothing (`--check` included) and name those files. Then ask the user to run the merge in the Lexicon tab of the viewer, and run the writer again afterwards; do not work around it. Add a term when a draft needs a concept the lexicon does not define. New terms go to `write-lexicon.mjs <backlog>` as a JSON list on standard input; a term that already exists is never changed there (see "Suggest changing a term"):
 
 ```json
 [
@@ -308,4 +312,4 @@ After the patches, run the review again on the patched stories. Stop after 2 rou
 
 After the last read-back, name the stories the writer reported, added and patched, each by Title with its ID in parentheses and against its numbered draft, and the file (`<backlog>/user-stories/proposals.csv`), and say the stories are on the portal's **Proposed** tab, where they can be edited and accepted into the backlog. Then report the review round: the automatic fixes (each story by Title, the field, the old value and the new value), the questions you added and the findings left open, or that the round was not run and why. Tell the user to check that tab, and not to edit it in the portal while a command is being written. Do not offer to put them in the backlog yourself. End with the next step in one line: accept the stories on the **Proposed** tab, answer the questions added to them, then plan them with `jois-story-plan`.
 
-For edits, name each story (by Title) and field written and the file (`<backlog>/user-stories/review.csv`), and say the suggestions are on those stories in the editor, where the user applies or dismisses each one (a frozen story has no suggestion: it is read-only). For lexicon changes, name each term added and the file (`<backlog>/lexicon.csv`), and say they are on the portal's **Lexicon** tab, where the user can edit or delete them. For suggested edits, renames and deletes, name each one and the file (`<backlog>/lexicon/lexicon-suggestions.csv`) and say they are listed at the top of the **Lexicon** tab, where the user applies or dismisses each one. A later full `jois-story-review` run replaces suggestions that are still open, so the user should apply the ones they want first.
+For edits, name each story (by Title) and field written and the file (`<backlog>/user-stories/review.csv`), and say the suggestions are on those stories in the editor, where the user applies or dismisses each one (a frozen story has no suggestion: it is read-only). For lexicon changes, name each term added and the file (`<data folder>/lexicon.csv`, shared by every backlog), and say they are on the portal's **Lexicon** tab, where the user can edit or delete them. For suggested edits, renames and deletes, name each one and the file (`<data folder>/lexicon-suggestions.csv`) and say they are listed at the top of the **Lexicon** tab, where the user applies or dismisses each one. A later full `jois-story-review` run replaces suggestions that are still open, so the user should apply the ones they want first.

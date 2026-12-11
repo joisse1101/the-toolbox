@@ -1,6 +1,8 @@
 // The data shapes the server, the browser and the story skills share. Each one comes from the parser that builds it
 // (see the module named beside it); a type used by one module only stays in that module.
 
+import type { MergePlan } from './lexicon/lexicon-merge.ts';
+
 // ---------- backlog (backlog/model.ts, backlog/story-text.ts) ----------
 
 export interface Criterion {
@@ -58,7 +60,7 @@ export interface BacklogFile extends Backlog {
 }
 
 // The kinds of file a backlog folder holds (storage/backlog-paths.ts).
-export type BacklogKind = 'backlog' | 'review' | 'proposals' | 'lexicon' | 'lexicon-suggestions' | 'design-index';
+export type BacklogKind = 'backlog' | 'review' | 'proposals' | 'design-index';
 
 // ---------- review (review/review.ts) ----------
 
@@ -149,6 +151,30 @@ export interface RelinkFailure {
 export interface RelinkReply {
   updated: string[];
   failed: RelinkFailure[];
+}
+
+// The reply of GET /api/lexicon/merge (backend/server.ts): whether the data folder waits for the merge, the per-backlog files that make
+// it wait (paths relative to the data folder) and the plan of the merge, which the server builds without writing anything.
+export interface LexiconMergeStatus {
+  waiting: boolean;
+  files: string[];
+  plan: MergePlan;
+}
+
+// The reply of POST /api/lexicon/merge (backend/server.ts): the shared files written (relative to the data folder), each per-backlog
+// source renamed to its `.merged` name (paths relative to the data folder), and one entry per file that could not be written or renamed.
+export interface LexiconMergeRenamed {
+  from: string;
+  to: string;
+}
+export interface LexiconMergeFailure {
+  file: string;
+  message: string;
+}
+export interface LexiconMergeReply {
+  written: string[];
+  renamed: LexiconMergeRenamed[];
+  failed: LexiconMergeFailure[];
 }
 
 // The body of an error reply (backend/server.ts).

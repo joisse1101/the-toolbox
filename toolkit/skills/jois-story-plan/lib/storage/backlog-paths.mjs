@@ -5,10 +5,14 @@
 //   <dataDir>/<name>/user-stories.csv                       kind `backlog`
 //   <dataDir>/<name>/user-stories/review.csv (+ .decided)   kind `review`
 //   <dataDir>/<name>/user-stories/proposals.csv             kind `proposals`
-//   <dataDir>/<name>/lexicon.csv                            kind `lexicon`
-//   <dataDir>/<name>/lexicon/lexicon-suggestions.csv        kind `lexicon-suggestions`
 //   <dataDir>/<name>/design-index.csv                       kind `design-index` (written by the design skill, never created at New)
 //   <dataDir>/<name>/slices/<slice>/                        slices
+//
+// The lexicon belongs to the whole data folder, not to a backlog, so it is no kind:
+//   <dataDir>/lexicon.csv                                   lexiconFile
+//   <dataDir>/lexicon-suggestions.csv                       lexiconSuggestionsFile
+// The per-backlog lexicon files of earlier versions (<name>/lexicon.csv, <name>/lexicon/lexicon-suggestions.csv) are read
+// only by the one-off merge (legacyLexiconFiles).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -27,11 +31,19 @@ export const KIND_FILES                                = {
   backlog: [BACKLOG_FILE],
   review: ['user-stories', 'review.csv'],
   proposals: ['user-stories', 'proposals.csv'],
-  lexicon: ['lexicon.csv'],
-  'lexicon-suggestions': ['lexicon', 'lexicon-suggestions.csv'],
   'design-index': ['design-index.csv'],
 };
 export const KINDS = Object.keys(KIND_FILES)                 ;
+
+// The lexicon and its suggestions: one file each, directly inside the data folder.
+export const LEXICON_FILE = 'lexicon.csv';
+export const LEXICON_SUGGESTIONS_FILE = 'lexicon-suggestions.csv';
+
+// The per-backlog lexicon files of earlier versions (path inside a backlog folder), which the merge folds into the two above.
+export const LEGACY_LEXICON_FILES                                              = {
+  lexicon: ['lexicon.csv'],
+  suggestions: ['lexicon', 'lexicon-suggestions.csv'],
+};
 
 // Folders of the layout earlier versions used: one folder per kind of file, one file per backlog in each.
 export const OLDER_LAYOUT_FOLDERS = ['backlogs', 'reviews', 'proposals', 'lexicons', 'lexicon-suggestions', 'diagrams'];
@@ -51,6 +63,15 @@ export function backlogDir(dataDir        , name         )         {
 export function backlogFile(dataDir        , name         , kind        )         {
   checkKind(kind);
   return path.join(backlogDir(dataDir, name), ...KIND_FILES[kind]);
+}
+
+// The data folder's lexicon and its suggestions file.
+export function lexiconFile(dataDir        )         {
+  return path.join(dataDir, LEXICON_FILE);
+}
+
+export function lexiconSuggestionsFile(dataDir        )         {
+  return path.join(dataDir, LEXICON_SUGGESTIONS_FILE);
 }
 
 // The `.decided` sidecar the review skill keeps beside the review file.
@@ -106,4 +127,27 @@ export function detectOlderLayout(dataDir        )           {
       return false;
     }
   });
+}
+
+// A per-backlog lexicon file of earlier versions that still exists: the merge waits while there is one.
+                                    
+                  
+                                   
+               
+ 
+
+// The per-backlog lexicon files that exist in the listed backlogs, sorted by backlog name (a backlog's lexicon first).
+export function legacyLexiconFiles(dataDir        )                      {
+  const found                      = [];
+  for (const backlog of listBacklogs(dataDir)) {
+    for (const which of ['lexicon', 'suggestions']         ) {
+      const file = path.join(backlogDir(dataDir, backlog), ...LEGACY_LEXICON_FILES[which]);
+      try {
+        if (fs.statSync(file).isFile()) found.push({ backlog, which, path: file });
+      } catch {
+        // not there: nothing to merge from this backlog
+      }
+    }
+  }
+  return found;
 }

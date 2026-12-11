@@ -7,12 +7,12 @@ Says, in one place, which files the story skills and the `jois-code` commands wr
 ## Requirements
 
 ### Requirement: One table lists every file under the data folder
-The toolkit SHALL keep one table of the files written under `<data folder>/<backlog>/`. Each row SHALL give the path pattern, the skill, command or portal that writes it, and one lifecycle: `committed`, `local`, `user decides`, or `removed by archive`. `removed by archive` SHALL mean removed by archive's cleanup mode after the slice's PR merges. No skill or command SHALL hold its own copy of the table.
+The toolkit SHALL keep one table of the files written under the data folder: those directly inside the data folder (written `<data folder>/<file>`) and those under `<data folder>/<backlog>/`. Each row SHALL give the path pattern, the skill, command or portal that writes it, and one lifecycle: `committed`, `local`, `user decides`, or `removed by archive`. `removed by archive` SHALL mean removed by archive's cleanup mode after the slice's PR merges. No skill or command SHALL hold its own copy of the table. The `.gitignore` block printed from the table SHALL re-include the committed files of both levels.
 
 #### Scenario: Rows of the table
 - **WHEN** the table is read
-- **THEN** it lists `user-stories.csv`, `lexicon.csv`, `backlog.json`, `context-map.json`, `context-map.md`, `slices/<slice>/ARCHIVED.md` and `slices/<slice>/source.json` as `committed`
-- **AND** `user-stories/proposals.csv`, `user-stories/review.csv`, `user-stories/review.csv.decided` and `lexicon/lexicon-suggestions.csv` as `local`
+- **THEN** it lists `<data folder>/lexicon.csv`, `user-stories.csv`, `backlog.json`, `context-map.json`, `context-map.md`, `slices/<slice>/ARCHIVED.md` and `slices/<slice>/source.json` as `committed`
+- **AND** `<data folder>/lexicon-suggestions.csv`, `user-stories/proposals.csv`, `user-stories/review.csv` and `user-stories/review.csv.decided` as `local`
 - **AND** `slices/<slice>/UC-<slice>.md` and `slices/<slice>/tasks.md` as `user decides` and `removed by archive`
 - **AND** `slices/<slice>/review.md`, `validation.md`, `validation.partial.md`, `decisions.md` and `review-comments.md` as `local` and `removed by archive`
 
@@ -31,6 +31,10 @@ The toolkit SHALL keep one table of the files written under `<data folder>/<back
 #### Scenario: Gitignore block
 - **WHEN** the printed `.gitignore` block is built from the table
 - **THEN** `review-comments.md` is not re-included, so git keeps ignoring it
+
+#### Scenario: Shared lexicon committed
+- **WHEN** the printed `.gitignore` block is built for a data folder `.plans`
+- **THEN** it re-includes `.plans/lexicon.csv` and does not re-include `.plans/lexicon-suggestions.csv`
 
 ### Requirement: Each skill and command links to the table
 The `SKILL.md` of `jois-story-explore`, `jois-story-propose`, `jois-story-review`, `jois-story-plan` and `jois-story-verify`, and the command files of `jois-code:apply`, `jois-code:review`, `jois-code:validate`, `jois-code:archive`, `jois-code:run` and `jois-code:triage`, SHALL each name the files it writes and link to the table for their lifecycle. A skill that writes no file SHALL say so.

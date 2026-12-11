@@ -17,10 +17,19 @@ test('backlogFile maps each kind to its fixed file in the backlog folder', () =>
   assert.equal(bp.backlogFile(D, 'iam', 'backlog'), path.join(D, 'iam', 'user-stories.csv'));
   assert.equal(bp.backlogFile(D, 'iam', 'review'), path.join(D, 'iam', 'user-stories', 'review.csv'));
   assert.equal(bp.backlogFile(D, 'iam', 'proposals'), path.join(D, 'iam', 'user-stories', 'proposals.csv'));
-  assert.equal(bp.backlogFile(D, 'iam', 'lexicon'), path.join(D, 'iam', 'lexicon.csv'));
-  assert.equal(bp.backlogFile(D, 'iam', 'lexicon-suggestions'), path.join(D, 'iam', 'lexicon', 'lexicon-suggestions.csv'));
   assert.equal(bp.backlogFile(D, 'iam', 'design-index'), path.join(D, 'iam', 'design-index.csv'));
-  assert.deepEqual(bp.KINDS, ['backlog', 'review', 'proposals', 'lexicon', 'lexicon-suggestions', 'design-index']);
+  assert.deepEqual(bp.KINDS, ['backlog', 'review', 'proposals', 'design-index']);
+});
+
+test('the lexicon and its suggestions sit directly in the data folder and are no kinds', () => {
+  assert.equal(bp.LEXICON_FILE, 'lexicon.csv');
+  assert.equal(bp.LEXICON_SUGGESTIONS_FILE, 'lexicon-suggestions.csv');
+  assert.equal(bp.lexiconFile(D), path.join(D, 'lexicon.csv'));
+  assert.equal(bp.lexiconSuggestionsFile(D), path.join(D, 'lexicon-suggestions.csv'));
+  assert.equal(bp.KINDS.length, 4);
+  for (const kind of ['lexicon', 'lexicon-suggestions']) {
+    assert.throws(() => bp.backlogFile(D, 'iam', kind), (e: HttpErr) => e.status === 404 && e.code === 'unknown-store');
+  }
 });
 
 test('the other paths of a backlog', () => {
@@ -103,4 +112,25 @@ test('detectOlderLayout names the older folders present, and reads nothing in th
   fs.writeFileSync(path.join(dir, 'lexicons'), 'a file, not a folder');
   assert.deepEqual(bp.detectOlderLayout(dir), ['backlogs', 'diagrams']);
   assert.deepEqual(bp.listBacklogs(dir), []);
+});
+
+test('legacyLexiconFiles lists the per-backlog lexicon files that exist, sorted by backlog, and nothing without them', () => {
+  const dir = tmp();
+  for (const n of ['reports', 'iam', 'plain']) {
+    fs.mkdirSync(path.join(dir, n));
+    fs.writeFileSync(path.join(dir, n, 'user-stories.csv'), 'ID\n');
+  }
+  fs.writeFileSync(path.join(dir, 'iam', 'lexicon.csv'), 'Term\n');
+  fs.mkdirSync(path.join(dir, 'reports', 'lexicon'));
+  fs.writeFileSync(path.join(dir, 'reports', 'lexicon', 'lexicon-suggestions.csv'), 'Term\n');
+  fs.writeFileSync(path.join(dir, 'lexicon.csv'), 'Term\n'); // the shared file is not a per-backlog one
+  assert.deepEqual(bp.legacyLexiconFiles(dir), [
+    { backlog: 'iam', which: 'lexicon', path: path.join(dir, 'iam', 'lexicon.csv') },
+    { backlog: 'reports', which: 'suggestions', path: path.join(dir, 'reports', 'lexicon', 'lexicon-suggestions.csv') },
+  ]);
+  const bare = tmp();
+  fs.mkdirSync(path.join(bare, 'iam'));
+  fs.writeFileSync(path.join(bare, 'iam', 'user-stories.csv'), 'ID\n');
+  assert.deepEqual(bp.legacyLexiconFiles(bare), []);
+  assert.deepEqual(bp.legacyLexiconFiles(path.join(bare, 'nope')), []);
 });

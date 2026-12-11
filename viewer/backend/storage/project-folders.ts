@@ -9,7 +9,7 @@ import path from 'node:path';
 import { writeBacklogFiles } from './backlog-files.ts';
 import { codeOf, messageOf } from './errors.ts';
 import { startingFiles } from './starting-files.ts';
-import { KIND_FILES, PLANS_DIR, listBacklogs, detectOlderLayout, validateBacklogName } from '#shared/storage/backlog-paths.ts';
+import { KIND_FILES, LEGACY_LEXICON_FILES, PLANS_DIR, listBacklogs, detectOlderLayout, validateBacklogName } from '#shared/storage/backlog-paths.ts';
 
 // What the confine functions take: the repository root, the environment and the home folder (tests set them).
 type ConfineOptions = { root?: string; env?: NodeJS.ProcessEnv; home?: string };
@@ -300,8 +300,9 @@ function olderFilesOf(name: string): [string, string][] {
     [`reviews/${name}.csv`, inFolder('review')],
     [`reviews/${name}.csv.decided`, `${inFolder('review')}.decided`],
     [`proposals/${name}.csv`, inFolder('proposals')],
-    [`lexicons/${name}.csv`, inFolder('lexicon')],
-    [`lexicon-suggestions/${name}.csv`, inFolder('lexicon-suggestions')],
+    // The per-backlog lexicon files of earlier versions: the lexicon merge folds them into the data folder's lexicon.
+    [`lexicons/${name}.csv`, LEGACY_LEXICON_FILES.lexicon.join('/')],
+    [`lexicon-suggestions/${name}.csv`, LEGACY_LEXICON_FILES.suggestions.join('/')],
   ];
 }
 

@@ -1,12 +1,15 @@
-// The only way the jois-story-propose skill adds terms to a lexicon. Usage:
+// The only way the jois-story-propose skill adds terms to the lexicon. Usage:
 //   node <skill folder>/write-lexicon.mjs <backlog name> [--check]   (terms as JSON on stdin)
 // With --check the same validation runs and reports the terms it would add; nothing is written.
 // The data folder is the .plans folder in the current folder (see lib/skill-support/resolve-data-dir.mjs).
-// Reads <name>/user-stories.csv (it must exist) and <name>/lexicon.csv, applies the input and writes <name>/lexicon.csv. The input
+// The lexicon is one file for the whole data folder, shared by every backlog: <data folder>/lexicon.csv. The script reads
+// <name>/user-stories.csv (it must exist, so the name is still checked), reads the lexicon, applies the input and writes the lexicon. The input
 // is a JSON list of { term, definition, avoid?, notes?, partOf? }: every item ADDS a term (and needs a definition); a term
 // that is already there is refused, because a change to it is a suggestion (suggest-lexicon.mjs). The rules are those
 // of the portal's Lexicon tab (lib/lexicon/lexicon.mjs, a copy of the planner's), checked on the lexicon as it will be; one invalid item means nothing is
 // written. There is no output path argument: the target is fixed, user-stories.csv is only checked, and no term is changed or removed.
+// While a per-backlog lexicon file of an earlier version still exists (<name>/lexicon.csv or <name>/lexicon/lexicon-suggestions.csv),
+// the script refuses (write and --check alike) and says to run the merge in the viewer's Lexicon tab.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,8 +18,15 @@ import { applyTermItems, composeLexicon, emptyLexicon, parseLexicon } from './li
 import { describeParseError, writeAtomic } from './lib/skill-support/write-atomic.mjs';
 import { dataDirOrThrow } from './lib/skill-support/resolve-data-dir.mjs';
 
-import { backlogDir, backlogFile } from './lib/storage/backlog-paths.mjs'; // same name rules as the file API
+import { backlogDir, backlogFile, legacyLexiconFiles, lexiconFile } from './lib/storage/backlog-paths.mjs'; // same name rules as the file API
 import { shown } from './lib/skill-support/paths.mjs';
+
+// The refusal while per-backlog lexicon files of earlier versions exist, or null when there are none.
+function mergeWaiting(dataDir) {
+  const legacy = legacyLexiconFiles(dataDir);
+  if (!legacy.length) return null;
+  return `The lexicon is shared by every backlog, but these per-backlog lexicon files still exist: ${legacy.map((f) => shown(dataDir, f.path)).join(', ')}. Run the merge in the viewer's Lexicon tab, then try again.`;
+}
 
 // Reads the backlog and the lexicon and validates the input against them. Returns { ok: true, file, result } (result: the
 // applyTermItems result, with the lexicon as it will be) or { ok: false, errors }. Writes nothing.
@@ -27,11 +37,13 @@ function prepare({ dataDir, name, input }) {
   try {
     file = path.basename(backlogDir(dataDir, name));
     backlogPath = backlogFile(dataDir, name, 'backlog');
-    lexiconPath = backlogFile(dataDir, name, 'lexicon');
+    lexiconPath = lexiconFile(dataDir);
   } catch (err) {
     return { ok: false, errors: [err.message] };
   }
   if (!fs.existsSync(backlogPath)) return { ok: false, errors: [`${shown(dataDir, backlogPath)} was not found.`] };
+  const waiting = mergeWaiting(dataDir);
+  if (waiting) return { ok: false, errors: [waiting] };
 
   let lexicon = emptyLexicon();
   try {
@@ -91,7 +103,7 @@ const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve
 if (isMain) {
   const check = process.argv[3] === '--check';
   if (process.argv.length !== (check ? 4 : 3)) {
-    console.error('Usage: node write-lexicon.mjs <backlog name> [--check]  (terms JSON on stdin)');
+    console.error('Usage: node write-lexicon.mjs <backlog name> [--check]  (terms JSON on stdin; the lexicon is shared by every backlog)');
     process.exit(2);
   }
   let result;
@@ -107,7 +119,7 @@ if (isMain) {
     process.exit(1);
   }
   const n = result.added.length;
-  const what = n ? `${n} term${n === 1 ? '' : 's'} to the lexicon of ${result.file} (${result.added.join(', ')})` : '';
+  const what = n ? `${n} term${n === 1 ? '' : 's'} to the lexicon (${result.added.join(', ')})` : '';
   console.log(check
     ? `Check passed, nothing written. Would add ${what || 'no terms'}.`
     : `${n ? `Added ${what}` : 'No change'}; ${result.count} in the lexicon now.`);

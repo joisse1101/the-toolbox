@@ -155,7 +155,7 @@ test('check, init and copy, then save and switch', async () => {
   assert.deepEqual(init.existing, ['empty-data']);
   assert.equal(init.createdBacklog, 'new-backlog');
   assert.deepEqual(fs.readdirSync(empty), ['new-backlog']);
-  assert.deepEqual(fs.readdirSync(path.join(empty, 'new-backlog'), { recursive: true }).sort(), ['lexicon', 'lexicon.csv', 'lexicon/lexicon-suggestions.csv'.replace('/', path.sep), 'user-stories', 'user-stories.csv', 'user-stories/proposals.csv'.replace('/', path.sep), 'user-stories/review.csv'.replace('/', path.sep)].sort());
+  assert.deepEqual(fs.readdirSync(path.join(empty, 'new-backlog'), { recursive: true }).sort(), ['user-stories', 'user-stories.csv', 'user-stories/proposals.csv'.replace('/', path.sep), 'user-stories/review.csv'.replace('/', path.sep)].sort());
   const second = await (await call('POST', '/api/project/init', { dir: empty })).json();
   assert.deepEqual(second.created, [], 'init twice creates nothing');
   assert.deepEqual(second.existing, ['empty-data', 'new-backlog']);

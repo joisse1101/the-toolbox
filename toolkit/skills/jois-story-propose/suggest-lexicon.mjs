@@ -1,9 +1,12 @@
 // How the jois-story-propose skill suggests renaming, deleting or editing (definition, avoid, notes, part of) a lexicon term. Usage:
 //   node <skill folder>/suggest-lexicon.mjs <backlog name> [--check]   (suggestions as JSON on stdin)
-// Reads <name>/user-stories.csv (it must exist) and <name>/lexicon.csv, appends open rows to <name>/lexicon/lexicon-suggestions.csv and
-// never touches the lexicon: the user applies a suggestion in the portal's Lexicon tab. The rules are lib/lexicon/lexicon-suggestions.mjs's
-// (a copy of the planner's); one invalid item means nothing is written. With --check the same validation runs and the impact is
-// reported; nothing is written. The data folder is the .plans folder in the current folder.
+// The lexicon and its suggestions are one file each for the whole data folder, shared by every backlog: <data folder>/lexicon.csv and
+// <data folder>/lexicon-suggestions.csv. Reads <name>/user-stories.csv (it must exist, so the name is still checked) and the lexicon,
+// appends open rows to the suggestions file and never touches the lexicon: the user applies a suggestion in the portal's Lexicon tab.
+// The rules are lib/lexicon/lexicon-suggestions.mjs's (a copy of the planner's); one invalid item means nothing is written. With --check
+// the same validation runs and the impact is reported; nothing is written. The data folder is the .plans folder in the current folder.
+// While a per-backlog lexicon file of an earlier version still exists (<name>/lexicon.csv or <name>/lexicon/lexicon-suggestions.csv),
+// the script refuses (write and --check alike) and says to run the merge in the viewer's Lexicon tab.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,7 +16,7 @@ import { composeSuggestions, emptySuggestions, FIELD_LABELS, impactOf, parseSugg
 import { describeParseError, writeAtomic } from './lib/skill-support/write-atomic.mjs';
 import { dataDirOrThrow } from './lib/skill-support/resolve-data-dir.mjs';
 
-import { backlogDir, backlogFile } from './lib/storage/backlog-paths.mjs'; // same name rules as the file API
+import { backlogDir, backlogFile, legacyLexiconFiles, lexiconFile, lexiconSuggestionsFile } from './lib/storage/backlog-paths.mjs'; // same name rules as the file API
 import { shown } from './lib/skill-support/paths.mjs';
 
 const readIfThere = (dataDir, target, parse, empty) => {
@@ -41,6 +44,13 @@ function impactLines(row, impact) {
   return lines;
 }
 
+// The refusal while per-backlog lexicon files of earlier versions exist, or null when there are none.
+function mergeWaiting(dataDir) {
+  const legacy = legacyLexiconFiles(dataDir);
+  if (!legacy.length) return null;
+  return `The lexicon is shared by every backlog, but these per-backlog lexicon files still exist: ${legacy.map((f) => shown(dataDir, f.path)).join(', ')}. Run the merge in the viewer's Lexicon tab, then try again.`;
+}
+
 // Reads the backlog, the lexicon and the open suggestions and validates the items against them. Returns { ok: true, file,
 // existing, checked, suggestionsPath, lexicon } or { ok: false, errors }. Writes nothing.
 function prepare({ dataDir, name, items }) {
@@ -51,12 +61,14 @@ function prepare({ dataDir, name, items }) {
   try {
     file = path.basename(backlogDir(dataDir, name));
     backlogPath = backlogFile(dataDir, name, 'backlog');
-    lexiconPath = backlogFile(dataDir, name, 'lexicon');
-    suggestionsPath = backlogFile(dataDir, name, 'lexicon-suggestions');
+    lexiconPath = lexiconFile(dataDir);
+    suggestionsPath = lexiconSuggestionsFile(dataDir);
   } catch (err) {
     return { ok: false, errors: [err.message] };
   }
   if (!fs.existsSync(backlogPath)) return { ok: false, errors: [`${shown(dataDir, backlogPath)} was not found.`] };
+  const waiting = mergeWaiting(dataDir);
+  if (waiting) return { ok: false, errors: [waiting] };
 
   const lexicon = readIfThere(dataDir, lexiconPath, parseLexicon, emptyLexicon);
   if (lexicon.error) return { ok: false, errors: [lexicon.error] };
@@ -106,7 +118,7 @@ const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve
 if (isMain) {
   const check = process.argv[3] === '--check';
   if (process.argv.length !== (check ? 4 : 3)) {
-    console.error('Usage: node suggest-lexicon.mjs <backlog name> [--check]  (suggestions JSON on stdin)');
+    console.error('Usage: node suggest-lexicon.mjs <backlog name> [--check]  (suggestions JSON on stdin; the lexicon is shared by every backlog)');
     process.exit(2);
   }
   let result;
@@ -130,6 +142,6 @@ if (isMain) {
     process.exit(1);
   }
   const n = result.added;
-  console.log(`${check ? `Check passed, nothing written. Would add ${n} suggestion${n === 1 ? '' : 's'}` : `Added ${n} suggestion${n === 1 ? '' : 's'}`} to the lexicon suggestions of ${result.file}; ${result.count} in the file${check ? ' then' : ' now'}.`);
+  console.log(`${check ? `Check passed, nothing written. Would add ${n} suggestion${n === 1 ? '' : 's'}` : `Added ${n} suggestion${n === 1 ? '' : 's'}`} to the lexicon suggestions; ${result.count} in the file${check ? ' then' : ' now'}.`);
   console.log(reportText(result.report));
 }
