@@ -104,7 +104,7 @@ Give one block per artboard and state, and one block per interaction, in the ord
 
 After the blocks, give the principles findings: one entry per failed rule with the rule and the place on the page, or the sentence "findings list is empty".
 
-End with one line: `done: <n> checked, <m> matches, <k> differs, <j> could not check`.
+End with one line: `done: <n> checked, <m> matches, <k> differs, <j> could not check`. Count your blocks first, so that `<n>` is the number of blocks and `<m>`, `<k>` and `<j>` add up to it, and write the line once, as the last line of the report, with nothing after it.
 
 If you reach your turn limit first, report the blocks you finished, then list the others as `could not check` with the reason "turn limit reached".
 
