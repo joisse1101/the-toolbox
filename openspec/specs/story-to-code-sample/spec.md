@@ -57,7 +57,7 @@ The script SHALL accept a stage name and build the mock repo as it stands at tha
 - **THEN** the mock repo holds the baseline code, the accepted backlog and `designs.json` pointing at the sample canvas, and no slice
 
 ### Requirement: Saved stage results
-`stages/` SHALL hold one folder per stage with what that stage of the flow writes: the proposals, the accepted backlog, the design pointer `designs.json`, the planned slice (`UC-<slice>.md`, `tasks.md`, `source.json`), the built code as a patch against the baseline app with the ticked `tasks.md` and `review.md`, `validation.md`, and the archived wiki pages with `ARCHIVED.md`. The results SHALL come from one real run of the flow and SHALL contain no content from a real backlog or repo.
+`stages/` SHALL hold one folder per stage with what that stage of the flow writes: the proposals and the data folder's lexicon, the accepted backlog, the design pointer `designs.json`, the planned slice (`UC-<slice>.md`, `tasks.md`, `source.json`), the built code as a patch against the baseline app with the ticked `tasks.md` and `review.md`, `validation.md`, and the archived wiki pages with `ARCHIVED.md`. The results SHALL come from one real run of the flow and SHALL contain no content from a real backlog or repo. The `.plans/lexicon.csv` of the `proposed` stage, directly in the data folder because every backlog shares it, is the one exception: it is written by hand, because the recorded run wrote no lexicon, and it SHALL pass the lexicon rules. The `archived` stage predates the glossary and holds no `Glossary.md`.
 
 #### Scenario: Built stage holds a patch
 - **WHEN** a person opens the `built` stage
@@ -66,6 +66,10 @@ The script SHALL accept a stage name and build the mock repo as it stands at tha
 #### Scenario: Designed stage holds only a pointer
 - **WHEN** a person opens the `designed` stage
 - **THEN** it holds `designs.json` and no artboard content
+
+#### Scenario: Proposed stage holds a lexicon
+- **WHEN** a person opens the `proposed` stage
+- **THEN** it holds `.plans/lexicon.csv`, which passes the lexicon rules and holds at least one term the streaks slice's stories use and one they do not
 
 ### Requirement: Staleness check
 A test that calls no model SHALL run each saved stage's backlog, slice and diagrams through the toolkit's own format checkers and SHALL fail when a stage no longer passes. It SHALL also fail when a stage's slice names a story that the stage's backlog does not hold.

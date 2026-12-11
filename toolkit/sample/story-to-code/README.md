@@ -52,7 +52,7 @@ To compare models on a stage, run `node toolkit/benchmark/run-benchmark.mjs` fro
 
 ## Keep the stages valid
 
-`node --test toolkit/tests/story/sample-stages.test.mjs` runs each saved stage's backlog, slice and diagrams through the toolkit's own checkers and applies `built.patch` to the baseline app, with no model. It also builds the mock repo at `validated` with `-NoInstall`, runs `scripts/check_docs.py` there and compares both recorded commit ids with `HEAD`, so a drift in the two corrections above fails it. That one test skips, with a message, when neither `pwsh` nor `powershell` is installed. When a skill's output format changes and this test fails, record the walk again. No other test reads `stages/`: the story-skill tests use their own hand-written fixture in `toolkit/tests/story/fixtures/habits/`, so recording again never breaks them.
+`node --test toolkit/tests/story/sample-stages.test.mjs` runs each saved stage's backlog, slice and diagrams through the toolkit's own checkers and applies `built.patch` to the baseline app, with no model. It also checks that the proposed stage's `.plans/lexicon.csv` passes the lexicon rules and that `read-slice-terms.mjs` finds Habit, Streak and Best streak in the planned slice and not Focus session. A last test builds the mock repo at `validated` with `-NoInstall`, runs `scripts/check_docs.py` there and compares both recorded commit ids with `HEAD`, so a drift in the two corrections above fails it. That one test skips, with a message, when neither `pwsh` nor `powershell` is installed. When a skill's output format changes and this test fails, record the walk again. No other test reads `stages/`: the story-skill tests use their own hand-written fixture in `toolkit/tests/story/fixtures/habits/`, so recording again never breaks them.
 
 ## Record the walk
 
@@ -70,6 +70,8 @@ The walk built streaks (the current and the best streak of a habit) on 2026-11-1
 - **Answers given up front.** The prompts held the agreed stories and the design answers, and said to take the recommended option wherever a command would ask the user. A headless session cannot answer `AskUserQuestion`, so apply and archive each stopped once on a question and were run again with that instruction.
 - **Accept is scripted.** The portal's Accept all button was replaced by `acceptProposed` and `serializeBacklog` from `viewer/shared`, the same functions the portal calls.
 - **The proposals file was rebuilt.** Accept emptied it before it was copied, so `stages/proposed/.plans/habits/user-stories/proposals.csv` is rebuilt from what the propose run printed.
+
+One thing was not recorded. The recorded run wrote no lexicon, so `stages/proposed/.plans/lexicon.csv`, the data folder's lexicon that every backlog shares, was written by hand on 2026-12-11: Habit, Streak, Best streak (part of Streak) and Focus session, with the Avoid column empty. The streaks slice's stories use the first three and not Focus session, which lets a run of archive show that it adds only the terms a slice uses. The `archived` stage predates the glossary, so it holds no `wiki/Glossary.md`; a rerun of archive on the `validated` stage creates one.
 
 What the walk showed, so a rerun does not hit it again:
 

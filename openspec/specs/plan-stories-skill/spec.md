@@ -16,7 +16,7 @@ The skill SHALL decide the scope of a slice with the user before drafting. It SH
 - **THEN** the skill recommends a slice per Feature and names the Features
 
 ### Requirement: Draft, confirm, write
-The skill SHALL read the guidelines for diagrams (`diagram-conventions`, from the skill's own `references/` folder), the stories in scope with every column, the backlog's lexicon and any existing slice for that scope, hold the design checkpoint, then show the complete final text of the slice's document, diagrams included, in one reply (shown whole in sections, with the yes/no asked once every section has been shown, when it is too long for one reply), run the slice writer with `--check` and fix what it reports, ask one yes/no, and run the slice writer without `--check` only after the user confirms. Before it asks, the skill SHALL state which stories the slice covers will be frozen by the confirmation, which of them are already frozen, and which cannot be frozen because they have no ID, so the one yes/no covers writing the slice, correcting it after verify, and freezing its stories once verify finds nothing critical. After the write it SHALL read the slice back with the skill's slice read script in the same turn and call it written only when the read-back matches. It SHALL then run `jois-story-verify` on the slice (see "The slice is verified before it is frozen"). Only after the verify stage SHALL it freeze the stories, as the `frozen-stories` capability describes, and it SHALL NOT freeze any story when the slice write was rejected, its read-back did not match, or verify reported a critical finding that is still open. A rejected write SHALL be fixed and resent; a write is never reported on the writer's reply alone.
+The skill SHALL read the guidelines for diagrams (`diagram-conventions`, from the skill's own `references/` folder), the stories in scope with every column, the data folder's lexicon and any existing slice for that scope, hold the design checkpoint, then show the complete final text of the slice's document, diagrams included, in one reply (shown whole in sections, with the yes/no asked once every section has been shown, when it is too long for one reply), run the slice writer with `--check` and fix what it reports, ask one yes/no, and run the slice writer without `--check` only after the user confirms. Before it asks, the skill SHALL state which stories the slice covers will be frozen by the confirmation, which of them are already frozen, and which cannot be frozen because they have no ID, so the one yes/no covers writing the slice, correcting it after verify, and freezing its stories once verify finds nothing critical. After the write it SHALL read the slice back with the skill's slice read script in the same turn and call it written only when the read-back matches. It SHALL then run `jois-story-verify` on the slice (see "The slice is verified before it is frozen"). Only after the verify stage SHALL it freeze the stories, as the `frozen-stories` capability describes, and it SHALL NOT freeze any story when the slice write was rejected, its read-back did not match, or verify reported a critical finding that is still open. A rejected write SHALL be fixed and resent; a write is never reported on the writer's reply alone.
 
 #### Scenario: Nothing is written before the yes
 - **WHEN** the user has not answered the yes/no
@@ -43,7 +43,7 @@ The skill SHALL read the guidelines for diagrams (`diagram-conventions`, from th
 - **THEN** no story is frozen, and the skill fixes the slice and asks again
 
 ### Requirement: Lexicon and story terms
-The skill SHALL name classes after the backlog's lexicon terms by their full name, derive composition from a term's `Part of`, and never use a word from a term's `Avoid` list. A concept the lexicon lacks SHALL be pointed out and left to the story skills; the skill SHALL NOT write the lexicon.
+The skill SHALL name classes after the data folder's lexicon terms by their full name, derive composition from a term's `Part of`, and never use a word from a term's `Avoid` list. A concept the lexicon lacks SHALL be pointed out and left to the story skills; the skill SHALL NOT write the lexicon.
 
 #### Scenario: Avoided word
 - **WHEN** a draft class name would be a word on a term's `Avoid` list
@@ -459,3 +459,37 @@ When the design checker reports a canvas name of the scope as unresolved on this
 #### Scenario: Clone without designs.json
 - **WHEN** a teammate plans a designed Feature in a clone that has no `designs.json`
 - **THEN** plan says the artboards cannot be opened, writes the `Design` lines from the index, and asks the error texts at the design checkpoint
+
+### Requirement: The plan skill reads the terms a slice uses
+The `jois-story-plan` skill SHALL ship `read-slice-terms.mjs <backlog> --slice <slice> [--glossary <path>]`, a read-only script that `/jois-code:archive` runs and the plan skill itself does not. It SHALL read the slice's `source.json`, the stories it names from the backlog (Title, User Story and User Acceptance Criteria) and the data folder's `lexicon.csv` (never a per-backlog lexicon file of an earlier version), and print the slice's Epic and each lexicon term the stories use, in lexicon order, with its parent, its definition on one line, its anchor and the story Titles that use it. With `--glossary`, it SHALL report each term as `exists` or `missing` by a `###` heading equal to the term ignoring case, and compute each anchor against the file's real headings. With no `lexicon.csv` it SHALL say so and exit with code 0. It SHALL write no file.
+
+#### Scenario: Terms of the sample slice
+- **WHEN** the script runs for `habits --slice streaks` with a lexicon holding Habit, Streak, Best streak and Focus session
+- **THEN** it prints Habit, Streak and Best streak and not Focus session
+
+#### Scenario: Glossary given
+- **WHEN** `--glossary wiki/Glossary.md` names a file with a `### Streak` heading
+- **THEN** Streak is reported `exists` and the other terms `missing`
+
+#### Scenario: No lexicon
+- **WHEN** the data folder holds no `lexicon.csv`
+- **THEN** the script prints that the data folder has no lexicon and exits with code 0
+
+#### Scenario: Lexicon merge waits
+- **WHEN** a backlog folder still holds `lexicon.csv` or `lexicon/lexicon-suggestions.csv` of an earlier version
+- **THEN** the script prints one `lexicon merge waits:` line naming those files, lists no term, does not read them and exits with code 0
+
+### Requirement: The term reader matches whole terms, longest first
+A term SHALL match case-insensitively as a whole word (letters and digits of any script), as written or with a plural `s`, `es` or `y` to `ies` ending or a possessive `'s`, with any whitespace or a hyphen between its words. A longer term SHALL be matched first, and a shorter term SHALL NOT match inside a longer term's match. The script SHALL skip and report a lexicon row with an empty name or definition and a second row with the same name. A story id of `source.json` that is not in the backlog SHALL be an error.
+
+#### Scenario: Shorter term inside a longer one
+- **WHEN** the only use is "best streak"
+- **THEN** the script reports `Best streak` and not `Streak`
+
+#### Scenario: Plural and hyphen
+- **WHEN** a story says "habits" and the lexicon holds `Habit`, or says "check-off" and the lexicon holds `Check off`
+- **THEN** the script reports the term
+
+#### Scenario: Unknown story
+- **WHEN** `source.json` names a story id the backlog does not hold
+- **THEN** the script exits with code 1 and names the id

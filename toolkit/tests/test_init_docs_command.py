@@ -347,8 +347,8 @@ def test_command_is_versioned_for_the_openspec_planning_rules():
     assert re.search(r'version: "1\.8\.0"', frontmatter)
     assert 'last_updated: "2026-12-10"' in frontmatter
     skill = (TEMPLATES / "SKILL.md").read_text(encoding="utf-8")
-    assert 'version: "1.6.0"' in skill
-    assert 'last_updated: "2026-12-10"' in skill
+    assert 'version: "1.7.0"' in skill
+    assert 'last_updated: "2026-12-11"' in skill
 
 
 # Found by the live run (task 5.1)
@@ -473,6 +473,14 @@ def test_step_8_reads_the_page_back_and_checks_its_markers_once_each():
     assert "Read `wiki/Writing-The-Docs.md` back too" in step
     assert "begin and end marker lines appear once each" in step
     assert "Read a Home or sidebar that got a link append back" in step
+
+
+def test_template_glossary_section_says_archive_adds_lexicon_terms_and_never_changes_an_entry():
+    page = (TEMPLATES / "wiki" / PAGE).read_text(encoding="utf-8")
+    section = page.split("\n## Glossary\n", 1)[1].split("\n## ", 1)[0]
+    assert "`/jois-code:archive` adds an entry for each term of the data folder's lexicon" in section
+    assert "never changes an entry that exists" in section
+    assert "so you can edit any entry by hand" in section
 
 
 def test_description_mentions_the_docs_standard_page():

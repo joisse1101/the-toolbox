@@ -15,9 +15,11 @@ import { checkTasks } from '../../skills/jois-story-plan/diagrams/tasks.js';
 import { parseDesignIndexCsv } from '../../skills/jois-story-plan/lib/design/design-index-csv.mjs';
 import { buildDesignIndex, compareIndex, checkCoverage, parseDesignsText } from '../../skills/jois-story-plan/lib/skill-support/design-index.mjs';
 import { compareContextMap, composeContextMap, epicNames } from '../../skills/jois-story-plan/diagrams/context-map.js';
+import { parseLexicon, lexiconProblems } from '../../skills/jois-story-plan/lib/lexicon/lexicon.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SAMPLE_DIR = path.resolve(HERE, '..', '..', 'sample', 'story-to-code');
+const SCRIPT_DIR = path.resolve(HERE, '..', '..', 'skills', 'jois-story-plan');
 const STAGES = ['proposed', 'accepted', 'designed', 'planned', 'built', 'validated', 'archived'];
 const BACKLOG = 'habits';
 const SLICE = 'streaks';
@@ -45,10 +47,12 @@ function filesAt(stage) {
 const INITIALS = JSON.parse(filesAt('proposed').get('.plans/habits/backlog.json')).initials;
 const plans = (file) => `.plans/${BACKLOG}/${file}`;
 const sliceFile = (name) => plans(`slices/${SLICE}/${name}`);
+// The lexicon belongs to the data folder, not to a backlog, so it sits directly in .plans/.
+const LEXICON = '.plans/lexicon.csv';
 
 test('every stage folder holds the files the spec lists', () => {
   const expected = {
-    proposed: [plans('backlog.json'), plans('user-stories/proposals.csv')],
+    proposed: [plans('backlog.json'), plans('user-stories/proposals.csv'), LEXICON],
     accepted: [plans('user-stories.csv')],
     designed: [plans('designs.json'), plans('design-index.csv')],
     planned: [sliceFile(`UC-${SLICE}.md`), sliceFile('tasks.md'), sliceFile('source.json')],
@@ -182,4 +186,28 @@ test('the designed stage holds an index that matches the accepted backlog and ha
   assert.equal(stale.stale, false, 'stage designed: the index is stale against the backlog');
   const coverage = checkCoverage(index);
   assert.deepEqual([coverage.noArtboard.length, coverage.noErrorArtboard.length], [0, 0], 'stage designed: a criterion has no artboard');
+});
+
+test('the proposed stage holds a lexicon that passes the lexicon rules', () => {
+  const lexicon = parseLexicon(filesAt('proposed').get(LEXICON));
+  assert.deepEqual(lexiconProblems(lexicon), [], 'stage proposed: .plans/lexicon.csv');
+  assert.deepEqual(lexicon.terms.map((t) => t.name), ['Habit', 'Streak', 'Best streak', 'Focus session'], 'stage proposed: the terms of lexicon.csv');
+});
+
+test('read-slice-terms.mjs on the planned stage reports Habit, Streak and Best streak and not Focus session', () => {
+  const dir = scratchDir();
+  try {
+    for (const [file, text] of filesAt('planned')) {
+      const target = path.join(dir, file);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, text);
+    }
+    const run = spawnSync(process.execPath, [path.join(SCRIPT_DIR, 'read-slice-terms.mjs'), BACKLOG, '--slice', SLICE], { cwd: dir, encoding: 'utf8' });
+    assert.equal(run.status, 0, `read-slice-terms.mjs failed: ${run.stderr}`);
+    const terms = [...run.stdout.matchAll(/^term: (.*)$/gm)].map((m) => m[1]);
+    assert.deepEqual(terms, ['Habit', 'Streak', 'Best streak'], 'stage planned: the terms the streaks slice uses');
+    assert.doesNotMatch(run.stdout, /^term: Focus session$/m, 'stage planned: Focus session is not used by the streaks slice');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
