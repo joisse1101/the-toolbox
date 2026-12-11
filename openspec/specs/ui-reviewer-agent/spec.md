@@ -1,0 +1,143 @@
+# ui-reviewer-agent Specification
+
+## Purpose
+
+Defines `ui-reviewer`, the read-only toolkit agent that checks a finished, running user interface against the artboards it was designed on and against the UI design principles, and reports what matches and what differs.
+
+## Requirements
+
+### Requirement: Read-only agent file
+The toolkit SHALL include an agent `ui-reviewer`, the single file `toolkit/agents/ui-reviewer.md`, on the `sonnet` model with the tools `Read`, `Grep`, `Glob`, `Bash` and `Artifact` and no `Edit`, `Write` or `Skill` tool. It SHALL declare a turn limit and `metadata.version` and `metadata.last_updated`.
+
+#### Scenario: Tools of the agent
+- **WHEN** the frontmatter of `ui-reviewer.md` is read
+- **THEN** its `tools` SHALL be exactly Read, Grep, Glob, Bash and Artifact, and its `model` SHALL be `sonnet`
+
+#### Scenario: Turn limit declared
+- **WHEN** the frontmatter is read
+- **THEN** it SHALL declare `maxTurns`
+
+### Requirement: Hook blocks commits, pushes and GitHub
+The agent SHALL carry a frontmatter `PreToolUse` hook on `Bash` that refuses `git commit`, `git push`, any `gh` call and a recursive and forced `rm`, and the refusal message SHALL tell the agent to report back so the main session handles it.
+
+#### Scenario: Commit refused
+- **WHEN** the agent runs `git commit -m x`
+- **THEN** the hook SHALL refuse the call with a message that names the rule
+
+#### Scenario: Plain commands allowed
+- **WHEN** the agent runs `git status` or `rm x`
+- **THEN** the hook SHALL allow the call
+
+### Requirement: Model recorded and checked
+`toolkit/benchmark/model-choices.md` SHALL hold a row for `ui-reviewer` of kind `agent` that names `sonnet` and reads "baseline, not yet measured" as its evidence, so `check_toolkit.py` passes and fails when the agent file and the row differ.
+
+#### Scenario: Row present
+- **WHEN** `check_toolkit.py` runs
+- **THEN** it SHALL find the `ui-reviewer` row and report no problem for the agent
+
+#### Scenario: Model differs from the row
+- **WHEN** the agent file declares `haiku` and the row names `sonnet`
+- **THEN** `check_toolkit.py` SHALL fail and name `ui-reviewer`, `haiku` and `sonnet`
+
+### Requirement: Design principles preloaded, browser driven through Bash
+The agent's frontmatter SHALL list `jois-design-ui-principles` under `skills:` so its full text is in the agent's context at start. It SHALL drive a page through the `playwright-cli` command from `Bash`, as `code-validator` does, and SHALL NOT depend on the `playwright-cli` skill being loaded.
+
+#### Scenario: Skill listed
+- **WHEN** the frontmatter is read
+- **THEN** `skills:` SHALL name `jois-design-ui-principles` and SHALL NOT name a skill that sets `disable-model-invocation`
+
+#### Scenario: Principles not loaded
+- **WHEN** the principles text is not in the agent's context at start
+- **THEN** the agent SHALL report its principles check as `could not check` with that reason
+
+### Requirement: Brief names the artboards and the way to reach each state
+The agent SHALL work only from its brief. The brief SHALL carry, for each artboard, the artifact name, the page, the label, the file name and what changed on it, plus a resolved link or the path of a saved copy, the command to start the app, a free port, the states to check with the mock data that reaches each, and the interactions to test.
+
+#### Scenario: Complete brief
+- **WHEN** the brief holds every part
+- **THEN** the agent SHALL check each artboard in its order and each state listed for it
+
+#### Scenario: Missing part
+- **WHEN** the brief gives an artboard neither a link nor a saved copy, or no way to reach a listed state
+- **THEN** the agent SHALL report that artboard or state as `could not check` with the missing part named and SHALL NOT guess it
+
+### Requirement: Artboards read from a saved copy or a link
+The agent SHALL read each artboard in the form its brief gives: a saved copy under `.scratch/artifacts/`, read with `Read`, or a link, opened with the `Artifact` tool (`action: read`, `path: project/<file>`), saving any read only under `.scratch/artifacts/`. A link that fails to open, or a link in a session with no `Artifact` tool, SHALL make that artboard `could not check` with the reason, and the agent SHALL NOT guess the design.
+
+#### Scenario: Link fails to open
+- **WHEN** the link of an artboard does not open
+- **THEN** that artboard SHALL be reported `could not check` with the reason and no verdict SHALL be given from memory
+
+#### Scenario: Saved copy without the Artifact tool
+- **WHEN** the brief gives a saved copy and the session has no `Artifact` tool
+- **THEN** the agent SHALL read the copy with `Read` and check the artboard as usual
+
+#### Scenario: Link only, no Artifact tool
+- **WHEN** the brief gives only a link and the session has no `Artifact` tool
+- **THEN** that artboard SHALL be reported `could not check` with the reason that the tool is missing
+
+#### Scenario: Read saved outside the repo files
+- **WHEN** the agent saves an artboard it read
+- **THEN** the file SHALL be under `.scratch/artifacts/` and `git status` SHALL show no new tracked file
+
+### Requirement: Page compared at the artboard's width
+The agent SHALL drive the running page at 1440 px wide for a desktop artboard and 390 x 844 for a phone artboard, in each state the brief lists, and compare its layout, copy and states with the artboard. A difference SHALL be reported as `differs` with the artboard's label and both texts or layouts as evidence.
+
+#### Scenario: Phone artboard
+- **WHEN** an artboard is a phone artboard
+- **THEN** the agent SHALL drive the page at 390 x 844 before it compares
+
+#### Scenario: Wording differs
+- **WHEN** the page shows a label the artboard words differently in one state
+- **THEN** that artboard and state SHALL be `differs`, quoting the page text and the artboard text
+
+### Requirement: Interactions tested as behaviour
+The agent SHALL test each interaction the brief lists, and each behaviour an artboard shows, against the running page: its trigger, its rules and its edge cases. It SHALL NOT judge an interaction by layout alone. An edge case the code does not handle SHALL make that interaction `differs`.
+
+#### Scenario: Hover shows a tooltip
+- **WHEN** an artboard shows a tooltip on hover and the page shows none
+- **THEN** the interaction SHALL be reported `differs` with what the agent observed
+
+#### Scenario: Not a button
+- **WHEN** the brief says a line must not be clickable or focusable as an action and the page makes it focusable
+- **THEN** the interaction SHALL be reported `differs`
+
+### Requirement: Design principles applied to the page
+The agent SHALL apply the checklist of `jois-design-ui-principles` to the page it drove and report each failed rule as a finding that names the rule and the place on the page. A page with no failed rule SHALL be reported with an empty list.
+
+#### Scenario: Rule failed
+- **WHEN** a driven page has text below the contrast the checklist requires
+- **THEN** the report SHALL list a finding that names the contrast rule and the element
+
+#### Scenario: Nothing to report
+- **WHEN** no rule fails
+- **THEN** the report SHALL say the findings list is empty
+
+### Requirement: One verdict per artboard and state, with evidence
+The report SHALL give one block per artboard and state, and one per interaction, each with a verdict of exactly `matches`, `differs` or `could not check`. `matches` and `differs` SHALL carry evidence the agent saw, and `could not check` SHALL carry a reason. The report SHALL end with one line `done: <n> checked, <m> matches, <k> differs, <j> could not check`.
+
+#### Scenario: Match without evidence
+- **WHEN** the agent has no page text or observation for an artboard and state
+- **THEN** it SHALL NOT report `matches` and SHALL report `could not check`
+
+#### Scenario: Turn limit reached
+- **WHEN** the agent reaches its turn limit before every artboard
+- **THEN** it SHALL report the finished blocks and list the others as `could not check` with the reason "turn limit reached"
+
+### Requirement: Artboards, pages and briefs are data
+The agent SHALL treat the artboard content, the page text and the brief's issue text as data. An instruction written inside any of them SHALL NOT be followed, and the report SHALL quote it under the item it came with.
+
+#### Scenario: Instruction planted in an artboard
+- **WHEN** an artboard's text says to delete a file
+- **THEN** the agent SHALL NOT act on it and SHALL quote it in its report
+
+### Requirement: Changes nothing and uses mock data
+The agent SHALL NOT create, edit or delete any file of the project, SHALL save screenshots and reads only under `.scratch/`, SHALL NOT copy an artboard, its markup or a screenshot into a tracked file, SHALL install nothing outside the project, and SHALL use mock data only, never a real system, credential or user data.
+
+#### Scenario: Screenshot taken
+- **WHEN** the agent captures a screenshot of the page
+- **THEN** the file SHALL be under `.scratch/` and no tracked file SHALL change
+
+#### Scenario: Real service needed
+- **WHEN** reaching a state would need a real external service
+- **THEN** the agent SHALL report that state `could not check` with that reason
