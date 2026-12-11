@@ -49,7 +49,7 @@ When `Glossary.md` exists, link the first use of a term on each page to its entr
 A [gateway](../Glossary.md#gateway) forwards requests from another device.
 ```
 
-When a term has no entry, or the project has no glossary yet, define it in a short plain phrase where it is first used. A term that more than one page uses deserves an entry. Each entry says what the term means in one to three plain sentences and links the page that explains it.
+When a term has no entry, or the project has no glossary yet, define it in a short plain phrase where it is first used. A term that more than one page uses deserves an entry. Each entry says what the term means in one to three plain sentences and links the page that explains it. In a story-to-code project, `/jois-code:archive` adds an entry for each term of the backlog's lexicon that a slice's stories use, and never changes an entry that exists, so you can edit any entry by hand.
 
 ## Certainty
 

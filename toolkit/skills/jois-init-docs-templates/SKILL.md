@@ -2,8 +2,8 @@
 name: jois-init-docs-templates
 description: Template files for the `/jois-init:docs` command (docs checker, wiki builder, GitHub workflows, GitLab publisher and pre-push hook, and their tests). Not for direct use; run `/jois-init:docs` instead.
 metadata:
-  version: "1.6.0"
-  last_updated: "2026-12-10"
+  version: "1.7.0"
+  last_updated: "2026-12-11"
 ---
 # Templates for /jois-init:docs
 
