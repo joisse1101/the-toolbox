@@ -6,6 +6,8 @@ How changes are made in this repo: OpenSpec for the change, conventional commits
 
 Changes are managed with OpenSpec in `openspec/`. `openspec/specs/` holds the current capability specs (`csv-file-store`, `user-story-editor`, `toolkit-skills` and others), and `openspec/changes/` holds proposals and archives. Use the `opsx:*` skills to propose, apply and archive a change. `openspec/` stays at the repo root because the OpenSpec CLI looks for it there.
 
+A proposal ends its Impact section with a Wiki pages list, one line for each page it adds, modifies or removes, so the docs work is planned with the change. Each group of tasks carries its own docs task for the pages that group changes, which comes before the final test task and is verified by the docs check, `python scripts/check_docs.py`. Archive then checks the planned docs work and archives nothing when a page or task is missing, so a missing page or docs task stops the archive. [Docs Setup](toolkit/Docs-Setup.md) says where these rules come from.
+
 ## Commits
 
 Commits use conventional-commit prefixes such as `feat:`, `style:` and `chore(openspec):`.
