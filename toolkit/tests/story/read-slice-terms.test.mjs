@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // "The archive command knows which lexicon terms a slice uses": read-slice-terms.mjs prints the Epic and each used term, matched as whole words
 // with plural, possessive and hyphen forms, longest term first, and writes nothing. The tests that run the script work on a temp copy of the
-// habits fixture under .scratch/ with a lexicon of their own (the shared fixture has none), and the matching tests call findTerms directly.
+// habits fixture under .scratch/ with a data-folder lexicon of their own (the shared fixture has none), and the matching tests call findTerms directly.
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const SKILL = path.join(REPO, 'toolkit', 'skills', 'jois-story-plan');
 const SCRIPT = path.join(SKILL, 'read-slice-terms.mjs');
@@ -26,12 +26,12 @@ const SAMPLE_LEXICON = [
   '',
 ].join('\n');
 
-// A project folder with .plans/habits/ copied from the fixture and the given lexicon text (none when it is null).
+// A project folder with .plans/habits/ copied from the fixture and the given text as the data folder's .plans/lexicon.csv (none when it is null).
 function project({ lexicon = SAMPLE_LEXICON } = {}) {
   const root = fs.mkdtempSync(path.join(scratch, 'read-slice-terms-'));
   const dataDir = path.join(root, '.plans');
   fs.cpSync(FIXTURE, path.join(dataDir, 'habits'), { recursive: true });
-  if (lexicon !== null) fs.writeFileSync(path.join(dataDir, 'habits', 'lexicon.csv'), lexicon);
+  if (lexicon !== null) fs.writeFileSync(path.join(dataDir, 'lexicon.csv'), lexicon);
   return { root, dataDir };
 }
 
@@ -217,12 +217,12 @@ test('it skips a row with no name, no definition or a repeated name, and reports
   }
 });
 
-test('a backlog with no lexicon.csv prints one line and exits 0', () => {
+test('a data folder with no lexicon.csv prints one line and exits 0', () => {
   const p = project({ lexicon: null });
   try {
     const result = run(p, ['habits', '--slice', 'streaks']);
     assert.equal(result.status, 0, result.stderr);
-    assert.equal(result.stdout.trim(), 'no lexicon: habits/lexicon.csv was not found');
+    assert.equal(result.stdout.trim(), 'no lexicon: lexicon.csv was not found');
   } finally {
     cleanup(p);
   }
@@ -271,6 +271,35 @@ test('it refuses a wrong argument list and a slice that does not exist', () => {
     const none = run(p, ['habits', '--slice', 'nothing']);
     assert.equal(none.status, 1);
     assert.match(none.stderr, /does not exist/);
+  } finally {
+    cleanup(p);
+  }
+});
+
+test('it reads only the data folder lexicon, and a per-backlog lexicon file of an earlier version makes it say the merge waits', () => {
+  for (const [file, shownName] of [[['lexicon.csv'], 'habits/lexicon.csv'], [['lexicon', 'lexicon-suggestions.csv'], 'habits/lexicon/lexicon-suggestions.csv']]) {
+    const p = project();
+    const legacy = path.join(p.dataDir, 'habits', ...file);
+    fs.mkdirSync(path.dirname(legacy), { recursive: true });
+    fs.writeFileSync(legacy, SAMPLE_LEXICON);
+    try {
+      const result = run(p, ['habits', '--slice', 'streaks']);
+      assert.equal(result.status, 0, result.stderr);
+      assert.equal(result.stdout.trim(), `lexicon merge waits: ${shownName} still exist and are not read; the user runs the merge in the viewer's Lexicon tab`);
+      assert.doesNotMatch(result.stdout, /^term: /m);
+    } finally {
+      cleanup(p);
+    }
+  }
+});
+
+test('a merged per-backlog lexicon file (renamed to lexicon.merged.csv) is ignored', () => {
+  const p = project();
+  fs.writeFileSync(path.join(p.dataDir, 'habits', 'lexicon.merged.csv'), 'Term,Part of,Definition,Avoid,Notes\nCheck-in,,Old.,,\n');
+  try {
+    const result = run(p, ['habits', '--slice', 'streaks']);
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(termNames(result.stdout), ['Habit', 'Streak', 'Best streak']);
   } finally {
     cleanup(p);
   }

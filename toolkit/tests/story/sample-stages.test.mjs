@@ -47,10 +47,12 @@ function filesAt(stage) {
 const INITIALS = JSON.parse(filesAt('proposed').get('.plans/habits/backlog.json')).initials;
 const plans = (file) => `.plans/${BACKLOG}/${file}`;
 const sliceFile = (name) => plans(`slices/${SLICE}/${name}`);
+// The lexicon belongs to the data folder, not to a backlog, so it sits directly in .plans/.
+const LEXICON = '.plans/lexicon.csv';
 
 test('every stage folder holds the files the spec lists', () => {
   const expected = {
-    proposed: [plans('backlog.json'), plans('user-stories/proposals.csv'), plans('lexicon.csv')],
+    proposed: [plans('backlog.json'), plans('user-stories/proposals.csv'), LEXICON],
     accepted: [plans('user-stories.csv')],
     designed: [plans('designs.json'), plans('design-index.csv')],
     planned: [sliceFile(`UC-${SLICE}.md`), sliceFile('tasks.md'), sliceFile('source.json')],
@@ -187,8 +189,8 @@ test('the designed stage holds an index that matches the accepted backlog and ha
 });
 
 test('the proposed stage holds a lexicon that passes the lexicon rules', () => {
-  const lexicon = parseLexicon(filesAt('proposed').get(plans('lexicon.csv')));
-  assert.deepEqual(lexiconProblems(lexicon), [], 'stage proposed: lexicon.csv');
+  const lexicon = parseLexicon(filesAt('proposed').get(LEXICON));
+  assert.deepEqual(lexiconProblems(lexicon), [], 'stage proposed: .plans/lexicon.csv');
   assert.deepEqual(lexicon.terms.map((t) => t.name), ['Habit', 'Streak', 'Best streak', 'Focus session'], 'stage proposed: the terms of lexicon.csv');
 });
 

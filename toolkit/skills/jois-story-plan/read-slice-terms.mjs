@@ -2,14 +2,15 @@
 // Lists the lexicon terms the stories of one slice use, for /jois-code:archive (the plan skill itself never runs it). Usage:
 //   node <skill folder>/read-slice-terms.mjs <backlog> --slice <slice> [--glossary <path>]
 // It reads <backlog>/slices/<slice>/source.json, the stories that file names (Title, User Story and User Acceptance Criteria; Notes and
-// Clarifications hold process lines, not the story's words) and <backlog>/lexicon.csv, and prints
+// Clarifications hold process lines, not the story's words) and the data folder's lexicon.csv, and prints
 //   epic: <Epic>
 //   then one block per used term, in lexicon order: term, part of, anchor, glossary (only with --glossary), used by, definition
 //   then one `skipped: row <n>: <reason>` line per lexicon row it could not use, and a `terms:` count line.
 // A term matches case-insensitively as a whole word (letters and digits of any script), with a plural or possessive ending on its last word and
 // a hyphen or any whitespace between its words. Longer terms match first and a shorter term never matches inside a longer match, so
-// "best streak" is not also a use of "Streak". A story id of source.json that the backlog does not hold exits with code 1; a backlog with no
-// lexicon.csv prints one line and exits with code 0. --glossary names the glossary page (relative to the current folder): a term is `exists`
+// "best streak" is not also a use of "Streak". A story id of source.json that the backlog does not hold exits with code 1; a data folder with no
+// lexicon.csv prints one line and exits with code 0, and so does a data folder whose backlogs still hold a per-backlog lexicon file of an
+// earlier version (the lexicon merge waits; that file is never read). --glossary names the glossary page (relative to the current folder): a term is `exists`
 // when it has a `###` heading equal to its name ignoring case, else `missing`, and each anchor is computed GitHub style against the file's
 // real headings, with the -1, -2 suffix of a repeated heading. The script writes no file.
 // The data folder is the .plans folder in the current folder (see lib/skill-support/resolve-data-dir.mjs).
@@ -20,7 +21,7 @@ import { pathToFileURL } from 'node:url';
 import { loadStories, slicePath, DATA_LABEL, SOURCE_FILE } from './read-diagrams.mjs';
 import { storyCellText, criteriaCellText } from './lib/backlog/model.mjs';
 import { parseLexicon } from './lib/lexicon/lexicon.mjs';
-import { backlogFile } from './lib/storage/backlog-paths.mjs';
+import { legacyLexiconFiles, lexiconFile } from './lib/storage/backlog-paths.mjs';
 import { dataDirOrThrow } from './lib/skill-support/resolve-data-dir.mjs';
 import { shown } from './lib/skill-support/paths.mjs';
 
@@ -182,13 +183,18 @@ export function readSliceTerms({ dataDir = dataDirOrThrow(), name, slice, glossa
   const unknown = named.filter((n) => !n.story).map((n) => `${n.ref.id} ("${n.ref.title}")`);
   if (unknown.length) return { ok: false, errors: [`${shown(dataDir, sourceFile)} names ${unknown.length === 1 ? 'a story' : 'stories'} that ${r.base} does not hold: ${unknown.join(', ')}.`] };
 
-  const lexiconFile = backlogFile(dataDir, name, 'lexicon');
+  // While a per-backlog lexicon file of an earlier version still exists, the shared lexicon is not merged yet: the file is not read and no
+  // term is listed, so archive adds nothing to the append-only glossary from a lexicon the user has not merged.
+  const legacy = legacyLexiconFiles(dataDir);
+  if (legacy.length) return { ok: true, text: `lexicon merge waits: ${legacy.map((f) => shown(dataDir, f.path)).join(', ')} still exist and are not read; the user runs the merge in the viewer's Lexicon tab` };
+
+  const lexiconPath = lexiconFile(dataDir);
   let lexiconText;
   try {
-    lexiconText = fs.readFileSync(lexiconFile, 'utf8');
+    lexiconText = fs.readFileSync(lexiconPath, 'utf8');
   } catch (err) {
-    if (err.code === 'ENOENT') return { ok: true, text: `no lexicon: ${shown(dataDir, lexiconFile)} was not found` };
-    return { ok: false, errors: [`Could not read ${shown(dataDir, lexiconFile)}: ${err.message}`] };
+    if (err.code === 'ENOENT') return { ok: true, text: `no lexicon: ${shown(dataDir, lexiconPath)} was not found` };
+    return { ok: false, errors: [`Could not read ${shown(dataDir, lexiconPath)}: ${err.message}`] };
   }
 
   let glossary;

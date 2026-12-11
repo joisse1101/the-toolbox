@@ -108,3 +108,8 @@ The advisor reviewed the finished diff against the issue's Definition of Done fo
 | Commit split | Move the `wiki/viewer/Story-Skills.md` sentence to the archive commit; the template commit is `feat` | Yes |
 
 Of the follow-ups it named, three were cheap and were fixed here: headings with `*`, `_` or backticks now match, the `docs-check: ignore` markers were replaced by a bare `Glossary.md`, and step 7 says "before any other page of this step". Two stay open: stories with the same Title merge in the `used by` line, and the e2e routing-row line is not exercised by this sample, because its topic is a flat page.
+
+
+## Later note
+
+After this change was archived, #184 moved the lexicon from each backlog folder to the data folder (`<data folder>/lexicon.csv`, reached through `lexiconFile`). `read-slice-terms.mjs` was adapted to read that file only, and to print one `lexicon merge waits:` line with no terms while a per-backlog lexicon file of an earlier version still exists; archive then makes no glossary edit. The sample lexicon moved to `stages/proposed/.plans/lexicon.csv`.
