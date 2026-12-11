@@ -8,6 +8,7 @@ This record names the model chosen for each toolkit agent and each orchestrator 
 | --- | --- | --- | --- |
 | `task-applier` | agent | sonnet | apply, `orch=opus;task-applier=sonnet` against `orch=opus;task-applier=haiku`, 2026-12-08, `results.csv` rows at `013a435`: kept, see Results |
 | `code-validator` | agent | haiku | validate, `orch=opus;code-validator=haiku` runs 1 to 5 against `orch=opus;code-validator=sonnet` runs 1 to 5, 2026-12-08, `results.csv` rows at `013a435`: changed, see Results |
+| `ui-reviewer` | agent | sonnet | baseline, not yet measured |
 | `jois-worker` | agent | sonnet | baseline, not yet measured |
 | `test-runner` | agent | haiku | baseline, not yet measured |
 | main-session orchestration of the story-to-code stages | orchestrator step | opus | baseline, not yet measured (validate only, see the next row) |

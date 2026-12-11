@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>mock-app</title>
+<!-- Mock fixture for the ui-reviewer agent. The card shows one of three states, chosen by the
+     query string: ?state=installed, ?state=checkout or ?state=unreadable. See expected.md. -->
+<style>
+  body { font-family: sans-serif; margin: 32px; color: #1f2933; background: #ffffff; }
+  .card { max-width: 420px; border: 1px solid #d0d7de; border-radius: 8px; padding: 24px; }
+  h1 { font-size: 20px; margin: 0 0 16px; }
+  .row { display: flex; gap: 16px; align-items: baseline; }
+  .label { font-weight: 600; }
+  .value { position: relative; }
+  .value.faint { color: #b0b0b0; }
+  .tip { display: none; position: absolute; top: 100%; left: 0; padding: 4px 8px; border-radius: 4px;
+         background: #1f2933; color: #ffffff; font-size: 14px; white-space: nowrap; }
+  .value:hover .tip { display: block; }
+</style>
+</head>
+<body>
+<main>
+  <section class="card" id="card">
+    <h1>About mock-app</h1>
+    <div class="row">
+      <span class="label" id="label"></span>
+      <span class="value" id="value"></span>
+    </div>
+  </section>
+</main>
+<script>
+  const STATES = {
+    installed: { label: 'Installed version', value: '1.0.0', tip: 'Read from the installed release file' },
+    checkout: { label: 'Working copy', value: 'mock-branch', tip: null },
+    unreadable: { label: 'Release file unreadable', value: 'unknown', tip: 'Check that the release file exists', faint: true },
+  };
+
+  const requested = new URLSearchParams(window.location.search).get('state');
+  const name = Object.hasOwn(STATES, requested) ? requested : 'installed';
+  const state = STATES[name];
+
+  document.getElementById('card').dataset.state = name;
+  document.getElementById('label').textContent = state.label;
+  const value = document.getElementById('value');
+  value.textContent = state.value;
+  if (state.faint) {
+    value.classList.add('faint');
+  }
+  if (state.tip) {
+    const tip = document.createElement('span');
+    tip.className = 'tip';
+    tip.setAttribute('role', 'tooltip');
+    tip.textContent = state.tip;
+    value.appendChild(tip);
+  }
+</script>
+</body>
+</html>

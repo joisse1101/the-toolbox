@@ -97,7 +97,7 @@ The toolkit holds sixteen rules, in `toolkit/rules/`. The [Rules](Rules.md) page
 
 ## Agents
 
-The toolkit holds four agents, in `toolkit/agents/`. A command dispatches them, so you do not run them yourself.
+The toolkit holds five agents, in `toolkit/agents/`. A command or the main session dispatches them, so you do not run them yourself.
 
 | Agent | What it does | Dispatched by |
 | --- | --- | --- |
@@ -105,10 +105,11 @@ The toolkit holds four agents, in `toolkit/agents/`. A command dispatches them, 
 | `test-runner` | Runs only the test commands the project's own instructions name, for the files a change touched, and reports each command with its exit code and counts. It uses the Haiku model, has no edit tools and installs nothing. | `/jois-code:apply` or the apply guidance of `/opsx:apply`, for the last group's test task |
 | `jois-worker` | Does one ordinary delegated task that needs no skill and reports back. It uses the Sonnet model, has no `Skill` tool so its context carries no skills list, and has a 40-turn limit. A hook blocks `git commit`, `git push` and `gh`. | Claude, following the `jois-env-subagents` rule |
 | `code-validator` | Tests one group of claims in a throwaway checkout and reports one verdict per claim with its evidence. It has a 40-turn limit and no edit tools, but it has the `Artifact` tool to open the artboards linked to claims. Hooks block `git commit`, `git push`, `gh` and a recursive and forced `rm`. | `/jois-code:validate` |
+| `ui-reviewer` | Checks a finished, running user interface against the artboards it was designed on, and reports one verdict per artboard and state with its evidence. It drives the page at each artboard's width, tests the interactions the artboards show, and applies the checklist of the `jois-design-ui-principles` skill, so that skill must be installed (without it the principles check reports `could not check`). It uses the Sonnet model and has a 50-turn limit. It has no edit tools, but it has the `Artifact` tool to open linked artboards, and it can read a saved copy under `.scratch/artifacts/` without it. Hooks block `git commit`, `git push`, `gh` and a recursive and forced `rm`. | The main session once a UI change is built, or the how-to-check line of an issue |
 
 Each agent's model follows the model-choice record, `toolkit/benchmark/model-choices.md`, and `python toolkit/check_toolkit.py` fails when an agent file names another model than its row. The record starts as the baseline in the table above and changes only by the rule on the [Benchmark](Benchmark.md) page. A changed agent file reaches `~/.claude` only after a reinstall that you approve.
 
-A hook is a check that runs before a tool call and can refuse it. The task agent, the worker, the validator and the test runner each carry one so they cannot commit, push or call GitHub.
+A hook is a check that runs before a tool call and can refuse it. The task agent, the worker, the validator, the UI reviewer and the test runner each carry one so they cannot commit, push or call GitHub.
 
 `/jois-code:apply` needs `task-applier` installed and stops without it. It also looks for `test-runner`, and when that is missing it names the missing agent and stops before the last group, which holds the test task. The slice form `/jois-code:apply slice <backlog>/<slice>` also needs the `jois-story-plan` skill installed, and stops with a note naming `Install-Toolkit.ps1` without it.
 
@@ -123,7 +124,7 @@ The [Benchmark](Benchmark.md) page explains cases, arms, the cost guard and the 
 
 ## Where the numbers come from
 
-The counts on this page were read from a listing of each folder, not from the READMEs. The seven skills, nineteen commands, sixteen rules and four agents are every entry in `toolkit/skills/`, `toolkit/commands/`, `toolkit/rules/` and `toolkit/agents/`.
+The counts on this page were read from a listing of each folder, not from the READMEs. The seven skills, nineteen commands, sixteen rules and five agents are every entry in `toolkit/skills/`, `toolkit/commands/`, `toolkit/rules/` and `toolkit/agents/`.
 
 ## The protect scripts and the launcher
 
