@@ -63,7 +63,7 @@ The toolkit holds nineteen commands, in `toolkit/commands/`, in five namespaces.
 | `/jois-git:write-pr` | Opens GitHub pull requests, or GitLab merge requests, for the commits on the current branch, grouped by concern, from the team template. It never merges and lists the merge commands for you to run. | Your commits are ready for review. |
 | `/jois-git:update-pr` | Brings the open pull request of the current branch up to date: restacks after its base PR merged, pushes new commits and refreshes the body. It never merges, and Claude may start it only when you ask or from `/jois-code:run`. | A PR already exists and the branch changed or its base merged. |
 | `/jois-git:land` | Brings a stack of squash-merged PRs up to date after a merge: restacks every PR above the merged one, checks each restack with `git range-diff`, then tidies local branches and merged slices. It pushes without a word only when nothing changed, and it never merges. | You merged a PR that others are stacked on, or you want a `/loop` to watch for it. |
-| `/jois-git:write-issue` | Drafts a bug, feature or task issue from the team templates and creates it on GitHub (`gh`) or GitLab (`glab`). It creates issues and nothing else. | You want to file an issue. |
+| `/jois-git:write-issue` | Drafts a bug, feature or task issue from the team templates and creates it on GitHub (`gh`) or GitLab (`glab`). For a feature or task designed on a canvas it writes a design block that names the artifact, pages and artboards (never a link) and ends with a line to run the `ui-reviewer` agent. It creates issues and nothing else. | You want to file an issue. |
 | `/jois-git:write-release` | Drafts release notes from the PRs merged since the last `v<number>` tag, in one fixed layout, marks every guess as unchecked and blocks the confirmation word while Breaking changes or Migration steps rest on one. After the word it creates the tag and the release with `gh` or `glab`. It never deletes or edits a release, never deletes a tag and never pushes, and only you start it. | You want to publish a release. |
 | `/jois-init:opsx` | Sets OpenSpec up in a project: runs `openspec init` when `openspec/` is missing, checks the global workflows and adds the commit guidance to `openspec/config.yaml`. | A project starts using OpenSpec. |
 | `/jois-init:docs` | Sets the docs process up in a project: nested pages in `wiki/`, a checker, a builder, a docs standard page (`wiki/Writing-The-Docs.md`), a one-way wiki publish and a pull request checklist line, on GitHub (workflows) or on GitLab (a publish script and a `pre-push` hook), read from the `origin` remote. In an OpenSpec project it also writes the planning rules: the proposal's Wiki pages list and the docs tasks, which archive then checks. | A project needs a docs wiki that is checked for drift. |
@@ -97,7 +97,7 @@ The toolkit holds sixteen rules, in `toolkit/rules/`. The [Rules](Rules.md) page
 
 ## Agents
 
-The toolkit holds four agents, in `toolkit/agents/`. A command dispatches them, so you do not run them yourself.
+The toolkit holds five agents, in `toolkit/agents/`. A command or the main session dispatches them, so you do not run them yourself.
 
 | Agent | What it does | Dispatched by |
 | --- | --- | --- |
@@ -105,10 +105,11 @@ The toolkit holds four agents, in `toolkit/agents/`. A command dispatches them, 
 | `test-runner` | Runs only the test commands the project's own instructions name, for the files a change touched, and reports each command with its exit code and counts. It uses the Haiku model, has no edit tools and installs nothing. | `/jois-code:apply` or the apply guidance of `/opsx:apply`, for the last group's test task |
 | `jois-worker` | Does one ordinary delegated task that needs no skill and reports back. It uses the Sonnet model, has no `Skill` tool so its context carries no skills list, and has a 40-turn limit. A hook blocks `git commit`, `git push` and `gh`. | Claude, following the `jois-env-subagents` rule |
 | `code-validator` | Tests one group of claims in a throwaway checkout and reports one verdict per claim with its evidence. It has a 40-turn limit and no edit tools, but it has the `Artifact` tool to open the artboards linked to claims. Hooks block `git commit`, `git push`, `gh` and a recursive and forced `rm`. | `/jois-code:validate` |
+| `ui-reviewer` | Checks a finished, running user interface against the artboards it was designed on, and reports one verdict per artboard and state with its evidence. It drives the page at each artboard's width, tests the interactions the artboards show, and applies the checklist of the `jois-design-ui-principles` skill, so that skill must be installed (without it the principles check reports `could not check`). It uses the Sonnet model and has a 50-turn limit. It has no edit tools, but it has the `Artifact` tool to open linked artboards, and it can read a saved copy under `.scratch/artifacts/` without it. Hooks block `git commit`, `git push`, `gh` and a recursive and forced `rm`. | The main session once a UI change is built, or the how-to-check line of an issue |
 
 Each agent's model follows the model-choice record, `toolkit/benchmark/model-choices.md`, and `python toolkit/check_toolkit.py` fails when an agent file names another model than its row. The record starts as the baseline in the table above and changes only by the rule on the [Benchmark](Benchmark.md) page. A changed agent file reaches `~/.claude` only after a reinstall that you approve.
 
-A hook is a check that runs before a tool call and can refuse it. The task agent, the worker, the validator and the test runner each carry one so they cannot commit, push or call GitHub.
+A hook is a check that runs before a tool call and can refuse it. The task agent, the worker, the validator, the UI reviewer and the test runner each carry one so they cannot commit, push or call GitHub.
 
 `/jois-code:apply` needs `task-applier` installed and stops without it. It also looks for `test-runner`, and when that is missing it names the missing agent and stops before the last group, which holds the test task. The slice form `/jois-code:apply slice <backlog>/<slice>` also needs the `jois-story-plan` skill installed, and stops with a note naming `Install-Toolkit.ps1` without it.
 
@@ -123,7 +124,7 @@ The [Benchmark](Benchmark.md) page explains cases, arms, the cost guard and the 
 
 ## Where the numbers come from
 
-The counts on this page were read from a listing of each folder, not from the READMEs. The seven skills, nineteen commands, sixteen rules and four agents are every entry in `toolkit/skills/`, `toolkit/commands/`, `toolkit/rules/` and `toolkit/agents/`.
+The counts on this page were read from a listing of each folder, not from the READMEs. The seven skills, nineteen commands, sixteen rules and five agents are every entry in `toolkit/skills/`, `toolkit/commands/`, `toolkit/rules/` and `toolkit/agents/`.
 
 ## The protect scripts and the launcher
 

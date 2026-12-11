@@ -51,6 +51,16 @@ For the Author Verification list, `/jois-git:write-pr` reads the `validation.md`
 
 The command lists similar open issues first, then shows the whole draft, and creates it only when you type its confirmation word. It changes no file in the repo.
 
+### Write an issue for a UI change designed on a canvas
+
+A design on a claude.ai design canvas cannot be linked from an issue, because the link is private. The issue names the artifact, pages and artboards instead, so the order below matters: the command reads those names from the conversation and cannot open the canvas itself.
+
+1. Finish the design on the canvas.
+2. In the same session, run `/jois-git:write-issue <what you want>`. The conversation still holds the artifact, page and board names, so the command can write them into the issue's design block. It asks for any name it cannot find.
+3. In a new session, read the issue, find the artifact by the name in its design block (give the link when the session cannot find it) and open the named boards.
+4. Build the change, following the boards over the issue text where they differ.
+5. Run the `ui-reviewer` agent on the listed boards before you call the change done. This is the one step that needs the agent installed (`-Agent ui-reviewer.md`, see [Install](Install.md)). Without it, compare the running page with the boards by hand.
+
 ## Take minutes
 
 1. `/jois-docs:meeting-minutes` with the notes pasted after it, or a notes file referenced with `@path`.

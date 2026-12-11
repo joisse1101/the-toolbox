@@ -84,7 +84,11 @@ A required section you give nothing for is drafted from your words, the conversa
 
 - Bug: Screenshots / Logs and Environment.
 - Feature: Alternatives Considered, Design / Visuals and Technical Considerations / Security.
-- Task: Testing & Verification and Dependencies / Blockers.
+- Task: Testing & Verification, Dependencies / Blockers and Design / Visuals.
+
+When the conversation holds a design made on a claude.ai design canvas, a feature or task issue gets a design block in its Design / Visuals section (a bug never does). A claude.ai artifact link is private, so the block carries names instead: the artifact, then for each artboard (one screen on the canvas) its page, label, file name and the element that changed on it, plus the date the issue is written. The command takes these names from your words and the conversation only, because it cannot open an artifact. When a name is missing it asks for it in its numbered list, with a proposed value where the conversation gives one, and it never writes a link into the issue. If the conversation held a link, the confirmation says it was left out. When the repository's own template has no design section, the command adds a Design / Visuals section at the end and says so.
+
+The design changes the rest of the issue in two ways. The acceptance criteria (or the Definition of Done of a task) get one criterion per artboard, which says the page matches it at its width, 1440 px for a desktop artboard and 390 x 844 for a phone artboard, in each state you named, and one criterion for the interactions the artboards show. The Proposed Solution (or Scope) describes behaviour and where the change goes in the code, and leaves layout, look and wording to the artboards, so the issue and the design never become two sources of truth. The block says that the artboards win over the issue text, and it ends with one line that tells the next session to run the `ui-reviewer` agent on the listed artboards before it calls the change done (see [Toolkit Guide](Toolkit-Guide.md)).
 
 It titles the issue like a commit (`fix:`, `feat(scope):`, `chore:`, at most 70 characters) and scans the draft for secrets. It prints the whole issue and creates it only when you type its confirmation word, passing the body from a file, and then reports the issue as a link. It only creates: no labels, assignees, milestones, closing or comments.
 
