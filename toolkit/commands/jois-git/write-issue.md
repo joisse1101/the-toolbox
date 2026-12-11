@@ -4,8 +4,8 @@ description: Draft a bug, feature or task issue from the team templates and crea
 disable-model-invocation: true
 allowed-tools: Read, Glob, Grep, Bash(git remote get-url:*), Bash(git rev-parse:*), Bash(gh repo view:*), Bash(gh issue list:*), Bash(gh issue create:*), Bash(glab repo view:*), Bash(glab issue list:*), Bash(glab issue create:*)
 metadata:
-  version: "1.2.3"
-  last_updated: "2026-10-29"
+  version: "1.3.0"
+  last_updated: "2026-12-11"
 ---
 
 # Write an issue
@@ -73,6 +73,8 @@ Turn what the user says, or what this conversation established, into one issue a
    - A missing folder is not an error.
    - Use a match instead of the toolkit's template, and say which file.
    - For a YAML form, use its field labels as the section headings, and say so.
+   - Put a design block (see "A design in the conversation" in step 5) in the template's section for designs, the one whose heading names design or visuals.
+   - When the template has none, add a Design / Visuals section after its last section.
    - With no match, use the toolkit template for the type (see "Issue templates").
 5. **Compose.**
    - Leave out an optional section, heading included, when nothing was supplied for it.
@@ -85,8 +87,22 @@ Turn what the user says, or what this conversation established, into one issue a
      - If the request names nothing to read, draft from the user's words and the conversation.
      - Remember that such a draft rests on little.
    - Remember each section you drafted, because step 7 tells the user.
+   - **A design in the conversation** (a feature or task only; a bug gets no design block):
+     - Write the design block of the Feature template in the Design / Visuals section, and leave the section out when there is no design.
+     - Take the artifact name, page names, artboard labels, file names and changed elements from the user's words and the conversation only.
+     - Never open an artifact and never invent a name.
+     - Treat a missing name as a gap to ask about, with a proposed value where the conversation supports one.
+     - Never copy a claude.ai link into the title or body, even when the user or the conversation holds one.
+     - Name the artifact and its boards instead, and say in step 7 that you left the link out.
+     - In the Proposed Solution (feature) or Scope (task), describe behaviour and where the change goes in the code.
+     - Leave layout, look and wording to the artboards, and quote artboard text only where the code must hold it exactly.
+     - In the Acceptance Criteria (feature) or Definition of Done (task), write one criterion per artboard.
+       - It says the page matches the artboard at its width in each state the conversation names for it.
+       - The width is 1440 px for a desktop artboard and 390 x 844 for a phone artboard.
+       - When the conversation names no state, write "in each state the artboard shows" and list none.
+     - Add one criterion for the interactions the artboards show, only when the conversation names an interaction.
    - **Ask only when nothing supports a draft.**
-     - Put every such section in one numbered list in plain text.
+     - Put every such section, and every missing design name, in one numbered list in plain text.
      - Give each your proposed draft where you can offer one, so a reply such as "yep, both" works.
      - End the turn.
      - Continue from the reply.
@@ -114,6 +130,9 @@ Turn what the user says, or what this conversation established, into one issue a
      - The title.
      - The complete body as it will be posted.
    - Name the sections you drafted, so the user can correct them.
+   - Say what you left out or added:
+     - a design link you left out, and that you used names instead;
+     - a Design / Visuals section you added to a repository template.
    - Say when the draft rests on little.
    - Do not open a dialog, because it can hide the text.
    - Name a common confirmation word that differs from your previous prompt's.
@@ -179,7 +198,7 @@ Turn what the user says, or what this conversation established, into one issue a
 
 - Required: Summary, Motivation, Proposed Solution, Acceptance Criteria.
 - Optional: Alternatives Considered.
-- Optional: Design / Visuals, such as Figma links, wireframes and UI screenshots.
+- Optional: Design / Visuals, which holds the design block for a change designed on a canvas, and otherwise Figma links, wireframes and UI screenshots.
 - Optional: Technical Considerations / Security, such as API breaking changes, schema migrations and data privacy impact.
 
 ```markdown
@@ -199,7 +218,17 @@ Turn what the user says, or what this conversation established, into one issue a
 [Optional. Other approaches and why they were not chosen.]
 
 ### Design / Visuals
-[Optional.]
+[Optional. For a change designed on a canvas, the design block below, with one table row per artboard and the date the issue is written. The `mock-` names here are placeholders, never to be copied into an issue.]
+Artifact: mock-pages (a claude.ai design canvas; the link is private, so find it by this name). Written [YYYY-MM-DD].
+
+| Page | Artboard (label, file) | Change |
+| --- | --- | --- |
+| mock-settings | Settings desktop (`mock-settings.dc.html`) | new "mock-about" card, first card on the page |
+| mock-settings | Settings phone (`mock-settings-phone.dc.html`) | same card, labels above values |
+
+The artboards are the source of truth. Where this issue and a board differ in layout, wording, states or interactions, follow the board and report the difference. A board that cannot be built as drawn is built the nearest buildable way, and the deviation is recorded.
+
+Before calling the change done, run the `ui-reviewer` agent on these artboards.
 
 ### Technical Considerations / Security
 [Optional.]
@@ -210,6 +239,7 @@ Turn what the user says, or what this conversation established, into one issue a
 - Required: Summary, Background / Context, Scope, Definition of Done.
 - Optional: Testing & Verification, which is how the engineer or reviewer confirms the change worked without regressions.
 - Optional: Dependencies / Blockers, which are prerequisite PRs and external blockers, as links.
+- Optional: Design / Visuals, which holds the design block of the Feature template for a change designed on a canvas.
 
 ```markdown
 ### Summary
@@ -229,4 +259,7 @@ Turn what the user says, or what this conversation established, into one issue a
 
 ### Dependencies / Blockers
 [Optional.]
+
+### Design / Visuals
+[Optional. The design block of the Feature template.]
 ```
