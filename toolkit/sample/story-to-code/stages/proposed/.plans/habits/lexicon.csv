@@ -1,0 +1,5 @@
+﻿Term,Part of,Definition,Avoid,Notes
+Habit,,"Something a person wants to do on most days, added to the habit list by name. It is checked off for a day once it is done.",,
+Streak,,"The number of days in a row, ending today or yesterday, on which a habit was checked off.",,
+Best streak,Streak,"The longest streak a habit has ever had, counted over all the days it was checked off.",,
+Focus session,,"One 25 minute Pomodoro countdown, run with the timer and filed under a task category such as coding, writing or reading.",,
