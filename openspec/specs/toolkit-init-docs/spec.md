@@ -487,7 +487,7 @@ When the host is GitLab and GitHub parts managed by the command exist, or the re
 - **THEN** the command SHALL say the workflow does not run on GitLab and leave the file in place
 
 ### Requirement: Docs standard page
-The command SHALL offer a starter page `wiki/Writing-The-Docs.md`, written from the template folder, on every host, an unknown host included. The page SHALL state the page kinds, the two audience sections of `wiki/Home.md` (using and contributing), the readability rules, how a page uses `Glossary.md` when it exists, and how a page labels what is known, assumed and unchecked. The page title and the standard text SHALL sit between `jois-init:docs` markers, and a `## This project's conventions` section SHALL sit directly below the end marker with no markers. The command SHALL ask about the page on its own question and SHALL skip it when the checker was refused. The page SHALL pass the shipped checker in a project that has no `Glossary.md`.
+The command SHALL offer a starter page `wiki/Writing-The-Docs.md`, written from the template folder, on every host, an unknown host included. The page SHALL state the page kinds, the two audience sections of `wiki/Home.md` (using and contributing), the readability rules, how a page uses `Glossary.md` when it exists, that `/jois-code:archive` adds the backlog lexicon's terms to `Glossary.md` and never changes an entry that exists, and how a page labels what is known, assumed and unchecked. The page title and the standard text SHALL sit between `jois-init:docs` markers, and a `## This project's conventions` section SHALL sit directly below the end marker with no markers. The command SHALL ask about the page on its own question and SHALL skip it when the checker was refused. The page SHALL pass the shipped checker in a project that has no `Glossary.md`.
 
 #### Scenario: Fresh project
 - **WHEN** the command runs in a project with no `wiki/` and the user agrees to the skeleton and the page
@@ -508,6 +508,10 @@ The command SHALL offer a starter page `wiki/Writing-The-Docs.md`, written from 
 #### Scenario: Checker refused
 - **WHEN** the user refused the checker
 - **THEN** the command SHALL skip the page and say why
+
+#### Scenario: Glossary from the lexicon
+- **WHEN** a person reads the page's Glossary section
+- **THEN** it says that `/jois-code:archive` adds the lexicon terms a slice's stories use and never changes an entry that exists, so an entry may be edited by hand
 
 ### Requirement: Docs standard linked from an existing Home and sidebar
 When `wiki/Home.md` or `wiki/_Sidebar.md` exists and holds no link to `Writing-The-Docs.md`, and the page was written or already exists, the command SHALL offer to append one link to that file, on its own yes/no question for each file, shown as a diff. The page question SHALL say that the link questions follow. The Home link SHALL go after the last link line of the `## Contributing` section when Home has a `##` heading whose text starts with `Contributing` (in any letter case), and otherwise after the last link line of the file. A Contributing section with no link line SHALL get the link directly under its heading, and a file with no link line SHALL get it before its closing comment, or at its end. The sidebar link SHALL be a top-level link after the last link line of the file. The command SHALL change no other line of either file. After a no, the command SHALL say that the checker keeps failing, and on GitLab that the pre-push hook blocks pushes, until the link is added by hand.
