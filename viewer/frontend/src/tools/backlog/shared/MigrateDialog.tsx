@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import type { MigrateTarget } from './useMigrateFlow.ts';
 
 // Asks which backlog the ticked stories move to. Nothing happens until Migrate is pressed; Cancel and Escape change nothing.
-// `targets` is null while the other backlogs are being read.
-export default function MigrateDialog({ count, source, targets, problem, onMigrate, onCancel }: {
-  count: number; source: string; targets: MigrateTarget[] | null; problem: string | null;
+// `targets` is null while the other backlogs are being read. `preset` is the backlog chosen when the dialog opens (a review
+// suggestion names one); the user can still pick another, and a preset that is not among the targets chooses nothing.
+export default function MigrateDialog({ count, source, targets, problem, preset = '', onMigrate, onCancel }: {
+  count: number; source: string; targets: MigrateTarget[] | null; problem: string | null; preset?: string;
   onMigrate: (name: string) => void; onCancel: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<Element | null>(null);
-  const [chosen, setChosen] = useState('');
+  const [chosen, setChosen] = useState(preset);
 
   // showModal gives the backdrop and keeps Tab inside. The dialog is unmounted on close, so focus goes back to its opener.
   useEffect(() => {
@@ -19,6 +20,7 @@ export default function MigrateDialog({ count, source, targets, problem, onMigra
   }, []);
 
   const noun = count === 1 ? 'story' : 'stories';
+  const canMigrate = !!targets?.some((t) => t.name === chosen);
   return (
     <dialog id="migrateDialog" className="migrate-dialog" ref={ref} aria-labelledby="migrateTitle" aria-describedby="migrateHelp" onCancel={(e) => { e.preventDefault(); onCancel(); }}>
       <h2 id="migrateTitle">Migrate to another backlog</h2>
@@ -37,7 +39,7 @@ export default function MigrateDialog({ count, source, targets, problem, onMigra
       {problem && <p className="warning" role="status">{problem}</p>}
       <div className="dialog-actions">
         <button type="button" id="migrateCancelBtn" onClick={onCancel}>Cancel</button>
-        <button type="button" id="migrateOkBtn" className="primary" disabled={!chosen} onClick={() => onMigrate(chosen)}>Migrate</button>
+        <button type="button" id="migrateOkBtn" className="primary" disabled={!canMigrate} onClick={() => onMigrate(chosen)}>Migrate</button>
       </div>
     </dialog>
   );

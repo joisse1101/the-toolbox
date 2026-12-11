@@ -13,6 +13,7 @@ import { Row } from '#frontend/src/shared/ui/Layout.tsx';
 interface ReviewTabProps {
   rows: ReviewRow[];
   stories: Story[];
+  backlogs: readonly string[]; // the data folder's backlog names: a move to a backlog that is gone is out of date
   hidden: boolean;
   onOpen: (id: number) => void;
   onApply: (unit: ReviewUnit) => void;
@@ -21,9 +22,9 @@ interface ReviewTabProps {
   onClear: () => void;
 }
 
-export default function ReviewTab({ rows, stories, hidden, onOpen, onApply, onDismiss, onAcceptAll, onClear }: ReviewTabProps) {
+export default function ReviewTab({ rows, stories, backlogs, hidden, onOpen, onApply, onDismiss, onAcceptAll, onClear }: ReviewTabProps) {
   const ask = useConfirm();
-  const { sections, outOfDate, openCount } = useMemo(() => reviewOverview(rows, stories), [rows, stories]);
+  const { sections, outOfDate, openCount } = useMemo(() => reviewOverview(rows, stories, backlogs), [rows, stories, backlogs]);
   const byCode = useMemo(() => new Map(stories.filter((s) => s.code).map((s) => [s.code, s])), [stories]);
 
   // Clear all removes every row, open, applied and dismissed alike, so the dialog says how many go.
@@ -45,7 +46,7 @@ export default function ReviewTab({ rows, stories, hidden, onOpen, onApply, onDi
     );
   };
   const entry = (unit: ReviewUnit) => (
-    <Suggestion key={unit.key} unit={unit} stories={stories} heading={heading(unit)} onApply={onApply} onDismiss={onDismiss} />
+    <Suggestion key={unit.key} unit={unit} stories={stories} backlogs={backlogs} heading={heading(unit)} onApply={onApply} onDismiss={onDismiss} />
   );
 
   return (

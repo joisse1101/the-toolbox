@@ -111,7 +111,7 @@ The large tabs are split into parts, so no file mixes several jobs. Each parent 
 
 - `viewer/frontend/src/tools/backlog/features/graph/GraphTab.tsx` composes `GraphToolbar.tsx`, `GraphCanvas.tsx` (with `graphGeometry.ts`), `GraphDetail.tsx` and `GraphUnlinked.tsx` in the same folder.
 - `viewer/frontend/src/tools/backlog/shared/story-form/StoryForm.tsx` composes `StoryHeader.tsx` and the sections `StoryFitSections.tsx`, `EstimateSection.tsx`, `DependenciesSection.tsx`, `CriteriaSection.tsx` and `ClarificationsSection.tsx`, and `storyFormNav.ts` holds the arrow-key navigation between fields. The shared field parts are in `viewer/frontend/src/shared/ui/FormParts.tsx`.
-- `viewer/frontend/src/tools/backlog/features/stories/StoriesTab.tsx` composes `StoriesBulkBar.tsx`, `StoriesFilters.tsx` and `StoriesTable.tsx`, with the column list in `storiesColumns.ts`.
+- `viewer/frontend/src/tools/backlog/features/stories/StoriesTab.tsx` composes `StoriesBulkBar.tsx`, `StoriesFilters.tsx` and `StoriesTable.tsx`, with the column list in `storiesColumns.ts`. The Migrate dialog and its flow (`viewer/frontend/src/tools/backlog/shared/MigrateDialog.tsx`, `viewer/frontend/src/tools/backlog/shared/useMigrateFlow.ts`) sit in the tool's `shared/` folder, because the Review tab opens them too, for a move suggestion, with the target already chosen. The pure decisions of the review Apply paths are in `viewer/frontend/src/tools/backlog/shared/review-paths.ts`.
 - `viewer/frontend/src/shared/ui/Layout.tsx` has the `Stack`, `Row` and `Grid` helpers. Each takes the spacing token (`--space-1` to `--space-6`) as a prop, so a gap is named by the scale and not written as a number.
 
 ### Backlog tool hooks and shortcuts

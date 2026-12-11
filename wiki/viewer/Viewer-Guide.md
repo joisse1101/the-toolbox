@@ -104,6 +104,15 @@ The Review tab appears only while the backlog has a review file, `<backlog>/user
 
 Open questions are suggested as `Clarifications` rows, and Apply adds them to the story as unanswered questions. A suggestion is out of date when the story no longer matches what the row expects, for example because you edited the field or the story was renumbered. An out-of-date entry can only be dismissed. A suggestion on a frozen story cannot be applied. **Accept all**, for everything or for one area, asks you to confirm the number a dry run will apply and then applies them as one edit. **Clear all** deletes every row, including applied and dismissed ones, and leaves an empty review file.
 
+The review skill reads every backlog of the data folder, so some suggestions reach past the open backlog:
+
+- **Move to <backlog>** suggests that a story belongs in another backlog. Apply marks the row applied and opens the Migrate dialog with that backlog already chosen, so the story moves exactly as **Migrate** on the Stories tab moves it (see [Stories tab](#stories-tab)). Cancel in the dialog sets the row back to open.
+- **Delete story** suggests removing a story, for example a duplicate of a story in another backlog. Apply opens the same confirmation as the Editor's delete, and a cancelled confirmation leaves the row open.
+- A split can create one of its new stories directly in another backlog. Apply writes that backlog first and changes the open backlog only after it worked.
+- A `Depends On` suggestion may name a story of another backlog. Apply adds it as a link to that story, as a manual cross-backlog link does.
+
+Move and delete suggestions always need your confirmation, so **Accept all** leaves them open. Neither is offered for a frozen story.
+
 ## Settings tab
 
 The Settings tab shows the data folder, the code base and the path of the config file, and it is always available, even when the data folder holds no backlog. The data folder box is read-only: **Change folder** opens the system folder dialog, which the server opens because a browser cannot return a full path. The tab then relocates the current project: its backlogs are copied to the new folder and its saved path is replaced, not added. An empty or missing folder is copied to without a prompt. The path is saved only after every copied file has been read back, so a failed copy shows its reason and changes nothing, and the old folder keeps its files. When the new folder already holds backlog folders, the tab lists the files an overwrite would replace and asks **Overwrite** (same-named files take your data, other files stay), **Just switch** (copy nothing, use the files there) or **Cancel**.

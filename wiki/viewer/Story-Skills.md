@@ -87,7 +87,16 @@ When a design exists for the backlog, the skill reports a **stale** index, which
 
 ## jois-story-review
 
-Use it to review a whole backlog. It reads the backlog in sections (`read-backlog.mjs`: checks, lexicon, proposals, sizing, guidelines, then each epic) against `viewer/shared/guidelines/product-backlog.md`. It looks at the hierarchy, the INVEST principles, the acceptance criteria with an edge-case checklist, and consistency across stories, the lexicon and the proposals. Every finding about a story comes with a field edit the portal can apply, written to `<backlog>/user-stories/review.csv` through `write-review.mjs` in batches of about eight to ten rows. Findings about the lexicon or proposals cannot be edited by this skill, so they go in the report as questions. Open questions about a story are suggested as `Clarifications` rows. A review run without `--append` replaces the whole review, these rows included, so apply the suggestions you want before you run it again.
+Use it to review a whole backlog. It reads the backlog in sections (`read-backlog.mjs`: checks, lexicon, proposals, sizing, guidelines, `others`, then each epic) against `viewer/shared/guidelines/product-backlog.md`. It looks at the hierarchy, the INVEST principles, the acceptance criteria with an edge-case checklist, and consistency across stories, the lexicon and the proposals. Every finding about a story comes with a field edit the portal can apply, written to `<backlog>/user-stories/review.csv` through `write-review.mjs` in batches of about eight to ten rows. Findings about the lexicon or proposals cannot be edited by this skill, so they go in the report as questions. Open questions about a story are suggested as `Clarifications` rows.
+
+The `others` section lists the stories of every other backlog of the data folder, so the review finds duplicates, overlaps and links across backlogs. It still writes only to the review file of the backlog it was given; a finding about another backlog's story goes in the report. Across backlogs it can suggest:
+
+- a `move` row (Field `Backlog`) when a story belongs in another backlog. It picks the target by the story's Epic first, then by the stories it links to, never by asking during the run, and the Reason names that Epic and those stories. When two backlogs fit equally, it writes a `Clarifications` question instead.
+- a `delete` row (Field `Story`), always with confidence `confirm`, for example for a duplicate. When it is unsure, it writes a `Clarifications` question instead.
+- a `Backlog` row on a split's new story, so the split creates that story directly in another backlog.
+- a `Depends On` link to a story of another backlog. The writer still rejects a link that names no story in the data folder.
+
+The writer rejects a `move` or `delete` row for a frozen story. A review run without `--append` replaces the whole review, these rows included, so apply the suggestions you want before you run it again.
 
 Frozen stories are reference only: they are not reviewed, and the skill writes no row for them. A strong objection to a frozen story goes in the report, with the note that a change to it needs a superseding story (a story that replaces it, see [The contradiction rule](#the-contradiction-rule)). The skill ends with a report grouped by area, and tells you the suggestions are applied or dismissed in the portal. It does not apply them itself. There is no slash command to start it, so ask for it by name.
 
