@@ -3,7 +3,7 @@ name: jois-story-explore
 description: Think through new user stories, from an idea or from an issue of the hosting tracker (read only), for a backlog (a folder of the data folder that holds `user-stories.csv`) with the user, against references/product-backlog.md and the stories already in the backlog and the proposals. Discusses scope, splitting, Epic and Feature placement, dependencies and acceptance criteria, and may sketch draft stories in the conversation. Never writes any file. Use when the user wants to explore, shape, brainstorm or discuss new stories or a new feature before writing them down; hand over to jois-story-propose to save them.
 allowed-tools: Bash(node *read-story-context.mjs*), Bash(git remote get-url*), Bash(gh issue view*), Bash(glab issue view*), Bash(glab auth status*), Read, Grep, Glob
 metadata:
-  version: "1.6.0"
+  version: "1.7.0"
   last_updated: "2026-12-10"
 ---
 
@@ -39,7 +39,7 @@ Then carry on with "Input" and the rest of this skill, skipping only the reads t
    - `<backlog>`: a menu of the sections with their sizes, then the proposals file and the data folder's lexicon (one for every backlog) with their sizes. A line that starts `Lexicon merge waits` means per-backlog lexicon files of an earlier version still exist and are not read; the lexicon shown is the data folder's and lacks their terms until the user runs the merge in the viewer's Lexicon tab.
    - `<backlog> --section <section>`: one section.
    - `<backlog> <ID> --title "<Title>"`: one backlog story with every column.
-   - `<backlog> --search <words>`: finds stories.
+   - `<backlog> --search <words>`: finds stories of the backlog and its proposals, then of every other backlog of the data folder (not their proposals); the last column of a line says `backlog`, `proposed` or `backlog <name>` for a story of another backlog.
    - `<backlog> --file lexicon|proposals --pattern <text>` or `--offset <n> --limit <n>`: reads the data folder's lexicon (`<data folder>/lexicon.csv`, shared by every backlog) or the backlog's proposals in parts.
 
    Ask only for what is missing, backlog first:
@@ -86,7 +86,7 @@ Say when the verdict rests on the issue text alone. Show no draft until the user
 - Use the lexicon's terms with their defined meaning, by their full name (a child term such as "dataset attribute" is not shortened to "attribute"), and never a word from a term's `Avoid` column in place of the term. When the discussion needs a concept the lexicon does not define, or a term the user wants defined differently, point it out and suggest a definition. Lexicon terms change only through `jois-story-propose` (or in the portal's Lexicon tab), never from this session.
 - Place the work: reuse an existing Epic and Feature name exactly where the story belongs there; propose a new one only when nothing fits, and say why.
 - Keep stories small and vertical. Apply the guidelines' size limit and tell the user when a story would exceed it; offer a split, with each part still delivering value.
-- Find stories related to the one under discussion with `--search` (one or two words from its subject or the terms it uses, because every word must match, so several words find fewer stories; it returns ID, Title, Epic > Feature and whether the story is in the backlog or proposed) instead of reading the whole `index` for that. Read a backlog story it found in full with its ID and the Title from that line; read a proposed story from the proposals file (`--file proposals --pattern <NEW-ID>`). A search that finds nothing is weak evidence: try another wording (a synonym, a term from the lexicon) before you tell the user a subject is new.
+- Find stories related to the one under discussion with `--search` (one or two words from its subject or the terms it uses, because every word must match, so several words find fewer stories; it returns ID, Title, Epic > Feature and where the story was found: `backlog`, `proposed` or `backlog <name>` for a story of another backlog of the data folder) instead of reading the whole `index` for that. Read a backlog story it found in full with its ID and the Title from that line; read a proposed story from the proposals file (`--file proposals --pattern <NEW-ID>`). Read a story found as `backlog <name>` with that backlog: `read-story-context.mjs <name> <ID> --title "<Title>"`. Report it to the user as an overlap or a link, naming its backlog with its Title ("Refund a card payment" in backlog `payments`), never by ID alone. A dependency on it is written by `jois-story-propose` with its ID and Title; a proposed story of another backlog is not searched and cannot be linked. A search that finds nothing is weak evidence: try another wording (a synonym, a term from the lexicon) before you tell the user a subject is new.
 - Name dependencies: stories already in the backlog, proposed ones, and ones among the new stories, each by Title. Prefer a split that removes a dependency over one that creates it.
 - Acceptance criteria are `AC<n>: Given …, when …, then …` and include the failure path.
 - Size each draft with `references/sprint-points-guideline.md` (`--section guidelines` prints it), and say which benchmark it matches.

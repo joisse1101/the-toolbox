@@ -203,8 +203,9 @@ function applyPatch(stored, patch, fields, clar) {
 
 // Returns { ok: true, stories, ids, skipped, proposed, patchedIds } (the new stories that are added, in input order with
 // their placeholders; the repeats of stored stories that were skipped; and the stored proposals with their patches applied) or { ok: false, errors } with every problem found, each naming its item
-// by position. An item with an "id" is a patch of that proposed story; any other item is a new story.
-export function buildProposals({ input, backlog, proposals = null, requireTitles = false }) {
+// by position. An item with an "id" is a patch of that proposed story; any other item is a new story. `others` (optional) lists the
+// data folder's other backlogs as [{ name, stories }]: a Depends On entry that is a story of one of them is stored as its code.
+export function buildProposals({ input, backlog, proposals = null, requireTitles = false, others = [] }) {
   if (!Array.isArray(input) || !input.length) {
     return { ok: false, errors: ['The input must be a JSON list with at least one story or patch.'] };
   }
@@ -323,6 +324,8 @@ export function buildProposals({ input, backlog, proposals = null, requireTitles
   const ids = addedAt.map((i) => codeOf[newOrdinal[i] - 1]);
   const backlogCodes = new Set(backlog.stories.map((s) => s.code).filter(Boolean));
   const proposedCodes = new Set(existing.map((s) => s.code).filter(Boolean));
+  const otherCodes = new Set(others.flatMap((o) => o.stories.map((s) => s.code)).filter(Boolean));
+  const otherBacklogOf = (code) => others.find((o) => o.stories.some((s) => s.code === code));
 
   // Resolve each Depends On entry to the code it will be stored as. null: a patch that does not touch Depends On.
   const resolved = checked.map((c, i) => {
@@ -364,11 +367,15 @@ export function buildProposals({ input, backlog, proposals = null, requireTitles
           fail(i, 'Depends On lists the story itself');
           continue;
         }
-      } else if (backlogCodes.has(entry) || title !== undefined) {
+      } else if (backlogCodes.has(entry) || (title !== undefined && !otherCodes.has(entry))) {
         if (!named(backlogRefs, entry, 'the index section (read-story-context.mjs <backlog> --section index)')) continue;
         code = entry;
+      } else if (otherCodes.has(entry)) {
+        const other = otherBacklogOf(entry);
+        if (!named(other.stories.map(refOf), entry, `the backlog ${other.name} (read-story-context.mjs ${other.name} --section index)`)) continue;
+        code = entry;
       } else {
-        fail(i, `Depends On lists ${entry || '(empty)'}, which is not a story in the backlog`);
+        fail(i, `Depends On lists ${entry || '(empty)'}, which is not a story in the backlog or in another backlog of the data folder`);
         continue;
       }
       if (deps.includes(code)) fail(i, `Depends On lists ${entry} more than once`);
@@ -416,7 +423,7 @@ export function buildProposals({ input, backlog, proposals = null, requireTitles
     if (c.stored) mine.set(patched.get(c.stored.code).id, i);
     else if (addedAt.includes(i)) mine.set(stories[addedAt.indexOf(i)].id, i);
   });
-  for (const [id, msgs] of backlogProblems([...backlog.stories, ...proposed, ...stories])) {
+  for (const [id, msgs] of backlogProblems([...backlog.stories, ...proposed, ...stories], otherCodes)) {
     if (mine.has(id) && msgs.some((m) => m.includes('cycle'))) fail(mine.get(id), 'Depends On is part of a dependency cycle');
   }
   if (errors.length) return { ok: false, errors };

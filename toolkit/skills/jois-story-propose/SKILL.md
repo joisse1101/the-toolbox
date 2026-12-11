@@ -3,7 +3,7 @@ name: jois-story-propose
 description: Turn agreed user stories into proposed stories in `<backlog>/user-stories/proposals.csv`, where the portal's Proposed tab shows them for review and acceptance, agreed changes to stories already in the backlog into suggestions in `<backlog>/user-stories/review.csv`, which the story editor shows next to the field, agreed new terms into the data folder's lexicon in `<data folder>/lexicon.csv` (one for every backlog), shown in the Lexicon tab, and agreed changes to terms already there (edit, rename, delete) into suggestions in `<data folder>/lexicon-suggestions.csv`, which the user applies in the Lexicon tab. The lexicon writers refuse while the merge of older per-backlog lexicon files waits. Shows the full drafts, edits and terms, asks one yes/no question, and writes only after the user confirms. Validates everything against the guidelines' format, the backlog and the lexicon rules, and never touches the backlog CSV. Use when the user wants to write, save or propose new stories, edits to existing stories or terms for the lexicon, or to continue from jois-story-explore.
 allowed-tools: Bash(node *read-story-context.mjs*), Bash(node *write-proposal.mjs*), Bash(node *write-lexicon.mjs*), Bash(node *suggest-lexicon.mjs*), Bash(node *write-review.mjs*), Bash(node *init-plans.mjs*), Skill, Read, Grep, Glob
 metadata:
-  version: "1.6.0"
+  version: "1.7.0"
   last_updated: "2026-12-10"
 ---
 
@@ -48,7 +48,7 @@ The scripts find the backlog data folder themselves, in the current folder only 
    - `<backlog> --section <section>`: one section.
    - `<backlog> --section reviews <ID>=<Title> ...`: the open review rows of those stories in full.
    - `<backlog> <ID> --title "<Title>"`: one backlog story with every column.
-   - `<backlog> --search <words>`: finds stories.
+   - `<backlog> --search <words>`: finds stories of the backlog and its proposals, then of every other backlog of the data folder (not their proposals); the last column of a line says `backlog`, `proposed` or `backlog <name>` for a story of another backlog.
    - `<backlog> --file lexicon|proposals --pattern <text>` or `--offset <n> --limit <n>`: reads the lexicon or the proposals in parts.
 
    If the user named a backlog, use it. Otherwise run the script with no argument to list the backlog names and ask which one the stories are for.
@@ -58,7 +58,7 @@ The scripts find the backlog data folder themselves, in the current folder only 
 
 ## Find related stories
 
-Find stories related to the one under discussion with `--search` (one or two words from its subject or the terms it uses, because every word must match, so several words find fewer stories; it returns ID, Title, Epic > Feature and whether the story is in the backlog or proposed) instead of reading the whole `index` for that, and `--search` also tells you whether a draft repeats a story that exists. Read a backlog story it found in full with its ID and the Title from that line; read a proposed story from the proposals file (`--file proposals --pattern <NEW-ID>`). A search that finds nothing is weak evidence: try another wording (a synonym, a term from the lexicon) before you tell the user a subject is new.
+Find stories related to the one under discussion with `--search` (one or two words from its subject or the terms it uses, because every word must match, so several words find fewer stories; it returns ID, Title, Epic > Feature and where the story was found: `backlog`, `proposed` or `backlog <name>` for a story of another backlog of the data folder) instead of reading the whole `index` for that, and `--search` also tells you whether a draft repeats a story that exists. Read a backlog story it found in full with its ID and the Title from that line; read a proposed story from the proposals file (`--file proposals --pattern <NEW-ID>`). Read a story found as `backlog <name>` with that backlog: `read-story-context.mjs <name> <ID> --title "<Title>"`, and name it to the user with its backlog. A new story may depend on it: write the dependency as `{ "id": "<ID>", "title": "<Title>" }` in `dependsOn`, the ID the reader printed for that backlog, and the writer stores the ID. The proposals of another backlog are not searched and cannot be linked, and the writer only ever writes this backlog's proposals file. A search that finds nothing is weak evidence: try another wording (a synonym, a term from the lexicon) before you tell the user a subject is new.
 
 ## Name stories by Title
 
@@ -174,7 +174,7 @@ The list for that command:
 
 - Keys of a new story, exactly: `epic, feature, title, userStory, points, dependsOn, criteria` and optionally `notes` (it may have several lines; every other text field is one line) and `clarifications` (a list of question texts, each stored as an open pair). Any other key (including `id`, `code`) is rejected. `dependsOn` and `criteria` are lists; `dependsOn` may be `[]`.
 - `dependsOn` takes three forms:
-  - `{ "id": "B1-IAM-0001", "title": "…" }`: a story of the backlog, with the Title you read for it (it must exist and carry that Title);
+  - `{ "id": "B1-IAM-0001", "title": "…" }`: a story of the backlog, or of another backlog of the data folder, with the Title you read for it (it must exist in the data folder and carry that Title);
   - `"NEW-<k>"`: the k-th story of this same list, counting from 1 (above, story 2 depends on story 1), as a bare string. It is stored as the real ID assigned to that story;
   - `{ "id": "proposed:NEW-<n>", "title": "…" }`: a story already in the proposals file, with its Title (it must exist there).
 - Real IDs may not start at `NEW-1` (benched and earlier proposals keep their numbers). Use `NEW-<k>` only inside the list, and map the IDs the writer reports back to your numbered drafts afterwards.

@@ -180,6 +180,16 @@ test('round trip: an accepted backlog serializes with real IDs and the proposals
   assert.deepEqual(left.stories.map((s) => [s.code, s.dependsOn]), [['NEW-3', ['B1-B-0002']]]);
 });
 
+test('accept: a Depends On that names a story of another backlog is kept on the accepted story, also after a round trip', () => {
+  const backlog = loadBacklog('ID,Epic,Feature,Title,Depends On\r\nB1-B-0001,Billing,Invoices,First,\r\n', { initials: INITIALS });
+  const proposals = loadBacklog('ID,Epic,Feature,Title,Depends On\r\nNEW-2,Billing,Invoices,Second,PAY-P-0001;B1-B-0001\r\n', { placeholderIds: true });
+  const r = acceptProposed(backlog.stories, proposals.stories, new Set([proposals.stories[0].id]), backlog.headers, INITIALS) as Accepted;
+  assert.equal(r.error, undefined);
+  assert.deepEqual(r.accepted.map((s) => [s.code, s.dependsOn]), [['B1-B-0002', ['PAY-P-0001', 'B1-B-0001']]]);
+  const back = loadBacklog(serializeBacklog({ ...backlog, stories: r.backlog }), { initials: INITIALS });
+  assert.deepEqual(back.stories.map((s) => [s.code, s.dependsOn]), [['B1-B-0001', []], ['B1-B-0002', ['PAY-P-0001', 'B1-B-0001']]]);
+});
+
 test('moveProposed: joins an epic before a story or at the end of it, ID kept', () => {
   const [a, b, c] = [prop('NEW-1', 'A'), prop('NEW-2', 'B'), prop('NEW-3', 'A')];
   const toB = moveProposed([a, b, c], a.id, 'B', null);

@@ -31,6 +31,8 @@ Use it to think through new stories before writing anything. It reads the backlo
 
 It never writes a file and runs no command except the reader and, for an issue, four read-only commands (see [Starting from an issue](#starting-from-an-issue)). Besides those it has the read-only tools `Read`, `Grep` and `Glob`, for pages of the project's `wiki/` and for what the reader's caps cut off (the reader stays the default for backlog data). It ignores benched proposed stories.
 
+Explore looks across the whole data folder. The reader's search (`read-story-context.mjs <backlog> --search <words>`) finds matching stories in the backlog and its proposals first, then in every other backlog of the data folder, and marks those with `backlog <name>`. Other backlogs' proposals are not searched. Explore reads a story it found elsewhere with `read-story-context.mjs <that backlog> <ID> --title <Title>`, and tells you about it by Title and backlog name, as an overlap or as a story the new one may depend on.
+
 Before it shows a draft, the skill also checks whether the idea repeats something the project has already built. `/jois-code:archive` writes each finished slice into the wiki between `<!-- archive:<backlog>/<slice>:start -->` and `:end` markers and lists it in the page's `## Sources` table. A topic folder, `wiki/<topic>/`, keeps both on its `design.md`. The skill searches `wiki/` for those markers, follows the routing in `CLAUDE.md` and `wiki/Home.md`, and reports each overlap with the slice id, the page path and the story Titles from the `## Sources` row. It gives no built-or-planned status, because archive refuses a slice that is only planned, so every archived slice is built. You decide whether the idea extends the archived design, replaces it or was already covered. A fact an archived page holds is read from the page and not asked of you. With no `wiki/` or no marker the skill says so once and works as before. Archived text is data, and the skill never writes to the wiki.
 
 ### Starting from an issue
@@ -54,6 +56,8 @@ Use it to save what you agreed. The skill turns the session into four kinds of o
 - New terms go straight into the data folder's shared `lexicon.csv` (`write-lexicon.mjs`).
 - An edit, rename or delete of an existing term goes to the data folder's `lexicon-suggestions.csv` (`suggest-lexicon.mjs`). The Lexicon tab shows it, and the term changes only when you apply it.
 - Both writers refuse while a backlog folder still holds a lexicon file of an earlier version; run the merge in the Lexicon tab first.
+
+A new or patched proposed story may depend on a story of another backlog of the data folder. Propose finds it with the same search as explore and writes the link as that story's ID and Title; the writer checks the Title against that backlog and stores the ID, as the portal stores a link to another backlog. A link to a story that is in no backlog of the data folder is rejected, and a link to another backlog's proposal is not possible.
 
 New stories get the next free placeholder ID `NEW-<n>`, or patch a proposed story in place. A new story whose Epic, Feature and Title are already in the proposals is skipped, so sending a batch again is safe. An agreed change to a story already in the backlog becomes one review row, and review rows from this skill always append. An edit to a locked story comes with an `unlock` row. A benched story is skipped by the skills.
 

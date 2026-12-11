@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { pathOf, putFile } from './helpers/backlog-tree.mjs';
+import { pathOf, putFile, tempData } from './helpers/backlog-tree.mjs';
 import { lexiconFile, lexiconSuggestionsFile } from '../../skills/jois-story-explore/lib/storage/backlog-paths.mjs';
 import { tempProject } from './helpers/temp-project.mjs';
 import { spawnSync } from 'node:child_process';
@@ -431,6 +431,97 @@ test('search: a blank query points to the index, an unknown backlog and a bad na
   assert.match(blank.errors[0], /index section/);
   assert.match(searchStories({ dataDir: root, name: 'missing.csv', query: 'csv' }).errors[0], /missing\/user-stories\.csv was not found/);
   assert.equal(searchStories({ dataDir: root, name: '../x.csv', query: 'csv' }).ok, false);
+});
+
+// search across backlogs: a data folder with the backlogs core and payments (made up). IDs are the derived ones, so the tests read them from
+// the lines of the search and not from the files.
+const CORE = 'ID,Epic,Feature,Title\r\nX,Accounts,Profile,Edit profile\r\nX,Accounts,Profile,Refund policy page\r\n';
+const PAYMENTS = 'ID,Epic,Feature,Title\r\nX,Cards,Refunds,Refund a card payment\r\nX,Cards,Charges,Charge a card\r\n';
+const twoBacklogs = (root = tempData('search-across-')) => {
+  putFile(root, 'core', 'backlog', CORE);
+  putFile(root, 'payments', 'backlog', PAYMENTS);
+  return root;
+};
+const searchLines = (root, query, name = 'core.csv') => searchStories({ dataDir: root, name, query }).text.split('\n').slice(1);
+
+test('search across backlogs: a story of another backlog is found with `backlog <name>`, after the given backlog', () => {
+  const root = twoBacklogs();
+  const r = searchStories({ dataDir: root, name: 'core.csv', query: 'refund' });
+  assert.equal(r.ok, true);
+  const lines = r.text.split('\n');
+  assert.equal(lines[0], '2 stories match (ID | Title | Epic > Feature | source):');
+  assert.match(lines[1], /^\S+ \| Refund policy page \| Accounts > Profile \| backlog$/);
+  assert.match(lines[2], /^\S+ \| Refund a card payment \| Cards > Refunds \| backlog payments$/);
+  // the ID is the one the story read accepts, with the Title check
+  const id = lines[2].split(' | ')[0];
+  const read = readStoryContext({ dataDir: root, guidelinesDir: GD(root), name: 'payments', id, storyTitle: 'Refund a card payment' });
+  assert.equal(read.ok, true);
+  assert.equal(read.id, id);
+});
+
+test('search across backlogs: the other backlog sees the first one the same way', () => {
+  const root = twoBacklogs();
+  const lines = searchLines(root, 'refund', 'payments.csv');
+  assert.equal(lines.length, 2);
+  assert.match(lines[0], /\| backlog$/);
+  assert.match(lines[1], /^\S+ \| Refund policy page \| Accounts > Profile \| backlog core$/);
+});
+
+test('search across backlogs: a proposal of another backlog is not returned, the own proposals still are', () => {
+  const root = twoBacklogs();
+  putFile(root, 'payments', 'proposals', 'ID,Epic,Feature,Title,Notes,Benched\r\nNEW-1,Cards,Refunds,Refund by wire,,\r\n');
+  putFile(root, 'core', 'proposals', 'ID,Epic,Feature,Title,Notes,Benched\r\nNEW-1,Accounts,Profile,Refund notice,,\r\n');
+  const r = searchStories({ dataDir: root, name: 'core.csv', query: 'refund' });
+  assert.doesNotMatch(r.text, /Refund by wire/);
+  assert.match(r.text, /Refund notice \| Accounts > Profile \| proposed/);
+  assert.match(r.text, /\| backlog payments$/m);
+  // only a payments proposal matches: nothing is found
+  assert.deepEqual(searchStories({ dataDir: root, name: 'core.csv', query: 'wire' }), { ok: true, text: 'No story matches.' });
+});
+
+test('search across backlogs: the own lines come first when the cap is hit, and the cap counts every line', () => {
+  const root = tempData('search-across-');
+  const rows = (n, epic) => Array.from({ length: n }, (_, i) => `X,${epic},F,Widget ${i + 1}`);
+  putFile(root, 'core', 'backlog', ['ID,Epic,Feature,Title', ...rows(20, 'Own'), ''].join('\r\n'));
+  putFile(root, 'payments', 'backlog', ['ID,Epic,Feature,Title', ...rows(10, 'Other'), ''].join('\r\n'));
+  const r = searchStories({ dataDir: root, name: 'core.csv', query: 'widget' });
+  const lines = r.text.split('\n');
+  assert.equal(lines[0], '30 stories match (ID | Title | Epic > Feature | source):');
+  const shown = lines.slice(1, 26);
+  assert.equal(shown.length, 25);
+  assert.equal(shown.filter((l) => l.endsWith('| backlog')).length, 20);
+  assert.deepEqual(shown.slice(0, 20).map((l) => l.split(' | ')[2]), Array(20).fill('Own > F'));
+  assert.deepEqual(shown.slice(20).map((l) => l.split(' | ')[3]), Array(5).fill('backlog payments'));
+  assert.equal(lines[26], '5 more matched; narrow the query.');
+  assert.equal(lines.length, 27);
+});
+
+test('search across backlogs: an empty or headerless backlog next to the others adds no line and no error', () => {
+  const root = twoBacklogs();
+  putFile(root, 'empty', 'backlog', '');
+  const r = searchStories({ dataDir: root, name: 'core.csv', query: 'refund' });
+  assert.equal(r.ok, true);
+  assert.equal(searchLines(root, 'refund').length, 2);
+});
+
+test('search across backlogs: a single backlog behaves as before', () => {
+  const root = tempData('search-across-');
+  putFile(root, 'solo', 'backlog', 'ID,Epic,Feature,Title\r\nX,Reporting,Export,Export report\r\n');
+  const r = searchStories({ dataDir: root, name: 'solo.csv', query: 'export' });
+  assert.match(r.text, /^1 story matches \(ID \| Title \| Epic > Feature \| source\):\n\S+ \| Export report \| Reporting > Export \| backlog$/);
+  assert.deepEqual(searchStories({ dataDir: root, name: 'solo.csv', query: 'zebra' }), { ok: true, text: 'No story matches.' });
+});
+
+test('search across backlogs: the CLI finds a story of another backlog', () => {
+  const root = twoBacklogs(tempProject().dataDir);
+  const out = spawnSync(process.execPath, [SCRIPT, 'core', '--search', 'refund'], { encoding: 'utf8', cwd: path.dirname(root) });
+  assert.equal(out.status, 0, out.stderr);
+  assert.match(out.stdout, /Refund a card payment \| Cards > Refunds \| backlog payments/);
+});
+
+test('the explore and propose copies of the reader are identical', () => {
+  const skills = path.resolve(path.dirname(SCRIPT), '..');
+  assert.equal(fs.readFileSync(SCRIPT, 'utf8'), fs.readFileSync(path.join(skills, 'jois-story-propose', 'read-story-context.mjs'), 'utf8'));
 });
 
 // --file: the lexicon and the proposals in parts.

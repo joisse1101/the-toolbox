@@ -9,7 +9,8 @@
 //       reviews     <name>/user-stories/review.csv: the row count and the open rows per story; story IDs after `reviews` give those stories' open rows in full
 //       lexicon-suggestions   <data folder>/lexicon-suggestions.csv (shared by every backlog): the open suggestions in full and the number decided
 //   node read-story-context.mjs <name> <ID> [--title <Title>]   prints the header and the one backlog story <ID>, every column
-//   node read-story-context.mjs <name> --search <word> [<word> ...]   finds stories (backlog and proposals) that contain every word: at most 25 lines
+//   node read-story-context.mjs <name> --search <word> [<word> ...]   finds stories that contain every word, at most 25 lines in all: the backlog's stories (`backlog`) and its proposals (`proposed`),
+//       then the stories of every other backlog of the data folder (`backlog <other name>`; their proposals are not searched)
 //   node read-story-context.mjs <name> --file lexicon|proposals [--pattern <text> | --offset <n> [--limit <n>]]
 //       reads the lexicon (<data folder>/lexicon.csv, shared by every backlog) or the proposals in parts: --pattern gives the header and at most 50 matching lines (plain text, any case);
 //       --offset and --limit give those lines (limit 100 by default, at most 200); neither gives only the size and the line count
@@ -223,9 +224,11 @@ export function readStoryContext({ dataDir = dataDirOrThrow(), guidelinesDir = G
   return result;
 }
 
-// The stories of the backlog and of its proposals (benched ones left out) that contain every word of `query`, as the reply text of
-// the --search form. The backlog is loaded with its derived IDs and the proposals as they stand, so an ID returned here is the one
-// the other forms and the writers accept. Returns { ok: true, text } or { ok: false, errors }.
+// The stories of the backlog and of its proposals (benched ones left out), then the stories of every other backlog of the data folder
+// (their proposals are left out; a backlog whose file cannot be read is skipped), that contain every word of `query`, as the reply
+// text of the --search form. Every backlog is loaded with its derived IDs and the proposals as they stand, so an ID returned here is
+// the one the other forms and the writers accept; a line of another backlog ends with `backlog <name>`. The 25-line cap of the reply
+// counts all lines, so the given backlog's lines come first. Returns { ok: true, text } or { ok: false, errors }.
 export function searchStories({ dataDir = dataDirOrThrow(), name, query }) {
   let file;
   try {
@@ -248,6 +251,12 @@ export function searchStories({ dataDir = dataDirOrThrow(), name, query }) {
     }
     const { headers, stories } = loadBacklog(csv, { placeholderIds: kind === 'proposals', initials });
     lines.push(...findStories(stories, query, headers, source));
+  }
+  for (const other of listBacklogFolders(dataDir).filter((n) => n !== file)) {
+    try {
+      const { headers, stories } = loadBacklog(fs.readFileSync(backlogFile(dataDir, other, 'backlog'), 'utf8'), { initials: initialsOf(dataDir, other) });
+      lines.push(...findStories(stories, query, headers, `backlog ${other}`));
+    } catch { /* an unreadable backlog is skipped: its stories are not known here */ }
   }
   return { ok: true, text: searchReply(lines) };
 }
