@@ -3,8 +3,8 @@ name: jois-story-plan
 description: Draw the context map of a backlog with the user (bounded contexts, the Epics each holds, the owner and the links between them), and turn the shaped stories of one Epic, one Feature or one story of a backlog (a folder of the data folder that holds `user-stories.csv`) into a slice in `<backlog>/slices/<slice>/`: one markdown document holding the use-case specification, a class diagram and sequence diagrams as fenced Mermaid blocks, drawn to references/diagram-conventions.md, and a `tasks.md` of build tasks, one or more per acceptance criterion, written with it. Decides the scope (Epic, Feature or story) with the user first, holds a design checkpoint (an outline and the open design decisions, asked of the user) before drafting at design level, grounded in the existing code when the current folder holds the code of the flow and in the design that `jois-story-design` made for the scope, when there is one (its story index is the file `design-index.csv`, its artboards are a source, and each task that satisfies a criterion with artboards gets a `Design` line), shows the complete document, asks one yes/no and writes only after the user confirms. Reports slices and a context map that are stale because stories or Epics changed. Never changes the backlog, the proposals, the reviews, the lexicon or the repo. Use when the user wants to plan, draw, diagram or specify stories, or to redraw a slice.
 allowed-tools: Bash(node *read-diagrams.mjs*), Bash(node *read-context-map.mjs*), Bash(node *write-diagram.mjs*), Bash(node *write-context-map.mjs*), Bash(node *write-freeze.mjs*), Bash(node *check-design-index.mjs*), Bash(node *init-plans.mjs*), Bash(git rev-parse:*), Bash(git check-ignore:*), Bash(git add *slices*), Bash(git commit:*), AskUserQuestion, Skill, Artifact, Read, Grep, Glob
 metadata:
-  version: "1.16.0"
-  last_updated: "2026-12-10"
+  version: "1.17.0"
+  last_updated: "2026-12-11"
 ---
 
 # Plan stories into diagrams
@@ -19,6 +19,8 @@ The six scripts, each run as `node <skill folder>/<script>`:
 - `write-context-map.mjs <backlog> [--check]` checks or writes the context map, taking the map as JSON on standard input.
 - `check-design-index.mjs <backlog> [--json]` reads `design-index.csv`, `designs.json` and the backlog itself (nothing on standard input) and changes no file. It matches by story ID and exact criterion text, and reports each story that is changed, missing or new, and each criterion with no artboard. It ends with a `canvases:` section that resolves each `Canvas` name to its link, or marks it `unresolved on this machine`.
 - `write-freeze.mjs <backlog> [--check]` freezes stories, taking `[{ "id", "title" }]` as JSON on standard input. It changes only the `Frozen` cell of the stories it names. A story with no ID, with an ID that does not start with the backlog's initials, or with an open clarification is refused and left as it is. A story that is already frozen is left as it is, so running it twice changes nothing.
+
+One more script of this folder is run by `/jois-code:archive` and never by this skill, so it is not in `allowed-tools`: `read-slice-terms.mjs <backlog> --slice <slice> [--glossary <path>]` lists the lexicon terms the slice's stories use, each with its parent, definition, anchor and the stories that use it, so archive can add them to the project's glossary. It changes no file.
 
 `<skill folder>` is the folder this skill was loaded from (the base directory shown when the skill starts). A writer's error text tells you what to fix. `--check` runs the writer's checks, Mermaid's parser included, on the files as they are now and writes nothing.
 

@@ -68,8 +68,9 @@ export const SKILLS: Record<string, SkillSpec> = {
     guidelines: STORY_GUIDELINES,
   },
   'jois-story-plan': {
-    // read-diagrams, write-diagram, write-context-map, write-freeze (the diagram logic is the skill's own), check-design-index
-    logic: ['backlog/model.ts', 'backlog/ids.ts', 'backlog/story-ref.ts', 'storage/backlog-paths.ts', ...DESIGN_INDEX, ...SUPPORT, ...INIT],
+    // read-diagrams, write-diagram, write-context-map, write-freeze (the diagram logic is the skill's own), check-design-index,
+    // and read-slice-terms (the lexicon parser)
+    logic: ['backlog/model.ts', 'backlog/ids.ts', 'backlog/story-ref.ts', 'lexicon/lexicon.ts', 'storage/backlog-paths.ts', ...DESIGN_INDEX, ...SUPPORT, ...INIT],
     guidelines: [...STORY_GUIDELINES, 'diagram-conventions.md', ...DESIGN_SHARED_GUIDELINES],
   },
   'jois-story-design': {
