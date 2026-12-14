@@ -8,7 +8,7 @@
 // the skill read the repo, which lifts the limits of a slice without one. The stories come as { id, title } pairs and the story
 // hashes are computed here, never taken from the caller. Without the Mermaid packages (see parse-mermaid.mjs) it refuses.
 // A write also deletes each file of <slice>/designs/ whose stem (the name up to its first dot) no Design line of the written tasks.md
-// names, and nothing else; --check deletes nothing.
+// names, and nothing else (design-system.css is kept); --check deletes nothing.
 // The data folder is the .plans folder in the current folder (see lib/skill-support/resolve-data-dir.mjs).
 
 import fs from 'node:fs';
@@ -53,6 +53,7 @@ function cleanScope(scope) {
   return { scope: clean };
 }
 
+const DESIGN_CSS = 'design-system.css'; // the one stylesheet every bundled copy links to; never pruned
 const DESIGNS_FILE = 'designs.json';
 const INDEX_FILE = 'design-index.csv';
 
@@ -183,7 +184,7 @@ function pruneDesigns(sliceDir, tasksText) {
   const named = new Set(designStems(tasksText));
   const removed = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (!entry.isFile() || named.has(entry.name.split('.')[0])) continue;
+    if (!entry.isFile() || entry.name === DESIGN_CSS || named.has(entry.name.split('.')[0])) continue;
     fs.rmSync(path.join(dir, entry.name));
     removed.push(entry.name);
   }

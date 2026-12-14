@@ -199,6 +199,16 @@ test('a repeated write that changes no file still deletes a stale design copy', 
   assert.equal(fs.existsSync(path.join(DESIGNS_DIR(root), 'streaks-list-default-desktop.dc.html')), true);
 });
 
+test('design-system.css survives a write, and a stale copy beside it is still deleted', async () => {
+  const root = setup();
+  withCopies(root);
+  fs.writeFileSync(path.join(DESIGNS_DIR(root), 'design-system.css'), 'body{margin:0}');
+  const written = await writeDiagram(input(root, { files: withDesignLine(LINK) }));
+  assert.equal(written.ok, true, written.text);
+  assert.deepEqual(written.pruned, ['removed-screen.dc.html']);
+  assert.equal(fs.readFileSync(path.join(DESIGNS_DIR(root), 'design-system.css'), 'utf8'), 'body{margin:0}');
+});
+
 test('a write with no designs folder does nothing about it, and --check deletes nothing', async () => {
   const root = setup();
   const first = await writeDiagram(input(root, { files: withDesignLine(LINK) }));
