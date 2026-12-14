@@ -95,7 +95,7 @@ def test_command_is_model_startable_and_versioned():
     assert "disable-model-invocation" not in frontmatter
     description = frontmatter.split("description:", 1)[1].split("\nallowed-tools:", 1)[0]
     assert "Start only when the user asks or from /jois-code:run" in description
-    assert 'version: "2.7.0"' in frontmatter
+    assert 'version: "2.8.0"' in frontmatter
     assert 'last_updated: "2026-12-14"' in frontmatter
 
 
@@ -155,6 +155,19 @@ def test_a_validation_behind_head_counts_when_only_the_wiki_changed_since():
     assert "name the first path outside `wiki/` that changed since" in step
     assert "Bash(git merge-base --is-ancestor:*)" in _frontmatter()
     assert "A rerun after the wiki commit of an earlier archive needs no new validation" in _text()
+
+
+def test_the_root_claude_md_counts_as_current_but_a_subfolder_one_is_a_change():
+    step3 = _step(3, 4)
+    assert "or the root `CLAUDE.md` (an empty list counts)" in step3
+    assert "a `CLAUDE.md` in a subfolder is a change" in step3
+    assert "and neither does the root `CLAUDE.md`" in step3
+    assert "the root `CLAUDE.md`, which holds instructions and no code" in step3
+    step4 = _step(4, 5)
+    assert "the root `CLAUDE.md` and the slice's own `ARCHIVED.md` and `source.json` changed since" in step4
+    assert "the root `CLAUDE.md` and the slice's `ARCHIVED.md` and `source.json` that changed since" in step4
+    resuming = _text().split("## Resuming", 1)[1]
+    assert "the root `CLAUDE.md` and the slice's `ARCHIVED.md` and `source.json` changed since" in resuming
 
 
 def test_a_partial_run_does_not_count_as_validated():

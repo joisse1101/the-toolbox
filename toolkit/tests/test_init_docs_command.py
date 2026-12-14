@@ -73,9 +73,9 @@ def test_files_without_markers_says_the_routing_section_brings_its_table():
 def test_step_6_names_the_three_cases():
     step = _step(6, 7)
     assert "**A fresh section.**" in step
-    assert "Add the block and the starter table at the end of the file" in step
+    assert "Without an existing heading, add the block and the starter table at the end of the file" in step
     assert "**A `CLAUDE.md` with its own routing table.**" in step
-    assert "Offer only the heading and bullets between the markers" in step
+    assert "Without an existing heading, offer only the heading and bullets between the markers" in step
     assert "Add no second table and leave the existing table as it is" in step
     assert "**A block that still holds a table.**" in step
     assert "Migrate it as one diff with one question" in step
@@ -122,6 +122,35 @@ def test_step_6_says_hand_lines_would_be_lost_when_the_heading_is_missing():
     assert "When the heading `## Where the docs are` cannot be found" in step
     assert "every other line between the markers would be lost" in step
     assert "so the user can decline" in step
+
+
+def test_step_6_replaces_an_existing_heading_line_in_place():
+    step = _step(6, 7)
+    assert "**An existing heading.**" in step
+    assert "the first line that is exactly `## Where the docs are`, ignoring trailing spaces, outside fenced code." in step
+    assert "the block replaces that line instead of going to the end of the file" in step
+    assert "so the file keeps one such heading" in step
+    assert "When there is none, the block goes to the end of the file" in step
+
+
+def test_step_6_keeps_the_section_lines_after_the_table_and_the_own_table_untouched():
+    step = _step(6, 7)
+    assert "the starter table sits directly below the end marker with one blank line between" in step
+    assert "the section's own lines follow the table unchanged" in step
+    assert "the existing table and every other line stay as they are" in step
+    assert "The question says that the existing heading is replaced by the block" in step
+
+
+def test_step_6_never_repairs_a_heading_outside_the_markers():
+    step = _step(6, 7)
+    assert "A re-run never removes a heading that sits outside the markers" in step
+    assert "\"Block already matches\" stays `unchanged`" in step
+    assert "to remove by hand, and writes nothing for it" in step
+
+
+def test_files_without_markers_lets_the_routing_block_replace_an_existing_heading():
+    section = _section("Files without markers")
+    assert "takes the place of an existing `## Where the docs are` heading line (step 6)" in section
 
 
 def test_step_6_reports_replaced_after_a_yes_and_skipped_declined_after_a_no():
@@ -372,11 +401,22 @@ def test_gitlab_routing_template_has_the_same_table_and_different_bullets():
 
 def test_command_is_versioned_for_the_openspec_planning_rules():
     frontmatter = _frontmatter()
-    assert re.search(r'version: "1\.10\.0"', frontmatter)
+    assert re.search(r'version: "1\.11\.0"', frontmatter)
     assert 'last_updated: "2026-12-14"' in frontmatter
     skill = (TEMPLATES / "SKILL.md").read_text(encoding="utf-8")
-    assert 'version: "1.9.0"' in skill
+    assert 'version: "1.9.1"' in skill
     assert 'last_updated: "2026-12-14"' in skill
+
+
+def test_publish_workflow_finds_the_last_bot_publish_as_fixed_text():
+    template = TEMPLATES / "workflows" / "wiki-publish.yml"
+    assert '--fixed-strings --author="$bot"' in template.read_text(encoding="utf-8")
+
+
+def test_repo_publish_workflow_equals_the_template_ignoring_line_endings():
+    template = TEMPLATES / "workflows" / "wiki-publish.yml"
+    repo = TOOLKIT.parent / ".github" / "workflows" / "wiki-publish.yml"
+    assert template.read_text(encoding="utf-8").splitlines() == repo.read_text(encoding="utf-8").splitlines()
 
 
 # Found by the live run (task 5.1)

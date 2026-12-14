@@ -1,0 +1,25 @@
+# Tasks
+
+## 1. The currency rule counts the root CLAUDE.md
+
+- [x] 1.1 In `toolkit/commands/jois-code/archive.md`, extend the currency rule so the root `CLAUDE.md` counts with `wiki/` and the slice's own `ARCHIVED.md` and `source.json`: step 3 (the `Tested commit` rule, its reason sentence, and the "first path outside" bullet), step 4 (the `Reviewed commit` rule and the out-of-date reason) and the Resuming section. Say once that only the root file counts and a `CLAUDE.md` in a subfolder is a change. Keep the existing pinned phrases as substrings. Bump the version to 2.8.0, date 2026-12-14. Verify: the three places name the same four kinds of path.
+- [x] 1.2 In `toolkit/commands/jois-git/write-pr.md` and `toolkit/commands/jois-git/update-pr.md`, append the root `CLAUDE.md` to the currency rule after the pinned phrase and change "the archive commit changes only those" to match; bump write-pr to 2.11.0 and update-pr to 1.10.0, date 2026-12-14. Verify: `diff` of the two rule lines shows no difference.
+- [x] 1.3 Tests: in `toolkit/tests/test_archive_command.py` update the version pin and add assertions that steps 3 and 4 and Resuming name the root `CLAUDE.md` and that a subfolder `CLAUDE.md` still counts; in `toolkit/tests/test_pr_commands.py` add one assertion per command for the new phrase and update any version pins. Verify: `.venv/Scripts/python -m pytest tests/test_archive_command.py tests/test_pr_commands.py` from `toolkit/` passes.
+- [x] 1.4 Docs task: modified `wiki/toolkit/Command-Details.md` (archive's currency sentence names the root `CLAUDE.md`, with the reason; the write-pr and update-pr text if it states the rule). Verify: `python scripts/check_docs.py` passes.
+
+## 2. The publish workflow finds its last publish
+
+- [x] 2.1 In `toolkit/skills/jois-init-docs-templates/workflows/wiki-publish.yml`, add `--fixed-strings` to the `git log --author="$bot"` line, with a short comment that the brackets would otherwise be a pattern; make `.github/workflows/wiki-publish.yml` the same file. Verify: a scratch git repo under `.scratch/e2e-fix/` with one commit by `alice` and a later one by `github-actions[bot]` gives an empty warning with the fixed snippet and a warning naming the `alice` commit with the old one.
+- [x] 2.2 Tests: in `toolkit/tests/test_init_docs_command.py` pin `git log --fixed-strings --author="$bot"` in the template and assert the repo's `.github/workflows/wiki-publish.yml` equals the template. Verify: `.venv/Scripts/python -m pytest tests/test_init_docs_command.py tests/test_init_block_check.py` from `toolkit/` passes.
+- [x] 2.3 Docs task: modified `wiki/toolkit/Docs-Setup.md` (the publish warning paragraph says the bot name is matched as fixed text and why). Verify: `python scripts/check_docs.py` passes.
+
+## 3. Init reuses an existing docs heading
+
+- [x] 3.1 In `toolkit/commands/jois-init/docs.md` step 6, add a rule: when a `CLAUDE.md` with no markers holds a line that is exactly `## Where the docs are` (trailing spaces ignored) outside fenced code, the block replaces that line instead of going to the end of the file. In "A fresh section" the starter table follows the end marker and the section's own lines follow the table unchanged; in "A `CLAUDE.md` with its own routing table" the existing table and every other line stay. The question says the existing heading is replaced by the block. A rerun never removes a heading outside the markers. Keep the bold case labels. Bump the version to 1.11.0, date 2026-12-14. Verify: the step reads as the `toolkit-init-docs` delta spec.
+- [x] 3.2 Tests: in `toolkit/tests/test_init_docs_command.py` update the version pin and pin the in-place rule, the one-heading result and the no-repair sentence. Verify: `.venv/Scripts/python -m pytest tests/test_init_docs_command.py` from `toolkit/` passes.
+- [x] 3.3 Docs task: modified `wiki/toolkit/Docs-Setup.md` (the routing table section explains the in-place block and why the paragraph stays in its section). Verify: `python scripts/check_docs.py` passes.
+
+## 4. Live checks and whole-change tests
+
+- [x] 4.1 Live check in copies of the e2e mock repos under `.scratch/e2e-fix/`: reinstall the fixed commands at project scope with `toolkit\install\Install-Toolkit.ps1 -Scope project -Path <repo> -Command jois-code -Force` (and `-Command jois-init` with the templates skill for init), then run headless sessions that read the project copy. Verify: archive reruns past step 3 and 4 on a repo whose tested and reviewed commits sit before a first archive that added a routing row; `/jois-init:docs` on a pre-init copy leaves one `## Where the docs are` heading.
+- [x] 4.2 Run the project's test commands for the whole change and fix any failures. Verify: from `toolkit/` through `.venv`: `python check_toolkit.py` and `python -m pytest`; `node --test` over `toolkit/tests/story/*.test.mjs` and `toolkit/tests/protect/*.test.mjs`; from `viewer/`: `npm run lint`, `npm run typecheck`, `npm test`; at the root: `npx openspec validate --specs` and `python scripts/check_docs.py`.

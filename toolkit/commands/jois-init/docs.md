@@ -4,7 +4,7 @@ description: "Set up the docs process in this project, for GitHub or GitLab: nes
 allowed-tools: Bash(git status:*), Bash(git remote:*), Bash(git diff:*), Bash(git rev-parse:*), Bash(git config --get:*), Bash(chmod +x:*), Bash(python scripts/build_wiki.py:*), Bash(python scripts/check_docs.py:*), Bash(python -m pytest scripts/tests:*), Bash(openspec list:*), Bash(openspec status:*), Read, Glob, Edit, Write
 disable-model-invocation: true
 metadata:
-  version: "1.10.0"
+  version: "1.11.0"
   last_updated: "2026-12-14"
 ---
 
@@ -79,7 +79,7 @@ Never call `glab` or `gh` to find the host. A repo with no `origin` still gets t
 - Otherwise show the diff and ask before changing it.
 - A whole-file template (script, test, workflow): a yes replaces the file.
 - A section template (`CLAUDE.md` routing, OpenSpec guidance): a yes adds the block and keeps the rest of the file. The OpenSpec section template is four blocks, one per list, written as step 7 says. The `CLAUDE.md` routing section also brings its starter table, unless the file already has a routing table (step 6).
-- Add a section after one blank line, and write it in the target file's line ending (LF or CRLF), so the file never mixes the two.
+- Add a section after one blank line, except that a `CLAUDE.md` routing block takes the place of an existing `## Where the docs are` heading line (step 6), and write it in the target file's line ending (LF or CRLF), so the file never mixes the two.
 - A YAML block is the exception to the blank line: it goes at the end of its list with no blank line.
 - On a no, leave the file untouched and report `skipped`.
 - A `pre-push` hook without markers is never replaced and never appended to. Step 3 says what to do.
@@ -160,8 +160,11 @@ Never call `glab` or `gh` to find the host. A repo with no `origin` still gets t
    - The table carries no markers. The repo owns it from the first write, so a re-run never compares it with the template and never changes its rows.
    - **Finding a routing table outside the markers.** It is the first markdown table, outside fenced code and outside the markers, that has a row linking a page under `wiki/<folder>/`. A link into a nested page counts. This is the rule `check_docs.py` and the archive command use for a routing row.
    - **No root `CLAUDE.md`.** Create it with the routing section: the block and the starter table.
-   - **A fresh section.** The file has no markers and no routing table outside them. Add the block and the starter table at the end of the file, and do not rewrite the rest.
-   - **A `CLAUDE.md` with its own routing table.** The file has no markers and already holds a routing table. Offer only the heading and bullets between the markers, at the end of the file. Add no second table and leave the existing table as it is.
+   - **An existing heading.** Look in a `CLAUDE.md` with no markers for the first line that is exactly `## Where the docs are`, ignoring trailing spaces, outside fenced code. When there is one, the block replaces that line instead of going to the end of the file, so the file keeps one such heading. When there is none, the block goes to the end of the file.
+   - **A fresh section.** The file has no markers and no routing table outside them. Without an existing heading, add the block and the starter table at the end of the file, and do not rewrite the rest. With an existing heading, the block replaces the heading line, the starter table sits directly below the end marker with one blank line between, and the section's own lines follow the table unchanged.
+   - **A `CLAUDE.md` with its own routing table.** The file has no markers and already holds a routing table. Without an existing heading, offer only the heading and bullets between the markers, at the end of the file. Add no second table and leave the existing table as it is. With an existing heading, the block replaces the heading line instead, and the existing table and every other line stay as they are.
+   - **One diff, one question.** The question says that the existing heading is replaced by the block, when one is.
+   - **No repair of an older file.** A re-run never removes a heading that sits outside the markers, because the repo owns every line there. "Block already matches" stays `unchanged`. The report may mention a second `## Where the docs are` heading outside the markers, to remove by hand, and writes nothing for it.
    - **Block already matches.** The file holds the markers and the lines between them match the template, ignoring line endings. Report `unchanged`, and do not compare the table.
    - **Block differs and holds no table.** Follow the Markers section: show the diff and ask before replacing the block.
    - **A block that still holds a table.** The file holds the markers and a table sits between them. Migrate it as one diff with one question. The new file keeps every row and every hand-written line, and it is built from three parts:
