@@ -380,6 +380,12 @@ def test_currency_rule_allows_the_slices_own_archive_files(name):
 
 
 @pytest.mark.parametrize("name", PR_COMMANDS)
+def test_currency_rule_also_allows_the_root_claude_md_only(name):
+    text = _text(name)
+    assert "or the root `CLAUDE.md` (a `CLAUDE.md` in a subfolder is a change), because the archive commit changes only those" in text
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
 def test_cleanup_mode_removes_the_working_files_and_the_pr_bullet_keeps_the_question(name):
     text = _text(name)
     assert "the cleanup mode of `/jois-code:archive` removes with the other working files after the PR merges" in text
