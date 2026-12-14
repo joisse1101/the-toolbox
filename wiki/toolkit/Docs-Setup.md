@@ -139,6 +139,8 @@ The routing section of `CLAUDE.md` has two parts. The heading and the fixed bull
 
 A `CLAUDE.md` that has no markers but already has its own routing table gets only the heading and bullets. The command finds that table by its links, not by its header: it is the first table outside code fences that has a row linking a page under `wiki/<folder>/`. That is the same rule the checker and the archive command use, so all three agree on which table is the routing table.
 
+A `CLAUDE.md` that has no markers may already have a hand-written `## Where the docs are` section. The command finds the first line that is exactly that heading, ignoring trailing spaces, outside code fences and outside the markers. The block takes the place of that heading line, so the file keeps one such heading instead of two. The starter table goes directly below the end marker, and the section's own paragraph follows the table unchanged, so it stays in the section its author put it in. When the file has its own routing table, the block still replaces the heading line, and the existing table and every other line stay as they are. The question says that the existing heading is replaced by the block. A re-run never removes a heading that sits outside the markers, because the repo owns every line there. It may mention a second heading, to remove by hand, and writes nothing for it.
+
 ### Migrating an old block
 
 An older version put the table inside the markers. When a re-run finds a table between the markers, it shows one diff and asks one question. The new file keeps every row and every hand-written line, and the diff makes three moves:
