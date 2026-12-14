@@ -168,11 +168,15 @@ The shipped publish workflow SHALL run on a push to the default branch that chan
 - **THEN** the workflow SHALL end without a commit
 
 ### Requirement: Warning about wiki edits
-Before it overwrites the wiki, the publish workflow SHALL list wiki commits that were not made by the Actions bot since its last publish and raise a warning naming them. It SHALL still publish.
+Before it overwrites the wiki, the publish workflow SHALL list wiki commits that were not made by the Actions bot since its last publish and raise a warning naming them. It SHALL still publish. It SHALL find its last publish by the bot's author name matched as fixed text, so the brackets in `github-actions[bot]` are not read as a pattern.
 
 #### Scenario: Web edit present
 - **WHEN** someone edited a wiki page in the browser after the last publish
 - **THEN** the run SHALL show a warning listing that commit and SHALL then overwrite the page
+
+#### Scenario: Web edit before the last publish
+- **WHEN** a wiki page was edited in the browser, a later run published over it, and nobody edited the wiki since
+- **THEN** the next run SHALL find that publish as its last one and SHALL raise no warning
 
 ### Requirement: Docs check on every pull request
 The shipped docs-check workflow SHALL run the checker on every pull request, not only those that change docs.

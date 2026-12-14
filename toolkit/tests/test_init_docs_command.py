@@ -375,7 +375,7 @@ def test_command_is_versioned_for_the_openspec_planning_rules():
     assert re.search(r'version: "1\.10\.0"', frontmatter)
     assert 'last_updated: "2026-12-14"' in frontmatter
     skill = (TEMPLATES / "SKILL.md").read_text(encoding="utf-8")
-    assert 'version: "1.9.0"' in skill
+    assert 'version: "1.9.1"' in skill
     assert 'last_updated: "2026-12-14"' in skill
 
 
@@ -407,6 +407,17 @@ def test_all_three_report_lines_end_with_the_docs_standard_field():
     for line in lines:
         assert line.endswith("| OpenSpec guidance: skipped | docs standard: added")
     assert [line.split(" | ")[0] for line in lines] == ["host: github", "host: gitlab", "host: unknown"]
+
+def test_publish_workflow_finds_the_last_bot_publish_as_fixed_text():
+    template = TEMPLATES / "workflows" / "wiki-publish.yml"
+    assert '--fixed-strings --author="$bot"' in template.read_text(encoding="utf-8")
+
+
+def test_repo_publish_workflow_equals_the_template_ignoring_line_endings():
+    template = TEMPLATES / "workflows" / "wiki-publish.yml"
+    repo = TOOLKIT.parent / ".github" / "workflows" / "wiki-publish.yml"
+    assert template.read_text(encoding="utf-8").splitlines() == repo.read_text(encoding="utf-8").splitlines()
+
 
 
 def test_report_field_list_explains_the_docs_standard_field():

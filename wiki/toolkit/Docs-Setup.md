@@ -193,7 +193,7 @@ On GitLab:
 
 ## The overwrite rule
 
-Publishing is one way, from `wiki/` to the wiki, and nothing syncs back. Each publish deletes every wiki page that is not in `wiki/`. Before it overwrites, the publisher warns about wiki commits not made by its bot (the Actions bot on GitHub, `wiki-publish-bot` on GitLab), and then publishes anyway. Edit pages in the repo, never in the wiki.
+Publishing is one way, from `wiki/` to the wiki, and nothing syncs back. Each publish deletes every wiki page that is not in `wiki/`. Before it overwrites, the publisher warns about wiki commits not made by its bot (the Actions bot on GitHub, `wiki-publish-bot` on GitLab), and then publishes anyway. The GitHub workflow finds the bot's last publish by matching its name as fixed text (`git log --fixed-strings`), because the brackets in `github-actions[bot]` would otherwise be read as a pattern and the last publish would never be found. Edit pages in the repo, never in the wiki.
 
 ## Re-running
 
