@@ -319,7 +319,7 @@ The shipped checker SHALL fail, once per topic folder, when the topic is missing
 - **THEN** the broken link SHALL be reported once by the `CLAUDE.md` link check, and the topic SHALL count as routed
 
 ### Requirement: Routing table owned by the repo
-The `CLAUDE.md` routing section SHALL hold, between `jois-init:docs` markers, only its heading and its fixed bullets, one of which asks for one row per topic folder. The routing table SHALL sit directly below the end marker, with no markers of its own. The repo SHALL own the table from its first write, and a re-run SHALL NOT compare it with the template or change its rows.
+The `CLAUDE.md` routing section SHALL hold, between `jois-init:docs` markers, only its heading and its fixed bullets, one of which asks for one row per topic folder. The routing table SHALL sit directly below the end marker, with no markers of its own. The repo SHALL own the table from its first write, and a re-run SHALL NOT compare it with the template or change its rows. Rows MAY be appended to it by the project, by `/jois-code:archive` and by `/jois-init:contributing`, and `/jois-init:docs` SHALL NOT append, change or remove a row outside its migration.
 
 #### Scenario: Fresh routing section
 - **WHEN** the command adds the routing section to a `CLAUDE.md` that has none
@@ -328,6 +328,10 @@ The `CLAUDE.md` routing section SHALL hold, between `jois-init:docs` markers, on
 #### Scenario: Rows added by the project
 - **WHEN** the project has added rows to a routing table that sits outside the markers and the command runs again
 - **THEN** the table SHALL be unchanged and the command SHALL NOT ask about it
+
+#### Scenario: Row added by the contributor command
+- **WHEN** `/jois-init:contributing` appended a row for `wiki/contributing/` and `/jois-init:docs` runs again
+- **THEN** the row SHALL be unchanged and the command SHALL NOT ask about it
 
 ### Requirement: Re-run moves a routing table out of the block
 When a re-run finds a table between the `CLAUDE.md` routing markers, the command SHALL propose, as one diff with one question, a file that keeps every row and every hand-written line. A yes SHALL write it and report `replaced`. A no SHALL leave the file as it is and report `skipped (declined)`.
@@ -610,3 +614,14 @@ On a re-run, when the host's PR template (`.github/pull_request_template.md` on 
 #### Scenario: No old block
 - **WHEN** the host's PR template holds no `jois-init:docs` block, or does not exist
 - **THEN** the command SHALL ask no PR template question and the report SHALL hold no `PR line` field
+
+### Requirement: Contributor pages command named in the report
+After the one-line report, when `wiki/` holds no `contributing` folder in any letter case, the command SHALL name `/jois-init:contributing` in one line as the way to draft the setup, testing and repository-layout pages. The command SHALL NOT draft those pages itself.
+
+#### Scenario: No contributor folder
+- **WHEN** the command finishes in a project whose `wiki/` has no `contributing` folder
+- **THEN** the line after the report SHALL name `/jois-init:contributing`
+
+#### Scenario: Contributor folder exists
+- **WHEN** `wiki/contributing/` exists
+- **THEN** the command SHALL NOT name `/jois-init:contributing`
