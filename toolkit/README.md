@@ -74,7 +74,7 @@ Each topic that used to be explained here is on a wiki page.
 | Every skill, command, rule and agent | [Toolkit Guide](../wiki/toolkit/Toolkit-Guide.md) |
 | The design skill and the `jois-git`, `jois-code` and `jois-docs` commands in detail | [Command Details](../wiki/toolkit/Command-Details.md) |
 | OpenSpec setup, the task agent, committing a group, failure rounds and what is enforced | [Task Agent](../wiki/toolkit/Task-Agent.md) |
-| Docs setup (`/jois-init:docs`) | [Docs Setup](../wiki/toolkit/Docs-Setup.md) |
+| Docs setup (`/jois-init:docs`) and the contributor pages (`/jois-init:contributing`) | [Docs Setup](../wiki/toolkit/Docs-Setup.md) |
 | The rules and when each loads | [Rules](../wiki/toolkit/Rules.md) |
 | Versions and `Get-ItemHash.ps1` | [Install](../wiki/toolkit/Install.md) |
 | Checks (`check_toolkit.py` and the tests) and the specs | [Install](../wiki/toolkit/Install.md) |

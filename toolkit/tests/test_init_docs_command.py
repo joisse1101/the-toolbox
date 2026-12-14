@@ -268,6 +268,15 @@ def test_step_9_names_the_unchecked_first_publish_for_the_host():
     assert "say the first real publish to the GitLab wiki is unchecked until someone runs the publisher" in step
 
 
+def test_step_9_names_the_contributing_command_without_drafting_the_pages():
+    step = _text().split("\n9. **", 1)[1].split("\n## ", 1)[0]
+    assert "when `wiki/` holds no folder named `contributing` in any letter case, name `/jois-init:contributing` in one line" in step
+    assert "it drafts the setup, testing and repository-layout pages, each after its own yes" in step
+    assert "This command does not draft them" in step
+    assert step.index("state the setup notes of the host") < step.index("`/jois-init:contributing`")
+    assert step.index("`/jois-init:contributing`") < step.index("the other host's managed files")
+
+
 def test_report_lists_the_fields_per_host():
     text = _text()
     assert "host: github | checker: added | builder: added | workflows: added | CLAUDE.md routing" in text
@@ -363,10 +372,10 @@ def test_gitlab_routing_template_has_the_same_table_and_different_bullets():
 
 def test_command_is_versioned_for_the_openspec_planning_rules():
     frontmatter = _frontmatter()
-    assert re.search(r'version: "1\.9\.0"', frontmatter)
+    assert re.search(r'version: "1\.10\.0"', frontmatter)
     assert 'last_updated: "2026-12-14"' in frontmatter
     skill = (TEMPLATES / "SKILL.md").read_text(encoding="utf-8")
-    assert 'version: "1.8.0"' in skill
+    assert 'version: "1.9.0"' in skill
     assert 'last_updated: "2026-12-14"' in skill
 
 

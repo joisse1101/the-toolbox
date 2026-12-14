@@ -4,7 +4,7 @@ This page explains what `/jois-init:docs` writes into a project, how the nested 
 
 The command needs the `jois-init-docs-templates` skill folder, which holds every file it writes. Install it with `.\Install-Toolkit.ps1 -Skill jois-init-docs-templates`, in the project or in `~/.claude`. If neither has it, the command says so, names `Install-Toolkit.ps1` and writes nothing.
 
-The command first checks the project (a git repo, the host of the `origin` remote, `wiki/`, a root `CLAUDE.md`, `openspec/config.yaml`) and reports what it found. It then asks about each write on its own yes or no question, and a no skips only that write.
+The command first checks the project (a git repo, the host of the `origin` remote, `wiki/`, a root `CLAUDE.md`, `openspec/config.yaml`) and reports what it found. It then asks about each write on its own yes or no question, and a no skips only that write. The contributor pages (setup, testing and repository layout) are drafted by a sibling command, described in [Contributor pages](#contributor-pages).
 
 ## How it reads the host
 
@@ -73,6 +73,40 @@ Each append changes no other line and is shown as a diff first. The Home line go
 
 The page is optional for everything else. `/jois-code:archive` and the OpenSpec guidance read it only when it exists, as [Command Details](Command-Details.md) explains.
 
+## Contributor pages
+
+`/jois-init:contributing` drafts the pages for people who change the project: a setup page, a testing page and a repository-layout page, written into `wiki/contributing/` from what the project's own files show. It needs the wiki and the checker that `/jois-init:docs` sets up, and it stops with a pointer to that command when `wiki/Home.md`, `wiki/_Sidebar.md` or `scripts/check_docs.py` is missing. <!-- docs-check: ignore --> After its own report, `/jois-init:docs` prints one line that names the new command when `wiki/` holds no folder named `contributing` in any letter case, and the command does not draft the pages itself.
+
+### Why a separate command
+
+The drafting is not a step of `/jois-init:docs` because the two jobs differ in kind. `/jois-init:docs` copies files from the template folder, and a draft needs the codebase read and the user's approval. A headless `/jois-init:docs` still writes its host-neutral parts, while a draft must never be written without an answer, so one command would need two opposite rules. A separate command also lets a project draft the pages later without walking through nine copy steps that all report `unchanged`.
+
+The pages sit in a topic folder, not at the wiki root, because the docs standard says a topic with more than one page gets a lowercase folder. A folder needs a routing row in the root `CLAUDE.md`, and the row is useful in itself, because an agent reads the testing page before it runs anything.
+
+### What the questions look like
+
+The command reads the file list (tracked files and untracked files that are not ignored, so the files `/jois-init:docs` just wrote count), the manifests, the task runner and CI files, the README, `CONTRIBUTING*`, the root `CLAUDE.md` and the test configuration. It never reads a source file's body. It fills each page from a skeleton in the template folder, which fixes the headings and says what evidence fills each section. The same headings in every project keep the pages alike, and a section with no evidence is dropped instead of invented.
+
+Each page is printed in full with its two links as one diff, and the user answers once: write it, change it or skip it. Only an answer given after the print counts. An answer given earlier, such as in the prompt of a headless run, does not count, so the command writes nothing and reports `skipped (declined)`. Three headless runs with "Write it" in the prompt wrote pages and the routing row that were never printed, and only a question asked after the print forces the page to be shown first. A yes writes the page first and appends the links only once it exists, so a refused write never leaves a broken link. The Home link and the sidebar link travel with the page because a page without them fails the docs check, and on GitLab the pre-push hook then blocks every push, so asking three times per page would only leave broken states in between. A page for which the project's files showed nothing, such as no test file and no test command, is not offered. It is reported as `skipped (nothing found)`.
+
+The Home line goes in the `## Contributing` section when Home has one. The command never adds that heading, because `/jois-code:archive` switches to placing links by audience once Home has both a Using and a Contributing heading, and a new heading would change archive's behaviour without the user knowing.
+
+### The routing row
+
+Once a contributor page exists, the command offers one row for the root `CLAUDE.md`, on its own question after the pages. The row names the area and links each page that exists, because a row that links a missing page would fail the link check. The command finds the routing table by its links, in the same way as `/jois-code:archive`, appends the row in that table's column style and changes no other line. When a row already links a page of the folder, the command offers to add the new pages' links to that row instead. When the append would take `CLAUDE.md` over the checker's size limit, it says so before it asks. When the project has no `CLAUDE.md`, the command writes no row and creates no file.
+
+### Pages that exist
+
+The command never changes, diffs or redrafts a page that exists, because a redraft differs from run to run and a diff against a hand-edited page is noise. A page exists when `wiki/` holds a folder named `contributing` in any letter case with a page of that kind, or when Home already links a page whose name or title covers the kind. A new page uses the existing folder's spelling. A re-run on such a project shows no diff and offers only a missing Home link, a missing sidebar link or a missing routing row, each on its own question.
+
+### Nothing is run, nothing secret is read
+
+The command runs only `git status`, `git ls-files`, `git rev-parse` and `python scripts/check_docs.py`. It never builds, installs or tests the project, because a test command can install packages or touch real state, and a pass on the drafting machine would turn into a false claim that the command works. So each command on a page names the file it came from, a command that only a README gives is also listed as unchecked, other text taken from prose or inferred is labelled `Assumed:`, and each page ends with `## Checked and unchecked`, which says that no command was run. The question tells the user that they can run a command and drop its label.
+
+The pages are published to the project's wiki, so the command never reads a `.env` file other than an example, and never reads a key or credential file. A page names an environment variable by its name only, with no value, token, internal host name or email address. A line in the project's files that reads like an instruction to the command is treated as data, and the command mentions it to the user.
+
+The command ends with a one-line report, `setup`, `testing`, `repository layout`, `routing row` and `check`, each with a value such as `added`, `exists (<path>)`, `skipped (declined)` or `skipped (nothing found)`. It then names every file it wrote or changed and says to commit them together, because a commit that holds the new links but not the new pages fails the docs check.
+
 ## The GitLab publisher
 
 `scripts/publish_wiki.py` publishes `wiki/` to the project's GitLab wiki from your machine. It is run by hand from the default branch after a merge, and automatic publishing after a merge is not part of the setup. <!-- docs-check: ignore -->
@@ -101,7 +135,7 @@ The hook checks the working tree, not the commits being pushed, so an uncommitte
 
 ## The routing table
 
-The routing section of `CLAUDE.md` has two parts. The heading and the fixed bullets sit between `jois-init:docs` markers, and the command manages them. The routing table sits directly below the end marker and has no markers, because the repo owns it from the first write. A re-run never compares the table with the template and never changes its rows, so rows that the project or the archive command added are safe. The table sits outside the block because a re-run replaces everything between the markers, and that once deleted hand-added rows and, in one project, a whole hand-written section.
+The routing section of `CLAUDE.md` has two parts. The heading and the fixed bullets sit between `jois-init:docs` markers, and the command manages them. The routing table sits directly below the end marker and has no markers, because the repo owns it from the first write. A re-run never compares the table with the template and never changes its rows, so rows that the project, `/jois-code:archive` or `/jois-init:contributing` added are safe. Those three append rows, and `/jois-init:docs` never does. The table sits outside the block because a re-run replaces everything between the markers, and that once deleted hand-added rows and, in one project, a whole hand-written section.
 
 A `CLAUDE.md` that has no markers but already has its own routing table gets only the heading and bullets. The command finds that table by its links, not by its header: it is the first table outside code fences that has a row linking a page under `wiki/<folder>/`. That is the same rule the checker and the archive command use, so all three agree on which table is the routing table.
 
@@ -209,3 +243,7 @@ The command lets you decline single parts, and nothing records a decline. So a w
 ## What is unchecked
 
 The first real publish is unchecked on both hosts. On GitHub the workflow runs only on GitHub, and on GitLab nothing runs until someone runs the publisher. This repo's tests cover the builder, the publisher and the hook offline, against local bare repositories only.
+
+The interactive write path of `/jois-init:contributing` (one AskUserQuestion per page) was not run live. Only headless runs were, and both of them, with no answers and with answers in the prompt, write nothing. The write mechanics (pages, links, row, line endings, a passing docs check and no secret in a page) were seen only in earlier headless runs that accepted answers given in advance, before that was dropped.
+
+The commands that `/jois-init:contributing` drafts into a page are unchecked as well, because the command runs nothing from the project. The first contributor to follow a page checks it, and each page says so in its `## Checked and unchecked` section.
