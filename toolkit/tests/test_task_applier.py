@@ -284,3 +284,22 @@ def test_apply_command_does_not_say_the_change_folder_is_committed_at_archive():
     text = APPLY_COMMAND.read_text(encoding="utf-8")
     assert "committed at archive" not in text
     assert "so the ticks stay local" not in text
+
+
+def _design_section():
+    return AGENT.read_text(encoding="utf-8").split("\n## Design\n", 1)[1].split("\n## ", 1)[0]
+
+
+def test_agent_reads_a_named_copy_before_any_link_and_opens_a_link_only_without_one():
+    section = _design_section()
+    assert "read each copy the brief names with `Read`, before any link" in section
+    assert "Open a link only for an artboard the brief gives no copy" in section
+    assert "say for each whether it came from a copy or a link" in section
+    assert "Stop with `blocked:` when a copy cannot be read" in section
+
+
+def test_agent_copy_rule_is_narrowed_to_artboard_files():
+    section = _design_section()
+    assert "Never commit or place an artboard file, or a screenshot of one, in the repo" in section
+    assert "Adapting an artboard's markup into the project's own components is allowed" in section
+    assert "Never copy an artboard, its markup" not in section

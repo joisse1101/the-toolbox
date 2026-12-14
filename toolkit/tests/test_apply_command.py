@@ -33,7 +33,7 @@ def test_description_says_who_starts_it():
 
 
 def test_metadata_is_raised():
-    assert 'version: "2.8.0"' in _frontmatter()
+    assert 'version: "2.9.0"' in _frontmatter()
 
 
 def test_git_push_is_still_absent():
@@ -185,3 +185,13 @@ def test_review_comments_file_is_listed_and_editable():
     tools = _allowed_tools()
     assert "Edit" in tools and "Edit(**/slices/*/review-comments.md)" not in tools
     assert "`review-comments.md`" in _section("Files this command writes")
+
+
+# Design copies
+
+def test_apply_adds_each_copy_path_beside_the_unchanged_design_line():
+    step = _text().split("\n7. **Dispatch the group.**", 1)[1].split("\n8. **", 1)[0]
+    assert "Read the `copies:` section of the same output with the `canvases:` section" in step
+    assert "`<stem> -> <absolute path>` or `<stem> -> no copy`" in step
+    assert "add that path beside the unchanged `Design` line in the brief" in step
+    assert "An artboard with `no copy` keeps its link only" in step

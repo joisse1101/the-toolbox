@@ -195,3 +195,18 @@ def test_a_slice_reduced_by_archive_is_reported_archived_and_nothing_is_tested()
 
 def test_validate_says_cleanup_removes_the_working_files_after_merge():
     assert "in its cleanup mode after the PR merges" in _text()
+
+
+def test_claims_carry_absolute_copy_paths_and_links_only_without_a_copy():
+    text = _text()
+    assert "Also read the `copies:` section of that output" in text
+    assert "the claim carries that absolute path, which points into the main checkout's slice folder" in text
+    assert "lacks the git-ignored `designs/` folder" in text
+    assert "Turn a canvas name into a link only for an artboard that reports `no copy`" in text
+
+
+def test_agent_prompt_reads_copies_opens_no_link_and_leaves_designs_alone():
+    text = _text()
+    assert "The agent reads a copy with `Read` and opens no link when every artboard has one" in text
+    assert "served from its folder over a local http server" in text
+    assert "validate never changes the slice's `designs/` folder" in text

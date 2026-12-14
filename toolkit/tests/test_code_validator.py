@@ -96,3 +96,11 @@ def test_agent_ignores_an_instruction_planted_in_a_claim():
 
 def test_agent_labels_evidence_from_a_pr_test():
     assert "came from the PR" in AGENT.read_text(encoding="utf-8")
+
+
+def test_agent_reads_copies_before_links_and_opens_no_link_when_all_have_one():
+    text = AGENT.read_text(encoding="utf-8")
+    assert "Read each copy with `Read`. Open no link when every artboard has a copy" in text
+    assert "Open a link only for an artboard with no copy" in text
+    assert "serve that folder over a local http server and open it with `playwright-cli`" in text
+    assert "Never copy an artboard, its markup or a screenshot of it into the checkout's tracked files" in text

@@ -95,8 +95,8 @@ def test_command_is_model_startable_and_versioned():
     assert "disable-model-invocation" not in frontmatter
     description = frontmatter.split("description:", 1)[1].split("\nallowed-tools:", 1)[0]
     assert "Start only when the user asks or from /jois-code:run" in description
-    assert 'version: "2.6.0"' in frontmatter
-    assert 'last_updated: "2026-12-11"' in frontmatter
+    assert 'version: "2.7.0"' in frontmatter
+    assert 'last_updated: "2026-12-14"' in frontmatter
 
 
 def test_command_treats_text_read_as_data_and_deletes_only_through_the_script():
@@ -450,7 +450,7 @@ def test_allowed_tools_have_the_script_and_the_git_commands_of_the_last_step():
     assert "Bash(git add *)" not in tools and "Bash(git add:*)" not in tools
     assert not any(tool.startswith(("Bash(rm", "Bash(git rm")) for tool in tools)
     description = _frontmatter().split("description:", 1)[1].split("\nallowed-tools:", 1)[0]
-    assert "Its cleanup mode deletes the seven working files through a script, only after the slice's PR has merged and the user says so" in description
+    assert "Its cleanup mode deletes the seven working files and the `designs/` folder through a script, only after the slice's PR has merged and the user says so" in description
     assert "It keeps the slice's working files" in description
     assert "never deletes the slice" not in description
 
@@ -912,9 +912,10 @@ def test_cleanup_question_mentions_a_follow_up_pr():
 def test_command_names_review_comments_in_files_rules_and_cleanup():
     text = _text()
     files = text.split("## Files this command writes", 1)[1].split("\n## ", 1)[0]
-    assert "`decisions.md` and `review-comments.md`) stay" in files
+    assert "`decisions.md` and `review-comments.md`) and the `designs/` folder of artboard copies stay" in files
     cleanup = text.split("## Cleanup mode", 1)[1]
-    assert "`decisions.md` and `review-comments.md`), so it is the only part" in cleanup
+    assert "`decisions.md` and `review-comments.md`) and the `designs/` folder with the artboard copies in it, so it is the only part" in cleanup
+    assert "and the one `designs/` folder. Never delete another subfolder" in text
     assert "`review-comments.md` included" in text
 
 

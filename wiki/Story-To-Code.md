@@ -35,7 +35,7 @@ The run stops, names the reason and leaves the folder as the stages left it when
 - a stage asks a question that has no default;
 - a claim is still `not met`, or a bug or quality entry is still `open`, after two fix rounds (the stop names each with its evidence);
 - `review-comments.md` holds a story-change entry that is `open` or `proposed`: the slice must be redrawn with `jois-story-plan` and triage run again;
-- the slice has `Design:` lines and the session has no Artifact tool (a headless session);
+- an artboard of the slice has no saved copy and the session has no Artifact tool (a headless session);
 - `/jois-git:write-pr` or `/jois-git:update-pr` shows its result and names its confirmation word, which is the last stop. The run never pushes, opens a PR or merges.
 
 The run does not clean up. After the PR merges, run `/jois-code:archive cleanup <backlog>/<slice>`. Install the commands and the commit rule together with `Install-Toolkit.ps1`, because an older commit rule makes archive ask for a word before its commit. The command is described on [Command Details](toolkit/Command-Details.md).

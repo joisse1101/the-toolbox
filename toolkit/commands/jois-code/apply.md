@@ -3,8 +3,8 @@ name: "JOIS: Apply"
 description: "Start only when the user asks or from /jois-code:run. Apply a slice one group of tasks at a time: hand each group to task-applier, record its results in tasks.md, then commit it by itself on an unprotected branch (never main or master, never a push), or stop with nothing committed in a doubtful case. The last group's code is reviewed with /jois-code:review and its findings fixed before the tests, which run once, as the task in the last group"
 allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git add:*), Bash(git commit:*), Bash(git branch --show-current:*), Bash(git rev-parse:*), Bash(git ls-files:*), Bash(node *jois-story-plan*read-diagrams.mjs*), Skill, Read, Edit, Write(**/slices/*/review.md), Write(**/slices/*/decisions.md), Glob, Agent, Monitor, AskUserQuestion
 metadata:
-  version: "2.8.0"
-  last_updated: "2026-12-07"
+  version: "2.9.0"
+  last_updated: "2026-12-14"
 ---
 
 Apply a slice written by `jois-story-plan` by handing its tasks to the `task-applier` agent, one group at a time.
@@ -127,6 +127,7 @@ A slice is the folder `<backlog>/slices/<slice>/` of the data folder the plan sk
    - Do nothing else until the report arrives.
    - The prompt carries `<backlog>/<slice>` as the name, the verbatim text of each pending task of the group with its `Satisfies:` and `Verify:` lines, and the path of `UC-<slice>.md`, to read first. The agent takes what each task satisfies and how to verify it from this brief, so the brief must carry all three.
    - A task's `Design` line is copied into the brief with the task's other lines. Never drop, shorten or paraphrase it: the agent opens each artboard link in it before it writes that screen's code. The line holds a canvas name (`<canvas name>#artboard-<stem>`), and the link lives only on this machine. Read the `canvases:` section of the `read-diagrams.mjs --slice` output from step 3 and replace each `<canvas name>#artboard-` with `<link>#artboard-`, keeping the stem and the order. An old line that already holds a full link is copied as it is.
+   - Read the `copies:` section of the same output with the `canvases:` section. For each stem it holds `<stem> -> <absolute path>` or `<stem> -> no copy`. For each artboard of a `Design` line that has a path, add that path beside the unchanged `Design` line in the brief, so the agent reads the copy and not the live canvas. An artboard with `no copy` keeps its link only. A slice with no `copies:` section gets no paths.
    - A canvas name that the `canvases:` section marks `unresolved on this machine` is never guessed and never dropped. Pass the line on with the name as it is and add the words "unresolved on this machine" beside it, so the agent can stop with the reason.
    - Never paraphrase a task.
    - The prompt says the agent must not edit `tasks.md`.

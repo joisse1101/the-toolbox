@@ -4,8 +4,8 @@ description: "Take one planned slice from build to an open-ready PR: start apply
 disable-model-invocation: true
 allowed-tools: Skill, Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Bash(git status:*), Bash(git rev-parse:*), Bash(git branch --show-current:*), Bash(node *jois-story-plan*read-diagrams.mjs*), AskUserQuestion
 metadata:
-  version: "1.1.0"
-  last_updated: "2026-12-07"
+  version: "1.2.0"
+  last_updated: "2026-12-14"
 ---
 
 Run the stages after plan for one slice written by `jois-story-plan`, so the user types one command instead of one per stage.
@@ -47,7 +47,7 @@ Once the slice is settled, announce its backlog and name. A slice is the folder 
 1. **Reduced slice.** When the folder holds `ARCHIVED.md` and no `tasks.md`, say the slice was archived and its working files are gone, run no stage and stop.
 2. **Plan skill.** Look for `read-diagrams.mjs` in `~/.claude/skills/jois-story-plan/` and in this project's `.claude/skills/jois-story-plan/`. When it is in neither, say the plan skill is not installed, name `Install-Toolkit.ps1` and stop.
 3. **Stale check.** Run `node <that folder>/read-diagrams.mjs <backlog> --slice <slice>` and read the whole output. When it says `STALE`, has a `changed:`, `missing:`, `new:` or `ambiguous:` line, or fails, run no stage, name each story by its Title, say the slice must be redrawn with `jois-story-plan` and stop. A `healed:` line alone does not stop the run.
-4. **Artifact tool.** Read `tasks.md`. When any task has a `Design:` line, check that this session has the `Artifact` tool. When it has not, run no stage and say that apply and validate need the tool to open the artboards, so the run needs an interactive session. A slice with no `Design:` line needs no such tool.
+4. **Artifact tool.** Read the `copies:` section of the step 3 output. Check that this session has the `Artifact` tool only when that section reports a `no copy` artboard. When it has not, run no stage and name each artboard with `no copy`, and say that apply and validate need the tool to open those artboards, so the run needs an interactive session. A slice with no `copies:` section, or whose artboards all have a copy, needs no such tool.
 5. **Branch.** Read the branch with `git branch --show-current`. When it is empty (detached HEAD), `main` or `master`, say apply and archive commit only on another named branch, run no stage and stop.
 
 ## The loop
