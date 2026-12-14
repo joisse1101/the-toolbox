@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -81,3 +82,27 @@ for (const skill of ['jois-story-plan', 'jois-story-propose', 'jois-story-review
     }
   });
 }
+
+test('the block leaves the designs/ folder of a mock slice out of git status, and keeps the slice file that is re-included', () => {
+  // Runs under the OS temp folder, not .scratch/, because git ignores .scratch/ and the test asks git what is ignored.
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'print-gitignore-designs-'));
+  try {
+    const git = (...args) => spawnSync('git', args, { cwd, encoding: 'utf8' });
+    assert.equal(git('init', '--quiet').status, 0);
+    const slice = path.join(cwd, '.plans', 'mock-backlog', 'slices', 'mock-slice');
+    fs.mkdirSync(path.join(slice, 'designs'), { recursive: true });
+    fs.writeFileSync(path.join(slice, 'tasks.md'), 'x\n');
+    fs.writeFileSync(path.join(slice, 'designs', 'mock-a.dc.html'), 'x\n');
+    fs.writeFileSync(path.join(slice, 'designs', 'mock-b.html'), 'x\n');
+    const printed = run(PRINT, cwd);
+    assert.equal(printed.status, 0, printed.stderr);
+    fs.writeFileSync(path.join(cwd, '.gitignore'), printed.stdout);
+    const status = git('status', '--porcelain', '--untracked-files=all');
+    assert.equal(status.status, 0, status.stderr);
+    const listed = status.stdout.split('\n').filter(Boolean).map((line) => line.slice(3)).filter((file) => file !== '.gitignore');
+    assert.deepEqual(listed, ['.plans/mock-backlog/slices/mock-slice/tasks.md']);
+    assert.doesNotMatch(printed.stdout, /designs/);
+  } finally {
+    fs.rmSync(cwd, { recursive: true });
+  }
+});
