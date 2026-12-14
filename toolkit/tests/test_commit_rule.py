@@ -3,7 +3,9 @@ from pathlib import Path
 
 TOOLKIT = Path(__file__).resolve().parents[1]
 RULE = TOOLKIT / "rules" / "jois-git-commit-hygiene.md"
-OPSX = TOOLKIT / "commands" / "jois-init" / "opsx.md"
+TEMPLATES = TOOLKIT / "skills" / "jois-init-docs-templates" / "opsx"
+APPLY_BLOCK = TEMPLATES / "openspec-opsx-apply-guidance.yml"
+ARCHIVE_BLOCK = TEMPLATES / "openspec-opsx-archive-guidance.yml"
 
 
 def _section(text, header):
@@ -51,8 +53,7 @@ def test_rule_names_apply_and_archive_and_no_other_command():
 
 
 def test_apply_guidance_commits_and_does_not_stop():
-    text = OPSX.read_text(encoding="utf-8")
-    apply_block = text.split("### `operations.apply.guidance`", 1)[1].split("### ", 1)[0]
+    apply_block = APPLY_BLOCK.read_text(encoding="utf-8")
     assert "Commit a finished concern without asking for a confirmation word" in apply_block
     assert "Never push" in apply_block
     assert "end the turn" not in apply_block
@@ -60,6 +61,5 @@ def test_apply_guidance_commits_and_does_not_stop():
 
 
 def test_archive_guidance_still_stops():
-    text = OPSX.read_text(encoding="utf-8")
-    archive_block = text.split("### `operations.archive.guidance`", 1)[1].split("### ", 1)[0]
+    archive_block = ARCHIVE_BLOCK.read_text(encoding="utf-8")
     assert "name a confirmation word, and end the turn" in archive_block
