@@ -1,13 +1,13 @@
 ---
 name: jois-init-docs-templates
-description: Template files for the `/jois-init:docs` command (docs checker, wiki builder, GitHub workflows, GitLab publisher and pre-push hook, and their tests). Not for direct use; run `/jois-init:docs` instead.
+description: Template files for the `/jois-init:docs` and `/jois-init:opsx` commands (docs checker, wiki builder, GitHub workflows, GitLab publisher and pre-push hook, their tests, and the OpenSpec guidance blocks), and the read-only check that compares a project's blocks with them. Not for direct use; run `/jois-init:docs` or `/jois-init:opsx` instead.
 metadata:
   version: "1.8.0"
   last_updated: "2026-12-14"
 ---
-# Templates for /jois-init:docs
+# Templates for /jois-init:docs and /jois-init:opsx
 
-Purpose: this folder holds the files that `/jois-init:docs` copies into a project. It is not a skill to invoke.
+Purpose: this folder holds the files that `/jois-init:docs` and `/jois-init:opsx` copy into a project, and a script that checks a project against them. It is not a skill to invoke.
 
 ## Contents
 
@@ -25,6 +25,14 @@ Both hosts:
 - `openspec-tasks-rules.yml`: the tasks rule (`rules.tasks`). It asks for a docs task in the group whose work changes each listed page, before any final test or integration-check task. Four-space indent.
 - `openspec-apply-guidance.yml`: the apply guidance (`operations.apply.guidance`) that says how a docs task writes a page: the `## Current design` rule and `wiki/Writing-The-Docs.md`. Six-space indent.
 - `openspec-archive-guidance.yml`: the archive check (`operations.archive.guidance`). It checks that the planned docs work is done, archives nothing on a failure, and keeps an older-change path for proposals with no "Wiki pages" list. Six-space indent.
+
+Both hosts, for `/jois-init:opsx`:
+
+- `opsx/openspec-opsx-apply-guidance.yml` and `opsx/openspec-opsx-archive-guidance.yml`: the commit guidance that `/jois-init:opsx` writes into `operations.apply.guidance` and `operations.archive.guidance` of `openspec/config.yaml`. Each file holds its own `jois-init:opsx` markers and the six-space indent of a guidance list.
+
+The check, never copied into a project:
+
+- `check/check_init.py`: reads a project and one command (`opsx` or `docs`) and prints a JSON report that says whether each block the command manages is `current`, `stale` or `missing`. It writes nothing and needs only Python and `git`. It holds a table of the marked templates above, and a toolkit test fails when a marked template is missing from that table. The folder `check/` is not copied into a project, and `scripts/` is, so nothing else may live in `scripts/`.
 
 GitHub only:
 

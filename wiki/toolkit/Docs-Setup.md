@@ -171,6 +171,41 @@ A project set up with only the older archive block gets that block replaced and 
 
 A project that moves between hosts keeps the old host's files, and a hand-written `scripts/publish_wiki.py` with no markers, like the one a GitLab project may already have, is shown as a diff and replaced only after a yes. <!-- docs-check: ignore -->
 
+## Checking a project against the templates
+
+A read-only script tells you whether the blocks of a project still match the current templates, so a dashboard or a person can see which projects need a re-run. It writes nothing, calls no model and no network service, and needs only Python and `git`. <!-- docs-check: ignore -->
+
+The script is `check/check_init.py` in the `jois-init-docs-templates` skill. After `.\Install-Toolkit.ps1 -Skill jois-init-docs-templates` it sits at `~/.claude/skills/jois-init-docs-templates/check/check_init.py`. <!-- docs-check: ignore --> A machine installed before this script existed needs that reinstall first. The `check/` folder is never copied into a project.
+
+Run it with the project folder and one command, `opsx` or `docs`:
+
+```
+python ~/.claude/skills/jois-init-docs-templates/check/check_init.py <project folder> docs
+```
+
+It prints one JSON object and exits 0. A bad command or a missing folder prints a message on standard error, prints no report and exits with a non-zero code.
+
+- `command`: `opsx` or `docs`.
+- `status`: one of four values, below.
+- `blocks`: one entry per expected block, each with `file` (the path relative to the project, with `/`), `section` (the YAML list that holds the block, or `null`) and `state`.
+
+The four statuses:
+
+- `not-applicable`: the project has no `openspec/` folder (for `opsx`) or no `wiki/` folder (for `docs`). `blocks` is empty.
+- `not-set-up`: no file the check reads holds a begin marker of the command.
+- `outdated`: at least one block is `stale` or `missing`.
+- `up-to-date`: every block is `current`.
+
+The three states of a block:
+
+- `current`: the lines between its markers equal the template's. Line endings and the indent common to all lines of the block are ignored.
+- `stale`: the lines differ, or a whole-file template exists in the project without markers.
+- `missing`: the expected block is not found, for example a shared file that has no markers or does not exist.
+
+Blocks in `openspec/config.yaml` are matched to their template by the YAML list that holds them (`rules.proposal`, `rules.tasks`, `operations.apply.guidance`, `operations.archive.guidance`), so an opsx block and a docs block in one list are each checked only by their own command. For `docs` the script reads the host from the `origin` remote with the same rules the command uses, finds the `pre-push` hook in the folder `git rev-parse --git-path hooks` names, and expects only the files of that host. On an unknown host it expects only the host-neutral blocks.
+
+The command lets you decline single parts, and nothing records a decline. So a whole-file template (a script, a test, a workflow or the hook) is left out of the report when its file does not exist, and the project can still be `up-to-date`. The OpenSpec blocks, the routing block and the docs standard page are always expected, the OpenSpec blocks only when `openspec/config.yaml` exists. Text outside the markers, such as the routing table rows below the routing block, never changes the result, and the old `PR line` block is not listed.
+
 ## What is unchecked
 
 The first real publish is unchecked on both hosts. On GitHub the workflow runs only on GitHub, and on GitLab nothing runs until someone runs the publisher. This repo's tests cover the builder, the publisher and the hook offline, against local bare repositories only.

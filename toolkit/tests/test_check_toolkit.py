@@ -352,6 +352,12 @@ def test_template_script_with_a_test_file_passes(tmp_path):
     assert _problems(tmp_path) == []
 
 
+def test_check_script_of_the_template_skill_needs_no_test_file_beside_it(tmp_path):
+    _toolkit_tree(tmp_path)
+    _write(tmp_path, "skills/jois-init-docs-templates/check/check_init.py", "")
+    assert _problems(tmp_path) == []
+
+
 def _pr_command(body):
     return (
         f"---\n{HIDDEN}\n{VERSION}\n---\n# Steps\nown steps\n\n"
