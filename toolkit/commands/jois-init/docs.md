@@ -4,7 +4,7 @@ description: "Set up the docs process in this project, for GitHub or GitLab: nes
 allowed-tools: Bash(git status:*), Bash(git remote:*), Bash(git diff:*), Bash(git rev-parse:*), Bash(git config --get:*), Bash(chmod +x:*), Bash(python scripts/build_wiki.py:*), Bash(python scripts/check_docs.py:*), Bash(python -m pytest scripts/tests:*), Bash(openspec list:*), Bash(openspec status:*), Read, Glob, Edit, Write
 disable-model-invocation: true
 metadata:
-  version: "1.9.0"
+  version: "1.10.0"
   last_updated: "2026-12-14"
 ---
 
@@ -30,7 +30,7 @@ The project's wiki on its host (GitHub or GitLab) is a one-way copy of them.
 - The one exception is the git hooks folder, which the GitLab hook in step 3 uses. It is inside the project's git directory. In a worktree it is the main checkout's shared `.git/hooks`, and it counts as inside the project.
 - A re-run never changes an existing starter page. `wiki/Home.md` and `wiki/_Sidebar.md` carry no markers, because the repo owns them from the first write.
 - The one change a re-run may make to an existing Home or sidebar is one appended link line to `Writing-The-Docs.md`, after its own yes (step 4).
-- The `CLAUDE.md` routing table is repo-owned in the same way. It carries no markers, and a re-run never changes its rows. Only the migration in step 6 moves rows, and it keeps every one.
+- The `CLAUDE.md` routing table is repo-owned in the same way. It carries no markers, and a re-run never changes its rows. Only the migration in step 6 moves rows, and it keeps every one. The project, `/jois-code:archive` and `/jois-init:contributing` append rows; this command never does.
 - The `## This project's conventions` section of `wiki/Writing-The-Docs.md` is repo-owned in the same way. It carries no markers, and a re-run never changes it.
 
 ## Host
@@ -212,6 +212,7 @@ Never call `glab` or `gh` to find the host. A repo with no `origin` still gets t
    - List a part as added only after this read-back matched.
 9. **Report in one line**, in the form below.
    - Then state the setup notes of the host if the publish workflow, the publisher or the hook was added or replaced.
+   - Then, when `wiki/` holds no folder named `contributing` in any letter case, name `/jois-init:contributing` in one line: it drafts the setup, testing and repository-layout pages, each after its own yes. This command does not draft them.
    - Then, if the other host's managed files were found in step 1, name them again in one line, say they do not run on this host and say none was deleted.
    - Then, if step 7 skipped a list because it is not a block list, name the list and say its block was not written.
    - Then, if the user declined a replacement and `python scripts/check_docs.py` still fails, name the file and say the check keeps failing until the block is replaced or fixed by hand.
