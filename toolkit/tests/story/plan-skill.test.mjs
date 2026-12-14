@@ -10,12 +10,12 @@ const body = skill.replace(/\r\n/g, '\n');
 // The split, readiness and conflict rules live in the shared guideline (viewer/shared/guidelines/story-changes.md); plan cites it.
 const storyChanges = fs.readFileSync(new URL('../../../viewer/shared/guidelines/story-changes.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
-test('the skill is named jois-story-plan, versioned, and allows only its six scripts, the init script and the file tools', () => {
+test('the skill is named jois-story-plan, versioned, and allows only its seven scripts, the init script and the file tools', () => {
   const meta = frontmatter(skill);
   assert.equal(meta.name, 'jois-story-plan');
-  assert.match(body, /metadata:\n  version: "1\.17\.0"\n  last_updated: "2026-12-11"/);
+  assert.match(body, /metadata:\n  version: "1\.18\.0"\n  last_updated: "2026-12-14"/);
   assert.deepEqual(meta['allowed-tools'].split(/,\s*/).sort(), [
-    'Artifact', 'AskUserQuestion', 'Bash(git add *slices*)', 'Bash(git check-ignore:*)', 'Bash(git commit:*)', 'Bash(git rev-parse:*)', 'Bash(node *check-design-index.mjs*)', 'Bash(node *init-plans.mjs*)', 'Bash(node *read-context-map.mjs*)', 'Bash(node *read-diagrams.mjs*)', 'Bash(node *write-context-map.mjs*)', 'Bash(node *write-diagram.mjs*)', 'Bash(node *write-freeze.mjs*)', 'Glob', 'Grep', 'Read', 'Skill',
+    'Artifact', 'AskUserQuestion', 'Bash(git add *slices*)', 'Bash(git check-ignore:*)', 'Bash(git commit:*)', 'Bash(git rev-parse:*)', 'Bash(node *bundle-artboard.mjs*)', 'Bash(node *check-design-index.mjs*)', 'Bash(node *init-plans.mjs*)', 'Bash(node *read-context-map.mjs*)', 'Bash(node *read-diagrams.mjs*)', 'Bash(node *write-context-map.mjs*)', 'Bash(node *write-diagram.mjs*)', 'Bash(node *write-freeze.mjs*)', 'Glob', 'Grep', 'Read', 'Skill',
   ]);
 });
 
@@ -52,6 +52,20 @@ test('the slice is checked before the question, written only after the yes, and 
   assert.match(step, /Write this slice and freeze its stories\?/);
   assert.match(step, /Do not run `write-diagram\.mjs` or `write-freeze\.mjs` without `--check` before the user picks "Yes, write and freeze"/);
   assert.match(body, /read the slice back in the same turn\*\* with `read-diagrams\.mjs <backlog> --slice <slice>`/);
+});
+
+test('the design copies are saved after the read-back and before verify, bundled, and only into the slice designs folder', () => {
+  const step = /## Save the design copies([\s\S]*?)\n## Verify before the freeze/.exec(body)[1];
+  assert.match(step, /After the slice was written \*\*and\*\* read back with a match, and before verify runs/);
+  assert.match(step, /nothing is saved into `<slice folder>\/designs\/` before it/);
+  assert.match(step, /project\/canvas\.json[\s\S]*designSystems[\s\S]*project\/components\/bundle\.css/);
+  assert.match(step, /bundle-artboard\.mjs <board files> --css <bundle\.css> --out <slice folder>\/designs\//);
+  assert.match(step, /raw `<stem>\.dc\.html`[\s\S]*for reading only/);
+  assert.match(step, /unresolved on this machine`? gets no copy\. Say \*\*once\*\* which artboards have no copy/);
+  assert.match(step, /no file outside `<slice folder>\/designs\/`/);
+  assert.match(body, /The seven scripts/);
+  assert.match(body, /`copies:` section with one line per artboard stem/);
+  assert.match(body, /\*\*You write only the slice, the copies of its design artboards in the slice's `designs\/` folder, the context map/);
 });
 
 test('the write example is a command with the keys the writer takes and sends no source.json', () => {

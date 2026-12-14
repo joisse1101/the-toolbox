@@ -240,7 +240,7 @@ Before it writes `ARCHIVED.md`, archive SHALL show the known, not fixed and not 
 - **THEN** it writes the line into `ARCHIVED.md`, changes no wiki page for it, and records the choice in `decisions.md`
 
 ### Requirement: The slice is reduced to its record
-Archive's cleanup mode SHALL reduce a slice only when its PR has merged, which it SHALL take as `origin/<default branch>` holding the slice's `ARCHIVED.md` after a fetch, or as the user's answer when git ignores `ARCHIVED.md`. It SHALL delete the working files present (`UC-<slice>.md`, `tasks.md`, `review.md`, `validation.md`, `validation.partial.md`, `decisions.md`, `review-comments.md`) after the user picks "Delete them", saying first when any is untracked. It SHALL keep `ARCHIVED.md`, `source.json` and any other file, and SHALL NOT edit a story.
+Archive's cleanup mode SHALL reduce a slice only when its PR has merged, which it SHALL take as `origin/<default branch>` holding the slice's `ARCHIVED.md` after a fetch, or as the user's answer when git ignores `ARCHIVED.md`. It SHALL delete the working files present (`UC-<slice>.md`, `tasks.md`, `review.md`, `validation.md`, `validation.partial.md`, `decisions.md`, `review-comments.md`) and the `designs/` folder with the artboard copies in it, after the user picks "Delete them", saying first when any is untracked. It SHALL keep `ARCHIVED.md`, `source.json` and any other file, and SHALL NOT edit a story.
 
 #### Scenario: PR not merged yet
 - **WHEN** cleanup runs on a slice whose `ARCHIVED.md` is not on `origin/main`
@@ -273,6 +273,14 @@ Archive's cleanup mode SHALL reduce a slice only when its PR has merged, which i
 #### Scenario: Review comments removed
 - **WHEN** the slice folder holds `review-comments.md` and cleanup runs after the merge
 - **THEN** it lists the file with the other working files and deletes it on "Delete them"
+
+#### Scenario: Design copies removed
+- **WHEN** the slice folder holds a `designs/` folder with three artboard copies and cleanup runs after the merge
+- **THEN** it lists the folder and its three files with the working files, and on "Delete them" the folder is gone, because the merged code is then the only source of truth for the screens
+
+#### Scenario: Only the design folder is deleted recursively
+- **WHEN** the slice folder holds another subfolder besides `designs/`
+- **THEN** cleanup names that subfolder, keeps it and deletes nothing in it
 
 ### Requirement: Archive has a run mode
 When `/jois-code:run` starts archive, archive SHALL run in run mode: it SHALL NOT wait for approval of the page map, a spec-change row, a diff or the known limits, and SHALL record each of those choices in the slice's `decisions.md`. Every check and refusal of archive SHALL still apply. Started by the user, archive SHALL ask as before.

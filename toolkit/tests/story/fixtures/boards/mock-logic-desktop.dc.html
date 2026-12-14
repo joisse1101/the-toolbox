@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock logic</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/mock0123456789abcdef">
+</head>
+<body>
+<x-dc>
+<div data-open="{{ open }}" data-mode="{{mode}}">
+  <button>Toggle</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"open":{"editor":"bool","default":false}}'>
+class Component extends DCLogic {
+toggle() {
+this.setState({ open: !this.state.open });
+}
+renderVals() {
+return { open: this.props.open ?? false };
+}
+}
+</script>
+</body>
+</html>

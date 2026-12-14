@@ -109,12 +109,14 @@ def test_run_never_commits_or_implements():
 
 # Artifact tool
 
-def test_artifact_tool_is_checked_only_for_design_lines():
+def test_artifact_tool_is_checked_only_for_artboards_with_no_copy():
     before = _section("Before the first stage")
-    assert "has a `Design:` line" in before
+    assert "Read the `copies:` section of the step 3 output" in before
+    assert "only when that section reports a `no copy` artboard" in before
+    assert "name each artboard with `no copy`" in before
     assert "`Artifact` tool" in before
     assert "interactive session" in before
-    assert "needs no such tool" in before
+    assert "or whose artboards all have a copy, needs no such tool" in before
 
 
 # Fix rounds

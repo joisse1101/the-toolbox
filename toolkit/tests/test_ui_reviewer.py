@@ -131,7 +131,11 @@ def test_model_record_has_one_ui_reviewer_row_naming_sonnet():
 
 def test_agent_reads_an_artboard_from_a_saved_copy_or_a_link():
     text = _read(AGENT)
-    assert "`.scratch/artifacts/`: read it with `Read`" in text
+    assert "A saved copy, under `.scratch/` or in a slice's `designs/` folder: read it with `Read`" in text
+    assert "read the copy and do not open the link" in text
+    assert "Open it in a browser over a local http server" in text
+    assert "A raw copy is `<stem>.dc.html`. Read it as text." in text
+    assert "needs no artifact name and no link" in text
     assert "open it with the `Artifact` tool (`action: read`, `path: project/<file>`" in text
     assert "no `Artifact` tool" in text
 

@@ -5,6 +5,9 @@
 // viewer/shared/guidelines/plans-files.md shows the same table to people, and a test keeps the two equal. The .gitignore block
 // the story skills print is built from these rows, so a file the table lacks is a file the block would not cover.
 //
+// A path that ends in `/` is a folder row: the folder and everything in it share the row's lifecycle, so the block never re-includes
+// anything in it (the contents of `slices/<slice>/` are already ignored, which covers the folder).
+//
 // Lifecycles: `committed` (belongs in git), `local` (stays on the machine, ignored), `user decides` (re-included so a plain
 // `git add` works, untracked until the user commits it or declines), `removed by archive` (/jois-code:archive's cleanup mode deletes it after the PR merges).
 //
@@ -44,6 +47,7 @@ export const PLANS_FILES              = [
   { path: 'slices/<slice>/validation.partial.md', writer: '/jois-code:validate', lifecycle: ['local', 'removed by archive'] },
   { path: 'slices/<slice>/decisions.md', writer: '/jois-code:run, /jois-code:apply and /jois-code:archive (run mode)', lifecycle: ['local', 'removed by archive'] },
   { path: 'slices/<slice>/review-comments.md', writer: '/jois-code:triage, /jois-code:apply (fix mode marks entries fixed)', lifecycle: ['local', 'removed by archive'] },
+  { path: 'slices/<slice>/designs/', writer: 'jois-story-plan', lifecycle: ['local', 'removed by archive'] },
 ];
 
 // The start of a row's path when the file sits directly in the data folder, not in a backlog folder.
@@ -52,7 +56,9 @@ const DATA_FOLDER_PREFIX = '<data folder>/';
 // A row's path as a gitignore pattern under the backlog folder: `<slice>` stands for any slice name.
 const pattern = (rowPath        )         => rowPath.replace(/<slice>/g, '*');
 const inDataFolder = (row           )          => row.path.startsWith(DATA_FOLDER_PREFIX);
-const kept = (row           )          => row.lifecycle.includes('committed') || row.lifecycle.includes('user decides');
+const isFolder = (row           )          => row.path.endsWith('/');
+// A folder row is never re-included: its files inherit the ignore of the folder level above, and `!x/` would only reopen the folder.
+const kept = (row           )          => !isFolder(row) && (row.lifecycle.includes('committed') || row.lifecycle.includes('user decides'));
 
 export const BLOCK_COMMENT = '# planner data: committed files only (printed by jois-story-plan/print-gitignore.mjs)';
 

@@ -164,3 +164,58 @@ test('an interaction stem in a row can be cited by a Design line', async () => {
   const r = await checkDiagram(input(root, { files: withDesignLine(`habits-pages#artboard-streaks-list-default-desktop, ${link}`, 'habits-pages#artboard-streaks-best-error-desktop') }));
   assert.equal(r.ok, true, r.errors?.join(' '));
 });
+
+// ---- the writer prunes design copies no Design line names ----
+
+const DESIGNS_DIR = (root) => path.join(sliceDir(root), 'designs');
+function withCopies(root) {
+  fs.mkdirSync(DESIGNS_DIR(root), { recursive: true });
+  fs.writeFileSync(path.join(DESIGNS_DIR(root), 'streaks-list-default-desktop.dc.html'), '<html>named</html>');
+  fs.writeFileSync(path.join(DESIGNS_DIR(root), 'streaks-best-error-desktop.html'), '<html>named by hand-renamed copy</html>');
+  fs.writeFileSync(path.join(DESIGNS_DIR(root), 'removed-screen.dc.html'), '<html>stale</html>');
+  fs.writeFileSync(path.join(sliceDir(root), 'notes.txt'), 'not a design file');
+}
+
+test('a write deletes only the design copy no Design line names, and leaves the named copies and the other slice files', async () => {
+  const root = setup();
+  withCopies(root);
+  const written = await writeDiagram(input(root, { files: withDesignLine(LINK) }));
+  assert.equal(written.ok, true, written.text);
+  assert.deepEqual(written.pruned, ['removed-screen.dc.html']);
+  assert.deepEqual(fs.readdirSync(DESIGNS_DIR(root)).sort(), ['streaks-best-error-desktop.html', 'streaks-list-default-desktop.dc.html']);
+  assert.equal(fs.readFileSync(path.join(sliceDir(root), 'notes.txt'), 'utf8'), 'not a design file');
+  assert.match(written.text, /removed-screen\.dc\.html/);
+});
+
+test('a repeated write that changes no file still deletes a stale design copy', async () => {
+  const root = setup();
+  const first = await writeDiagram(input(root, { files: withDesignLine(LINK) }));
+  assert.equal(first.ok, true, first.text);
+  withCopies(root);
+  const again = await writeDiagram(input(root, { files: withDesignLine(LINK) }));
+  assert.equal(again.ok, true, again.text);
+  assert.equal(again.changed, false);
+  assert.equal(fs.existsSync(path.join(DESIGNS_DIR(root), 'removed-screen.dc.html')), false);
+  assert.equal(fs.existsSync(path.join(DESIGNS_DIR(root), 'streaks-list-default-desktop.dc.html')), true);
+});
+
+test('design-system.css survives a write, and a stale copy beside it is still deleted', async () => {
+  const root = setup();
+  withCopies(root);
+  fs.writeFileSync(path.join(DESIGNS_DIR(root), 'design-system.css'), 'body{margin:0}');
+  const written = await writeDiagram(input(root, { files: withDesignLine(LINK) }));
+  assert.equal(written.ok, true, written.text);
+  assert.deepEqual(written.pruned, ['removed-screen.dc.html']);
+  assert.equal(fs.readFileSync(path.join(DESIGNS_DIR(root), 'design-system.css'), 'utf8'), 'body{margin:0}');
+});
+
+test('a write with no designs folder does nothing about it, and --check deletes nothing', async () => {
+  const root = setup();
+  const first = await writeDiagram(input(root, { files: withDesignLine(LINK) }));
+  assert.equal(first.ok, true, first.text);
+  assert.equal(fs.existsSync(DESIGNS_DIR(root)), false);
+  withCopies(root);
+  const checked = await checkDiagram(input(root, { files: withDesignLine(LINK) }));
+  assert.equal(checked.ok, true, checked.errors?.join('\n'));
+  assert.equal(fs.existsSync(path.join(DESIGNS_DIR(root), 'removed-screen.dc.html')), true);
+});

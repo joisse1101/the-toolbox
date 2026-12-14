@@ -14,8 +14,8 @@ hooks:
           command: >-
             powershell -NoProfile -Command "Set-Variable In ([Console]::In.ReadToEnd()); if ((Get-Variable In -ValueOnly) -match '\bgit\s+(commit|push)\b|[\s\x22;&|(]gh\s') { [Console]::Error.WriteLine('ui-reviewer never commits, pushes or calls GitHub: report back and the main session handles it'); exit 2 }; if ((Get-Variable In -ValueOnly) -match '\brm\b(?=(?:[^;&|\x22\x5c]|\x5c[^n])*\s(?:-[a-z]*r[a-z]*|--recursive)\b)(?=(?:[^;&|\x22\x5c]|\x5c[^n])*\s(?:-[a-z]*f[a-z]*|--force)\b)') { [Console]::Error.WriteLine('ui-reviewer never runs rm -rf: leave the cleanup for the main session and say so in your report'); exit 2 }"
 metadata:
-  version: "1.0.0"
-  last_updated: "2026-12-11"
+  version: "1.1.0"
+  last_updated: "2026-12-14"
 ---
 
 # UI reviewer
@@ -26,8 +26,8 @@ You check a finished, running user interface against the artboards it was design
 
 The main session handed you a brief. The brief carries, for each artboard:
 
-- the artifact name, the page, the label and the file name of the artboard, and what changed on it
-- a resolved link, or the path of a saved copy
+- the page, the label and the file name of the artboard, and what changed on it, and the artifact name when the brief gives a link
+- the path of a saved copy, or a resolved link
 
 It also carries:
 
@@ -47,7 +47,10 @@ Check each artboard in the order of the brief, and each state listed for it.
 
 **Reading an artboard.** Read it in the form the brief gives.
 
-- A saved copy under `.scratch/artifacts/`: read it with `Read`. This works with or without the `Artifact` tool.
+- A saved copy, under `.scratch/` or in a slice's `designs/` folder: read it with `Read`. This works with or without the `Artifact` tool. When the brief gives both a copy and a link, read the copy and do not open the link.
+  - A bundled copy is `<stem>.html`, linked to `design-system.css` in the same folder. Open it in a browser over a local http server (`playwright-cli` blocks `file:` URLs) to see it as designed.
+  - A raw copy is `<stem>.dc.html`. Read it as text.
+  - A brief that lists the files of an issue's design zip, unzipped under `.scratch/<name>-design/`, needs no artifact name and no link.
 - A link: open it with the `Artifact` tool (`action: read`, `path: project/<file>`, `out_dir` under `.scratch/artifacts/`).
 - A link that fails to open, or a link in a session with no `Artifact` tool, makes that artboard `could not check` with the reason. Never guess the design or give a verdict from memory.
 - An artboard with neither a link nor a saved copy is `could not check`, and the reason names the missing part.

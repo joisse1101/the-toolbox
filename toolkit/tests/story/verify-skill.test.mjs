@@ -10,7 +10,7 @@ const front = text.split('---')[1];
 
 test('the skill is named jois-story-verify, versioned, and may only run the story reader and writer scripts', () => {
   assert.match(front, /^name: jois-story-verify$/m);
-  assert.match(front, /^metadata:\n {2}version: "1\.3\.0"\n {2}last_updated: "\d{4}-\d{2}-\d{2}"$/m);
+  assert.match(front, /^metadata:\n {2}version: "1\.4\.0"\n {2}last_updated: "\d{4}-\d{2}-\d{2}"$/m);
   const allowed = /^allowed-tools: (.*)$/m.exec(front)[1];
   assert.match(allowed, /^Skill, /);
   for (const script of ['read-diagrams', 'write-diagram', 'read-story-context', 'read-backlog', 'write-review']) {
@@ -26,7 +26,7 @@ test('the skill holds no script, no package.json and no lib folder', () => {
   assert.equal(fs.existsSync(path.join(SKILL_DIR, 'lib')), false);
 });
 
-test('the skill names the nine checks, each with its severity', () => {
+test('the skill names the ten checks, each with its severity', () => {
   assert.match(text, /## The checks/);
   assert.match(text, /^1\. \*\*Stale slice\.\*\*.*Critical\.$/m);
   assert.match(text, /^2\. \*\*Document or diagram check fails\.\*\*.*Critical\.$/m);
@@ -37,7 +37,20 @@ test('the skill names the nine checks, each with its severity', () => {
   assert.match(text, /^7\. \*\*Feasibility against the code and the wiki's rules\.\*\*.*Warning\.$/m);
   assert.match(text, /^8\. \*\*Silent contradiction with a wiki page\.\*\*.*Warning\.$/m);
   assert.match(text, /^9\. \*\*Changes to existing specs against the wiki\.\*\*.*Warning\.$/m);
-  assert.match(text, /Run all nine, and say in the report which ran/);
+  assert.match(text, /^10\. \*\*A design artboard with no copy\.\*\*.*Warning\.$/m);
+  assert.match(text, /Run all ten, and say in the report which ran/);
+});
+
+test('an artboard with no copy is a warning that names the stem, the task and the fix, and a slice with no design has none', () => {
+  const check = /^10\. \*\*A design artboard with no copy\.\*\*(.*)$/m.exec(text)[1];
+  assert.match(check, /`copies:` section of `read-diagrams\.mjs <backlog> --slice <slice>`/);
+  assert.match(check, /`<stem> -> no copy`/);
+  assert.match(check, /names the stem and the task id of the task whose `Design` line cites it/);
+  assert.match(check, /apply and validate will open the live canvas for that artboard/);
+  assert.match(check, /run `jois-story-plan` on the slice again[\s\S]*`jois-story-design` when the `canvases:` section marks the stem's canvas `unresolved on this machine`/);
+  assert.match(check, /A slice with no `Design` line has no `copies:` section, so there is no finding, whether or not a `designs\/` folder exists/);
+  assert.match(check, /a slice whose every stem has a path has none either/);
+  assert.match(text, /an artboard with no copy and a confirmed finding of checks 7 to 9 are warnings/);
 });
 
 test('the project checks cite a path and a quoted line, and an unconfirmed finding is a suggestion', () => {

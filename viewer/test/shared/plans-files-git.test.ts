@@ -28,9 +28,13 @@ test('git status lists exactly the committed and user decides files of a mock .p
     git(repo, 'init', '--quiet');
     fs.writeFileSync(path.join(repo, '.gitignore'), gitignoreBlock({ dataDir: path.join(repo, '.plans'), root: repo })!);
     for (const row of PLANS_FILES) {
-      const file = path.join(repo, ...mockPath(row).split('/'));
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file, 'x\n');
+      // A folder row (a path ending in `/`) gets two files inside it.
+      const files = row.path.endsWith('/') ? ['a.dc.html', 'b.html'].map((name) => `${mockPath(row)}${name}`) : [mockPath(row)];
+      for (const rel of files) {
+        const file = path.join(repo, ...rel.split('/'));
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, 'x\n');
+      }
     }
     const listed = git(repo, 'status', '--porcelain', '--untracked-files=all').split('\n').filter(Boolean)
       .map((line) => line.slice(3)).filter((file) => file !== '.gitignore').sort();

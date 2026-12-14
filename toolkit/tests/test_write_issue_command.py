@@ -45,12 +45,51 @@ def test_front_matter_is_manual_only_and_versioned():
     assert re.search(r'metadata:\n  version: "\d+\.\d+\.\d+"\n  last_updated: "\d{4}-\d{2}-\d{2}"', front)
 
 
-def test_allowed_tools_hold_no_artifact_and_no_edit_tool():
-    entries = [e.strip() for e in _allowed_line().removeprefix("allowed-tools:").split(",")]
+def test_allowed_tools_export_and_zip_but_never_edit():
+    allowed = _allowed_line()
+    entries = [e.strip() for e in allowed.removeprefix("allowed-tools:").split(",")]
     names = {re.sub(r"\(.*", "", e) for e in entries}
 
-    assert "Artifact" not in names
-    assert not names & {"Edit", "Write", "MultiEdit", "NotebookEdit"}
+    assert {"Artifact", "Write"} <= names
+    assert not names & {"Edit", "MultiEdit", "NotebookEdit"}
+    assert "Bash(git check-ignore:*)" in allowed
+    assert "Bash(node *jois-story-plan*bundle-artboard.mjs*)" in allowed
+    assert "Compress-Archive" in allowed
+    assert "Bash(zip -j:*)" in allowed
+
+
+def test_never_list_allows_only_tracked_free_design_files_under_scratch():
+    text = _text()
+
+    assert "Never create, modify, rename or delete any tracked file" in text
+    assert "under `.scratch/`, which git ignores" in text
+
+
+def test_step_5_exports_bundles_and_zips_the_artboards():
+    text = _text()
+
+    assert "Run `git check-ignore .scratch/`" in text
+    assert "bundle-artboard.mjs" in text
+    assert "`.scratch/<name>-design/raw/`" in text
+    assert "say the plan skill is not installed, name `Install-Toolkit.ps1`" in text
+    assert ".scratch/<name>-design.zip" in text
+    assert "so `raw/` stays out of the zip" in text
+    assert "present no draft and end the turn" in text
+
+
+def test_the_scan_covers_the_exported_files_and_names_the_line():
+    text = _text()
+
+    assert "scan the text of every exported file" in text
+    assert "A hit in a file names the file and the line." in text
+
+
+def test_present_gives_the_zip_path_and_report_says_to_drag_it_in():
+    text = _text()
+
+    assert "give the zip's full path and the list of files in it" in text
+    assert "tell the user to drag the zip into the issue" in text
+    assert "Do not try to upload it" in text
 
 
 def test_task_template_lists_design_visuals_as_optional():
@@ -64,19 +103,24 @@ def test_task_template_lists_design_visuals_as_optional():
 def test_feature_design_block_holds_the_source_of_truth_statement():
     block = _design_block()
 
-    assert "The artboards are the source of truth." in block
-    assert "follow the board and report the difference" in block
+    assert "download the zip from this issue and unzip it into `.scratch/" in block
+    assert "The files are the source of truth for the look." in block
+    assert "reusing their markup where it fits the codebase" in block
+    assert "translating it into the codebase's own components" in block
+    assert "follow the file and report the difference" in block
     assert "the deviation is recorded" in block
 
 
-def test_feature_design_block_ends_with_the_ui_reviewer_line():
-    last_line = _design_block().strip().splitlines()[-1]
+def test_feature_design_block_ends_with_the_ui_reviewer_line_then_the_delete_line():
+    lines = _design_block().strip().splitlines()
 
-    assert "run the `ui-reviewer` agent" in last_line
+    assert "run the `ui-reviewer` agent against the files in `.scratch/" in lines[-2]
+    assert lines[-1].startswith("Delete `.scratch/")
+    assert "once the change is merged" in lines[-1]
 
 
 def test_the_how_to_check_line_names_no_skill():
-    last_line = _design_block().strip().splitlines()[-1]
+    last_line = _design_block().strip().splitlines()[-2]
 
     assert "skill" not in last_line.lower()
     assert "jois-" not in last_line
@@ -84,11 +128,11 @@ def test_the_how_to_check_line_names_no_skill():
 
 def test_the_design_block_example_uses_only_mock_names():
     block = _design_block()
-    artifact = re.search(r"^Artifact: (\S+)", block, re.MULTILINE).group(1)
+    zip_name = re.search(r"^Design files: `([^`]+)`", block, re.MULTILINE).group(1)
     pages = re.findall(r"^\| (\S+) \|", block, re.MULTILINE)
-    files = re.findall(r"`([^`]+\.dc\.html)`", block)
+    files = re.findall(r"`([^`]+\.html)`", block)
 
-    assert artifact.startswith("mock-")
+    assert zip_name.startswith("mock-") and zip_name.endswith(".zip")
     assert all(p.startswith("mock-") for p in pages if p not in ("Page", "---"))
     assert files and all(f.startswith("mock-") for f in files)
 
@@ -98,6 +142,13 @@ def test_the_file_holds_no_claude_ai_link():
 
     for needle in LINK_NEEDLES:
         assert needle not in text, needle
+
+
+def test_the_design_block_names_no_canvas_to_read_the_design_from():
+    block = _design_block()
+
+    assert "Artifact:" not in block
+    assert "canvas" not in block.split("\n", 2)[2]
 
 
 def test_the_bug_template_has_no_design_section():
