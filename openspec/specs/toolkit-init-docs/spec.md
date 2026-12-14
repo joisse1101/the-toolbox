@@ -36,8 +36,8 @@ The command SHALL ask about each write as its own yes/no question, in plain word
 - **THEN** it SHALL ask about them in two separate questions
 
 #### Scenario: A no is respected
-- **WHEN** the user answers no to adding the PR template line
-- **THEN** the command SHALL leave the PR template untouched and carry on with the next write
+- **WHEN** the user answers no to adding the docs-check workflow
+- **THEN** the command SHALL leave `.github/workflows/docs-check.yml` untouched and carry on with the next write
 
 ### Requirement: Nested docs layout
 The command SHALL set up the docs under `wiki/` at the repo root as pages in nested topic folders, with a hand-written `Home.md` and a hand-written `_Sidebar.md` at the top of `wiki/`. It SHALL NOT create a `docs/wiki/` folder. The flat pages for the GitHub wiki SHALL be built only in a temporary folder, never in the repo.
@@ -74,7 +74,7 @@ Everything the command manages SHALL sit between `jois-init:docs` begin and end 
 - **THEN** the command SHALL show the diff against the current template and ask before replacing the block
 
 ### Requirement: No silent overwrite
-The command SHALL NOT overwrite an existing `CLAUDE.md`, workflow file or PR template that holds no `jois-init:docs` markers without first showing the diff and getting a yes.
+The command SHALL NOT overwrite an existing `CLAUDE.md` or workflow file that holds no `jois-init:docs` markers without first showing the diff and getting a yes.
 
 #### Scenario: Existing workflow without markers
 - **WHEN** `.github/workflows/wiki-publish.yml` exists with different content and no markers
@@ -93,7 +93,7 @@ The command SHALL end with a one-line report, in the style of `jois-init:opsx`, 
 
 #### Scenario: Report after a full setup
 - **WHEN** the command finishes a setup in which the user agreed to every write
-- **THEN** the last line SHALL list each part (checker, builder, workflows, PR line, `CLAUDE.md` routing, OpenSpec guidance, docs standard) as added, replaced, unchanged or skipped
+- **THEN** the last line SHALL list each part (checker, builder, workflows, `CLAUDE.md` routing, OpenSpec guidance, docs standard) as added, replaced, unchanged or skipped, and SHALL hold no `PR line` field
 
 #### Scenario: Report on GitLab
 - **WHEN** the command finishes on GitLab
@@ -181,17 +181,6 @@ The shipped docs-check workflow SHALL run the checker on every pull request, not
 - **WHEN** a pull request renames a file that a page names in inline code
 - **THEN** the docs-check workflow SHALL fail
 
-### Requirement: Pull request checklist line
-The command SHALL offer one checklist line for the pull request template: if behavior changed, the affected page in `wiki/` was updated. It SHALL add the line between markers, creating the template when none exists. On GitHub the template SHALL be `.github/pull_request_template.md`, and on GitLab it SHALL be `.gitlab/merge_request_templates/Default.md`.
-
-#### Scenario: Template exists
-- **WHEN** a PR template exists and the user agrees
-- **THEN** the line SHALL be added between markers and the template's other text SHALL be unchanged
-
-#### Scenario: GitLab merge request template
-- **WHEN** the host is GitLab and the user agrees to the line
-- **THEN** the line SHALL be added to `.gitlab/merge_request_templates/Default.md` and `.github/pull_request_template.md` SHALL NOT be created
-
 ### Requirement: OpenSpec archive guidance
 When the project has an `openspec/config.yaml`, the command SHALL offer archive guidance between `jois-init:docs` markers in `operations.archive.guidance`, as part of the OpenSpec guidance write. The guidance SHALL tell the archiver to check, before archiving, that the docs work the change planned is done, and not to do that work itself: each page of the proposal's "Wiki pages" list exists when it is listed as `added` and is gone when it is listed as `removed`, every task in `tasks.md` that starts with `Docs task:` is ticked, and `python scripts/check_docs.py` passes. A page listed as `modified` that the archiver cannot confirm as changed SHALL be reported as a warning, not as a failure. When a check fails, the guidance SHALL tell the archiver to name what is missing, archive nothing and say to add or finish a docs task and run apply again. A proposal whose list says `Wiki pages: none` SHALL get the docs check only. A change whose proposal has no "Wiki pages" heading or line was planned before these rules, and the guidance SHALL tell the archiver to update the affected page in `wiki/` for it as before: list each new page in `wiki/_Sidebar.md`, link a new topic folder from `wiki/Home.md` and give it a row in the `CLAUDE.md` routing table, follow the apply guidance for how to write the page (the `## Current design` rule, and `wiki/Writing-The-Docs.md` when it exists), then run the checker and fix every problem it reports. It SHALL NOT touch the guidance managed by `jois-init:opsx`.
 
@@ -227,11 +216,15 @@ The templates the command ships SHALL include tests for the checker, the builder
 - **THEN** they SHALL publish to a local bare repository and reach no network host
 
 ### Requirement: Self-contained template package
-The templates SHALL ship in one folder under `toolkit/skills/` that holds everything the command copies, so that installing the toolkit by copy gives the command access to them without any other file from the repository.
+The templates SHALL ship in one folder under `toolkit/skills/`, `jois-init-docs-templates`, that holds everything `/jois-init:docs` copies, the two guidance templates `/jois-init:opsx` writes, in its `opsx/` folder, and the read-only check in its `check/` folder, so that installing the toolkit by copy gives both commands and the check their templates without any other file from the repository.
 
 #### Scenario: Project-scope install
 - **WHEN** the installer runs with project scope for the command and for the template skill
 - **THEN** the command SHALL find every template in that project's skills folder
+
+#### Scenario: opsx templates in the package
+- **WHEN** the template skill is installed
+- **THEN** its `opsx/` folder SHALL hold the apply and the archive guidance templates of `/jois-init:opsx`
 
 ### Requirement: Publish workflow runs the builder
 The shipped checker SHALL fail when `.github/workflows/wiki-publish.yml` exists and no non-comment line in it runs `build_wiki.py` with `--out`. It SHALL name `file:line` and say that `.md` links would reach the wiki unrewritten. It SHALL pass when the file does not exist, and it SHALL NOT depend on which folder holds the scripts.
@@ -376,7 +369,7 @@ The command SHALL decide the host from the `origin` remote URL in its `https://`
 
 #### Scenario: No answer to the host question
 - **WHEN** the host question gets no answer
-- **THEN** the command SHALL write no workflow, publisher, hook, PR line or routing block, and SHALL say which parts it skipped
+- **THEN** the command SHALL write no workflow, publisher, hook or routing block, and SHALL say which parts it skipped
 
 ### Requirement: GitLab publisher
 On GitLab the command SHALL offer `scripts/publish_wiki.py` and its tests instead of the two workflows. The script SHALL publish `wiki/` to the project's GitLab wiki from the user's machine. It SHALL find the wiki at the `origin` address with `.git` replaced by `.wiki.git`, unless an address is given. It SHALL build and clone only in a temporary folder, and SHALL run the docs checker first and refuse to publish when it fails.
@@ -598,3 +591,22 @@ After a yes to the OpenSpec guidance write, the command SHALL look for entries o
 #### Scenario: Hand-written rules entry
 - **WHEN** `rules.tasks` holds a hand-written entry that names `wiki/`
 - **THEN** the command SHALL name it in its findings and SHALL NOT change it
+
+### Requirement: Legacy pull request checklist line offered for removal
+On a re-run, when the host's PR template (`.github/pull_request_template.md` on GitHub, `.gitlab/merge_request_templates/Default.md` on GitLab) holds a `jois-init:docs` block, the command SHALL show its removal as a diff and ask on its own yes/no question. A yes SHALL remove the lines from the begin marker to the end marker, and SHALL delete the file when only blank lines remain. A no SHALL leave the file as it is.
+
+#### Scenario: Removal accepted
+- **WHEN** `.github/pull_request_template.md` holds the old checklist block and other text, and the user answers yes
+- **THEN** the block's lines SHALL be gone and every other line SHALL be unchanged
+
+#### Scenario: File held only the block
+- **WHEN** `.gitlab/merge_request_templates/Default.md` holds only the old checklist block on GitLab and the user answers yes
+- **THEN** the file SHALL be deleted
+
+#### Scenario: Removal declined
+- **WHEN** the user answers no to the removal
+- **THEN** the file SHALL be unchanged and the report SHALL show `PR line: kept (legacy)`
+
+#### Scenario: No old block
+- **WHEN** the host's PR template holds no `jois-init:docs` block, or does not exist
+- **THEN** the command SHALL ask no PR template question and the report SHALL hold no `PR line` field

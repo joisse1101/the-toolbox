@@ -12,7 +12,7 @@ The host decides which files the command writes, so the command reads it once, a
 
 Any other host name, or a repo with no `origin`, gets one question: is the project on GitHub or GitLab? The question names the evidence the command found, which is `.github/workflows/`, `.gitlab/` or `.gitlab-ci.yml`, each only when it exists. The command never calls `gh` or `glab` to find the host, because it needs neither tool otherwise and the user is there to answer.
 
-When the question gets no answer, such as in a headless run, the host stays unknown. The command then writes only the parts that do not depend on the host, which are the checker, the builder, their tests, the starter pages, the docs standard page and the OpenSpec guidance. It skips the workflows, the publisher, the hook, the PR line and the routing block, and says which it skipped. A repo with no `origin` still gets the setup as far as the host allows, but the wiki cannot be published until an `origin` exists.
+When the question gets no answer, such as in a headless run, the host stays unknown. The command then writes only the parts that do not depend on the host, which are the checker, the builder, their tests, the starter pages, the docs standard page and the OpenSpec guidance. It skips the workflows, the publisher, the hook and the routing block, and says which it skipped. A repo with no `origin` still gets the setup as far as the host allows, but the wiki cannot be published until an `origin` exists.
 
 ## What it writes
 
@@ -29,23 +29,27 @@ On GitHub the command also writes:
 
 - `.github/workflows/docs-check.yml`: runs the checker on every pull request.
 - `.github/workflows/wiki-publish.yml`: publishes the pages to the wiki.
-- One checklist line in `.github/pull_request_template.md`, created when the template is missing. <!-- docs-check: ignore -->
 
 On GitLab the command writes no workflow, because the project has no CI runner to run one. It writes these instead:
 
 - `scripts/publish_wiki.py` and `scripts/tests/test_publish_wiki.py`: the publisher and its tests (see [The GitLab publisher](#the-gitlab-publisher)). <!-- docs-check: ignore -->
 - A git `pre-push` hook that runs the checker before each push (see [The pre-push hook](#the-pre-push-hook)).
-- One checklist line in `.gitlab/merge_request_templates/Default.md`, the file GitLab uses as the default merge request description. The command creates it when it is missing. <!-- docs-check: ignore -->
 
 The command offers the publisher and the hook only when the checker is there, so a refused checker also skips both. It ends with a one-line report, each part marked `added`, `replaced`, `unchanged` or `skipped`.
 
 ## The report
 
-The line starts with the host (`host: github`, `host: gitlab` or `host: unknown`) and then lists the parts. On GitHub it holds a `workflows` field. On GitLab it holds `publisher` and `pre-push hook` fields and no `workflows` field, because the workflows are not written there. When the host is unknown, each field that depends on the host (`workflows`, `publisher`, `pre-push hook`, `PR line`, `CLAUDE.md routing`) shows `skipped`. A foreign hook, or a set `core.hooksPath`, gives `pre-push hook: skipped`. The `OpenSpec guidance` field covers all four OpenSpec blocks: it is `replaced` when any block was replaced, otherwise `added` when any was added, otherwise `unchanged`.
+The line starts with the host (`host: github`, `host: gitlab` or `host: unknown`) and then lists the parts. On GitHub it holds a `workflows` field. On GitLab it holds `publisher` and `pre-push hook` fields and no `workflows` field, because the workflows are not written there. When the host is unknown, each field that depends on the host (`workflows`, `publisher`, `pre-push hook`, `CLAUDE.md routing`) shows `skipped`. A foreign hook, or a set `core.hooksPath`, gives `pre-push hook: skipped`. The `OpenSpec guidance` field covers all four OpenSpec blocks: it is `replaced` when any block was replaced, otherwise `added` when any was added, otherwise `unchanged`.
 
 The line ends with a `docs standard` field on both hosts. It covers `wiki/Writing-The-Docs.md` and its two link appends, and it does not depend on the host, so it shows `added` on an unknown host when the page was written. It is separate from `builder`, which keeps covering the starter Home and sidebar. The value starts from the page itself. A page that is unchanged but got a link append reports `added`. When a link append is declined, the field names the page and the links apart, as `page=added, links=skipped (declined)`, because the check keeps failing until the link is added.
 
 When the other host's managed files exist, for example a marked `wiki-publish.yml` in a project that is now on GitLab, the command names them in its findings and again after the report. It says they do not run on this host and deletes none of them, because a project may be moving and the user decides.
+
+## The old PR checklist line
+
+Earlier versions of the command also added one checklist line to the host's PR template, asking whether the affected wiki page was updated. It is no longer written. The line predates `/jois-git:write-pr`, which builds the PR body from its own template, and the wiki duty it reminded of is enforced by the OpenSpec docs rules and by `scripts/check_docs.py`.
+
+A re-run looks in the host's PR template (`.github/pull_request_template.md` on GitHub, `.gitlab/merge_request_templates/Default.md` on GitLab). When it finds a `jois-init:docs` block there, it shows the removal as a diff and asks on its own question. A yes removes the marker lines and the lines between them, keeps every other line, and deletes the file when only blank lines remain. A no keeps the file, and the report shows `PR line: kept (legacy)`. A removal shows `PR line: removed`. When there is no old block, the report holds no `PR line` field. On an unknown host the command asks nothing and names the block in its findings, and a PR template of the other host is never touched. The block can also be deleted by hand. <!-- docs-check: ignore -->
 
 ## The nested layout
 
@@ -166,6 +170,41 @@ The docs standard page is the mixed case. Its title and standard text sit betwee
 A project set up with only the older archive block gets that block replaced and the three planning blocks added in one write, and the report shows `OpenSpec guidance: replaced`. When all four blocks match their templates, the command asks nothing and reports `unchanged`. Changes planned before the rules keep working through the archive block's older path, so a re-run does not block them.
 
 A project that moves between hosts keeps the old host's files, and a hand-written `scripts/publish_wiki.py` with no markers, like the one a GitLab project may already have, is shown as a diff and replaced only after a yes. <!-- docs-check: ignore -->
+
+## Checking a project against the templates
+
+A read-only script tells you whether the blocks of a project still match the current templates, so a dashboard or a person can see which projects need a re-run. It writes nothing, calls no model and no network service, and needs only Python and `git`. <!-- docs-check: ignore -->
+
+The script is `check/check_init.py` in the `jois-init-docs-templates` skill. After `.\Install-Toolkit.ps1 -Skill jois-init-docs-templates` it sits at `~/.claude/skills/jois-init-docs-templates/check/check_init.py`. <!-- docs-check: ignore --> A machine installed before this script existed needs that reinstall first. The `check/` folder is never copied into a project.
+
+Run it with the project folder and one command, `opsx` or `docs`:
+
+```
+python ~/.claude/skills/jois-init-docs-templates/check/check_init.py <project folder> docs
+```
+
+It prints one JSON object and exits 0. A bad command or a missing folder prints a message on standard error, prints no report and exits with a non-zero code.
+
+- `command`: `opsx` or `docs`.
+- `status`: one of four values, below.
+- `blocks`: one entry per expected block, each with `file` (the path relative to the project, with `/`), `section` (the YAML list that holds the block, or `null`) and `state`.
+
+The four statuses:
+
+- `not-applicable`: the project has no `openspec/` folder (for `opsx`) or no `wiki/` folder (for `docs`). `blocks` is empty.
+- `not-set-up`: no file the check reads holds a begin marker of the command.
+- `outdated`: at least one block is `stale` or `missing`.
+- `up-to-date`: every block is `current`.
+
+The three states of a block:
+
+- `current`: the lines between its markers equal the template's. Line endings and the indent common to all lines of the block are ignored.
+- `stale`: the lines differ, or a whole-file template exists in the project without markers.
+- `missing`: the expected block is not found, for example a shared file that has no markers or does not exist.
+
+Blocks in `openspec/config.yaml` are matched to their template by the YAML list that holds them (`rules.proposal`, `rules.tasks`, `operations.apply.guidance`, `operations.archive.guidance`), so an opsx block and a docs block in one list are each checked only by their own command. For `docs` the script reads the host from the `origin` remote with the same rules the command uses, finds the `pre-push` hook in the folder `git rev-parse --git-path hooks` names, and expects only the files of that host. On an unknown host it expects only the host-neutral blocks.
+
+The command lets you decline single parts, and nothing records a decline. So a whole-file template (a script, a test, a workflow or the hook) is left out of the report when its file does not exist, and the project can still be `up-to-date`. The OpenSpec blocks, the routing block and the docs standard page are always expected, the OpenSpec blocks only when `openspec/config.yaml` exists. Text outside the markers, such as the routing table rows below the routing block, never changes the result, and the old `PR line` block is not listed.
 
 ## What is unchecked
 

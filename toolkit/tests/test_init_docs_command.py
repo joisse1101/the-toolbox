@@ -186,7 +186,7 @@ def test_host_section_writes_only_neutral_parts_without_an_answer():
         "the checker, the builder, their tests, the starter pages, the docs standard page and the OpenSpec guidance"
         in host
     )
-    assert "Skip the workflows, the publisher, the hook, the PR line and the routing block, and say which parts were skipped" in host
+    assert "Skip the workflows, the publisher, the hook and the routing block, and say which parts were skipped" in host
 
 
 def test_host_section_never_calls_a_host_cli_and_keeps_going_without_origin():
@@ -206,7 +206,7 @@ def test_step_1_reports_the_host_and_managed_files_of_the_other_host():
 
 def test_step_3_writes_the_workflow_on_github_and_no_workflow_on_gitlab():
     step = _step(3, 4)
-    assert "On GitHub, ask separately about `.github/workflows/docs-check.yml`" in step
+    assert "On GitHub, ask about `.github/workflows/docs-check.yml`" in step
     assert "On GitLab, write no workflow" in step
 
 
@@ -228,11 +228,25 @@ def test_step_3_pins_the_gitlab_hook_rules():
     assert "Skip the hook when step 2 was refused" in step
 
 
-def test_step_3_sends_the_pr_line_to_the_merge_request_template_on_gitlab():
+def test_step_3_offers_to_remove_the_legacy_pr_line_on_its_own_question():
     step = _step(3, 4)
-    assert "On GitHub it goes into `.github/pull_request_template.md`" in step
-    assert "On GitLab it goes into `.gitlab/merge_request_templates/Default.md`" in step
-    assert "Create the template with the block when none exists" in step
+    assert "**The old PR line.**" in step
+    assert "`.github/pull_request_template.md` on GitHub" in step
+    assert "`.gitlab/merge_request_templates/Default.md` on GitLab" in step
+    assert "show its removal as a diff and ask on its own question" in step
+    assert "removes the begin marker line, the end marker line and the lines between them" in step
+    assert "When only blank lines remain, delete the file" in step
+    assert "Report `PR line: removed`" in step
+    assert "Report `PR line: kept (legacy)`" in step
+    assert "On an unknown host, ask nothing" in step
+    assert "A PR template of the other host is never touched" in step
+    assert "`/jois-git:write-pr`" in step
+    assert "pr-checklist-line" not in _text()
+
+
+def test_step_8_reads_back_a_pr_template_with_a_removed_block():
+    step = _text().split("\n8. **", 1)[1].split("\n9. **", 1)[0]
+    assert "Read a PR template that had its old block removed back too" in step
 
 
 def test_step_5_writes_the_publish_workflow_on_github_and_the_publisher_on_gitlab():
@@ -256,14 +270,19 @@ def test_step_9_names_the_unchecked_first_publish_for_the_host():
 
 def test_report_lists_the_fields_per_host():
     text = _text()
-    assert "host: github | checker: added | builder: added | workflows: added | PR line: added" in text
+    assert "host: github | checker: added | builder: added | workflows: added | CLAUDE.md routing" in text
     assert (
-        "host: gitlab | checker: added | builder: added | publisher: added | pre-push hook: added | PR line: added"
+        "host: gitlab | checker: added | builder: added | publisher: added | pre-push hook: added | CLAUDE.md routing"
         in text
     )
     gitlab_line = next(line for line in text.splitlines() if line.strip().startswith("host: gitlab"))
     assert "workflows" not in gitlab_line
     assert "`host: unknown`" in text
+    report_lines = [line for line in text.splitlines() if line.strip().startswith("host: ")]
+    assert len(report_lines) == 3
+    assert not any("PR line" in line for line in report_lines)
+    assert "`PR line` (only when step 3 found an old block" in text
+    assert "`removed` or `kept (legacy)`" in text
     assert "`publisher` (GitLab only)" in text
     assert "`pre-push hook` (GitLab only)" in text
 
@@ -344,11 +363,11 @@ def test_gitlab_routing_template_has_the_same_table_and_different_bullets():
 
 def test_command_is_versioned_for_the_openspec_planning_rules():
     frontmatter = _frontmatter()
-    assert re.search(r'version: "1\.8\.0"', frontmatter)
-    assert 'last_updated: "2026-12-10"' in frontmatter
+    assert re.search(r'version: "1\.9\.0"', frontmatter)
+    assert 'last_updated: "2026-12-14"' in frontmatter
     skill = (TEMPLATES / "SKILL.md").read_text(encoding="utf-8")
-    assert 'version: "1.7.0"' in skill
-    assert 'last_updated: "2026-12-11"' in skill
+    assert 'version: "1.8.0"' in skill
+    assert 'last_updated: "2026-12-14"' in skill
 
 
 # Found by the live run (task 5.1)

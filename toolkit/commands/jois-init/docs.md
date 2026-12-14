@@ -1,11 +1,11 @@
 ---
 name: "JOIS: Init Docs"
-description: "Set up the docs process in this project, for GitHub or GitLab: nested pages in wiki/, a drift checker, a builder, a one-way wiki publish (workflows on GitHub, a publish script and a pre-push hook on GitLab), a PR checklist line and a docs standard page"
+description: "Set up the docs process in this project, for GitHub or GitLab: nested pages in wiki/, a drift checker, a builder, a one-way wiki publish (workflows on GitHub, a publish script and a pre-push hook on GitLab) and a docs standard page"
 allowed-tools: Bash(git status:*), Bash(git remote:*), Bash(git diff:*), Bash(git rev-parse:*), Bash(git config --get:*), Bash(chmod +x:*), Bash(python scripts/build_wiki.py:*), Bash(python scripts/check_docs.py:*), Bash(python -m pytest scripts/tests:*), Bash(openspec list:*), Bash(openspec status:*), Read, Glob, Edit, Write
 disable-model-invocation: true
 metadata:
-  version: "1.8.0"
-  last_updated: "2026-12-10"
+  version: "1.9.0"
+  last_updated: "2026-12-14"
 ---
 
 Set the docs process up in the project this runs in.
@@ -49,7 +49,7 @@ Classify the host:
 - A host name containing `gitlab` means GitLab.
 - Any other host, or no `origin`, means the host is not known. Ask one question: is the project on GitHub or GitLab? Name the evidence found: `.github/workflows/`, `.gitlab/` and `.gitlab-ci.yml`, each only when it exists.
 
-When the question gets no answer, such as in a headless run, the host stays unknown. Then write only the host-neutral parts: the checker, the builder, their tests, the starter pages, the docs standard page and the OpenSpec guidance. Skip the workflows, the publisher, the hook, the PR line and the routing block, and say which parts were skipped.
+When the question gets no answer, such as in a headless run, the host stays unknown. Then write only the host-neutral parts: the checker, the builder, their tests, the starter pages, the docs standard page and the OpenSpec guidance. Skip the workflows, the publisher, the hook and the routing block, and say which parts were skipped.
 
 Never call `glab` or `gh` to find the host. A repo with no `origin` still gets the setup, as far as the host allows.
 
@@ -74,11 +74,11 @@ Never call `glab` or `gh` to find the host. A repo with no `origin` still gets t
 
 ## Files without markers
 
-- This covers an existing `CLAUDE.md`, workflow file, script, PR template or `openspec/config.yaml` that holds no `jois-init:docs` markers.
+- This covers an existing `CLAUDE.md`, workflow file, script or `openspec/config.yaml` that holds no `jois-init:docs` markers.
 - If it is the same as the template, ignoring line endings, report it as unchanged.
 - Otherwise show the diff and ask before changing it.
 - A whole-file template (script, test, workflow): a yes replaces the file.
-- A section template (`CLAUDE.md` routing, PR line, OpenSpec guidance): a yes adds the block and keeps the rest of the file. The OpenSpec section template is four blocks, one per list, written as step 7 says. The `CLAUDE.md` routing section also brings its starter table, unless the file already has a routing table (step 6).
+- A section template (`CLAUDE.md` routing, OpenSpec guidance): a yes adds the block and keeps the rest of the file. The OpenSpec section template is four blocks, one per list, written as step 7 says. The `CLAUDE.md` routing section also brings its starter table, unless the file already has a routing table (step 6).
 - Add a section after one blank line, and write it in the target file's line ending (LF or CRLF), so the file never mixes the two.
 - A YAML block is the exception to the blank line: it goes at the end of its list with no blank line.
 - On a no, leave the file untouched and report `skipped`.
@@ -99,14 +99,18 @@ Never call `glab` or `gh` to find the host. A repo with no `origin` still gets t
    - Why: the checker fails the build when a page drifts from the repo, and the builder makes the flat wiki pages.
    - Ask once per file, as the Rules say. A file that matches its template is reported as unchanged and not asked about.
    - The scripts need only Python.
-3. **Add the docs check and the PR line.**
-   - On GitHub, ask separately about `.github/workflows/docs-check.yml` (from `workflows/docs-check.yml`) and about the PR checklist line.
+3. **Add the docs check.**
+   - On GitHub, ask about `.github/workflows/docs-check.yml` (from `workflows/docs-check.yml`).
    - The workflow runs the checker on every pull request.
-   - On GitLab, write no workflow. Ask separately about the `pre-push` hook and about the PR checklist line.
+   - On GitLab, write no workflow. Ask about the `pre-push` hook.
    - On an unknown host, skip both and say so.
-   - The PR line comes from `pr-checklist-line.md`. On GitHub it goes into `.github/pull_request_template.md`. On GitLab it goes into `.gitlab/merge_request_templates/Default.md`.
-   - Create the template with the block when none exists.
-   - Otherwise add the block and leave the other text as it is.
+   - **The old PR line.** Earlier versions of this command added one checklist line to the host's PR template. It is no longer written, because it predates `/jois-git:write-pr`, which builds the PR body from its own template, and the wiki duty it reminded of is enforced by the OpenSpec docs rules and by `scripts/check_docs.py`. A re-run offers to remove an old one.
+     - Look in the host's PR template: `.github/pull_request_template.md` on GitHub, `.gitlab/merge_request_templates/Default.md` on GitLab. When the file is missing or holds no `jois-init:docs` block, ask nothing and add no `PR line` field to the report.
+     - When it holds a block, show its removal as a diff and ask on its own question.
+     - A yes removes the begin marker line, the end marker line and the lines between them. Every other line stays, in the file's own line ending. When only blank lines remain, delete the file. Report `PR line: removed`.
+     - A no leaves the file as it is. Report `PR line: kept (legacy)`.
+     - On an unknown host, ask nothing. Name the block in the findings when a PR template of either host holds one.
+     - A PR template of the other host is never touched. Step 1 names it with the other host's managed files.
    - **The GitLab hook.** The template is `hooks/pre-push`. It runs `scripts/check_docs.py` before each push, because the project has no CI runner.
      - The target is the file `pre-push` in the folder that `git rev-parse --git-path hooks` names.
      - Write it with LF line endings, exactly as the template has them, even when the installed template copy has CRLF. Then run `chmod +x` on it.
@@ -203,6 +207,7 @@ Never call `glab` or `gh` to find the host. A repo with no `origin` still gets t
    - Read a written hook back too, and check it has no CRLF line endings.
    - Read `wiki/Writing-The-Docs.md` back too, and check its begin and end marker lines appear once each.
    - Read a Home or sidebar that got a link append back, and check it holds that one line and the rest is as before.
+   - Read a PR template that had its old block removed back too. Check that no `jois-init:docs` marker line remains and the other lines are as before, or that the file is gone when the block was its only content.
    - The routing table carries no markers, so the read-back does not look for any around it. After a migration, read `CLAUDE.md` again and check that every row and every hand-written line of the old file is still there.
    - List a part as added only after this read-back matched.
 9. **Report in one line**, in the form below.
@@ -215,19 +220,19 @@ Never call `glab` or `gh` to find the host. A repo with no `origin` still gets t
    On GitHub:
 
    ```
-   host: github | checker: added | builder: added | workflows: added | PR line: added | CLAUDE.md routing: skipped | OpenSpec guidance: skipped | docs standard: added
+   host: github | checker: added | builder: added | workflows: added | CLAUDE.md routing: skipped | OpenSpec guidance: skipped | docs standard: added
    ```
 
    On GitLab:
 
    ```
-   host: gitlab | checker: added | builder: added | publisher: added | pre-push hook: added | PR line: added | CLAUDE.md routing: skipped | OpenSpec guidance: skipped | docs standard: added
+   host: gitlab | checker: added | builder: added | publisher: added | pre-push hook: added | CLAUDE.md routing: skipped | OpenSpec guidance: skipped | docs standard: added
    ```
 
-   When the host is not known, the line starts with `host: unknown`, and each host-dependent field (`workflows`, `publisher`, `pre-push hook`, `PR line`, `CLAUDE.md routing`) shows `skipped`. The last field, `docs standard`, does not depend on the host, so it still shows `added` when the page was written:
+   When the host is not known, the line starts with `host: unknown`, and each host-dependent field (`workflows`, `publisher`, `pre-push hook`, `CLAUDE.md routing`) shows `skipped`. The last field, `docs standard`, does not depend on the host, so it still shows `added` when the page was written:
 
    ```
-   host: unknown | checker: added | builder: added | workflows: skipped | PR line: skipped | CLAUDE.md routing: skipped | OpenSpec guidance: skipped | docs standard: added
+   host: unknown | checker: added | builder: added | workflows: skipped | CLAUDE.md routing: skipped | OpenSpec guidance: skipped | docs standard: added
    ```
 
    Each field takes one value: `added`, `replaced`, `unchanged`, `skipped` or `skipped (declined)`.
@@ -237,7 +242,8 @@ Never call `glab` or `gh` to find the host. A repo with no `origin` still gets t
    - `workflows` (GitHub only): `docs-check.yml` and `wiki-publish.yml`. If the two differ, write `docs-check=added, wiki-publish=skipped (declined)` when a replacement was declined.
    - `publisher` (GitLab only): `scripts/publish_wiki.py` and its test.
    - `pre-push hook` (GitLab only): the hook in the hooks folder. A foreign hook, or a set `core.hooksPath`, gives `skipped`.
-   - `PR line`, `CLAUDE.md routing` and `OpenSpec guidance`: the block in its file. For `CLAUDE.md routing`, `replaced` also covers a migration the user accepted and `skipped (declined)` a migration the user refused.
+   - `PR line` (only when step 3 found an old block in the host's PR template): `removed` or `kept (legacy)`. It is the one field with these values, and it sits right after the host fields. When no old block was found, the line holds no `PR line` field.
+   - `CLAUDE.md routing` and `OpenSpec guidance`: the block in its file. For `CLAUDE.md routing`, `replaced` also covers a migration the user accepted and `skipped (declined)` a migration the user refused.
      - `OpenSpec guidance` covers all four blocks of step 7. It is `replaced` when any block was replaced, otherwise `added` when any block was added, otherwise `unchanged`. A removed hand-written line does not change it.
    - `docs standard`: `wiki/Writing-The-Docs.md` and its two link appends. It is separate from `builder`, which keeps covering the starter Home and sidebar.
      - Start from the value of the page itself: `added`, `replaced`, `unchanged`, `skipped` (step 2 was refused) or `skipped (declined)`.
