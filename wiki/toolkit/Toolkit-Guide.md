@@ -98,7 +98,7 @@ The toolkit holds sixteen rules, in `toolkit/rules/`. The [Rules](Rules.md) page
 
 ## Agents
 
-The toolkit holds five agents, in `toolkit/agents/`. A command or the main session dispatches them, so you do not run them yourself.
+The toolkit holds seven agents, in `toolkit/agents/`. A command or the main session dispatches them, so you do not run them yourself.
 
 | Agent | What it does | Dispatched by |
 | --- | --- | --- |
@@ -107,10 +107,12 @@ The toolkit holds five agents, in `toolkit/agents/`. A command or the main sessi
 | `jois-worker` | Does one ordinary delegated task that needs no skill and reports back. It uses the Sonnet model, has no `Skill` tool so its context carries no skills list, and has a 40-turn limit. A hook blocks `git commit`, `git push` and `gh`. | Claude, following the `jois-env-subagents` rule |
 | `code-validator` | Tests one group of claims in a throwaway checkout and reports one verdict per claim with its evidence. It has a 40-turn limit and no edit tools, but it has the `Artifact` tool to open the artboards linked to claims. Hooks block `git commit`, `git push`, `gh` and a recursive and forced `rm`. | `/jois-code:validate` |
 | `ui-reviewer` | Checks a finished, running user interface against the artboards it was designed on, and reports one verdict per artboard and state with its evidence. It drives the page at each artboard's width, tests the interactions the artboards show, and applies the checklist of the `jois-design-ui-principles` skill, so that skill must be installed (without it the principles check reports `could not check`). It uses the Sonnet model and has a 50-turn limit. It has no edit tools, but it has the `Artifact` tool to open linked artboards, and it can read a saved copy under `.scratch/artifacts/` without it. Hooks block `git commit`, `git push`, `gh` and a recursive and forced `rm`. | The main session once a UI change is built, or the how-to-check line of an issue |
+| `ui-designer` | Draws and changes artboards on a pages canvas from the brief of the shared design loop, and returns a summary with the canvas version before its first publish and no artboard markup. It reads the design system and the canvas once, draws from the design system, then the repo's tokens, then defaults, edits an artboard in place under its file name, and holds every deletion as pending until the brief says the user said yes. It writes no file of the project. It uses the Sonnet model, has an 80-turn limit and needs the `jois-design-ui-principles` skill. It has the `Artifact` tool. Hooks block `git commit`, `git push`, `gh` and a recursive and forced `rm`. | The design loop, resumed for each review round and for the deletions |
+| `artboard-reviewer` | Reads the markup of the artboards on a pages canvas through one lens, `visual` (the checklist of `jois-design-ui-principles` and the design system's tokens) or `ux` (flows, states, error messages and copy). It reports findings that each name an artboard and a fix, skips artboards pending deletion, and lists what a rendered image would have been needed for. It uses the Sonnet model and has a 40-turn limit. It has no shell and no edit tools, and it never publishes, but it has the `Artifact` tool to read the artboards. | The design loop, two at a time (one per lens) in each review round |
 
 Each agent's model follows the model-choice record, `toolkit/benchmark/model-choices.md`, and `python toolkit/check_toolkit.py` fails when an agent file names another model than its row. The record starts as the baseline in the table above and changes only by the rule on the [Benchmark](Benchmark.md) page. A changed agent file reaches `~/.claude` only after a reinstall that you approve.
 
-A hook is a check that runs before a tool call and can refuse it. The task agent, the worker, the validator, the UI reviewer and the test runner each carry one so they cannot commit, push or call GitHub.
+A hook is a check that runs before a tool call and can refuse it. The task agent, the worker, the validator, the UI reviewer, the UI designer and the test runner each carry one, so they cannot commit, push or call GitHub.
 
 `/jois-code:apply` needs `task-applier` installed and stops without it. It also looks for `test-runner`, and when that is missing it names the missing agent and stops before the last group, which holds the test task. The slice form `/jois-code:apply slice <backlog>/<slice>` also needs the `jois-story-plan` skill installed, and stops with a note naming `Install-Toolkit.ps1` without it.
 
