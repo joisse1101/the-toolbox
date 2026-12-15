@@ -1,5 +1,6 @@
 // Records where the design canvases live: the only thing the jois-story-design skill writes into designs.json, which is git-ignored
-// because it holds the claude.ai links. Usage, one request as JSON on stdin, in one of three forms:
+// because it holds the claude.ai links. Inside a git repository the write is refused, and nothing is written, when git does not
+// ignore the file or already tracks it (node ensure-ignored.mjs <path> adds the line). Usage, one request as JSON on stdin, in one of three forms:
 //   node <skill folder>/write-design-pointer.mjs <backlog name> [--check]
 //   { "designSystem": { "title", "url" } }                               sets or replaces the design system
 //   { "canvas": { "name", "title", "url", "pages"?: true } }              adds a canvas name (lowercase words joined by hyphens);
@@ -20,10 +21,20 @@ import { describeParseError, writeAtomic } from './lib/skill-support/write-atomi
 import { dataDirOrThrow } from './lib/skill-support/resolve-data-dir.mjs';
 import { backlogDir } from './lib/storage/backlog-paths.mjs';
 import { shown } from './lib/skill-support/paths.mjs';
+import { checkIgnored } from './lib/skill-support/git-ignore-guard.mjs';
 import { DESIGNS_KEY_ORDER as KEY_ORDER, FORMS_WITH_SCOPE, checkPointerRequest, isRecord } from './lib/skill-support/design-pointer.mjs';
 
 export const DESIGNS_FILE = 'designs.json';
 const FORMS = FORMS_WITH_SCOPE;
+
+// Why git must not see the file, or null when the write may go ahead (also outside a git repository).
+function guardProblem(file) {
+  const status = checkIgnored(file);
+  const shownPath = path.relative(process.cwd(), file).split(path.sep).join('/');
+  if (status === 'tracked') return `git tracks ${shownPath}, so ignoring it would not help. Run \`git rm --cached ${shownPath}\` yourself, then try again.`;
+  if (status === 'not-ignored') return `git does not ignore ${shownPath}, and it holds claude.ai links. Add its line to .gitignore (node ensure-ignored.mjs ${shownPath} does it), then try again.`;
+  return null;
+}
 
 const sameScope = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const scopeText = (s) => (s.type === 'epic' ? `Epic: ${s.epic}` : s.type === 'feature' ? `Feature: ${s.epic} > ${s.feature}` : `Story: ${s.epic} > ${s.feature} > ${s.title}`);
@@ -132,6 +143,8 @@ function prepare({ dataDir, name, input }) {
 export function checkDesignPointer({ dataDir = dataDirOrThrow(), name, input }) {
   const p = prepare({ dataDir, name, input });
   if (!p.ok) return p;
+  const problem = guardProblem(p.file);
+  if (problem) return { ok: false, errors: [problem] };
   const would = p.action === 'unchanged' ? `${p.label} is already recorded; unchanged` : `would record ${p.label}`;
   return { ok: true, changed: false, action: p.action, text: `Check passed; nothing was written. ${would}.` };
 }
@@ -140,6 +153,8 @@ export function checkDesignPointer({ dataDir = dataDirOrThrow(), name, input }) 
 export function writeDesignPointer({ dataDir = dataDirOrThrow(), name, input }) {
   const p = prepare({ dataDir, name, input });
   if (!p.ok) return p;
+  const problem = guardProblem(p.file);
+  if (problem) return { ok: false, errors: [problem] };
   if (p.action === 'unchanged') return { ok: true, changed: false, action: 'unchanged', text: `Unchanged: ${p.label} is already recorded in ${DESIGNS_FILE}.` };
   const failure = writeAtomic(p.dir, DESIGNS_FILE, `${JSON.stringify(p.expected, null, 2)}\n`);
   if (failure) return { ok: false, errors: [failure] };
