@@ -401,11 +401,23 @@ def test_gitlab_routing_template_has_the_same_table_and_different_bullets():
 
 def test_command_is_versioned_for_the_openspec_planning_rules():
     frontmatter = _frontmatter()
-    assert re.search(r'version: "1\.11\.0"', frontmatter)
+    assert re.search(r'version: "1\.11\.1"', frontmatter)
     assert 'last_updated: "2026-12-14"' in frontmatter
     skill = (TEMPLATES / "SKILL.md").read_text(encoding="utf-8")
     assert 'version: "1.9.2"' in skill
     assert 'last_updated: "2026-12-14"' in skill
+
+
+def test_whole_file_question_names_the_lost_edits_and_the_ownership_line():
+    section = _section("Files without markers")
+    assert "the question says that the file has no markers" in section.lower()
+    assert "names the repo's own edits by a short summary of the diff" in section
+    assert "a yes replaces the file and loses those edits" in section
+    assert "When a line in the file states that the repo owns it, the question names that line" in section
+
+
+def test_step_2_points_the_per_file_question_at_the_files_without_markers_section():
+    assert 'as the Rules say in the section "Files without markers"' in _step(2, 3)
 
 
 def test_publish_workflow_finds_the_last_bot_publish_as_fixed_text():
