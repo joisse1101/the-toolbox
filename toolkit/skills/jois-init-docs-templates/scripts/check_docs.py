@@ -44,6 +44,9 @@ PATH_RE = re.compile(r"^(?:\./)?[\w.@-]+(?:/[\w.@-]+)+/?$")
 URL_LIKE = ("http://", "https://", "//")
 WORKFLOW_FILE = ".github/workflows/wiki-publish.yml"
 WORKFLOW_BUILDER_WORDS = ("build_wiki.py", "--out")
+# A made-up file name, asked about inside a missing folder to learn whether a rule ignores the folder.
+# It has no leading dot, so a `.*` rule for dotfiles does not match it.
+IGNORE_PROBE = "docs-check-probe"
 
 
 def _lines_outside_fences(text: str) -> list[tuple[int, str]]:
@@ -58,15 +61,32 @@ def _lines_outside_fences(text: str) -> list[tuple[int, str]]:
 
 
 def is_git_ignored(root: Path, path: str) -> bool:
-    """True when git reports `path` as ignored. A folder that is not a git repo ignores nothing."""
+    """True when a `.gitignore` rule ignores `path`. A folder that is not a git repo ignores nothing.
+
+    Git applies a rule that ends in `/` (a folder rule) only to a path it knows is a folder, and for
+    a missing path it decides from the text alone. So two spellings go to one
+    `git check-ignore -v -z --stdin` call: the path without a trailing `/`, for file rules, and a
+    made-up child of it, which a folder rule or a `folder/*` rule covers. Neither ends in `/`,
+    because in a CRLF checkout git reads a blank `.gitignore` line as an empty pattern that matches
+    any missing path ending in `/`, and `-v` shows only the last rule that matched, so it would hide
+    the real one. A match counts only when its pattern is non-empty and does not start with `!`,
+    because a `!` rule un-ignores the path.
+    """
+    bare = path.rstrip("/")
+    spellings = [bare, f"{bare}/{IGNORE_PROBE}"]
     try:
         done = subprocess.run(
-            ["git", "-C", str(root), "check-ignore", "-q", "--", path],
+            ["git", "-C", str(root), "check-ignore", "-v", "-z", "--stdin"],
+            input="".join(f"{spelling}\0" for spelling in spellings).encode("utf-8"),
             capture_output=True, check=False,
         )
     except OSError:
         return False
-    return done.returncode == 0
+    # Exit code 1 means no match, so read stdout whatever the code is. Each match is four
+    # NUL-terminated fields: source, line number, pattern, path.
+    fields = done.stdout.decode("utf-8", errors="replace").split("\0")
+    patterns = fields[2::4]
+    return any(pattern and not pattern.startswith("!") for pattern in patterns)
 
 
 def check_links(wiki: Path, pages: list[str]) -> list[str]:

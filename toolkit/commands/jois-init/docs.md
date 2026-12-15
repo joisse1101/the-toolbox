@@ -4,7 +4,7 @@ description: "Set up the docs process in this project, for GitHub or GitLab: nes
 allowed-tools: Bash(git status:*), Bash(git remote:*), Bash(git diff:*), Bash(git rev-parse:*), Bash(git config --get:*), Bash(chmod +x:*), Bash(python scripts/build_wiki.py:*), Bash(python scripts/check_docs.py:*), Bash(python -m pytest scripts/tests:*), Bash(openspec list:*), Bash(openspec status:*), Read, Glob, Edit, Write
 disable-model-invocation: true
 metadata:
-  version: "1.11.0"
+  version: "1.11.1"
   last_updated: "2026-12-14"
 ---
 
@@ -77,7 +77,7 @@ Never call `glab` or `gh` to find the host. A repo with no `origin` still gets t
 - This covers an existing `CLAUDE.md`, workflow file, script or `openspec/config.yaml` that holds no `jois-init:docs` markers.
 - If it is the same as the template, ignoring line endings, report it as unchanged.
 - Otherwise show the diff and ask before changing it.
-- A whole-file template (script, test, workflow): a yes replaces the file.
+- A whole-file template (script, test, workflow): a yes replaces the file. The question says that the file has no markers, names the repo's own edits by a short summary of the diff, and says that a yes replaces the file and loses those edits. When a line in the file states that the repo owns it, the question names that line, because the person can then see the file was kept on purpose.
 - A section template (`CLAUDE.md` routing, OpenSpec guidance): a yes adds the block and keeps the rest of the file. The OpenSpec section template is four blocks, one per list, written as step 7 says. The `CLAUDE.md` routing section also brings its starter table, unless the file already has a routing table (step 6).
 - Add a section after one blank line, except that a `CLAUDE.md` routing block takes the place of an existing `## Where the docs are` heading line (step 6), and write it in the target file's line ending (LF or CRLF), so the file never mixes the two.
 - A YAML block is the exception to the blank line: it goes at the end of its list with no blank line.
@@ -97,7 +97,7 @@ Never call `glab` or `gh` to find the host. A repo with no `origin` still gets t
 2. **Add the checker, builder and tests.**
    - Files: `scripts/check_docs.py`, `scripts/build_wiki.py`, `scripts/tests/test_check_docs.py`, `scripts/tests/test_build_wiki.py`, all from the template's `scripts/` folder.
    - Why: the checker fails the build when a page drifts from the repo, and the builder makes the flat wiki pages.
-   - Ask once per file, as the Rules say. A file that matches its template is reported as unchanged and not asked about.
+   - Ask once per file, as the Rules say in the section "Files without markers". A file that matches its template is reported as unchanged and not asked about.
    - The scripts need only Python.
 3. **Add the docs check.**
    - On GitHub, ask about `.github/workflows/docs-check.yml` (from `workflows/docs-check.yml`).

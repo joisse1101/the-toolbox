@@ -82,6 +82,56 @@ def test_git_ignored_path_and_ignore_marker_are_exempt(tmp_path):
     assert _problems(tmp_path) == []
 
 
+def _name_missing_path(root, inline):
+    """Rewrite the deep page so that line 3 names `inline` in inline code, and start a git repo."""
+    _file(root, DEEP, f"# Refunds\n\n`{inline}`\nSee [s](../orders/lifecycle.md).\n")
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+
+
+@pytest.mark.parametrize("inline", ["build/dist", "build/dist/"])
+def test_missing_folder_ignored_by_a_folder_rule_passes(tmp_path, inline):
+    _tree(tmp_path)
+    _name_missing_path(tmp_path, inline)
+    _file(tmp_path, ".gitignore", "dist/\n")
+    assert _problems(tmp_path) == []
+
+
+def test_missing_folder_that_no_rule_ignores_still_fails(tmp_path):
+    _tree(tmp_path)
+    _name_missing_path(tmp_path, "build/dist")
+    _file(tmp_path, ".gitignore", "other/\n")
+    assert f"{DEEP}:3: path 'build/dist' does not exist" in _problems(tmp_path)
+
+
+def test_blank_line_in_a_crlf_gitignore_does_not_exempt_a_missing_path(tmp_path):
+    _tree(tmp_path)
+    _name_missing_path(tmp_path, "build/dist/")
+    (tmp_path / ".gitignore").write_bytes(b"other/\r\n\r\nmore/\r\n")
+    assert f"{DEEP}:3: path 'build/dist/' does not exist" in _problems(tmp_path)
+
+
+@pytest.mark.parametrize("rule", [b"dist/", b"build/dist/*"])
+def test_folder_rule_before_a_blank_crlf_line_still_counts(tmp_path, rule):
+    # git -v reports only the last rule that matched, and the blank line comes last.
+    _tree(tmp_path)
+    _name_missing_path(tmp_path, "build/dist/")
+    (tmp_path / ".gitignore").write_bytes(rule + b"\r\n\r\nmore/\r\n")
+    assert _problems(tmp_path) == []
+
+
+def test_negated_rule_does_not_count_as_ignored(tmp_path):
+    _tree(tmp_path)
+    _name_missing_path(tmp_path, "build/dist")
+    _file(tmp_path, ".gitignore", "dist/\n!build/dist/\n")
+    assert f"{DEEP}:3: path 'build/dist' does not exist" in _problems(tmp_path)
+
+def test_dotfile_rule_does_not_exempt_a_missing_folder(tmp_path):
+    _tree(tmp_path)
+    _name_missing_path(tmp_path, "build/dist")
+    _file(tmp_path, ".gitignore", ".*\n!.gitignore\n")
+    assert f"{DEEP}:3: path 'build/dist' does not exist" in _problems(tmp_path)
+
+
 def test_paths_inside_code_fences_are_not_checked(tmp_path):
     _tree(tmp_path)
     _file(tmp_path, DEEP, "# Refunds\n\n```\n`src/none/there.py`\n```\n")
