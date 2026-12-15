@@ -373,6 +373,10 @@ When a re-run finds a table between the `CLAUDE.md` routing markers, the command
 - **WHEN** the block holds hand-written lines between the begin marker and the `## Where the docs are` heading
 - **THEN** the diff SHALL move those lines, word for word, to directly above the begin marker
 
+#### Scenario: Other hand lines in the block kept above it
+- **WHEN** the block holds a hand-written line that the template does not hold, such as a project's own bullet below the heading
+- **THEN** the diff SHALL move that line, word for word, to directly above the begin marker, after any hand lines from above the heading, and the question SHALL name it, because a re-run replaces every line between the markers
+
 #### Scenario: Rows merged into the table outside
 - **WHEN** a table outside the markers already has a row that links a page under a `wiki/` folder, and the block holds a table too
 - **THEN** the diff SHALL append to the outside table each row of the inside table whose links that table lacks, in the outside table's column style, and SHALL remove the inside table
