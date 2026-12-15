@@ -37,6 +37,8 @@ const STORY_GUIDELINES = ['product-backlog.md', 'sprint-points-guideline.md', 'p
 // Plan and design share the rules for story changes, the design canvas conventions, the story-index file reader and the checker.
 const DESIGN_SHARED_GUIDELINES = ['story-changes.md', 'design-conventions.md'];
 const DESIGN_INDEX = ['skill-support/design-index.ts', 'design/design-index-csv.ts'];
+// The git-ignore guard and the pointer request checks, shared by the two design skills' pointer writers.
+const DESIGN_POINTER = ['skill-support/git-ignore-guard.ts', 'skill-support/design-pointer.ts'];
 
 // What each skill's scripts import (paths under viewer/shared/; the files those import come along). Diagram logic is
 // not here: it belongs to jois-story-plan and is not copied.
@@ -75,8 +77,13 @@ export const SKILLS: Record<string, SkillSpec> = {
   },
   'jois-story-design': {
     // write-design-pointer, check-design-index (the design index logic is shared with plan)
-    logic: ['backlog/model.ts', 'backlog/ids.ts', 'backlog/story-ref.ts', 'storage/backlog-paths.ts', ...DESIGN_INDEX, ...SUPPORT, ...INIT],
+    logic: ['backlog/model.ts', 'backlog/ids.ts', 'backlog/story-ref.ts', 'storage/backlog-paths.ts', ...DESIGN_INDEX, ...DESIGN_POINTER, ...SUPPORT, ...INIT],
     guidelines: [...STORY_GUIDELINES, ...DESIGN_SHARED_GUIDELINES],
+  },
+  'jois-design': {
+    // write-design-pointer and ensure-ignored for the root designs.json (no backlog, so no story logic)
+    logic: [...DESIGN_POINTER, 'skill-support/paths.ts', 'skill-support/write-atomic.ts'],
+    guidelines: [],
   },
 };
 

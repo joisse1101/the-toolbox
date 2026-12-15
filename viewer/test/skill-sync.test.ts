@@ -63,7 +63,11 @@ test('every skill present gets its logic, support helpers and guidelines, each c
   runSync(skills, out);
   for (const skill of Object.keys(SKILLS)) {
     const files = filesUnder(path.join(out, skill));
-    for (const expected of ['lib/backlog/model.mjs', 'lib/skill-support/resolve-data-dir.mjs', 'lib/skill-support/write-atomic.mjs', 'lib/storage/backlog-paths.mjs', 'references/product-backlog.md']) {
+    // jois-design writes the root designs.json, so it has no backlog logic: only the pointer checks and the guard.
+    const expectedFiles = skill === 'jois-design'
+      ? ['lib/skill-support/design-pointer.mjs', 'lib/skill-support/git-ignore-guard.mjs', 'lib/skill-support/paths.mjs', 'lib/skill-support/write-atomic.mjs']
+      : ['lib/backlog/model.mjs', 'lib/skill-support/resolve-data-dir.mjs', 'lib/skill-support/write-atomic.mjs', 'lib/storage/backlog-paths.mjs', 'references/product-backlog.md'];
+    for (const expected of expectedFiles) {
       assert.ok(files.includes(expected), `${skill} lacks ${expected}`);
     }
     assert.equal(files.includes('lib/storage/write-log.mjs'), false, `${skill} copies the removed write log`);
@@ -75,6 +79,17 @@ test('every skill present gets its logic, support helpers and guidelines, each c
       assert.match(first, /^(\/\/|<!--) GENERATED\. Do not edit this copy\.( -->)?$/, `${skill}/${f} has no generated header`);
       assert.doesNotMatch(first, /viewer\//, `${skill}/${f} header names a path of this repo`);
     }
+  }
+});
+
+test('both design skills get the git-ignore guard and the pointer checks', () => {
+  const skills = temp();
+  const out = temp();
+  for (const skill of ['jois-story-design', 'jois-design']) fs.mkdirSync(path.join(skills, skill));
+  runSync(skills, out);
+  for (const skill of ['jois-story-design', 'jois-design']) {
+    const files = filesUnder(path.join(out, skill));
+    for (const expected of ['lib/skill-support/git-ignore-guard.mjs', 'lib/skill-support/design-pointer.mjs']) assert.ok(files.includes(expected), `${skill} lacks ${expected}`);
   }
 });
 
