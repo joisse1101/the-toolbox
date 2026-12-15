@@ -78,12 +78,12 @@ export const SKILLS: Record<string, SkillSpec> = {
   'jois-story-design': {
     // write-design-pointer, check-design-index (the design index logic is shared with plan)
     logic: ['backlog/model.ts', 'backlog/ids.ts', 'backlog/story-ref.ts', 'storage/backlog-paths.ts', ...DESIGN_INDEX, ...DESIGN_POINTER, ...SUPPORT, ...INIT],
-    guidelines: [...STORY_GUIDELINES, ...DESIGN_SHARED_GUIDELINES],
+    guidelines: [...STORY_GUIDELINES, ...DESIGN_SHARED_GUIDELINES, 'design-loop.md'],
   },
   'jois-design': {
     // write-design-pointer and ensure-ignored for the root designs.json (no backlog, so no story logic)
     logic: [...DESIGN_POINTER, 'skill-support/paths.ts', 'skill-support/write-atomic.ts'],
-    guidelines: [],
+    guidelines: ['design-conventions.md', 'design-loop.md'],
   },
 };
 

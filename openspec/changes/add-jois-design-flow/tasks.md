@@ -8,8 +8,8 @@
 
 ## 2. The shared loop guideline
 
-- [ ] 2.1 Add `viewer/shared/guidelines/design-loop.md`, the loop both skills follow, matching the `design-loop` spec: the brief to `ui-designer`, the single writer, edit in place with the forbidden markers, draw with no publish question, pending deletions and the one question at the end ("Delete these artboards?" with "Yes, delete" and "No, keep them"), up to 3 rounds with two `artboard-reviewer` agents per round started in one message, the early stop, resuming the designer with `SendMessage` and the fallback, the canvas-version check before and after each review round, design problems against request problems, the markup-only note, and the numbered change list grouped as the spec says. Written to the documents rule.
-- [ ] 2.2 Add `design-loop.md` to the guidelines of `jois-story-design` and `jois-design` in the sync script, and `design-conventions.md` to `jois-design`. Run the script. Verify: both skills' `references/` hold the two files under the generated-file note, and `npm test` from `viewer/` passes.
+- [x] 2.1 Add `viewer/shared/guidelines/design-loop.md`, the loop both skills follow, matching the `design-loop` spec: the brief to `ui-designer`, the single writer, edit in place with the forbidden markers, draw with no publish question, pending deletions and the one question at the end ("Delete these artboards?" with "Yes, delete" and "No, keep them"), up to 3 rounds with two `artboard-reviewer` agents per round started in one message, the early stop, resuming the designer with `SendMessage` and the fallback, the canvas-version check before and after each review round, design problems against request problems, the markup-only note, and the numbered change list grouped as the spec says. Written to the documents rule.
+- [x] 2.2 Add `design-loop.md` to the guidelines of `jois-story-design` and `jois-design` in the sync script, and `design-conventions.md` to `jois-design`. Run the script. Verify: both skills' `references/` hold the two files under the generated-file note, and `npm test` from `viewer/` passes.
 
 ## 3. The agents
 
