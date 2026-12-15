@@ -8,7 +8,9 @@ import { sampleTree, backlogPath, putFile } from './helpers/backlog-tree.mjs';
 import { tempProject } from './helpers/temp-project.mjs';
 import { writeDesignPointer, checkDesignPointer } from '../../skills/jois-story-design/write-design-pointer.mjs';
 
-const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../skills/jois-story-design/write-design-pointer.mjs');
+const SKILL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../skills/jois-story-design');
+const SCRIPT = path.join(SKILL, 'write-design-pointer.mjs');
+const ENSURE = path.join(SKILL, 'ensure-ignored.mjs');
 const SCOPE = { type: 'feature', epic: 'Habit tracking', feature: 'Streaks' };
 const URL_A = 'https://claude.ai/artifact/mockabc123';
 const URL_B = 'https://claude.ai/code/artifact/mockdef456';
@@ -209,4 +211,93 @@ test('the command line writes, repeats and refuses with the exit codes', () => {
   assert.equal(clash.status, 1);
   assert.match(clash.stderr, /Nothing was written/);
   assert.equal(call([], {}).status, 2);
+});
+
+// The git guard: the throwaway repos live in the temp folder, never under .scratch/ (git ignores that folder).
+const LINE = '/.plans/sample/designs.json';
+const REL = '.plans/sample/designs.json';
+const git = (cwd, ...args) => spawnSync('git', args, { cwd, encoding: 'utf8' });
+const ensure = (cwd) => spawnSync(process.execPath, [ENSURE, REL], { cwd, encoding: 'utf8' });
+
+function tempRepo() {
+  const { cwd, dataDir } = tempProject();
+  sampleTree({ into: dataDir });
+  assert.equal(git(cwd, 'init', '-q').status, 0);
+  return { cwd, dataDir };
+}
+
+test('a file git does not ignore is refused by check and write, and nothing is written', () => {
+  const { dataDir } = tempRepo();
+  for (const fn of [run, check]) {
+    const r = fn(dataDir, { canvas: CANVAS });
+    assert.equal(r.ok, false);
+    assert.match(r.errors[0], /git does not ignore .*designs\.json/);
+    assert.match(r.errors[0], /ensure-ignored\.mjs/);
+  }
+  assert.equal(fs.existsSync(designsPath(dataDir)), false);
+});
+
+test('a designs.json that git ignores through the exact line is written', () => {
+  const { cwd, dataDir } = tempRepo();
+  const added = ensure(cwd);
+  assert.equal(added.status, 0);
+  assert.match(added.stdout, /Added the line \/\.plans\/sample\/designs\.json to \.gitignore/);
+  assert.equal(fs.readFileSync(path.join(cwd, '.gitignore'), 'utf8'), `${LINE}\n`);
+  const r = run(dataDir, { canvas: CANVAS });
+  assert.deepEqual([r.ok, r.changed], [true, true]);
+  assert.equal(readDesigns(dataDir).canvases['habits-pages'].url, URL_A);
+  assert.equal(git(cwd, 'status', '--porcelain', '--', REL).stdout, '');
+});
+
+test('a second ensure-ignored run adds nothing', () => {
+  const { cwd } = tempRepo();
+  ensure(cwd);
+  const again = ensure(cwd);
+  assert.equal(again.status, 0);
+  assert.match(again.stdout, /already ignores/);
+  assert.equal(fs.readFileSync(path.join(cwd, '.gitignore'), 'utf8'), `${LINE}\n`);
+});
+
+test('ensure-ignored keeps the CRLF line ending of the .gitignore', () => {
+  const { cwd } = tempRepo();
+  fs.writeFileSync(path.join(cwd, '.gitignore'), 'node_modules\r\n');
+  assert.equal(ensure(cwd).status, 0);
+  assert.equal(fs.readFileSync(path.join(cwd, '.gitignore'), 'utf8'), `node_modules\r\n${LINE}\r\n`);
+});
+
+test('a tracked designs.json is refused, left unchanged, and ensure-ignored exits 3 without editing .gitignore', () => {
+  const { cwd, dataDir } = tempRepo();
+  fs.writeFileSync(designsPath(dataDir), expectedText({ designs: [] }));
+  assert.equal(git(cwd, 'add', '-f', REL).status, 0);
+  const before = fs.readFileSync(designsPath(dataDir));
+  for (const fn of [run, check]) {
+    const r = fn(dataDir, { canvas: CANVAS });
+    assert.equal(r.ok, false);
+    assert.match(r.errors[0], /git tracks .*designs\.json/);
+    assert.match(r.errors[0], /git rm --cached .*designs\.json/);
+  }
+  assert.deepEqual(fs.readFileSync(designsPath(dataDir)), before);
+  const e = ensure(cwd);
+  assert.equal(e.status, 3);
+  assert.match(e.stderr, /git rm --cached designs\.json/);
+  assert.equal(fs.existsSync(path.join(cwd, '.gitignore')), false);
+});
+
+test('the command line refuses an unignored file with exit 1 and writes it after ensure-ignored', () => {
+  const { cwd, dataDir } = tempRepo();
+  const call = () => spawnSync(process.execPath, [SCRIPT, 'sample'], { input: JSON.stringify({ canvas: CANVAS }), cwd, encoding: 'utf8' });
+  const refused = call();
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /Nothing was written/);
+  assert.equal(fs.existsSync(designsPath(dataDir)), false);
+  assert.equal(ensure(cwd).status, 0);
+  assert.equal(call().status, 0);
+});
+
+test('outside a git repository ensure-ignored skips the check and exits 0', () => {
+  const { cwd } = tempProject();
+  fs.mkdirSync(path.join(cwd, '.plans', 'sample'));
+  const e = ensure(cwd);
+  assert.equal(e.status, 0);
+  assert.match(e.stdout, /not inside a git repository/);
 });

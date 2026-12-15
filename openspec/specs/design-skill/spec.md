@@ -1,0 +1,66 @@
+# design-skill Specification
+
+## Purpose
+The `jois-design` skill designs screens on the user's pages canvas in a repo that does not use the story-to-code flow. It remembers the design system and the canvas so the user never has to point Claude at them again, and it hands its result to `/jois-git:write-issue`.
+
+## Requirements
+
+### Requirement: The toolkit ships the jois-design skill
+The toolkit SHALL hold the skill as `toolkit/skills/jois-design/`, with a `SKILL.md` carrying `name`, `description`, `metadata.version` and `metadata.last_updated`. Its description SHALL say to use it to design, mock up or redesign screens in a repo without a story backlog, and to use `jois-story-design` for accepted stories.
+
+#### Scenario: Toolkit check
+- **WHEN** `check_toolkit.py` runs
+- **THEN** it passes with `jois-design` listed among the skills
+
+### Requirement: The design input comes from the conversation
+The skill SHALL design from the user's request and the conversation: the screens, states, flows and copy they describe, and an issue or OpenSpec change they name. It SHALL read the repo's existing screens and tokens when the current folder holds code. It SHALL NOT read a story backlog as input; when the current folder has a `.plans` folder with a backlog, it SHALL say that `jois-story-design` designs accepted stories, and carry on only when the user asks.
+
+#### Scenario: Story repo
+- **WHEN** the skill starts in a folder whose `.plans` holds a backlog
+- **THEN** it names `jois-story-design` as the skill for stories, and draws nothing until the user says to go on
+
+### Requirement: The root designs.json remembers the design system and canvas
+The skill SHALL record in a `designs.json` at the project root, through its writer script, the design system's title and link and each canvas name with its title and link, with one marked as the pages canvas. It SHALL use the same format as a backlog's `designs.json`, without designed scopes. It SHALL read the file back after each write.
+
+#### Scenario: Second run
+- **WHEN** the skill runs again in a repo whose `designs.json` names a design system and a pages canvas
+- **THEN** it asks no question about either and uses both
+
+### Requirement: The design system and canvas are found once
+When the root `designs.json` lacks the design system or the pages canvas, the skill SHALL ask once for each, before drawing: the user's default design system as the recommended option, the others by title, and "None, use the project's own tokens"; the user's Design artifacts by title and "Create one" for the canvas. A canvas created by the first publish SHALL be recorded right after it.
+
+#### Scenario: No design system marked default
+- **WHEN** the listing marks no design system as default
+- **THEN** the skill recommends "None, use the project's own tokens" and picks none for the user
+
+### Requirement: The skill keeps designs.json git-ignored
+Before the first write to a `designs.json`, the skill SHALL check whether git ignores it. When git does not, the skill SHALL add a line that ignores exactly that file to the project's `.gitignore`, creating `.gitignore` when it is missing, and SHALL say so in its report. When git already tracks the file, the skill SHALL write nothing and stop, naming `git rm --cached designs.json` for the user to run. Outside a git repository the check SHALL be skipped.
+
+#### Scenario: Line missing
+- **WHEN** the repo's `.gitignore` does not ignore `designs.json`
+- **THEN** the skill appends `/designs.json`, `git check-ignore designs.json` then succeeds, and the report names the added line
+
+#### Scenario: File already tracked
+- **WHEN** git tracks `designs.json`
+- **THEN** the skill writes nothing, names `git rm --cached designs.json`, and stops
+
+### Requirement: The pointer writer refuses an unignored file
+The writer script SHALL refuse to write a `designs.json` that git does not ignore inside a git repository, and SHALL name the line to add. A refused write SHALL write nothing.
+
+#### Scenario: Write without the line
+- **WHEN** the writer is called and git does not ignore the target
+- **THEN** it exits non-zero, names the missing `.gitignore` line, and the file is unchanged
+
+### Requirement: The skill runs the shared design loop
+The skill SHALL run the shared design loop with a brief built from the request, the design system and the pages canvas, and SHALL end with the loop's change list. A full run needs the Artifact tool; without it the skill SHALL say so and publish nothing.
+
+#### Scenario: Headless session
+- **WHEN** the skill runs where no Artifact tool is available
+- **THEN** it says a design run needs an interactive session and publishes nothing
+
+### Requirement: The report hands over to write-issue
+The final report SHALL name the canvas link, the canvas pages and the artboard file names of the run in the form `/jois-git:write-issue` reads from the conversation, and SHALL end with one line naming `/jois-git:write-issue` as the next step. It SHALL NOT print that line at an early stop.
+
+#### Scenario: Finished run
+- **WHEN** a run publishes and its review ends
+- **THEN** the last line of the reply names `/jois-git:write-issue` as the next step, and the report above it names the canvas, pages and artboards

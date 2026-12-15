@@ -1,5 +1,6 @@
 // Records where the design canvases live: the only thing the jois-story-design skill writes into designs.json, which is git-ignored
-// because it holds the claude.ai links. Usage, one request as JSON on stdin, in one of three forms:
+// because it holds the claude.ai links. Inside a git repository the write is refused, and nothing is written, when git does not
+// ignore the file or already tracks it (node ensure-ignored.mjs <path> adds the line). Usage, one request as JSON on stdin, in one of three forms:
 //   node <skill folder>/write-design-pointer.mjs <backlog name> [--check]
 //   { "designSystem": { "title", "url" } }                               sets or replaces the design system
 //   { "canvas": { "name", "title", "url", "pages"?: true } }              adds a canvas name (lowercase words joined by hyphens);
@@ -20,78 +21,23 @@ import { describeParseError, writeAtomic } from './lib/skill-support/write-atomi
 import { dataDirOrThrow } from './lib/skill-support/resolve-data-dir.mjs';
 import { backlogDir } from './lib/storage/backlog-paths.mjs';
 import { shown } from './lib/skill-support/paths.mjs';
-import { ARTIFACT_LINK_PATTERN, CANVAS_NAME_PATTERN } from './lib/skill-support/design-index.mjs';
+import { checkIgnored } from './lib/skill-support/git-ignore-guard.mjs';
+import { DESIGNS_KEY_ORDER as KEY_ORDER, FORMS_WITH_SCOPE, checkPointerRequest, isRecord } from './lib/skill-support/design-pointer.mjs';
 
 export const DESIGNS_FILE = 'designs.json';
-const KEY_ORDER = ['designSystem', 'canvases', 'pages', 'designs'];
-const FORMS = 'Send one JSON object: { "designSystem": { title, url } }, { "canvas": { name, title, url, pages? } } or { "scope", "canvas": "<name>" }.';
-const isRecord = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
-const isText = (v) => typeof v === 'string' && v.trim() !== '';
-const linkProblem = (what) => `${what} must be a claude.ai artifact link: https://claude.ai/artifact/<id> or https://claude.ai/code/artifact/<id>, with no "#" fragment and nothing after the id.`;
+const FORMS = FORMS_WITH_SCOPE;
 
-// The scope fields each type holds, in order.
-const SCOPE_FIELDS = { epic: ['epic'], feature: ['epic', 'feature'], story: ['epic', 'feature', 'title'] };
-
-// -> { scope } or { error } naming the field at fault.
-function checkScope(value) {
-  if (!isRecord(value)) return { error: 'scope must be an object' };
-  const fields = SCOPE_FIELDS[value.type];
-  if (!fields) return { error: 'scope.type must be "epic", "feature" or "story"' };
-  const scope = { type: value.type };
-  for (const f of fields) {
-    if (!isText(value[f])) return { error: `scope.${f} must be a non-empty string` };
-    scope[f] = value[f];
-  }
-  const extra = Object.keys(value).filter((k) => k !== 'type' && !fields.includes(k));
-  if (extra.length) return { error: `scope.${extra[0]} is not a field of a ${value.type} scope` };
-  return { scope };
+// Why git must not see the file, or null when the write may go ahead (also outside a git repository).
+function guardProblem(file) {
+  const status = checkIgnored(file);
+  const shownPath = path.relative(process.cwd(), file).split(path.sep).join('/');
+  if (status === 'tracked') return `git tracks ${shownPath}, so ignoring it would not help. Run \`git rm --cached ${shownPath}\` yourself, then try again.`;
+  if (status === 'not-ignored') return `git does not ignore ${shownPath}, and it holds claude.ai links. Add its line to .gitignore (node ensure-ignored.mjs ${shownPath} does it), then try again.`;
+  return null;
 }
 
 const sameScope = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const scopeText = (s) => (s.type === 'epic' ? `Epic: ${s.epic}` : s.type === 'feature' ? `Feature: ${s.epic} > ${s.feature}` : `Story: ${s.epic} > ${s.feature} > ${s.title}`);
-
-// -> { ok: true, request: { form, ... } } or { ok: false, errors }.
-function checkRequest(request) {
-  const keys = Object.keys(request);
-  const errors = [];
-  if (keys.includes('scope') && keys.includes('url')) {
-    return { ok: false, errors: ['{ "scope", "url" } is no longer accepted: the design skill writes canvas names only. Record the canvas first with { "canvas": { "name", "title", "url" } }, then send { "scope", "canvas": "<name>" }.'] };
-  }
-  if (keys.includes('designSystem')) {
-    const extra = keys.filter((k) => k !== 'designSystem');
-    if (extra.length) errors.push(`${extra.join(', ')} cannot be sent with "designSystem": send one request form per call.`);
-    const ds = request.designSystem;
-    if (!isRecord(ds)) errors.push('designSystem must be an object { "title", "url" }');
-    else {
-      const bad = Object.keys(ds).filter((k) => k !== 'title' && k !== 'url');
-      if (bad.length) errors.push(`designSystem.${bad[0]} is not allowed: it holds only "title" and "url".`);
-      if (!isText(ds.title)) errors.push('designSystem.title must be a non-empty string');
-      if (!isText(ds.url) || !ARTIFACT_LINK_PATTERN.test(ds.url)) errors.push(linkProblem('designSystem.url'));
-    }
-    return errors.length ? { ok: false, errors } : { ok: true, request: { form: 'designSystem', value: { title: ds.title, url: ds.url } } };
-  }
-  if (isRecord(request.canvas)) {
-    const extra = keys.filter((k) => k !== 'canvas');
-    if (extra.length) errors.push(`${extra.join(', ')} cannot be sent with a canvas definition: send one request form per call.`);
-    const c = request.canvas;
-    const bad = Object.keys(c).filter((k) => !['name', 'title', 'url', 'pages'].includes(k));
-    if (bad.length) errors.push(`canvas.${bad[0]} is not allowed: a canvas holds "name", "title", "url" and "pages".`);
-    if (!isText(c.name) || !CANVAS_NAME_PATTERN.test(c.name)) errors.push('canvas.name must be lowercase words joined by hyphens, such as habits-pages');
-    if (!isText(c.title)) errors.push('canvas.title must be a non-empty string');
-    if (!isText(c.url) || !ARTIFACT_LINK_PATTERN.test(c.url)) errors.push(linkProblem('canvas.url'));
-    if (c.pages !== undefined && typeof c.pages !== 'boolean') errors.push('canvas.pages must be true or false');
-    return errors.length ? { ok: false, errors } : { ok: true, request: { form: 'canvas', name: c.name, title: c.title, url: c.url, pages: c.pages === true } };
-  }
-  if (keys.includes('scope') || keys.includes('canvas')) {
-    const extra = keys.filter((k) => k !== 'scope' && k !== 'canvas');
-    if (extra.length) errors.push(`${extra.join(', ')} ${extra.length === 1 ? 'is' : 'are'} not allowed: the entry holds only "scope" and "canvas", and no design content goes in the repo.`);
-    const checked = checkScope(request.scope);
-    if (checked.error) errors.push(checked.error);
-    if (!isText(request.canvas) || !CANVAS_NAME_PATTERN.test(request.canvas)) errors.push('canvas must be a canvas name defined in designs.json, in lowercase words joined by hyphens (a link is not accepted).');
-    return errors.length ? { ok: false, errors } : { ok: true, request: { form: 'scope', scope: checked.scope, canvas: request.canvas } };
-  }
-  return { ok: false, errors: [FORMS] };
-}
 
 // The canvases of every other backlog's designs.json in the data folder: name -> [{ backlog, url }]. A file that cannot be read adds nothing.
 function otherCanvases(dataDir, ownDir) {
@@ -132,7 +78,7 @@ function prepare({ dataDir, name, input }) {
     return { ok: false, errors: [describeParseError(err, input, 'design pointer')] };
   }
   if (!isRecord(raw)) return { ok: false, errors: [FORMS] };
-  const checked = checkRequest(raw);
+  const checked = checkPointerRequest(raw);
   if (!checked.ok) return checked;
   const req = checked.request;
 
@@ -197,6 +143,8 @@ function prepare({ dataDir, name, input }) {
 export function checkDesignPointer({ dataDir = dataDirOrThrow(), name, input }) {
   const p = prepare({ dataDir, name, input });
   if (!p.ok) return p;
+  const problem = guardProblem(p.file);
+  if (problem) return { ok: false, errors: [problem] };
   const would = p.action === 'unchanged' ? `${p.label} is already recorded; unchanged` : `would record ${p.label}`;
   return { ok: true, changed: false, action: p.action, text: `Check passed; nothing was written. ${would}.` };
 }
@@ -205,6 +153,8 @@ export function checkDesignPointer({ dataDir = dataDirOrThrow(), name, input }) 
 export function writeDesignPointer({ dataDir = dataDirOrThrow(), name, input }) {
   const p = prepare({ dataDir, name, input });
   if (!p.ok) return p;
+  const problem = guardProblem(p.file);
+  if (problem) return { ok: false, errors: [problem] };
   if (p.action === 'unchanged') return { ok: true, changed: false, action: 'unchanged', text: `Unchanged: ${p.label} is already recorded in ${DESIGNS_FILE}.` };
   const failure = writeAtomic(p.dir, DESIGNS_FILE, `${JSON.stringify(p.expected, null, 2)}\n`);
   if (failure) return { ok: false, errors: [failure] };
