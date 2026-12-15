@@ -108,13 +108,6 @@ The skill SHALL take the look from the backlog's Design System artifact when `de
 - **WHEN** `designs.json` names no design system and the project defines its colours in a theme file
 - **THEN** the artboards use those colours and the skill names the file it read
 
-### Requirement: Design asks before it publishes
-Before it creates a canvas or changes one, the skill SHALL show the list of artboards it will add or change, grouped by flow and story, with the criteria each one shows. It SHALL end that reply with one yes/no question, and SHALL publish nothing before the user picks yes.
-
-#### Scenario: User declines
-- **WHEN** the user picks "No, change it"
-- **THEN** nothing is published, and the changed list is shown whole and asked again
-
 ### Requirement: No artboard is copied into the repo
 No stage of the flow SHALL write an artboard's content or a screenshot of it into the repo or the data folder. A stage that needs an artboard SHALL read it from the canvas when it needs it. A file that a read saves for the moment SHALL go under `.scratch/` and SHALL NOT be committed.
 
@@ -123,29 +116,11 @@ No stage of the flow SHALL write an artboard's content or a screenshot of it int
 - **THEN** it reads the artboard from the canvas, and `git status` shows no new file outside `.scratch/`
 
 ### Requirement: Design reviews its artboards after publishing
-After a publish, the skill SHALL review the artboards in two parts. The visual part SHALL apply the `jois-design-ui-principles` checklist. The UX part SHALL check, from the story index, that every criterion has an artboard, every failure criterion has an error state, and every flow clicks through.
+After the first draw, the skill SHALL review the artboards through the shared design loop's review rounds. In each round it SHALL also run its index checker, and report as a design problem every criterion with no artboard and every failure criterion with no error-state artboard. The UX reviewer's brief SHALL carry the criteria, so it checks each flow against them.
 
 #### Scenario: Criterion with no artboard
 - **WHEN** the review finds a criterion that the index points to no artboard
 - **THEN** it reports that criterion as a design problem
-
-### Requirement: Design fixes its own problems for up to two rounds
-The skill SHALL fix a design problem that the review finds on the canvas without a second yes/no, because the user's yes covers the design, and SHALL review again after each fix. It SHALL stop after 2 rounds and report what is still open. A story problem SHALL be offered to `jois-story-propose` and SHALL NOT be fixed on the canvas.
-
-#### Scenario: Contrast too low
-- **WHEN** the review finds a label whose contrast is too low
-- **THEN** the skill changes that artboard, reviews again, and reports the fix
-
-#### Scenario: Still failing after two rounds
-- **WHEN** a problem is still open after 2 rounds
-- **THEN** the skill stops fixing and lists the problem in its report
-
-### Requirement: The review states what it could not see
-The review SHALL say that it judged the artboards from their markup and not from a rendered image. It SHALL list any checklist item that needs a rendered image to judge, such as whether the main action stands out, as not checked.
-
-#### Scenario: Report of a review
-- **WHEN** the review ends
-- **THEN** its report names the rounds run, what was fixed, what is open, and which items were not checked because nothing was rendered
 
 ### Requirement: A stale story index is reported
 The skill SHALL provide a checker that reads `design-index.csv` itself and compares it with the backlog by story ID and criterion text, and reports each story that is changed, missing or new since the design was made. A story whose ID is gone from the backlog SHALL be reported as missing, and a story in the designed scope with no rows and no open clarification SHALL be reported as new. The checker SHALL change no file.
@@ -338,3 +313,24 @@ The design checker SHALL report each canvas name used by the backlog's rows toge
 #### Scenario: No designs.json on this machine
 - **WHEN** the rows use `habits-pages` and no `designs.json` in the data folder defines it
 - **THEN** the checker reports `habits-pages` as unresolved and still reports changed and missing stories
+
+### Requirement: Design hands drawing to the shared design loop
+The skill SHALL keep its story work (scope, accepted stories, open clarifications, lexicon, the story index) in the main session, and SHALL run the shared design loop for all drawing and review. Its brief to the `ui-designer` agent SHALL carry each story in scope with its ID, Title and acceptance criteria, the lexicon terms to use, the viewports and the canvas pages for the scope's flows.
+
+#### Scenario: A Feature is designed
+- **WHEN** the user designs a Feature of three ready stories
+- **THEN** the `ui-designer` agent gets the three stories with their criteria, and the main session reads no artboard
+
+### Requirement: Design builds the index from the designer's summary
+The skill SHALL build the rows of `design-index.csv` from the designer's summary: the agent SHALL report, for each criterion of its brief, the artboard file names that show it and its kind. The skill SHALL write the rows through its writer after the last review round and the deletion question.
+
+#### Scenario: Index after a run
+- **WHEN** a run ends and the user has answered the deletion question
+- **THEN** `design-index.csv` holds one row per criterion with the stems the designer reported, and no row names a deleted artboard
+
+### Requirement: Design keeps designs.json git-ignored
+Before its first write to `<backlog>/designs.json`, the skill SHALL check whether git ignores it. When git does not, it SHALL add a line that ignores exactly that file, relative to the project root, to the project's `.gitignore` and say so. When git already tracks the file, it SHALL write nothing and stop, naming `git rm --cached` with the file's path for the user to run. The pointer writer SHALL refuse to write a file git does not ignore.
+
+#### Scenario: Block not pasted
+- **WHEN** the project's `.gitignore` does not ignore `.plans/habits/designs.json`
+- **THEN** the skill appends `/.plans/habits/designs.json` to `.gitignore` before the write, and the report names the line

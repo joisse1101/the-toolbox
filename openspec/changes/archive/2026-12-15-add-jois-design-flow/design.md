@@ -88,10 +88,9 @@ Offline tests, run by the final test task:
 - Node tests in `toolkit/tests/story/` for `ensure-ignored.mjs` and both pointer writers, on throwaway git repos under the test's temp folder: line missing, line present, tracked file, no repo, CRLF `.gitignore`.
 - The sync test, extended to the new guideline and support files.
 
-Simulations, after the offline tests pass:
+A simulation runs after the offline tests pass: a dry run per agent, on saved mock artboards under `.scratch/`. The reviewer gets a mock canvas with known problems (an off-system colour, a broken link, a `-v2` artboard) and must report each, and the designer gets findings and must return a summary with no HTML.
 
-1. A dry run per agent, on saved mock artboards under `.scratch/`: the reviewer gets a mock canvas with known problems (an off-system colour, a broken link, a `-v2` artboard) and must report each, and the designer gets findings and must return a summary with no HTML.
-2. A live run of each skill, in the sample mock repo for `jois-story-design` (`toolkit/sample/story-to-code/`, as CLAUDE.md describes) and in a throwaway repo under `.scratch/` for `jois-design`. A live run publishes to a real claude.ai canvas, so it runs only after the user says so in that session, on a throwaway canvas and design system, and never on the user's own canvases.
+A live run of each skill on a real canvas is not part of this change. Both skills draw with the built-in `Artifact` tool, which neither the session that applies a change nor a headless session has, so no automated step can run one. A user can still run it by hand in an interactive session that has the tool, on a throwaway canvas and design system.
 
 ## Risks / Trade-offs
 
