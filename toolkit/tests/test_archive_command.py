@@ -95,8 +95,8 @@ def test_command_is_model_startable_and_versioned():
     assert "disable-model-invocation" not in frontmatter
     description = frontmatter.split("description:", 1)[1].split("\nallowed-tools:", 1)[0]
     assert "Start only when the user asks or from /jois-code:run" in description
-    assert 'version: "2.8.0"' in frontmatter
-    assert 'last_updated: "2026-12-14"' in frontmatter
+    assert 'version: "2.9.0"' in frontmatter
+    assert 'last_updated: "2026-12-15"' in frontmatter
 
 
 def test_command_treats_text_read_as_data_and_deletes_only_through_the_script():
@@ -687,8 +687,75 @@ def test_map_leaves_no_part_out_silently_and_flags_a_decision_the_slice_still_qu
 def test_a_refused_page_holds_back_its_row_and_leaves_the_slice_unmarked():
     assert "holds back every edit to the page, including a spec-change row for it, and counts the page as skipped" in _step(7, 8)
     step = _last_step(8)
-    assert "When a page was refused or no page was written, leave the slice unmarked and say so" in step
-    assert "only when every mapped page was written" in step
+    assert "When a page was refused, or a first run wrote no page, leave the slice unmarked and say so" in step
+    assert "On a rerun, leave the `ARCHIVED.md` that exists as it is" in step
+    assert "only when every mapped page was written or already right" in step
+
+
+def _unchanged_part():
+    return _last_step(8).split("**Unchanged rerun.**", 1)[1].split("**8b.", 1)[0]
+
+
+def test_step_seven_says_a_rerun_keeps_the_date_and_commit_cells_until_step_eight_sets_them():
+    step = _step(7, 8)
+    assert "On a rerun, draft the row with the `Date` and `Commit` cells it already has" in step
+    assert "Step 8 sets them, and only when the run wrote something" in step
+
+
+def test_unchanged_rerun_part_sits_after_8a_and_before_8b():
+    step = _last_step(8)
+    assert step.index("**8a.") < step.index("**Unchanged rerun.**") < step.index("**8b.")
+
+
+def test_unchanged_rerun_stamps_the_row_when_the_run_wrote_something():
+    part = _unchanged_part()
+    assert "count what this run wrote" in part
+    assert "set the slice's `## Sources` row's `Date` to today and `Commit` to `git rev-parse HEAD`" in part
+    assert "go on to 8b" in part
+
+
+def test_unchanged_rerun_needs_four_conditions_and_skips_8b_and_8c():
+    part = _unchanged_part()
+    assert "When it wrote nothing" in part
+    assert "nothing was refused or skipped" in part
+    assert "`ARCHIVED.md` already names the `Tested commit:` of `validation.md` and the `Reviewed commit:` of `review.md`" in part
+    assert "`git status --porcelain -- <each mapped page> <slice folder>/ARCHIVED.md <slice folder>/source.json` prints nothing" in part
+    assert "skip 8b and 8c" in part
+    assert "name no confirmation word" in part
+    assert "(when `review.md` is missing or says `Review: not run`, `ARCHIVED.md` saying `not run` is enough)" in part
+
+
+def test_unchanged_rerun_ends_with_its_report_line():
+    part = _unchanged_part()
+    assert "`Unchanged: nothing to archive. Pages added 0, replaced 0, unchanged <n>, skipped 0.`" in part
+    assert "`archive done: back to /jois-code:run`" in part
+
+
+def test_unchanged_rerun_otherwise_goes_on_to_8b_and_8c_with_the_row_as_it_is():
+    part = _unchanged_part()
+    assert "Otherwise go on to 8b and 8c with the row as it is" in part
+    assert "In 8c, each path that the status call printed counts as written by this run: it is one of this command's own paths, and it is staged with the others" in part
+
+
+def test_unchanged_rerun_still_names_what_the_last_report_names():
+    part = _unchanged_part()
+    assert "Still name, before that line, what 8c's last report names: kept keys, kept glossary entries that differ, navigation edits not written and instructions ignored" in part
+
+
+def test_step_eight_orders_the_unchanged_check_between_8a_and_8b():
+    assert "do 8a, the unchanged-rerun check, 8b and 8c in this order" in _last_step(8)
+
+
+def test_a_rerun_with_no_row_yet_stamps_it_as_a_first_run():
+    assert "When the page holds no row for the slice yet, write today and `git rev-parse HEAD` as on a first run" in _step(7, 8)
+
+
+def test_resuming_states_the_unchanged_rerun_and_what_the_commit_cell_records():
+    resuming = _text().split("\n## Resuming", 1)[1]
+    assert "commits only when something changed" in resuming
+    assert "is unchanged: it keeps the row's `Date` and `Commit` and `ARCHIVED.md` as they are" in resuming
+    assert "says `Unchanged: nothing to archive`" in resuming
+    assert "so the row's `Commit` names the last archive that changed the wiki" in resuming
 
 
 def test_the_turn_ends_at_the_word_even_for_a_skipped_row_and_without_one_when_nothing_was_staged():
