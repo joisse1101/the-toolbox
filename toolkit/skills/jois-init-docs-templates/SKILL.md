@@ -2,7 +2,7 @@
 name: jois-init-docs-templates
 description: Template files for the `/jois-init:docs` and `/jois-init:opsx` commands (docs checker, wiki builder, GitHub workflows, GitLab publisher and pre-push hook, their tests, and the OpenSpec guidance blocks), the contributor page skeletons that `/jois-init:contributing` drafts from, and the read-only check that compares a project's blocks with them. Not for direct use; run `/jois-init:docs`, `/jois-init:opsx` or `/jois-init:contributing` instead.
 metadata:
-  version: "1.9.1"
+  version: "1.9.2"
   last_updated: "2026-12-14"
 ---
 # Templates for /jois-init:docs and /jois-init:opsx

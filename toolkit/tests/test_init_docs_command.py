@@ -404,7 +404,7 @@ def test_command_is_versioned_for_the_openspec_planning_rules():
     assert re.search(r'version: "1\.11\.0"', frontmatter)
     assert 'last_updated: "2026-12-14"' in frontmatter
     skill = (TEMPLATES / "SKILL.md").read_text(encoding="utf-8")
-    assert 'version: "1.9.1"' in skill
+    assert 'version: "1.9.2"' in skill
     assert 'last_updated: "2026-12-14"' in skill
 
 
