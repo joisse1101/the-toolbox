@@ -145,11 +145,14 @@ A `CLAUDE.md` that has no markers may already have a hand-written `## Where the 
 
 ### Migrating an old block
 
-An older version put the table inside the markers. When a re-run finds a table between the markers, it shows one diff and asks one question. The new file keeps every row and every hand-written line, and the diff makes three moves:
+An older version put the table inside the markers. When a re-run finds a table between the markers, it shows one diff and asks one question. The new file keeps every row and every hand-written line, and the diff makes four moves:
 
 - Hand lines between the begin marker and the `## Where the docs are` heading move, word for word, to directly above the begin marker.
+- Any other hand-written line between the markers, such as a project's own bullet below the heading, moves word for word to directly above the begin marker, after the hand lines from above the heading, and the question names it. A line the template already holds, or the old `Add one row per topic folder` line, is replaced by the template's text.
 - The table moves, word for word, to directly below the end marker.
 - When a routing table already sits outside the markers, the rows it lacks are appended to it in its column style, and the inside table is removed. A row is never dropped as redundant.
+
+The hand lines move out because a re-run replaces every line between the markers, so a project's own line left there would be lost the next time the block's diff is accepted.
 
 A yes writes the file and reports `CLAUDE.md routing: replaced`. A no leaves the file as it is and reports `CLAUDE.md routing: skipped (declined)`. A declined repo still passes the checker, because the checker finds a routing row anywhere in `CLAUDE.md`. If the heading cannot be found, the command does not guess where the hand lines end. It still carries the table out and says that every other line between the markers would be lost, so you can decline.
 
