@@ -56,6 +56,33 @@ def test_allowed_tools_export_and_zip_but_never_edit():
     assert "Bash(node *jois-story-plan*bundle-artboard.mjs*)" in allowed
     assert "Compress-Archive" in allowed
     assert "Bash(zip -j:*)" in allowed
+    assert "Bash(powershell -NoProfile -Command Expand-Archive*)" in allowed
+    assert "Bash(unzip *)" in allowed
+
+
+def test_version_is_1_5_0():
+    assert 'version: "1.5.0"' in _frontmatter()
+
+
+def test_exit_code_3_asks_for_the_canvas_export_and_ends_the_turn():
+    text = _text()
+
+    assert "On 3, the script found a reference that only claude.ai can serve" in text
+    assert "Name each board and reference from its lines, present no draft" in text
+    assert "Share > Export in claude.ai and to give the zip's path" in text
+    assert "Ask for the manual export only on exit 3, never up front." in text
+    assert "Never claim that you can run that export yourself." in text
+
+
+def test_the_zip_reply_unzips_scans_and_presents_only_when_clean():
+    text = _text()
+
+    assert "**The user replies with an export zip's path**" in text
+    assert "`.scratch/<name>-design/`. On Windows run `powershell -NoProfile -Command Expand-Archive" in text
+    assert "The unzip writes nothing besides the zip's contents." in text
+    assert "bundle-artboard.mjs --scan-only .scratch/<name>-design/`" in text
+    assert "name the file and the reference, present no draft and end the turn" in text
+    assert "say so, write nothing and ask again" in text
 
 
 def test_never_list_allows_only_tracked_free_design_files_under_scratch():

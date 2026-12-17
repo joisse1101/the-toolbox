@@ -60,6 +60,7 @@ test('the design copies are saved after the read-back and before verify, bundled
   assert.match(step, /nothing is saved into `<slice folder>\/designs\/` before it/);
   assert.match(step, /project\/canvas\.json[\s\S]*designSystems[\s\S]*project\/components\/bundle\.css/);
   assert.match(step, /bundle-artboard\.mjs <board files> --css <bundle\.css> --out <slice folder>\/designs\//);
+  assert.match(step, /Exit code 3 does not stop the run: report each flagged board and reference, and mark that copy as flagged in the reply\./);
   assert.match(step, /raw `<stem>\.dc\.html`[\s\S]*for reading only/);
   assert.match(step, /unresolved on this machine`? gets no copy\. Say \*\*once\*\* which artboards have no copy/);
   assert.match(step, /no file outside `<slice folder>\/designs\/`/);
