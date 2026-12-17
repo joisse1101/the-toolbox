@@ -6,8 +6,17 @@
 // dropped with their contents kept, the stylesheet link points at ./design-system.css, each {{prop}} hole is filled with the default of
 // that prop (keys starting with $ are not props) and each href="<stem>.dc.html" becomes href="<stem>.html". The stylesheet is copied once
 // to <out>/design-system.css. Per board it prints the holes it could not fill and whether scripted behaviour was dropped (a script that
-// does more than return props). It fetches nothing and writes nothing outside --out. Exit codes: 0 done, 1 a file could not be read or
-// written, 2 wrong usage.
+// does more than return props). It also prints, per board, a line "/_blob/ links: <hash>, <hash>" when the board holds more than one
+// distinct /_blob/ reference of any kind (they cannot be mapped to one file), and a line "script tags: <src>, ..." for every script tag other than the
+// support script and the text/x-dc script ("inline script" when it has no src). After writing, it scans each bundled file for a
+// reference that only the canvas host can serve and prints one line per hit as "<file>: <reference>" (a reference over 80 characters is
+// cut with an ellipsis). It reads src, href, srcset, url(...) and @import values, in any quoting style. A hit is such a value that is not
+// a relative file inside the folder (a path that climbs out of it is a hit), a same-page # anchor, a data: URI or a sibling <stem>.html,
+// and any claude.ai address or _blob/ path. A board with two distinct /_blob/ hashes is a hit for each hash. It fetches nothing and writes nothing outside --out.
+// Exit codes: 0 done and clean, 1 a file could not be read or written, 2 wrong usage, 3 done (files written) but at least one hit.
+//   node <skill folder>/bundle-artboard.mjs --scan-only <folder>
+// scans every .html file under the folder, at any depth, in place with the same rules, writes nothing and exits 0 (clean), 1 (folder
+// unreadable or no .html file in it) or 3 (hits).
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,7 +24,7 @@ import { pathToFileURL } from 'node:url';
 
 export const CSS_NAME = 'design-system.css';
 
-const decodeAttr = (s) => s.replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+const decodeAttr = (s) => s.replace(/&quot;/g, '"').replace(/&#0?39;|&#x27;|&apos;/gi, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const stemOf = (file) => path.basename(file).replace(/(\.dc)?\.html?$/i, '');
 const SCRIPT = /<script\b[^>]*\btype=["']text\/x-dc["'][^>]*>([\s\S]*?)<\/script>\s*/i;
 
@@ -53,24 +62,148 @@ function hasLogic(scriptText) {
   return /\b(?!if\b|for\b|while\b|switch\b|catch\b)[A-Za-z_$][\w$]*\s*\([^)]*\)\s*\{/.test(afterClass) || /\bsetState\b|\bthis\.state\b|addEventListener|=>/.test(afterClass);
 }
 
-// Bundles one board. -> { html, unfilled: [names], scripted: boolean }
+// One pattern for a src or href attribute in every quoting style, with optional spaces around "=". Groups: 1 name, 2/3/4 value.
+const ATTR = /\b(src|href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
+const SRCSET = /\bsrcset\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
+const CSS_URL = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))\s*\)/gi;
+const CSS_IMPORT = /@import\s+(?:"([^"]*)"|'([^']*)')/gi;
+const SIBLING_BOARD = /^(?:\.\/)?[\w.-]+\.html?(?:[?#].*)?$/i;
+const URL_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+const MAX_SHOWN = 80;
+
+// A reference as written in markup: entities decoded, then whitespace and surrounding quotes removed.
+const cleanRef = (raw) => decodeAttr(raw).trim().replace(/^["']+|["']+$/g, '');
+const shown = (reference) => (reference.length > MAX_SHOWN ? `${reference.slice(0, MAX_SHOWN - 1)}…` : reference);
+const hitLine = (h) => `${h.file}: ${shown(h.reference)}`;
+
+// The value of the src or href attribute `name` in the attribute text of one tag, or undefined.
+function attrValue(attrs, name) {
+  for (const m of attrs.matchAll(ATTR)) {
+    if (m[1].toLowerCase() === name) return cleanRef(m[2] ?? m[3] ?? m[4]);
+  }
+  return undefined;
+}
+
+const isSupportScript = (attrs) => /support\.js$/i.test((attrValue(attrs, 'src') ?? '').replace(/[?#].*$/, ''));
+
+// The distinct /_blob/ hashes a board links, in order of appearance.
+function blobHashes(html) {
+  return [...new Set([...html.matchAll(/\/_blob\/([\w.-]+)/g)].map((m) => m[1]))];
+}
+
+// The src of every script tag other than the support script and the text/x-dc script; an inline script is named "inline script".
+function otherScripts(html) {
+  const found = [];
+  for (const [, attrs] of html.matchAll(/<script\b([^>]*)>/gi)) {
+    if (/\btype\s*=\s*["']?text\/x-dc/i.test(attrs) || isSupportScript(attrs)) continue;
+    found.push(attrValue(attrs, 'src') ?? 'inline script');
+  }
+  return found;
+}
+
+// Whether one reference is something the folder `root` can serve on its own; `dir` is the folder of the file that holds it.
+function isLocalReference(value, dir, root) {
+  if (value === '' || value.startsWith('#') || /^data:/i.test(value)) return true;
+  if (/claude\.ai|_blob\//i.test(value) || URL_SCHEME.test(value) || value.startsWith('/')) return false;
+  if (SIBLING_BOARD.test(value)) return true;
+  const bare = value.replace(/[?#].*$/, '');
+  let decoded = bare;
+  try {
+    decoded = decodeURIComponent(bare);
+  } catch {
+    // A stray % is not an escape; look the file up under its literal name.
+  }
+  const target = path.resolve(dir, decoded);
+  const inside = target === root || target.startsWith(root + path.sep);
+  return inside && fs.existsSync(target) && fs.statSync(target).isFile();
+}
+
+// Every src, href, url(...), srcset and @import reference of one HTML text, as written, cleaned.
+function referencesIn(html) {
+  const raw = [
+    ...[...html.matchAll(ATTR)].map((m) => m[2] ?? m[3] ?? m[4]),
+    ...[...html.matchAll(CSS_URL)].map((m) => m[1] ?? m[2] ?? m[3]),
+    ...[...html.matchAll(CSS_IMPORT)].map((m) => m[1] ?? m[2]),
+    ...[...html.matchAll(SRCSET)].flatMap((m) => (m[1] ?? m[2] ?? m[3]).split(',').map((part) => part.trim().split(/\s+/)[0] ?? '')),
+  ];
+  return raw.map(cleanRef);
+}
+
+// The references of one HTML text that the folder `root` cannot serve, `dir` being the folder of the file. -> [reference]
+export function leftoverReferences(html, dir, root = dir) {
+  const rootDir = path.resolve(root);
+  const hits = referencesIn(html).filter((v) => !isLocalReference(v, path.resolve(dir), rootDir));
+  const loose = (html.match(/[^\s"'<>(]*(?:claude\.ai|_blob\/)[^\s"'<>)]*/gi) ?? []).map(cleanRef);
+  return [...new Set([...hits, ...loose])];
+}
+
+// Scans the HTML files `files` (paths relative to `folder`) in place. -> [{ file, reference }], each pair once.
+export function scanFiles(folder, files) {
+  const hits = [];
+  for (const file of files) {
+    const full = path.join(folder, file);
+    const html = fs.readFileSync(full, 'utf8').replace(/\r\n/g, '\n');
+    for (const reference of leftoverReferences(html, path.dirname(full), folder)) hits.push({ file, reference });
+  }
+  return dedupeHits(hits);
+}
+
+function dedupeHits(hits) {
+  const seen = new Set();
+  return hits.filter((h) => {
+    const key = `${h.file}\0${h.reference}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+// Every .html file under `folder`, at any depth, as paths relative to it.
+function htmlFilesUnder(folder) {
+  return fs
+    .readdirSync(folder, { recursive: true })
+    .filter((name) => /\.html?$/i.test(name) && fs.statSync(path.join(folder, name)).isFile())
+    .map((name) => name.split(path.sep).join('/'))
+    .sort();
+}
+
+// Scans a folder in place and writes nothing. -> { ok: true, hits, text } | { ok: false, errors }.
+export function scanFolder(folder) {
+  let files;
+  let hits;
+  try {
+    files = htmlFilesUnder(folder);
+    if (files.length === 0) return { ok: false, errors: [`no html files in ${folder}`] };
+    hits = scanFiles(folder, files);
+  } catch (err) {
+    return { ok: false, errors: [`${folder} cannot be scanned: ${err.message}`] };
+  }
+  const lines = hits.map(hitLine);
+  lines.push(`scanned ${files.length} html file${files.length === 1 ? '' : 's'} in ${folder}: ${hits.length} leftover reference${hits.length === 1 ? '' : 's'}`);
+  return { ok: true, hits, text: lines.join('\n') };
+}
+
+// Bundles one board. -> { html, unfilled: [names], scripted: boolean, blobs: [hashes], scripts: [src] }
 export function bundleBoard(raw) {
   let html = raw.replace(/\r\n/g, '\n');
+  const blobs = blobHashes(html);
+  const scripts = otherScripts(html);
   const defaults = propDefaults(html);
   const script = html.match(SCRIPT);
   const scripted = script ? hasLogic(script[1]) : false;
   html = html
-    .replace(/<script\b[^>]*\bsrc=["'][^"']*support\.js["'][^>]*>\s*<\/script>\n?/gi, '')
-    .replace(/<link\b[^>]*\bhref=["']\/_blob\/[^"']*["'][^>]*>/gi, `<link rel="stylesheet" href="./${CSS_NAME}">`)
+    .replace(/<script\b([^>]*)>\s*<\/script>\n?/gi, (tag, attrs) => (isSupportScript(attrs) ? '' : tag))
+    .replace(/<link\b([^>]*)>/gi, (tag, attrs) => (attrValue(attrs, 'href')?.startsWith('/_blob/') ? `<link rel="stylesheet" href="./${CSS_NAME}">` : tag))
     .replace(new RegExp(SCRIPT.source, 'gi'), '')
     .replace(/<\/?(?:x-dc|helmet)>\n?/gi, '')
     .replace(/\{\{\s*([\w$]+)\s*\}\}/g, (hole, key) => (Object.hasOwn(defaults, key) ? String(defaults[key]) : hole))
-    .replace(/href="([\w.-]+?)\.dc\.html"/g, 'href="$1.html"');
+    .replace(/href=(["'])([\w.-]+?)\.dc\.html\1/g, 'href=$1$2.html$1');
   const unfilled = [...new Set([...html.matchAll(/\{\{\s*([^}]*?)\s*\}\}/g)].map((m) => m[1]))];
-  return { html, unfilled, scripted };
+  return { html, unfilled, scripted, blobs, scripts };
 }
 
-// Bundles the boards into `out`. -> { ok: true, boards: [{ file, stem, unfilled, scripted }], text } | { ok: false, errors }.
+// Bundles the boards into `out`, then scans the written files.
+// -> { ok: true, boards: [{ file, stem, unfilled, scripted, blobs, scripts }], leftovers: [{ file, reference }], text } | { ok: false, errors }.
 export function bundleArtboards({ boards, css, out }) {
   const errors = [];
   const outDir = path.resolve(out);
@@ -103,9 +236,24 @@ export function bundleArtboards({ boards, css, out }) {
   } catch (err) {
     return { ok: false, errors: [`Could not write to ${out}: ${err.message}`] };
   }
-  const lines = bundled.map((b) => `${b.stem}.html: ${b.unfilled.length ? `unfilled holes: ${b.unfilled.join(', ')}` : 'no unfilled holes'}; ${b.scripted ? 'scripted behaviour dropped' : 'no scripted behaviour'}`);
+  const lines = [];
+  for (const b of bundled) {
+    lines.push(`${b.stem}.html: ${b.unfilled.length ? `unfilled holes: ${b.unfilled.join(', ')}` : 'no unfilled holes'}; ${b.scripted ? 'scripted behaviour dropped' : 'no scripted behaviour'}`);
+    if (b.blobs.length > 1) lines.push(`${b.stem}.html: /_blob/ links: ${b.blobs.join(', ')}`);
+    if (b.scripts.length) lines.push(`${b.stem}.html: script tags: ${b.scripts.join(', ')}`);
+  }
   lines.push(`wrote ${bundled.length} board${bundled.length === 1 ? '' : 's'} and ${CSS_NAME} to ${out}`);
-  return { ok: true, boards: bundled.map(({ file, stem, unfilled, scripted }) => ({ file, stem, unfilled, scripted })), text: lines.join('\n') };
+  // Two distinct hashes cannot be told apart once both links point at the one stylesheet, so each is a hit here.
+  const blobHits = bundled.flatMap((b) => (b.blobs.length > 1 ? b.blobs.map((hash) => ({ file: `${b.stem}.html`, reference: `/_blob/${hash}` })) : []));
+  let leftovers;
+  try {
+    leftovers = dedupeHits([...blobHits, ...scanFiles(outDir, bundled.map((b) => `${b.stem}.html`))]);
+  } catch (err) {
+    return { ok: false, errors: [`Could not scan ${out}: ${err.message}`] };
+  }
+  for (const l of leftovers) lines.push(hitLine(l));
+  const summaries = bundled.map(({ file, stem, unfilled, scripted, blobs, scripts }) => ({ file, stem, unfilled, scripted, blobs, scripts }));
+  return { ok: true, boards: summaries, leftovers, text: lines.join('\n') };
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
@@ -114,21 +262,26 @@ if (isMain) {
   const boards = [];
   let css;
   let out;
+  let scanOnly;
   let bad = false;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--css') css = args[++i];
     else if (args[i] === '--out') out = args[++i];
+    else if (args[i] === '--scan-only') scanOnly = args[++i];
     else if (args[i].startsWith('--')) bad = true;
     else boards.push(args[i]);
   }
-  if (bad || !css || !out || boards.length === 0) {
-    console.error('Usage: node bundle-artboard.mjs <board.dc.html>... --css <stylesheet> --out <folder>');
+  const bundleUsage = !bad && !scanOnly && css && out && boards.length > 0;
+  const scanUsage = !bad && scanOnly && !css && !out && boards.length === 0;
+  if (!bundleUsage && !scanUsage) {
+    console.error('Usage: node bundle-artboard.mjs <board.dc.html>... --css <stylesheet> --out <folder>\n       node bundle-artboard.mjs --scan-only <folder>\nExit codes: 0 clean, 1 a file could not be read or written, 2 wrong usage, 3 files done but a reference only claude.ai can serve is left');
     process.exit(2);
   }
-  const result = bundleArtboards({ boards, css, out });
+  const result = scanUsage ? scanFolder(scanOnly) : bundleArtboards({ boards, css, out });
   if (!result.ok) {
     for (const e of result.errors) console.error(e);
     process.exit(1);
   }
   console.log(result.text);
+  if ((result.leftovers ?? result.hits).length > 0) process.exitCode = 3;
 }
