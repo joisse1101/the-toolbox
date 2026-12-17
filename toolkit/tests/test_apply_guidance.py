@@ -6,6 +6,7 @@ TOOLKIT = Path(__file__).resolve().parents[1]
 OPSX_COMMAND = TOOLKIT / "commands" / "jois-init" / "opsx.md"
 TEMPLATES = TOOLKIT / "skills" / "jois-init-docs-templates" / "opsx"
 APPLY_TEMPLATE = TEMPLATES / "openspec-opsx-apply-guidance.yml"
+ARCHIVE_TEMPLATE = TEMPLATES / "openspec-opsx-archive-guidance.yml"
 CONFIG = TOOLKIT.parent / "openspec" / "config.yaml"
 BEGIN = "# jois-init:opsx begin (managed by"
 END = "# jois-init:opsx end"
@@ -17,6 +18,12 @@ def _apply_entries(text):
     start = text.index(BEGIN)
     body = text[text.index("\n", start) + 1 : text.index(END, start)]
     return [line.strip() for line in body.splitlines() if line.strip()]
+
+
+def _archive_entries(text):
+    """The opsx block under operations.archive.guidance, which follows the line `  archive:`."""
+    text = text.replace("\r\n", "\n")
+    return _apply_entries(text[text.index("\n  archive:\n") :])
 
 
 def test_block_is_one_line_per_entry():
@@ -38,6 +45,12 @@ def test_repository_config_holds_the_same_block():
     command = _apply_entries(APPLY_TEMPLATE.read_text(encoding="utf-8"))
     config = _apply_entries(CONFIG.read_text(encoding="utf-8"))
     assert config == command
+
+
+def test_repository_config_holds_the_same_archive_block():
+    template = _apply_entries(ARCHIVE_TEMPLATE.read_text(encoding="utf-8"))
+    config = _archive_entries(CONFIG.read_text(encoding="utf-8"))
+    assert config == template
 
 
 def test_config_keeps_rules_and_archive_guidance():

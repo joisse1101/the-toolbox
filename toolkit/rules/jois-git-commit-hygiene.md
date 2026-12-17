@@ -1,7 +1,7 @@
 ---
 metadata:
-  version: "1.7.0"
-  last_updated: "2026-12-07"
+  version: "1.8.0"
+  last_updated: "2026-12-17"
 ---
 # Commit hygiene
 
@@ -31,8 +31,9 @@ Apply flows (below) are the one exception.
 - It does so only on a branch other than `main` or `master`, and only when its checks pass.
 - When a case is doubtful, it commits nothing, says which condition failed and stops.
 - It does not name a confirmation word when it stops.
-- `/jois-code:apply` and `/jois-code:archive` are the two commands that share this.
+- Three cases share this: `/jois-code:apply`, `/jois-code:archive` and `opsx:archive` started by `/jois-code:run`.
 - Apply commits a finished group. Archive commits its wiki pages and slice record, or the deletions of its cleanup mode.
+- A run's `opsx:archive` commits the archived change. A manual `/opsx:archive` still needs the word.
 - It never pushes.
 - No other command and no direct request shares this.
 
