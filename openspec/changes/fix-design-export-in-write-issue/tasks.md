@@ -16,7 +16,7 @@
 
 ## 3. Docs
 
-- [ ] 3.1 Docs task: modified wiki/toolkit/Command-Details.md. Say in the design export paragraph that the script reports every stylesheet link and extra script, that a leftover claude.ai reference stops the export with a named board and reference, and that the user then exports the canvas with Share > Export and gives the zip's path. State what is verified (the stop, the scan) and what is assumed (the zip layout, until task 1.1 settles it). Verify: `python scripts/check_docs.py` passes.
+- [x] 3.1 Docs task: modified wiki/toolkit/Command-Details.md. Say in the design export paragraph that the script reports every stylesheet link and extra script, that a leftover claude.ai reference stops the export with a named board and reference, and that the user then exports the canvas with Share > Export and gives the zip's path. State what is verified (the stop, the scan) and what is assumed (the zip layout, until task 1.1 settles it). Verify: `python scripts/check_docs.py` passes.
 
 ## 4. Whole-change check
 
