@@ -137,7 +137,8 @@ def test_agent_reads_an_artboard_from_a_saved_copy_or_a_link():
     assert "A raw copy is `<stem>.dc.html`. Read it as text." in text
     assert "needs no artifact name and no link" in text
     assert "open it with the `Artifact` tool (`action: read`, `path: project/<file>`" in text
-    assert "no `Artifact` tool" in text
+    assert "`mcp__claude-artifacts__read_file` with the canvas link (without any `#artboard-...` part) as `slug`" in text
+    assert "a session with neither tool" in text
 
 
 def test_agent_drives_the_page_through_playwright_cli_from_bash():

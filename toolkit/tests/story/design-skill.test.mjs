@@ -14,8 +14,30 @@ const front = /^---\n([\s\S]*?)\n---\n/.exec(text)[1];
 const tools = /^allowed-tools: (.*)$/m.exec(front)[1].split(/,\s*/);
 
 test('the frontmatter carries the new major version and the date of the change', () => {
-  assert.match(front, /version: "3\.0\.0"/);
-  assert.match(front, /last_updated: "2026-12-15"/);
+  assert.match(front, /version: "3\.0\.1"/);
+  assert.match(front, /last_updated: "2026-12-17"/);
+});
+
+test('the stop rule accepts the replacement tools and stops only for neither', () => {
+  assert.match(flat, /The `mcp__claude-artifacts__\*` tools count as the `Artifact` tool/);
+  assert.match(flat, /Stop only when the session has neither/);
+  assert.match(flat, /use `mcp__claude-artifacts__read_file` with the canvas link as `slug` and the same `path`/);
+});
+
+test('the shared loop stops on a failed read and names the replacement tools', () => {
+  const loop = fs.readFileSync(path.join(SKILL_DIR, 'references', 'design-loop.md'), 'utf8').replace(/\s+/g, ' ');
+  assert.match(loop, /`done:` line counts any failed read/);
+  assert.match(loop, /Run no further round and stop the loop/);
+  assert.match(loop, /`get_artifact`/);
+  assert.match(loop, /has no `done:` line/);
+  assert.match(loop, /`<n>` is lower than the number of artboards it was sent/);
+  assert.match(loop, /do not resume the designer and do not ask the deletion question/);
+  assert.match(loop, /Next, and first in every other run, come the canvas name/);
+});
+
+test('a failed read is an early stop with no next line', () => {
+  assert.match(flat, /Never print it at an early stop \(nothing was published, the loop stopped on a failed read,/);
+  assert.match(flat, /call `list_artifacts` with the same `type`; `get_artifact` gives the version/);
 });
 
 test('allowed-tools add the guard script and the agent tools', () => {

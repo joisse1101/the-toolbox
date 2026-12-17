@@ -93,8 +93,8 @@ def test_reviewer_tools_have_no_bash_edit_or_write():
 def test_agent_frontmatter(path):
     assert _frontmatter_value(path, "name") == path.stem
     assert _frontmatter_value(path, "model") == "sonnet"
-    assert _frontmatter_value(path, "version") == "1.0.0"
-    assert _frontmatter_value(path, "last_updated")
+    assert _frontmatter_value(path, "version") == {DESIGNER: "1.0.1", REVIEWER: "1.1.0"}[path]
+    assert _frontmatter_value(path, "last_updated") == "2026-12-17"
     assert "jois-design-ui-principles" in _skills(path)
 
 
@@ -160,6 +160,75 @@ def test_reviewer_never_publishes_and_skips_pending_deletions():
     assert "Never publish to the canvas, edit an artboard or delete anything" in text
     assert "Skip every artboard the brief lists as pending deletion" in text
     assert "names the artboard by file name" in text or "names the artboard by file name" in text.replace("\n", " ")
+
+
+def test_reviewer_done_line_counts_failed_reads_and_leads_with_them():
+    text = " ".join(_read(REVIEWER).split())
+    assert "`done: <n> artboards read, <f> reads failed, <k> design problems, <j> request problems`" in text
+    assert "Start the report with a line that says a read failed" in text
+    assert "no review took place" in text
+
+
+def test_reviewer_may_use_only_the_replacement_tools_that_read():
+    text = _read(REVIEWER)
+    assert "use only `read_file`, `list_files` and `get_artifact`, and never one that writes" in text
+
+
+def test_reviewer_counts_turn_limit_artboards_as_failed_reads():
+    text = " ".join(_read(REVIEWER).split())
+    assert 'list the others as `could not check` with the reason "turn limit reached", and count them in `<f>`' in text
+
+
+def test_both_agents_read_the_design_system_through_its_own_link():
+    reviewer = " ".join(_read(REVIEWER).split())
+    designer = " ".join(_read(DESIGNER).split())
+    assert "pass the design system link instead of the canvas link" in reviewer
+    assert "list_files" in reviewer
+    assert 'listed as "design system"' in reviewer
+    assert "pass the design system link as `slug` instead of the canvas link" in designer
+    assert "(the design system link when you read the design system)" in designer
+
+
+def test_designer_resume_paragraph_comes_before_the_replacement_tools_heading():
+    text = _read(DESIGNER)
+    resume = text.index("You may be resumed for later rounds")
+    heading = text.index("### In a session with only the `mcp__claude-artifacts__*` tools")
+    assert text.index("Before your first publish, record the canvas version") < resume < heading
+
+
+def test_designer_new_canvas_has_no_version_before_its_first_publish():
+    text = " ".join(_read(DESIGNER).split())
+    assert 'say "new canvas" in its place' in text
+
+
+READ_CALL_AGENTS = ["artboard-reviewer", "ui-designer", "ui-reviewer", "code-validator", "task-applier"]
+
+
+@pytest.mark.parametrize("name", READ_CALL_AGENTS)
+def test_each_agent_names_both_read_calls(name):
+    text = _read(AGENTS / f"{name}.md")
+    assert "`Artifact` tool" in text
+    assert "`action: read`" in text
+    assert "`mcp__claude-artifacts__read_file`" in text
+    assert "`slug`" in text
+    assert "claude.ai" not in text
+
+
+@pytest.mark.parametrize("name", READ_CALL_AGENTS)
+def test_no_agent_adds_a_tool_for_the_replacement_set(name):
+    tools = _tools(AGENTS / f"{name}.md")
+    assert "Artifact" in tools
+    assert "ToolSearch" not in tools
+    assert not any(tool.startswith("mcp__") for tool in tools)
+
+
+def test_designer_states_the_calls_for_a_session_with_only_the_replacement_tools():
+    text = _read(DESIGNER)
+    for call in ("`get_artifact`", "`list_files`", "`edit_version`", "`publish_files`", "`create_from_type`"):
+        assert call in text
+    assert "`project/canvas.json`" in text
+    assert "`base_version`" in text
+    assert "Never overwrite" in text
 
 
 def test_reviewer_states_the_lenses_and_the_markup_only_note():

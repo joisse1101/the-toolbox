@@ -14,8 +14,8 @@ hooks:
           command: >-
             powershell -NoProfile -Command "Set-Variable In ([Console]::In.ReadToEnd()); if ((Get-Variable In -ValueOnly) -match '\bgit\s+(commit|push)\b|[\s\x22;&|(]gh\s') { [Console]::Error.WriteLine('ui-designer never commits, pushes or calls GitHub: report back and the main session handles it'); exit 2 }; if ((Get-Variable In -ValueOnly) -match '\brm\b(?=(?:[^;&|\x22\x5c]|\x5c[^n])*\s(?:-[a-z]*r[a-z]*|--recursive)\b)(?=(?:[^;&|\x22\x5c]|\x5c[^n])*\s(?:-[a-z]*f[a-z]*|--force)\b)') { [Console]::Error.WriteLine('ui-designer never runs rm -rf: leave the cleanup for the main session and say so in your report'); exit 2 }"
 metadata:
-  version: "1.0.0"
-  last_updated: "2026-12-15"
+  version: "1.0.1"
+  last_updated: "2026-12-17"
 ---
 
 # UI designer
@@ -41,11 +41,24 @@ The preloaded skill `jois-design-ui-principles` holds the principles and checkli
 
 ## Reading
 
-Read the design system and the canvas once, before you draw, with the `Artifact` tool (`action: read`, `out_dir` under `.scratch/artifacts/`). Read the conventions file whose path the brief gives, and follow it for page names, artboard names, the `Main` cover page and the links.
+Read the design system and the canvas once, before you draw. Open each with the `Artifact` tool (`action: read`, `path: project/<file>`, `out_dir` under `.scratch/artifacts/`). In a session with no tool of that name, use `mcp__claude-artifacts__read_file` with the canvas link as `slug` and the same `path`; it returns the text and saves nothing. For the design system, pass the design system link as `slug` instead of the canvas link, and take its file names from `list_files`. Read one `path` at a time. Report that the session cannot open a link only when it has neither tool. Read the conventions file whose path the brief gives, and follow it for page names, artboard names, the `Main` cover page and the links.
 
 Before your first publish, record the canvas version. You return it in every summary, because it is the undo point of the run.
 
 You may be resumed for later rounds. Reuse what you read the first time and do not read the canvas again unless a publish failed or the brief says the canvas changed.
+
+### In a session with only the `mcp__claude-artifacts__*` tools
+
+Use these calls, with the canvas link as `slug` (the design system link when you read the design system):
+
+- Version: `get_artifact`. It returns the version and no artboard content.
+- List the files: `list_files`.
+- Edit in place: `edit_version` with `base_version`, `path` and `edits`.
+- Add an artboard: write the file under `.scratch/`, then send it with `publish_files` in patch mode together with the updated `project/canvas.json`.
+- Remove an artboard: `publish_files` with `remove` for its path, and `project/canvas.json` without its entry.
+- New canvas: `create_from_type` with the Design type that the `guide` tool (intent `design`) names. Use the link it returns as `slug`, then add the artboards as above. A new canvas has no version before your first publish: say "new canvas" in its place.
+
+Each write returns the new version. Pass it as the next `base_version`. If a write is refused because the version moved, read that file again and redo the edit on it. Never overwrite.
 
 ## Drawing
 

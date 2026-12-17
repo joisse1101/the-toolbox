@@ -26,8 +26,8 @@ def _flat():
 
 def test_frontmatter_fields():
     assert _value("name") == "jois-design"
-    assert 'version: "1.0.0"' in _frontmatter()
-    assert 'last_updated: "2026-12-15"' in _frontmatter()
+    assert 'version: "1.0.1"' in _frontmatter()
+    assert 'last_updated: "2026-12-17"' in _frontmatter()
 
 
 def test_description_says_when_to_use_it_and_names_the_story_skill():
@@ -94,6 +94,30 @@ def test_a_headless_session_publishes_nothing():
     text = _flat()
     assert "a design run needs an interactive session" in text
     assert "publish nothing and stop" in text
+
+
+def test_the_stop_rule_accepts_the_replacement_tools_and_stops_only_for_neither():
+    text = _flat()
+    assert "The `mcp__claude-artifacts__*` tools count as the `Artifact` tool" in text
+    assert "Stop only when the session has neither" in text
+
+
+def test_a_failed_read_is_an_early_stop_with_no_next_line():
+    text = _flat()
+    assert "the loop stopped on a failed read, or the session had neither canvas tool" in text
+
+
+def test_the_stop_rule_maps_list_and_version_calls():
+    text = _flat()
+    assert "call `list_artifacts` with the same `type`; `get_artifact` gives the version" in text
+
+
+def test_the_loop_stops_on_an_unclean_round_and_keeps_the_undo_point():
+    loop = " ".join((SKILL_DIR / "references" / "design-loop.md").read_text(encoding="utf-8").split())
+    assert "when its report has no `done:` line" in loop
+    assert "when `<n>` is lower than the number of artboards it was sent" in loop
+    assert "do not resume the designer and do not ask the deletion question" in loop
+    assert "Next, and first in every other run, come the canvas name" in loop
 
 
 def test_the_report_feeds_write_issue_and_ends_with_the_next_step():
