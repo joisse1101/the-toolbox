@@ -20,4 +20,4 @@
 
 ## 4. Whole-change check
 
-- [ ] 4.1 Run the project's own test commands for the whole change and finish any fix the failures need: `node --test toolkit/tests/story/*.test.mjs` (with absolute paths), `node --test toolkit/tests/protect/*.test.mjs`, then `cd toolkit; python check_toolkit.py; python -m pytest` and `python scripts/check_docs.py`. Verify: every command exits 0, reported by the test-runner agent.
+- [x] 4.1 Run the project's own test commands for the whole change and finish any fix the failures need: `node --test toolkit/tests/story/*.test.mjs` (with absolute paths), `node --test toolkit/tests/protect/*.test.mjs`, then `cd toolkit; python check_toolkit.py; python -m pytest` and `python scripts/check_docs.py`. Verify: every command exits 0, reported by the test-runner agent.
