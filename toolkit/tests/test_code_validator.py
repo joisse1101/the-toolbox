@@ -104,3 +104,18 @@ def test_agent_reads_copies_before_links_and_opens_no_link_when_all_have_one():
     assert "Open a link only for an artboard with no copy" in text
     assert "serve that folder over a local http server and open it with `playwright-cli`" in text
     assert "Never copy an artboard, its markup or a screenshot of it into the checkout's tracked files" in text
+
+
+def test_agent_names_an_openspec_change_in_its_description_and_context():
+    text = AGENT.read_text(encoding="utf-8")
+    assert "of a slice, an OpenSpec change or a PR" in text
+    assert "a scenario of an OpenSpec change's spec delta" in text
+
+
+def test_agent_never_meets_a_scenario_that_only_instructs_claude_by_its_wording():
+    text = AGENT.read_text(encoding="utf-8")
+    assert "exists only as instructions to Claude in a command, skill, rule or agent file" in text
+    assert "the claim is `not met`. Give the file you read and the line (or the absence) as evidence" in text
+    assert "the claim is `could not test`. Give the file and line that hold it" in text
+    assert "only a live session shows the behaviour" in text
+    assert "A passing test that only matches the file's words never makes the claim `met`" in text
