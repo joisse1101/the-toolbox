@@ -110,6 +110,7 @@ def test_command_accepts_a_change_as_one_intent():
     step = _step(1, 2)
     assert "`slice` together with `change` is refused" in step
     assert "A PR number together with `slice` or `change` is refused" in step
+    assert "a PR is its own intent and only one intent is allowed" in step
     assert "`--comment` on a branch target is refused" in step
 
 
@@ -119,6 +120,7 @@ def test_command_leaves_the_change_check_to_validate():
     assert "Do not read, list or check the change yourself" in _step(4, 5)
     step = _step(5, 6)
     assert "has no scenarios to test or is not ready" in step
+    assert "`openspec validate <name> --type change --strict`" in step
     assert "give validate's reason in its words" in step
     assert "`/jois-code:validate change <name>`" in step
 

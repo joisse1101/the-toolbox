@@ -119,3 +119,12 @@ def test_agent_never_meets_a_scenario_that_only_instructs_claude_by_its_wording(
     assert "the claim is `could not test`. Give the file and line that hold it" in text
     assert "only a live session shows the behaviour" in text
     assert "A passing test that only matches the file's words never makes the claim `met`" in text
+
+
+def test_agent_meets_a_removed_requirement_by_a_search_and_not_by_the_instruction_rule():
+    text = AGENT.read_text(encoding="utf-8")
+    assert "also when the removed behaviour was an instruction" in text
+    assert "The search finds it gone: the claim is `met`" in text
+    assert "the files or folders you searched as evidence" in text
+    assert "The behaviour is still there: the claim is `not met`. Give the file and line" in text
+    assert "For a removed requirement, give the search you ran" in text

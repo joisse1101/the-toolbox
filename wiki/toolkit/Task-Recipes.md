@@ -30,9 +30,10 @@ When the change shapes user stories rather than code, the story skills have thei
 After `/opsx:apply <name>`, you can test the change against its own scenarios before you archive it. This check is optional.
 
 1. `/opsx:apply <name>` carries out the tasks.
-2. `/jois-code:review change <name>` runs the static check and then tests each scenario of the change.
-3. `/opsx:archive <name>` archives the change.
-4. `/jois-git:write-pr` opens the pull request.
+2. Commit the work, because the check tests the last commit and leaves out uncommitted edits and new files.
+3. `/jois-code:review change <name>` runs the static check and then tests each scenario of the change.
+4. `/opsx:archive <name>` archives the change.
+5. `/jois-git:write-pr` opens the pull request.
 
 ## Build a feature from user stories
 

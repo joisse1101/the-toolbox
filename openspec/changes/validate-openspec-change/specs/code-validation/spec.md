@@ -81,11 +81,15 @@ Validate SHALL test nothing and write no file when the named change is not an ac
 - **THEN** validate shows the problem and tests nothing
 
 ### Requirement: Uncommitted code is named in a change run
-A change run tests the current commit. When tracked files outside the change's folder have uncommitted edits, validate SHALL name them and say that they are not part of the test, and SHALL go on.
+A change run tests the current commit. When files outside the change's folder have uncommitted edits, or are new and not ignored by git, validate SHALL name them and say that they are not part of the test, and SHALL go on.
 
 #### Scenario: Edited source file
 - **WHEN** a source file has an uncommitted edit at the start of a change run
 - **THEN** the output and the report name the file and say that the run tested the last commit without that edit
+
+#### Scenario: New source file
+- **WHEN** a new source file has not been committed at the start of a change run
+- **THEN** the output and the report name the file and say that the run tested the last commit without it
 
 ### Requirement: A scenario that only instructs Claude is never met by its wording
 In a change run, some scenarios describe behaviour that exists only as instructions to Claude in a command, skill, rule or agent file. Such a claim SHALL be `not met` when the instruction is missing or contradicts the scenario. Otherwise it SHALL be `could not test`, with the file and line of the instruction and the reason that only a live session shows the behaviour. A passing test that only matches the file's words SHALL NOT make it `met`.
@@ -101,6 +105,24 @@ In a change run, some scenarios describe behaviour that exists only as instructi
 #### Scenario: Behaviour in a script
 - **WHEN** the scenario's behaviour is carried out by a script the command runs
 - **THEN** the claim is tested by running the script or its tests, and it can be `met`
+
+### Requirement: A removed requirement is checked by its absence
+In a change run, a claim that a removed behaviour is gone SHALL be `met` when a search of the code finds it gone, with the search and the places searched as evidence, and `not met` when it is still there, with the file and line. This SHALL also hold when the removed behaviour was an instruction to Claude.
+
+#### Scenario: Removed instruction is gone
+- **WHEN** a delta removes a requirement that a command file tells Claude to print a tip, and the file no longer says so
+- **THEN** the claim is `met`, with the search as evidence
+
+#### Scenario: Removed behaviour is still there
+- **WHEN** a delta removes a function and the code still exports it
+- **THEN** the claim is `not met`, with the file and line
+
+### Requirement: Claims that need only reading are always checked
+In a change run, a claim about an instruction to Claude or a removed requirement SHALL be checked by reading the files, also when the project has no test command.
+
+#### Scenario: Project without tests
+- **WHEN** the project documents no test command and the instruction a scenario needs is missing
+- **THEN** the claim is `not met`, and not `could not test` for lack of a test command
 
 ### Requirement: Large change runs are split
 A change run SHALL give no test agent more than 15 claims, and no more than 7 user-interface claims, so that an agent does not reach its turn limit with claims untested.
@@ -120,6 +142,13 @@ A change run that tested its claims SHALL write `validation.md` into the change'
 - **WHEN** a command's output names a file by its absolute path on the user's machine
 - **THEN** the result file gives the path relative to the repo root, and no user name
 
+### Requirement: Untested claims are counted by cause
+The result file and the report of a change run SHALL count the `could not test` claims that need a live session apart from those left untested for another reason, such as a failed install, a stopped agent or an external system.
+
+#### Scenario: Mixed causes
+- **WHEN** three claims need a live session and two were left by an agent that reached its turn limit
+- **THEN** the result file gives the counts 3 and 2 apart
+
 ### Requirement: What counts as validated for a change
 The `Validated:` value of a change run SHALL be `yes` when every claim is `met`, `no` when any claim is `not met`, and `partly` when no claim is `not met` and at least one is `could not test`. The report SHALL list every `could not test` claim with its reason as left for the user to check, and SHALL NOT call a `partly` result validated.
 
@@ -127,6 +156,10 @@ The `Validated:` value of a change run SHALL be `yes` when every claim is `met`,
 - **WHEN** a run ends with no `not met` claim and three `could not test` claims
 - **THEN** the value is `partly`, and the report lists the three claims for the user to check by hand
 
+#### Scenario: A check broke
+- **WHEN** a run ends as `partly` and a claim is `could not test` because an agent stopped or an install failed
+- **THEN** the report names those claims apart and points to a new run before archive
+
 #### Scenario: One claim fails
 - **WHEN** a run ends with one `not met` claim and three `could not test` claims
-- **THEN** the value is `no`
+- **THEN** the value is `no`, and the report says to add a task for each `not met` claim and then apply the change again
