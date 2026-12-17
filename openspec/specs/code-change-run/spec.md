@@ -1,4 +1,9 @@
-## ADDED Requirements
+# code-change-run Specification
+
+## Purpose
+Drives one OpenSpec change from apply through OpenSpec's own verify, fix rounds and archive to a committed branch that is ready for review, so the user types one command and stops only where a person is needed, and still reviews the branch and opens the PR.
+
+## Requirements
 
 ### Requirement: Run takes one OpenSpec change
 The command `/jois-code:run change <name>` SHALL work on the one OpenSpec change `<name>` in `openspec/changes/`. The word `change` SHALL be required, so a bare word stays a slice name. When `change` has no name after it, the run SHALL list the active changes and ask which one with AskUserQuestion, and SHALL run no stage until the user answers.
