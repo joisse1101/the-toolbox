@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mock style blob</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="/_blob/mock0123456789abcdef">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>@font-face{font-family:Mock;src:url(/_blob/mock0123456789abcdef)}</style>
+</helmet>
+<div style="padding:8px">
+  <h1>Mock style blob</h1>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
