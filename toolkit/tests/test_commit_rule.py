@@ -44,10 +44,12 @@ def test_rule_apply_clause_is_general_and_never_pushes():
     assert "opsx:apply" not in clause
 
 
-def test_rule_names_apply_and_archive_and_no_other_command():
+def test_rule_names_three_cases_and_no_other_command():
     clause = _section(RULE.read_text(encoding="utf-8"), "Apply flows")
     assert "`/jois-code:apply`" in clause
     assert "`/jois-code:archive`" in clause
+    assert "`opsx:archive` started by `/jois-code:run`" in clause
+    assert "A manual `/opsx:archive` still needs the word" in clause
     assert "No other command and no direct request shares this" in clause
     assert "never pushes" in clause
 
@@ -60,6 +62,10 @@ def test_apply_guidance_commits_and_does_not_stop():
     assert "name a confirmation word" not in apply_block
 
 
-def test_archive_guidance_still_stops():
+def test_archive_guidance_stops_by_hand_and_commits_in_run_mode():
     archive_block = ARCHIVE_BLOCK.read_text(encoding="utf-8")
     assert "name a confirmation word, and end the turn" in archive_block
+    assert "ends with the word run" in archive_block
+    assert "without a confirmation word, only on a branch other than main or master" in archive_block
+    assert "Never push" in archive_block
+    assert "main, master or a detached HEAD follow the confirmation-word path" in archive_block
