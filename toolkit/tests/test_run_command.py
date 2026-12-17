@@ -376,10 +376,18 @@ def test_change_checks_run_before_the_first_stage():
 
 def test_verify_not_installed_names_both_openspec_commands_and_runs_neither():
     part = _change_part("Before the first stage of a change")
-    assert "`opsx/<stage>.md` under `~/.claude/commands/` and `.claude/commands/`" in part
-    assert "`openspec-<stage>-change/SKILL.md` under `~/.claude/skills/` and `.claude/skills/`" in part
-    assert "`openspec config profile` and then `openspec update`" in part
-    assert "runs neither command" in part
+    check = part.split("4. **Stages installed.**", 1)[1]
+    assert "session's list of available skills" in check
+    assert "names `openspec-<stage>-change` (OpenSpec 2) or `opsx:<stage>` (OpenSpec 1)" in check
+    assert "Use no Glob and read no file for this" in check
+    assert "Glob does not follow the links" in check
+    assert "settings may block reads outside the project" in check
+    assert "SKILL.md" not in check and "`Read`" not in check
+    assert "whether the skill (OpenSpec 2) or the command (OpenSpec 1) was found" in check
+    assert "take the skill when the list names both" in check
+    assert "name the two names you looked for" in check
+    assert "`openspec config profile` and then running `openspec update` from a folder that holds `openspec/`" in check
+    assert "runs neither command" in check
     assert "Run neither `openspec config profile` nor `openspec update`" in _change_part("Rules of the change form")
 
 
@@ -392,9 +400,10 @@ def test_model_pair_is_said_once_without_asking():
 
 def test_stages_run_in_order_from_the_change_folder():
     part = _change_part("The change loop")
-    assert "`opsx:apply` with the argument `<name>`" in part
-    assert "`opsx:verify` with the argument `<name>`" in part
-    assert "`opsx:archive` with the argument `<name> run`" in part
+    assert "`openspec-apply-change` (OpenSpec 2) or `opsx:apply` (OpenSpec 1) with the argument `<name>`" in part
+    assert "`openspec-verify-change` (OpenSpec 2) or `opsx:verify` (OpenSpec 1) with the argument `<name>`" in part
+    assert "`openspec-archive-change` (OpenSpec 2) or `opsx:archive` (OpenSpec 1) with the argument `<name> run`" in part
+    assert "Use the name found in \"Stages installed\"" in part
     rows = [line for line in part.splitlines() if line.strip().startswith("|")]
     stages = [line.rsplit("|", 2)[1].strip() for line in rows[2:]]
     assert stages == [
@@ -429,7 +438,7 @@ def test_fix_rounds_are_capped_at_two_per_run():
 
 def test_archive_is_started_with_run_and_answers_are_logged():
     part = _change_part("Archive in run mode")
-    assert "`opsx:archive <name> run`" in part
+    assert "`openspec-archive-change` or `opsx:archive`, with the argument `<name> run`" in part
     assert "without the confirmation word, on a branch other than `main` or `master`" in part
     assert "syncs the delta specs" in part
     assert "Every other question goes to the user" in part

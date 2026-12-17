@@ -1,10 +1,10 @@
 ---
 name: "JOIS: Run"
-description: "Two forms. `slice <backlog>/<slice>` takes one planned slice from build to an open-ready PR: start apply, validate, archive and write-pr (or update-pr when review comments exist) in turn, fix failed claims and open review comments for at most two rounds together, and stop where a person is needed, ending at the confirmation word of write-pr or update-pr. `change <name>` takes one OpenSpec change through opsx:apply, opsx:verify and opsx:archive, fixes critical verify issues for at most two rounds, archives without the confirmation word and ends with a summary of the branch. Never pushes, opens a PR or merges"
+description: "Two forms. `slice <backlog>/<slice>` takes one planned slice from build to an open-ready PR: start apply, validate, archive and write-pr (or update-pr when review comments exist) in turn, fix failed claims and open review comments for at most two rounds together, and stop where a person is needed, ending at the confirmation word of write-pr or update-pr. `change <name>` takes one OpenSpec change through apply, verify and archive (the OpenSpec 2 skills, or the OpenSpec 1 `opsx:*` commands), fixes critical verify issues for at most two rounds, archives without the confirmation word and ends with a summary of the branch. Never pushes, opens a PR or merges"
 disable-model-invocation: true
 allowed-tools: Skill, Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Write(**/openspec/changes/*/tasks.md), Edit(**/openspec/changes/*/tasks.md), Write(**/openspec/changes/*/decisions.md), Edit(**/openspec/changes/*/decisions.md), Bash(git status:*), Bash(git rev-parse:*), Bash(git branch --show-current:*), Bash(git log:*), Bash(openspec validate:*), Bash(openspec list:*), Bash(node *jois-story-plan*read-diagrams.mjs*), AskUserQuestion
 metadata:
-  version: "1.3.0"
+  version: "1.3.1"
   last_updated: "2026-12-17"
 ---
 
@@ -138,7 +138,7 @@ Create the file only for the first bullet. When the run made no choice, write no
 
 ## The change form
 
-`/jois-code:run change <name>` takes one OpenSpec change from unticked tasks to an archived, committed change on a feature branch. The stages are OpenSpec's own: `opsx:apply`, then `opsx:verify` (OpenSpec's read-only check that the code matches the change's tasks, specs and design), then `opsx:archive` in run mode. The change form ends with a summary of the branch and starts no PR stage. Nothing in the slice sections applies to it, except that the stages run in this session and that a stopped run resumes by being run again.
+`/jois-code:run change <name>` takes one OpenSpec change from unticked tasks to an archived, committed change on a feature branch. The stages are OpenSpec's own: apply, then verify (OpenSpec's read-only check that the code matches the change's tasks, specs and design), then archive in run mode. Apply, verify and archive mean the stage in either form: the OpenSpec 2 skills `openspec-apply-change`, `openspec-verify-change` and `openspec-archive-change`, or the OpenSpec 1 commands `opsx:apply`, `opsx:verify` and `opsx:archive`. The change form ends with a summary of the branch and starts no PR stage. Nothing in the slice sections applies to it, except that the stages run in this session and that a stopped run resumes by being run again.
 
 ### Finding the change
 
@@ -165,11 +165,11 @@ Stop with nothing changed, and name the reason, when any of these holds:
 1. **Branch.** Read the branch with `git branch --show-current`. When it is empty (detached HEAD), `main` or `master`, say apply and archive commit only on another named branch, run no stage and stop.
 2. **The change exists.** When `openspec/changes/<name>/` does not exist, look for `openspec/changes/archive/*-<name>/`. When it is there, go to the final summary below, because a change that is archived needs no stage. When neither exists, say so and stop.
 3. **Valid change.** Run `openspec validate <name> --strict`. When it fails, show its output, run no stage and stop. An archived change skips this check.
-4. **Stages installed.** For each of apply, verify and archive, use Glob to look for the stage in four places: `opsx/<stage>.md` under `~/.claude/commands/` and `.claude/commands/`, and `openspec-<stage>-change/SKILL.md` under `~/.claude/skills/` and `.claude/skills/`, where `<stage>` in the folder name is `apply`, `verify` or `archive`. When one stage is in none of the four, say which stage is missing, run no stage and stop. For a missing verify, say that `opsx:verify` is an optional OpenSpec workflow that the user turns on with `openspec config profile` and then `openspec update`, and that the run runs neither command. Check this before the first stage, because apply would commit work before the run found out that verify is missing.
+4. **Stages installed.** For each of apply, verify and archive, look in the session's list of available skills (the skills and commands Claude Code shows this session, which the Skill tool can start). A stage counts as installed when that list names `openspec-<stage>-change` (OpenSpec 2) or `opsx:<stage>` (OpenSpec 1), where `<stage>` is `apply`, `verify` or `archive`. Use no Glob and read no file for this, because Glob does not follow the links that OpenSpec 2 puts in `~/.claude/skills/`, and a user's settings may block reads outside the project. Remember for each stage whether the skill (OpenSpec 2) or the command (OpenSpec 1) was found, and take the skill when the list names both. When the list names neither for a stage, say which stage is missing, name the two names you looked for, run no stage and stop. For a missing verify, say that verify is an optional OpenSpec workflow that the user turns on by adding verify in `openspec config profile` and then running `openspec update` from a folder that holds `openspec/`, and that the run runs neither command. Check this before the first stage, because apply would commit work before the run found out that verify is missing.
 
 ### The change loop
 
-Repeat these steps. Count the fix rounds of this run and start at zero. Remember whether this run has seen an `opsx:verify` result with no CRITICAL issue.
+Repeat these steps. Count the fix rounds of this run and start at zero. Remember whether this run has seen a verify result with no CRITICAL issue.
 
 1. **Reread the folder.** Read `openspec/changes/<name>/tasks.md` (or find `openspec/changes/archive/*-<name>/`) and run `git rev-parse HEAD`. Never rely on what you remember of the earlier pass, because the context may have been compacted.
 2. **Pick the stage.** Take the first row that holds:
@@ -184,9 +184,10 @@ Repeat these steps. Count the fix rounds of this run and start at zero. Remember
 
    The base is `main`, or `master` when there is no `main`. Verify writes no file, so a run that starts with every task ticked runs verify first, even when an earlier run already did.
 3. **Start it** with the Skill tool, in this session:
-   - apply: `opsx:apply` with the argument `<name>`.
-   - verify: `opsx:verify` with the argument `<name>`.
-   - archive: `opsx:archive` with the argument `<name> run`.
+   - apply: `openspec-apply-change` (OpenSpec 2) or `opsx:apply` (OpenSpec 1) with the argument `<name>`.
+   - verify: `openspec-verify-change` (OpenSpec 2) or `opsx:verify` (OpenSpec 1) with the argument `<name>`.
+   - archive: `openspec-archive-change` (OpenSpec 2) or `opsx:archive` (OpenSpec 1) with the argument `<name> run`.
+   - Use the name found in "Stages installed", and the same name for every start of that stage in this run.
    - The Skill tool may refuse a stage that is not installed. Say which stage, run no more stages and stop.
 4. **Read the result** and decide as the next section says. After apply or archive, go back to step 1. After verify, read its issues first.
    - A stage ends with its own summary, and often with a line that names the next command. That ends the stage, not the run. Do not end the turn and do not print that line as your answer: go straight back to step 1 and start the next stage yourself. Only the stops end the run.
@@ -214,7 +215,7 @@ The fix group stays in the archived change as a record. The cap of two rounds re
 
 ### Archive in run mode
 
-Start archive as `opsx:archive <name> run`. The word `run` lives in that one call's argument and never in a file, so a later manual `/opsx:archive` is never put into run mode by mistake. In run mode archive does three things without asking, and each is a `decisions.md` bullet:
+Start archive by the name found in "Stages installed", `openspec-archive-change` or `opsx:archive`, with the argument `<name> run`. The word `run` lives in that one call's argument and never in a file, so a later manual `/opsx:archive` is never put into run mode by mistake. In run mode archive does three things without asking, and each is a `decisions.md` bullet:
 
 - It names the change when archive asks which one: answer with `<name>`.
 - It syncs the delta specs into the main specs: answer yes.

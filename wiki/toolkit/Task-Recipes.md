@@ -39,7 +39,7 @@ After `/opsx:apply <name>`, you can test the change against its own scenarios be
 
 After you have proposed a change, one command can carry it to a branch that is ready for review.
 
-1. Turn on the verify workflow once, with `openspec config profile` and then `openspec update`. The run refuses to start without `opsx:verify`.
+1. Turn on the verify workflow once: add verify in `openspec config profile`, then run `openspec update` from a folder that holds `openspec/`. The run starts the stages as the OpenSpec 2 skills (`openspec-apply-change`, `openspec-verify-change`, `openspec-archive-change`), falls back to the OpenSpec 1 `opsx:*` commands, and refuses to start without a verify stage.
 2. Install the run command, the commit rule and the archive guidance together: `Install-Toolkit.ps1`, then `/jois-init:opsx` in a project that uses the archive block.
 3. Start a Sonnet session with Opus as the advisor (the built-in `/advisor`), on a branch other than `main` or `master`.
 4. `/jois-code:run change <name>` applies the tasks, verifies the code, fixes each critical issue in up to two rounds, then archives and commits without the confirmation word.
