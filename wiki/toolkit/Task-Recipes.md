@@ -66,7 +66,7 @@ The command lists similar open issues first, then shows the whole draft, and cre
 
 A design on a claude.ai design canvas cannot be linked from an issue, because the link is private. The issue names the artifact, pages and artboards instead, so the order below matters: the command reads those names from the conversation and cannot open the canvas itself.
 
-1. Run `jois-design` with a description of the screens, in the repo the change is for. It asks once for your design system and pages canvas, then draws and reviews the artboards on the canvas, and ends with the canvas link, pages and artboard file names. In a repo with a story backlog, use `jois-story-design` instead.
+1. Run `jois-design` with a description of the screens, in the repo the change is for. It asks once for your design system and pages canvas, then draws the artboards on the canvas, stops for you to look and correct them until you say "go to review", then reviews them, and ends with the canvas link, pages and artboard file names. In a repo with a story backlog, use `jois-story-design` instead.
 2. In the same session, run `/jois-git:write-issue <what you want>`. The conversation still holds the canvas link and board names, so the command saves each named board as a file that opens in a browser and zips them in `.scratch/`. It asks for any name it cannot find.
 3. Drag the zip into the issue after it is created. The canvas is then free to change, because the issue carries its own copy of the design.
 4. In a new session, download the zip from the issue and unzip it into the `.scratch/` folder its design block names, by hand or by asking Claude.

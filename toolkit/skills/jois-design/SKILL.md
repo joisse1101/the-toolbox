@@ -1,9 +1,9 @@
 ---
 name: jois-design
-description: Design, mock up or redesign screens on the user's pages canvas (a Claude Design canvas) in a repo that has no story backlog, from the user's request and the conversation (the screens, states, flows and copy they describe, or an issue or OpenSpec change they name), in the look of the user's Design System artifact (the project's own tokens when there is none). Remembers the design system and the pages canvas in the git-ignored `designs.json` at the project root, so it asks for them once, and keeps that file out of git. Runs the shared design loop, where a designer agent draws on the canvas and two reviewer agents check the markup for up to 3 rounds, asks one question about deleting artboards, and ends with a change list of the canvas link, pages and artboard file names that `/jois-git:write-issue` reads. For the accepted stories of a backlog use `jois-story-design` instead. A full design run needs the Artifact tool, so it runs only in an interactive session. Use when the user wants to design, mock up, draw or redesign screens, a page or a flow, and the repo does not use the story-to-code flow.
-allowed-tools: Bash(node *write-design-pointer.mjs*), Bash(node *ensure-ignored.mjs*), Agent, SendMessage, AskUserQuestion, Artifact, Read, Grep, Glob
+description: Design, mock up or redesign screens on the user's pages canvas (a Claude Design canvas) in a repo that has no story backlog, from the user's request and the conversation (the screens, states, flows and copy they describe, or an issue or OpenSpec change they name), in the look of the user's Design System artifact (the project's own tokens when there is none). Remembers the design system and the pages canvas in the git-ignored `designs.json` at the project root, so it asks for them once, and keeps that file out of git. Runs the shared design loop, where a designer agent draws on the canvas, the loop stops at a user checkpoint for you to look and correct it, two reviewer agents then check the markup for up to 3 rounds, one question asks about deleting artboards, and it ends with a change list of the canvas link, pages and artboard file names that `/jois-git:write-issue` reads. For the accepted stories of a backlog use `jois-story-design` instead. A full design run needs the Artifact tool, so it runs only in an interactive session. Use when the user wants to design, mock up, draw or redesign screens, a page or a flow, and the repo does not use the story-to-code flow.
+allowed-tools: Bash(node *write-design-pointer.mjs*), Bash(node *ensure-ignored.mjs*), Agent, SendMessage, AskUserQuestion, Artifact, ArtifactComments, mcp__claude-artifacts__get_artifact, mcp__claude-artifacts__list_artifacts, mcp__claude-artifacts__read_comments, mcp__claude-artifacts__reply_comment, mcp__claude-artifacts__resolve_comment, Read, Grep, Glob
 metadata:
-  version: "1.0.1"
+  version: "1.1.0"
   last_updated: "2026-12-17"
 ---
 
@@ -59,7 +59,7 @@ Then read `designs.json` back with Read and call the entry recorded only when it
 
 Build the brief of `ui-designer` from the request, the design system and the pages canvas: the request (the screens, states, flows and copy, and the issue or change the user named), the design system link or "none, use the project's tokens", the pages canvas link or "new", the viewports (both unless the user asked for one) and one canvas page per flow, and the path of `references/design-conventions.md` in this skill's folder. A request has no story criteria, so the brief holds none.
 
-Then run the loop in `references/design-loop.md`. Read it at the start of every run and follow it as written: it covers the designer, the review rounds, the deletion question and the report. Do not restate it from memory. When the first publish creates a canvas, record it right after, with the writer and the `canvas` form above.
+Then run the loop in `references/design-loop.md`. Read it at the start of every run and follow it as written: it covers the designer, the user checkpoint (the user corrects the first drawing by chat, canvas comment or hand edit until they say "go to review"), the review rounds, the deletion question and the report. Do not restate it from memory. When the first publish creates a canvas, record it right after, with the writer and the `canvas` form above.
 
 ## The report
 

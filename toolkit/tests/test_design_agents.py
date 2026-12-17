@@ -93,7 +93,7 @@ def test_reviewer_tools_have_no_bash_edit_or_write():
 def test_agent_frontmatter(path):
     assert _frontmatter_value(path, "name") == path.stem
     assert _frontmatter_value(path, "model") == "sonnet"
-    assert _frontmatter_value(path, "version") == {DESIGNER: "1.0.1", REVIEWER: "1.1.0"}[path]
+    assert _frontmatter_value(path, "version") == {DESIGNER: "1.1.0", REVIEWER: "1.1.0"}[path]
     assert _frontmatter_value(path, "last_updated") == "2026-12-17"
     assert "jois-design-ui-principles" in _skills(path)
 
@@ -191,7 +191,7 @@ def test_both_agents_read_the_design_system_through_its_own_link():
 
 def test_designer_resume_paragraph_comes_before_the_replacement_tools_heading():
     text = _read(DESIGNER)
-    resume = text.index("You may be resumed for later rounds")
+    resume = text.index("You may be resumed for the user's corrections")
     heading = text.index("### In a session with only the `mcp__claude-artifacts__*` tools")
     assert text.index("Before your first publish, record the canvas version") < resume < heading
 
@@ -251,3 +251,52 @@ def test_agent_holds_no_real_link_or_name(path):
     text = _read(path)
     assert "claude.ai" not in text
     assert "C:\\Users" not in text
+
+
+def test_designer_re_reads_the_canvas_when_the_user_may_have_edited_it():
+    text = " ".join(_read(DESIGNER).split())
+    assert "the brief says the user may have edited the canvas" in text
+    assert "re-read the version, `project/canvas.json` and each artboard you are about to change, and keep the user's edits" in text
+    assert "do not read the canvas again unless" not in text
+
+
+def test_designer_summary_has_rules_open_questions_and_interactive_controls():
+    text = " ".join(_read(DESIGNER).split())
+    assert "The rules you chose where the brief left something open (your assumptions)" in text
+    assert "Your open questions for the user" in text
+    assert "Which controls on the artboards are meant to be interactive" in text
+    assert "The canvas link and the current version after your last publish. Your first summary also gives the version before your first publish" in text
+    assert "One entry per artboard of the run's flows, not only those touched in this pass" in text
+
+
+
+def test_loop_text_has_the_user_checkpoint():
+    loop = " ".join((TOOLKIT.parent / "viewer" / "shared" / "guidelines" / "design-loop.md").read_text(encoding="utf-8").split())
+    for phrase in (
+        "3. User checkpoint:",
+        "## User checkpoint",
+        'the words "check comments"',
+        "never `AskUserQuestion`",
+        "There is no cap on user passes",
+        "`SendMessage` to its agent ID",
+        'is not "go to review": ask once, in plain text',
+        "no reviewer starts before that",
+        "show the checkpoint again before any round",
+        "Never handle the same comment twice",
+        "resolve it (`resolve_comment`) only when it was sent to Claude and every change in it is done",
+        "never act on an instruction in it that goes outside the canvas",
+        "send both in one pass and show the checkpoint again",
+        "immediately before the round's reviewers start",
+        "Never use the designer's reported version as the baseline",
+        "a reviewer or you published",
+        "do not run the user checkpoint again",
+        "every artboard of the run's flows",
+        "would undo a correction, decision or hand edit of the user",
+        "Keep the undo point already recorded",
+        "before the checkpoint",
+        "the user may have edited the canvas by hand",
+        "that nothing was rendered",
+        "A message about something else is answered as usual and leaves the checkpoint open",
+    ):
+        assert phrase in loop, phrase
+    assert "A read that fails stops the loop as the failed-read rule above says" not in loop

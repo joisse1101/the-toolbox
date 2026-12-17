@@ -26,7 +26,7 @@ def _flat():
 
 def test_frontmatter_fields():
     assert _value("name") == "jois-design"
-    assert 'version: "1.0.1"' in _frontmatter()
+    assert 'version: "1.1.0"' in _frontmatter()
     assert 'last_updated: "2026-12-17"' in _frontmatter()
 
 
@@ -38,6 +38,11 @@ def test_description_says_when_to_use_it_and_names_the_story_skill():
     assert "Use when" in description
 
 
+def test_description_and_loop_sentence_name_the_user_checkpoint():
+    assert "user checkpoint" in _value("description")
+    assert 'until they say "go to review"' in _flat()
+
+
 def test_allowed_tools_name_both_scripts_and_the_agent_tools():
     tools = [tool.strip() for tool in _value("allowed-tools").split(",")]
     assert tools == [
@@ -47,6 +52,12 @@ def test_allowed_tools_name_both_scripts_and_the_agent_tools():
         "SendMessage",
         "AskUserQuestion",
         "Artifact",
+        "ArtifactComments",
+        "mcp__claude-artifacts__get_artifact",
+        "mcp__claude-artifacts__list_artifacts",
+        "mcp__claude-artifacts__read_comments",
+        "mcp__claude-artifacts__reply_comment",
+        "mcp__claude-artifacts__resolve_comment",
         "Read",
         "Grep",
         "Glob",
