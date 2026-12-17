@@ -1,17 +1,17 @@
 ---
 name: jois-design
-description: Design, mock up or redesign screens on the user's pages canvas (a Claude Design canvas) in a repo that has no story backlog, from the user's request and the conversation (the screens, states, flows and copy they describe, or an issue or OpenSpec change they name), in the look of the user's Design System artifact (the project's own tokens when there is none). Remembers the design system and the pages canvas in the git-ignored `designs.json` at the project root, so it asks for them once, and keeps that file out of git. Runs the shared design loop, where a designer agent draws on the canvas and two reviewer agents check the markup for up to 3 rounds, asks one question about deleting artboards, and ends with a change list of the canvas link, pages and artboard file names that `/jois-git:write-issue` reads. For the accepted stories of a backlog use `jois-story-design` instead. A full design run needs the Artifact tool, so it runs only in an interactive session. Use when the user wants to design, mock up, draw or redesign screens, a page or a flow, and the repo does not use the story-to-code flow.
-allowed-tools: Bash(node *write-design-pointer.mjs*), Bash(node *ensure-ignored.mjs*), Agent, SendMessage, AskUserQuestion, Artifact, Read, Grep, Glob
+description: Design, mock up or redesign screens on the user's pages canvas (a Claude Design canvas) in a repo that has no story backlog, from the user's request and the conversation (the screens, states, flows and copy they describe, or an issue or OpenSpec change they name), in the look of the user's Design System artifact (the project's own tokens when there is none). Remembers the design system and the pages canvas in the git-ignored `designs.json` at the project root, so it asks for them once, and keeps that file out of git. Runs the shared design loop, where a designer agent draws on the canvas, the loop stops at a user checkpoint for you to look and correct it, two reviewer agents then check the markup for up to 3 rounds, one question asks about deleting artboards, and it ends with a change list of the canvas link, pages and artboard file names that `/jois-git:write-issue` reads. For the accepted stories of a backlog use `jois-story-design` instead. A full design run needs the Artifact tool, so it runs only in an interactive session. Use when the user wants to design, mock up, draw or redesign screens, a page or a flow, and the repo does not use the story-to-code flow.
+allowed-tools: Bash(node *write-design-pointer.mjs*), Bash(node *ensure-ignored.mjs*), Agent, SendMessage, AskUserQuestion, Artifact, ArtifactComments, mcp__claude-artifacts__get_artifact, mcp__claude-artifacts__list_artifacts, mcp__claude-artifacts__read_comments, mcp__claude-artifacts__reply_comment, mcp__claude-artifacts__resolve_comment, Read, Grep, Glob
 metadata:
-  version: "1.0.0"
-  last_updated: "2026-12-15"
+  version: "1.1.0"
+  last_updated: "2026-12-17"
 ---
 
 # Design screens on a canvas
 
 Turn a request into artboards (one screen in one state at one size) on the user's **pages canvas**, a Claude Design canvas on claude.ai. This skill finds what to design and which design system and canvas to use, then hands the drawing and the review to the shared design loop, and ends with a report that `/jois-git:write-issue` can use. **You write only `designs.json` at the project root**, through this skill's scripts, and the canvas, through the loop's designer agent. You write no other file of the repo, and no artboard goes into the repo.
 
-A full design run runs only in an **interactive session**. A headless session (`claude -p`) has no `Artifact` tool: when you cannot call it, say that a design run needs an interactive session, publish nothing and stop.
+A full design run runs only in an **interactive session**. A headless session (`claude -p`) has no canvas tool. The `mcp__claude-artifacts__*` tools count as the `Artifact` tool (where a step says `action: list`, call `list_artifacts` with the same `type`; `get_artifact` gives the version, `read_file` reads, and the designer publishes). Stop only when the session has neither: say that a design run needs an interactive session, publish nothing and stop.
 
 The two scripts are run as `node <skill folder>/<script>` from the project root, where `<skill folder>` is the folder this skill was loaded from:
 
@@ -59,10 +59,10 @@ Then read `designs.json` back with Read and call the entry recorded only when it
 
 Build the brief of `ui-designer` from the request, the design system and the pages canvas: the request (the screens, states, flows and copy, and the issue or change the user named), the design system link or "none, use the project's tokens", the pages canvas link or "new", the viewports (both unless the user asked for one) and one canvas page per flow, and the path of `references/design-conventions.md` in this skill's folder. A request has no story criteria, so the brief holds none.
 
-Then run the loop in `references/design-loop.md`. Read it at the start of every run and follow it as written: it covers the designer, the review rounds, the deletion question and the report. Do not restate it from memory. When the first publish creates a canvas, record it right after, with the writer and the `canvas` form above.
+Then run the loop in `references/design-loop.md`. Read it at the start of every run and follow it as written: it covers the designer, the user checkpoint (the user corrects the first drawing by chat, canvas comment or hand edit until they say "go to review"), the review rounds, the deletion question and the report. Do not restate it from memory. When the first publish creates a canvas, record it right after, with the writer and the `canvas` form above.
 
 ## The report
 
 Take the loop's report and make the part that `/jois-git:write-issue` reads easy to find. `write-issue` reads the canvas link, the canvas page names and the artboard file names from the conversation, and never from the canvas, so name them in the report: the canvas title and link, each canvas page of the run, and each artboard's file name under its page, as the loop lists them. Also say which line this run added to `.gitignore`, when it added one.
 
-End the reply with one line, and print it once per run: `Next: run /jois-git:write-issue to write the issue for this design.` Never print it at an early stop: nothing published, the guard stopped on a tracked file, the user waited at the story-repo check, or the session had no Artifact tool.
+End the reply with one line, and print it once per run: `Next: run /jois-git:write-issue to write the issue for this design.` Never print it at an early stop: nothing published, the guard stopped on a tracked file, the user waited at the story-repo check, the loop stopped on a failed read, or the session had neither canvas tool.

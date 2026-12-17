@@ -52,10 +52,10 @@ The writer script SHALL refuse to write a `designs.json` that git does not ignor
 - **THEN** it exits non-zero, names the missing `.gitignore` line, and the file is unchanged
 
 ### Requirement: The skill runs the shared design loop
-The skill SHALL run the shared design loop with a brief built from the request, the design system and the pages canvas, and SHALL end with the loop's change list. A full run needs the Artifact tool; without it the skill SHALL say so and publish nothing.
+The skill SHALL run the shared design loop with a brief built from the request, the design system and the pages canvas, and SHALL end with the loop's change list. A full run needs the Artifact tool or the `mcp__claude-artifacts__*` tools that replace it; with neither the skill SHALL say so and publish nothing.
 
 #### Scenario: Headless session
-- **WHEN** the skill runs where no Artifact tool is available
+- **WHEN** the skill runs where neither the Artifact tool nor the `mcp__claude-artifacts__*` tools are available
 - **THEN** it says a design run needs an interactive session and publishes nothing
 
 ### Requirement: The report hands over to write-issue
@@ -64,3 +64,14 @@ The final report SHALL name the canvas link, the canvas pages and the artboard f
 #### Scenario: Finished run
 - **WHEN** a run publishes and its review ends
 - **THEN** the last line of the reply names `/jois-git:write-issue` as the next step, and the report above it names the canvas, pages and artboards
+
+### Requirement: The jois-design skill runs the checkpoint and can read canvas comments
+The `jois-design` `SKILL.md` SHALL list the canvas comment tools, under the exact names task 0.1 verified, in `allowed-tools`, and its `description` SHALL say that the loop stops for the user to look and correct before the review rounds, then runs up to 3 rounds, then asks one question about deletions. The skill SHALL bump `metadata.version` to 1.1.0 and `metadata.last_updated` to 2026-12-17.
+
+#### Scenario: Description names the checkpoint
+- **WHEN** `test_design_skill.py` reads the description
+- **THEN** it asserts that the description names the user checkpoint (`check_toolkit.py` never reads descriptions)
+
+#### Scenario: Comments tool allowed
+- **WHEN** the skill's frontmatter is read
+- **THEN** `allowed-tools` includes the comments read and reply and resolve tools

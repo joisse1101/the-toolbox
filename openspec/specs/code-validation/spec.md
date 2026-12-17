@@ -162,7 +162,7 @@ For a slice, a claim built from a task that has a `Design` line SHALL carry that
 - **THEN** the agent reports the design comparison of that claim as `could not test`, with the reason that the canvas is not recorded on this machine
 
 ### Requirement: A user-interface claim is judged against its artboards
-The `code-validator` agent SHALL have the `Artifact` tool. For a user-interface claim with artboards, it SHALL read each artboard's copy with `Read` when the claim gives one, and SHALL open its link only when the claim gives no copy. It SHALL compare the page it drives with the artboard's layout, copy and states. A difference that the claim's criterion covers SHALL make the claim `not met`, with the artboard's copy path or link and what differs as evidence.
+The `code-validator` agent SHALL have the `Artifact` tool, which in a session with the `mcp__claude-artifacts__*` tools instead is `mcp__claude-artifacts__read_file`. For a user-interface claim with artboards, it SHALL read each artboard's copy with `Read` when the claim gives one, and SHALL open its link only when the claim gives no copy. It SHALL compare the page it drives with the artboard's layout, copy and states. A difference that the claim's criterion covers SHALL make the claim `not met`, with the artboard's copy path or link and what differs as evidence.
 
 #### Scenario: Error message differs
 - **WHEN** the artboard shows "That name is taken" and the page shows "Error"
@@ -170,7 +170,7 @@ The `code-validator` agent SHALL have the `Artifact` tool. For a user-interface 
 
 #### Scenario: Copy read, canvas not opened
 - **WHEN** a claim gives a copy for each of its artboards
-- **THEN** the agent reads the copies and opens no link, also in a session with no `Artifact` tool
+- **THEN** the agent reads the copies and opens no link, also in a session with neither the `Artifact` tool nor `mcp__claude-artifacts__read_file`
 
 #### Scenario: Mobile artboard
 - **WHEN** a claim names a mobile artboard
@@ -307,3 +307,18 @@ The `Validated:` value of a change run SHALL be `yes` when every claim is `met`,
 #### Scenario: One claim fails
 - **WHEN** a run ends with one `not met` claim and three `could not test` claims
 - **THEN** the value is `no`, and the report says to add a task for each `not met` claim and then apply the change again
+
+### Requirement: Browser tool checked before a user-interface claim
+Before it tests the first user-interface claim, the `code-validator` agent SHALL check for a browser tool with `playwright-cli --version`, then `npx --no -- playwright-cli --version` (which never downloads). The report SHALL say which check failed. When both fail, every user-interface claim of its group SHALL be `could not test` with the reason `no browser tool`, the exact failure text of both and a project-local install hint (`npm install --save-dev @playwright/cli`). It SHALL NOT install anything globally. Backend and end-to-end claims SHALL still be tested. An end-to-end claim whose flow needs a page SHALL get the same check, and with no browser tool it SHALL be tested with a given test command that covers it, or else be `could not test` with the same reason.
+
+#### Scenario: No browser tool
+- **WHEN** both commands fail and the group holds a user-interface claim
+- **THEN** that claim SHALL be `could not test` with the reason `no browser tool` and the failure text
+
+#### Scenario: End-to-end claim that needs a page
+- **WHEN** both commands fail and no given test command covers an end-to-end claim whose flow needs a page
+- **THEN** that claim SHALL be `could not test` with the reason `no browser tool`
+
+#### Scenario: Backend claims unaffected
+- **WHEN** both commands fail and the group holds a backend claim
+- **THEN** the agent SHALL test the backend claim with the project's own test command as usual

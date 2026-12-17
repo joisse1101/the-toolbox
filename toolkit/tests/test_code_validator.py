@@ -98,6 +98,32 @@ def test_agent_labels_evidence_from_a_pr_test():
     assert "came from the PR" in AGENT.read_text(encoding="utf-8")
 
 
+def test_agent_checks_for_a_browser_tool_before_a_user_interface_claim():
+    text = AGENT.read_text(encoding="utf-8")
+    assert "## Browser tool" in text
+    assert text.index("## Browser tool") < text.index("## Scope")
+    assert "Run `playwright-cli --version`" in text
+    assert "run `npx --no -- playwright-cli --version`" in text
+    assert "Never run `npx` without `--no`" in text
+    # Without `--`, npx prints npm's own version and exits 0, so the check always passes.
+    assert "npx --no playwright-cli" not in text
+    assert "drive pages with `npx --no -- playwright-cli` for the rest of the run" in text
+    assert "wherever this file says `playwright-cli`, run that form instead" in text
+
+
+def test_agent_makes_user_interface_claims_could_not_test_without_a_browser_tool():
+    text = AGENT.read_text(encoding="utf-8")
+    assert "`could not test` with the reason `no browser tool`" in text
+    assert "say which check failed" in text
+    assert "`npm install --save-dev @playwright/cli`" in text
+    assert "Backend and end-to-end claims are still tested" in text
+    assert "before an end-to-end claim whose flow needs a page" in text
+
+
+def test_agent_never_installs_a_browser_tool_itself_or_globally():
+    assert "Never install anything yourself or globally" in AGENT.read_text(encoding="utf-8")
+
+
 def test_agent_reads_copies_before_links_and_opens_no_link_when_all_have_one():
     text = AGENT.read_text(encoding="utf-8")
     assert "Read each copy with `Read`. Open no link when every artboard has a copy" in text
