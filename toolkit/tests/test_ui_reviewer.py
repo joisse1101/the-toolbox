@@ -147,6 +147,34 @@ def test_agent_drives_the_page_through_playwright_cli_from_bash():
     assert "390 x 844" in text
 
 
+def test_agent_checks_for_a_browser_tool_before_the_review():
+    text = _read(AGENT)
+    assert "## Browser tool" in text
+    assert text.index("## Browser tool") < text.index("## Scope")
+    assert "Run `playwright-cli --version`" in text
+    assert "run `npx --no -- playwright-cli --version`" in text
+    assert "Never run `npx` without `--no`" in text
+    # Without `--`, npx prints npm's own version and exits 0, so the check always passes.
+    assert "npx --no playwright-cli" not in text
+    assert "wherever this file says `playwright-cli`, run that form instead" in text
+    assert "drive pages with `npx --no -- playwright-cli` for the rest of the run" in text
+
+
+def test_agent_reports_could_not_check_when_no_browser_tool_runs():
+    text = _read(AGENT)
+    assert "`could not check, no browser tool`" in text
+    assert "the **Verdict** part is `could not check`" in text
+    assert "principles: could not check, no browser tool" in text
+    assert "exact failure text of both commands" in text
+    assert "`npm install --save-dev @playwright/cli`" in text
+    assert "End with the normal `done:` line" in text
+
+
+def test_agent_never_installs_globally():
+    text = _read(AGENT)
+    assert "never install globally and never use a system package manager" in text
+
+
 def test_agent_report_has_a_verdict_and_a_done_line():
     text = _read(AGENT)
     assert "`matches`, `differs` or `could not check`" in text
