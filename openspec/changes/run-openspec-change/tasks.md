@@ -17,7 +17,7 @@
 
 ## 3. Check the whole change
 
-- [ ] 3.1 Run the toolkit's test commands for the whole change and fix any failure they show. Verify: from `toolkit/`, `python check_toolkit.py` and `python -m pytest` pass, and `python scripts/check_docs.py` passes from the repo root.
+- [x] 3.1 Run the toolkit's test commands for the whole change and fix any failure they show. Verify: from `toolkit/`, `python check_toolkit.py` and `python -m pytest` pass, and `python scripts/check_docs.py` passes from the repo root.
 
 ## Workflow follow-up
 
