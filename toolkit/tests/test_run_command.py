@@ -12,9 +12,16 @@ ALLOWED_TOOLS = [
     "Glob",
     "Write(**/slices/*/decisions.md)",
     "Edit(**/slices/*/decisions.md)",
+    "Write(**/openspec/changes/*/tasks.md)",
+    "Edit(**/openspec/changes/*/tasks.md)",
+    "Write(**/openspec/changes/*/decisions.md)",
+    "Edit(**/openspec/changes/*/decisions.md)",
     "Bash(git status:*)",
     "Bash(git rev-parse:*)",
     "Bash(git branch --show-current:*)",
+    "Bash(git log:*)",
+    "Bash(openspec validate:*)",
+    "Bash(openspec list:*)",
     "Bash(node *jois-story-plan*read-diagrams.mjs*)",
     "AskUserQuestion",
 ]
@@ -338,3 +345,120 @@ def test_final_stop_covers_both_pr_commands_and_pushes_nothing():
 def test_run_adds_no_host_call_to_allowed_tools():
     for tool in _allowed_tools():
         assert not tool.startswith(("Bash(gh", "Bash(glab"))
+
+
+# Change form
+
+def _change_form():
+    return _text().split("\n## The change form\n", 1)[1]
+
+
+def _change_part(title):
+    return _change_form().split(f"\n### {title}\n", 1)[1].split("\n### ", 1)[0]
+
+
+def test_change_word_hands_over_to_the_change_form():
+    finding = _section("Finding the slice")
+    assert "starts with the word `change`, this is not a slice" in finding
+    assert "follow \"The change form\" below" in finding
+    assert "The command has two forms" in _text()
+    part = _change_part("Finding the change")
+    assert "The word `change` is required, so a bare word stays a slice name" in part
+    assert "ask which one with AskUserQuestion, and run no stage until the user answers" in part
+
+
+def test_change_checks_run_before_the_first_stage():
+    part = _change_part("Before the first stage of a change")
+    assert "`main` or `master`" in part and "detached HEAD" in part
+    assert "openspec validate <name> --strict" in part
+    assert "run no stage and stop" in part
+
+
+def test_verify_not_installed_names_both_openspec_commands_and_runs_neither():
+    part = _change_part("Before the first stage of a change")
+    assert "`opsx/<stage>.md` under `~/.claude/commands/` and `.claude/commands/`" in part
+    assert "`openspec-<stage>-change/SKILL.md` under `~/.claude/skills/` and `.claude/skills/`" in part
+    assert "`openspec config profile` and then `openspec update`" in part
+    assert "runs neither command" in part
+    assert "Run neither `openspec config profile` nor `openspec update`" in _change_part("Rules of the change form")
+
+
+def test_model_pair_is_said_once_without_asking():
+    part = _change_part("Model pair")
+    assert "Sonnet session with Opus as the advisor" in part and "`/advisor`" in part
+    assert "cannot set the session model or the advisor" in part
+    assert "Do not stop or ask because of the model" in part
+
+
+def test_stages_run_in_order_from_the_change_folder():
+    part = _change_part("The change loop")
+    assert "`opsx:apply` with the argument `<name>`" in part
+    assert "`opsx:verify` with the argument `<name>`" in part
+    assert "`opsx:archive` with the argument `<name> run`" in part
+    rows = [line for line in part.splitlines() if line.strip().startswith("|")]
+    stages = [line.rsplit("|", 2)[1].strip() for line in rows[2:]]
+    assert stages == [
+        "final summary",
+        "stop: archived elsewhere",
+        "apply",
+        "verify",
+        "archive",
+    ]
+    assert "Verify writes no file" in part
+    assert "Never hand a stage to a subagent" in _change_part("Rules of the change form")
+
+
+def test_fix_group_has_the_design_format_and_ends_with_the_test_task():
+    part = _change_part("Reading verify and fixing it")
+    assert "## <n>. Fix round <r> (from opsx:verify)" in part
+    assert "- [ ] <n>.1 Fix: <issue>, in <file>" in part
+    assert "- [ ] <n>.<k> Run the project's test commands and fix any failure" in part
+    assert "one unticked task per CRITICAL issue" in part
+    assert "Warnings and suggestions never become tasks" in part
+    assert "cannot find them in the output, stop and show the output" in part
+
+
+def test_fix_rounds_are_capped_at_two_per_run():
+    part = _change_part("Reading verify and fixing it")
+    assert "with fewer than two fix rounds done" in part
+    assert "A CRITICAL issue after the second round: stop before archive" in part
+    assert "restarts at zero in each run" in part
+    stops = _change_part("Stops of the change form")
+    assert "Two fix rounds are done and a CRITICAL issue is still reported" in stops
+
+
+def test_archive_is_started_with_run_and_answers_are_logged():
+    part = _change_part("Archive in run mode")
+    assert "`opsx:archive <name> run`" in part
+    assert "without the confirmation word, on a branch other than `main` or `master`" in part
+    assert "syncs the delta specs" in part
+    assert "Every other question goes to the user" in part
+    assert "a failed check stops the run" in part
+
+
+def test_change_decisions_live_in_the_change_folder():
+    part = _change_part("Decision log of the change form")
+    assert "`openspec/changes/<name>/decisions.md`" in part
+    assert "- run: <question> | <options> | <choice> | <reason>" in part
+    assert "- run: opsx:verify reported critical issues | fix or stop | fix round <n> | issues <short names> at commit <short hash>" in part
+    assert "Create the file only for the first bullet" in part
+    assert "never drop an earlier bullet" in part
+
+
+def test_final_summary_names_write_pr_and_starts_no_pr_stage():
+    part = _change_part("The final summary")
+    assert "`git log --oneline <base>..HEAD`" in part
+    assert "verify output was not recorded" in part
+    assert "`/jois-git:write-pr`" in part
+    assert "never starts write-pr or update-pr" in part
+    assert "`Install-Toolkit.ps1`" in part and "`/jois-init:opsx`" in part
+    loop = _change_part("The change loop")
+    assert "jois-git:write-pr" not in loop and "jois-git:update-pr" not in loop
+    assert "end the turn there and push nothing" in _change_part("Stops of the change form")
+
+
+def test_slice_sections_are_still_before_the_change_form():
+    text = _text()
+    assert text.index("\n## Resuming\n") < text.index("\n## The change form\n")
+    for title in ("Rules", "Finding the slice", "Before the first stage", "The loop", "Stops"):
+        assert _section(title)

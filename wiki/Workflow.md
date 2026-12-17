@@ -10,6 +10,8 @@ A proposal ends its Impact section with a Wiki pages list, one line for each pag
 
 Before archive you can also check the change against its own scenarios with `/jois-code:review change <name>`. The check is optional. It writes a `validation.md` into the change's folder whose `Validated:` line is `yes`, `partly` (nothing failed, but some scenarios could not be tested) or `no`. [Task Agent](toolkit/Task-Agent.md) has the detail.
 
+To carry a proposed change to a branch that is ready for review without typing each stage, run `/jois-code:run change <name>`. It starts `opsx:apply`, `opsx:verify` and `opsx:archive` in turn, fixes critical verify issues for at most two rounds, and ends with a summary of the branch. It needs the `opsx:verify` workflow, which you turn on with `openspec config profile` and then `openspec update`. [Command Details](toolkit/Command-Details.md) has the detail.
+
 ## Commits
 
 Commits use conventional-commit prefixes such as `feat:`, `style:` and `chore(openspec):`.
