@@ -38,6 +38,8 @@ def test_command_can_be_started_by_apply():
     assert "disable-model-invocation" not in frontmatter
     assert "/jois-code:apply" in _text()
     assert "always with `slice <backlog>/<slice>`" in _text()
+    assert "starts it with `change <name>`" in _text()
+    assert "this command asks no question about the intent" in _text()
 
 
 def test_command_resolves_a_pr_a_branch_and_main():
@@ -90,10 +92,37 @@ def test_command_picks_the_validate_form_from_the_target():
     assert "PR target: start validate in its PR form" in step
     assert "Branch target with `slice <backlog>/<slice>`: start validate in its slice form" in step
     assert "run no behavioural check and never guess a slice" in step
+    assert "Branch target with `change <name>`: start validate in its change form" in step
+    assert "run no behavioural check and never guess a slice or a change" in step
     ask = _step(1, 2)
     assert "ask the user now, before any check" in ask
-    assert "Never guess a slice" in ask
+    assert "for a slice, an OpenSpec change or a PR number" in ask
+    assert "Never guess a slice or a change" in ask
+    assert "also when the project has exactly one active change" in ask
     assert "with a skip option" in ask
+
+
+def test_command_accepts_a_change_as_one_intent():
+    text = _text()
+    forms = text.split("## Forms", 1)[1].split("## Rules", 1)[0]
+    assert "`/jois-code:review change <name>`" in forms
+    assert "Name one intent only" in forms
+    step = _step(1, 2)
+    assert "`slice` together with `change` is refused" in step
+    assert "A PR number together with `slice` or `change` is refused" in step
+    assert "a PR is its own intent and only one intent is allowed" in step
+    assert "`--comment` on a branch target is refused" in step
+
+
+def test_command_leaves_the_change_check_to_validate():
+    text = _text()
+    assert "Never resolve or check an OpenSpec change yourself" in text
+    assert "Do not read, list or check the change yourself" in _step(4, 5)
+    step = _step(5, 6)
+    assert "has no scenarios to test or is not ready" in step
+    assert "`openspec validate <name> --type change --strict`" in step
+    assert "give validate's reason in its words" in step
+    assert "`/jois-code:validate change <name>`" in step
 
 
 def test_command_leaves_validates_questions_to_the_user():
@@ -106,7 +135,7 @@ def test_command_names_each_check_that_did_not_run():
     step = _step(5, 6)
     assert "Validate not installed" in step
     assert "`Install-Toolkit.ps1`" in step
-    assert "no slice or PR was given" in step
+    assert "no slice, change or PR was given" in step
     assert "declines validate's own confirmation" in step
     assert "The Skill tool refuses to start validate" in step
     assert "`/jois-code:validate 123`" in step

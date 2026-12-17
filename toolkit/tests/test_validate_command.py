@@ -19,12 +19,45 @@ def _step(number, next_number):
     return text.split(f"\n{number}. **", 1)[1].split(f"\n{next_number}. **", 1)[0]
 
 
-def test_command_has_the_two_forms_and_refuses_an_unclear_argument():
+def test_command_has_the_three_forms_and_refuses_an_unclear_argument():
     text = _text()
     assert "/jois-code:validate slice <backlog>/<slice>" in text
+    assert "/jois-code:validate change <name>" in text
     assert "/jois-code:validate <PR number>" in text
     assert "Never guess between them" in text
-    assert "ask for `slice <backlog>/<slice>` or a PR number, and test nothing" in text
+    assert "ask for `slice <backlog>/<slice>`, `change <name>` or a PR number, and test nothing" in text
+    assert "also when a change named `login` exists" in text
+
+
+def test_command_allows_the_two_read_only_openspec_commands_and_no_write_tool_for_openspec():
+    allowed = _allowed_tools()
+    assert "Bash(openspec validate:*)" in allowed
+    assert "Bash(openspec list:*)" in allowed
+    openspec = [tool for tool in allowed if "openspec" in tool]
+    assert openspec == ["Bash(openspec validate:*)", "Bash(openspec list:*)"]
+
+
+def test_a_change_that_is_not_ready_stops_the_run_and_writes_no_file():
+    step = _step(2, 3)
+    assert "Stop and test nothing, and write no file, in each of these cases" in step
+    assert "The `openspec` CLI cannot run" in step
+    assert "the change is archived" in step
+    assert "`openspec/changes/archive/<date>-<name>/`" in step
+    assert "no active change has that name, list the active changes" in step
+    assert "pick none of them yourself" in step
+    assert "`openspec validate <name> --type change --strict` fails" in step
+    assert "a spec can have the same name" in step
+    assert "declares `skip_specs`" in step
+    assert "has no scenarios to test" in step
+    assert "already holds a `validation.md`, say that the file is left from an earlier run" in step
+
+
+def test_a_change_run_names_uncommitted_tracked_files_outside_the_change_folder():
+    step = _step(2, 3)
+    assert "name every tracked file with an uncommitted edit, and every untracked file that git does not ignore, outside `openspec/changes/<name>/`" in step
+    assert "the run tests the last commit without them" in step
+    assert "the main checkout" in step
+    assert "repeat the names in the report" in step.lower()
 
 
 def test_command_names_each_stop_condition_of_a_slice():
@@ -119,7 +152,7 @@ def test_command_ignores_instructions_planted_in_pr_text_or_a_slice():
 def test_command_changes_nothing_outside_its_checkout():
     text = _text()
     assert "Never edit the code under test" in text
-    assert "The only write outside the throwaway checkout is the result file of a slice run" in text
+    assert "The only write outside the throwaway checkout is the result file of a slice run or a change run" in text
 
 
 def test_command_runs_only_read_only_lookups_before_the_yes():
@@ -210,3 +243,87 @@ def test_agent_prompt_reads_copies_opens_no_link_and_leaves_designs_alone():
     assert "The agent reads a copy with `Read` and opens no link when every artboard has one" in text
     assert "served from its folder over a local http server" in text
     assert "validate never changes the slice's `designs/` folder" in text
+
+
+def test_command_builds_the_claims_of_a_change_from_its_spec_deltas():
+    step = _step(3, 4)
+    assert "One claim per scenario under an added or modified requirement" in step
+    assert "each of them is a claim too" in step
+    assert "One claim per removed requirement" in step
+    assert "A renamed requirement alone gives no claim" in step
+    assert "Each claim names its capability, requirement and scenario" in step
+    assert "Print the whole claim list before any test" in step
+
+
+def test_command_names_the_change_checkout_and_splits_a_large_change():
+    assert "`.scratch/validate-change-<name>/`" in _step(5, 6)
+    step = _step(6, 7)
+    assert "give no agent more than 15 claims" in step
+    assert "keep the limit of 7 for user-interface claims" in step
+
+
+def test_the_brief_carries_the_rule_for_scenarios_that_only_instruct_claude():
+    step = _step(6, 7)
+    assert "the prompt of every agent carries this rule" in step.lower()
+    assert "is `not met` when the instruction is missing or contradicts the scenario" in step
+    assert "Otherwise it is `could not test`, with the file and line of the instruction" in step
+    assert "never makes it `met`" in step
+    assert "check it yourself" in step
+    assert "For a missing instruction, search the named file for it" in step
+    assert "For a contradiction, read the named line" in step
+    assert "A verdict you reject becomes `could not test`, with the line you found" in step
+
+
+def test_reading_claims_are_always_dispatched_and_a_removed_requirement_is_met_by_absence():
+    step = _step(6, 7)
+    assert "never in such a group" in step
+    assert "reading group of their own and are always dispatched" in step
+    assert "The rule above does not apply to that claim, also when the removed behaviour was an instruction" in step
+    assert "`met` when a search finds the behaviour gone" in step
+    assert "`not met` when it is still there, with the file and line" in step
+    assert "or for a removed requirement the search and the places searched" in step
+    assert "also when the behaviour was an instruction to Claude" in _step(3, 4)
+
+
+def test_a_change_run_writes_validation_md_in_the_change_folder_with_three_values():
+    step = _step(8, 9)
+    assert "`openspec/changes/<name>/validation.md`" in step
+    assert "`yes`, `partly` or `no`" in step
+    assert "a line with the count of each verdict" in step
+    assert "split into claims that need a live session and claims left untested for another reason" in step
+    assert "relative to the repo root" in step
+    assert "no user name" in step
+    assert "Never stage the file" in step
+    assert "moves with the folder when `/opsx:archive` archives the change" in step
+    assert "`openspec/changes/<name>/validation.md`" in _text().split("## Files this command writes\n", 1)[1].split("\n## ", 1)[0]
+
+
+def test_a_change_counts_as_validated_by_three_values_and_the_slice_rule_is_unchanged():
+    step = _step(9, 10)
+    assert "`Validated: yes` when every claim is `met`" in step
+    assert "`Validated: no` when any claim is `not met`" in step
+    assert "`Validated: partly` when no claim is `not met` and at least one is `could not test`" in step
+    assert "A `partly` result is never called validated" in step
+    assert "The slice rule is unchanged" in step
+    assert "latest full run has every claim `met`" in step
+    assert "The slice rule is unchanged" in _text().split("## Rules\n", 1)[1].split("\n## ", 1)[0]
+    assert "Slice form: `/jois-code:archive` compares the tested commit" in step
+
+
+def test_the_report_of_a_change_run_names_the_next_command():
+    step = _step(7, 8)
+    assert "`/opsx:archive <name>` when `Validated:` is `yes`, or `partly` with no claim left by a broken check" in step
+    assert "points to a new run of `/jois-code:validate change <name>` before archive" in step
+    assert "Only a broken check is worth a new run" in step
+    assert "names `/opsx:apply <name>`" in step
+    assert "add a task to the change's `tasks.md` for each `not met` claim" in step
+    assert "apply has nothing to do when every task is ticked" in step
+    assert "Validate never writes the task itself" in step
+    assert "new files not ignored by git" in step
+    assert "Name the second kind apart" in step
+    assert "left for the user to check by hand" in step
+
+
+def test_a_change_run_resumes_from_its_result_file():
+    resuming = _text().split("## Resuming\n", 1)[1]
+    assert "A change run keeps its state in `validation.md` in the change's folder" in resuming

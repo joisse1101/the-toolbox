@@ -25,6 +25,16 @@ The change moves through four steps, and the commit rule applies at the end of e
 
 When the change shapes user stories rather than code, the story skills have their own order, described in [Story Skills](../viewer/Story-Skills.md).
 
+### Check a change before you archive it
+
+After `/opsx:apply <name>`, you can test the change against its own scenarios before you archive it. This check is optional.
+
+1. `/opsx:apply <name>` carries out the tasks.
+2. Commit the work, because the check tests the last commit and leaves out uncommitted edits and new files.
+3. `/jois-code:review change <name>` runs the static check and then tests each scenario of the change.
+4. `/opsx:archive <name>` archives the change.
+5. `/jois-git:write-pr` opens the pull request.
+
 ## Build a feature from user stories
 
 Plan the stories into a slice with the story skills first. Then build, test and document the slice with these commands, in this order. The whole flow, from an idea to the PR, with what each stage writes and how to find the next command after a break, is on [Story to Code](../Story-To-Code.md).
