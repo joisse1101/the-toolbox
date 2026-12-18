@@ -4,6 +4,7 @@ from pathlib import Path
 TOOLKIT = Path(__file__).resolve().parents[1]
 COMMAND = TOOLKIT / "commands" / "jois-init" / "docs.md"
 TEMPLATES = TOOLKIT / "skills" / "jois-init-docs-templates"
+ROUTING_BULLET = "- Add one row per audience folder and per folder directly under `contributing/` as `wiki/` grows."
 
 
 def _text():
@@ -35,7 +36,7 @@ def test_template_keeps_the_heading_and_bullets_between_the_markers_and_the_tabl
     end = lines.index("<!-- jois-init:docs end -->")
     assert lines[begin + 1] == "## Where the docs are"
     block = lines[begin + 1:end]
-    assert "- Add one row per topic folder as `wiki/` grows." in block
+    assert ROUTING_BULLET in block
     assert not any(line.startswith("|") for line in block)
     below = lines[end + 1:]
     assert [line for line in below if line] == [
@@ -393,8 +394,56 @@ def test_gitlab_routing_template_has_the_same_table_and_different_bullets():
     assert not any("GitHub" in line for line in gitlab_block)
     assert any("`python scripts/publish_wiki.py`" in line for line in gitlab_block)
     assert any("pre-push hook" in line and "`python scripts/check_docs.py`" in line for line in gitlab_block)
-    assert "- Add one row per topic folder as `wiki/` grows." in gitlab_block
+    assert ROUTING_BULLET in gitlab_block
     assert not any(line.startswith("|") for line in gitlab_block)
+
+
+def test_routing_templates_ask_for_a_row_per_audience_and_contributor_folder():
+    for name in ("claude-md-routing.md", "claude-md-routing-gitlab.md"):
+        text = (TEMPLATES / name).read_text(encoding="utf-8")
+        assert ROUTING_BULLET in text
+        assert "per topic folder" not in text
+
+
+def test_command_still_recognises_the_old_routing_bullet_for_replacement():
+    assert "the old line `Add one row per topic folder as `wiki/` grows.`" in _text()
+
+
+# Task 2.1: the Sorting section of the standard page
+
+def _standard_page():
+    return (TEMPLATES / "wiki" / "Writing-The-Docs.md").read_text(encoding="utf-8")
+
+
+def _sorting_section():
+    return _standard_page().split("\n## Sorting the pages", 1)[1].split("\n## Readability rules", 1)[0]
+
+
+def test_sorting_section_names_the_root_pages_the_audience_folders_and_the_rules():
+    section = _sorting_section()
+    for name in ("`Home.md`", "`_Sidebar.md`", "`Glossary.md`", "`Writing-The-Docs.md`"):
+        assert name in section
+    assert "`user-guide/` and `contributing/`" in section
+    assert "lowercase words joined by `-`" in section
+    assert "one row for each audience folder that holds a page, and one for each folder directly under `contributing/`" in section
+    assert "A page's folder, its sidebar group and its Home heading always match." in section
+    assert "No page sits deeper than three folders." in section
+
+
+def test_sorting_section_has_a_sidebar_and_a_home_example():
+    section = _sorting_section()
+    assert "**User guide**" in section
+    assert "## Contributing" in section
+
+
+def test_standard_page_has_one_user_page_and_one_contributor_page_per_topic():
+    text = _standard_page()
+    assert "A topic has one user page and one contributor page" in text
+    assert "grouped another way" not in text
+    assert "`## Using`" not in text
+    page = text.split("- **Contributor page**", 1)[1].split("\n- **", 1)[0]
+    assert "`## Current design`" in page
+    assert "`archive:` comment lines" in page
 
 
 # The versions
