@@ -38,6 +38,26 @@ test('digit runs sort in numeric order and the input is not changed', () => {
   assert.deepEqual(titles(stories), before);
 });
 
+// "Sort by design state": the table passes a rank for each story; stories without a design have a blank one.
+const RANK: Record<string, string> = { beta: '3', Alpha: '1', Gamma: '', delta: '2' };
+const rankOf = (story: { title: string }): string => RANK[story.title];
+
+test('sorting by design state ascending is out of date, gaps, designed, then no design', () => {
+  const sorted = sortStories(stories, 'design', 'asc', rankOf);
+  assert.deepEqual(titles(sorted), ['Alpha', 'delta', 'beta', 'Gamma']);
+});
+
+test('sorting by design state descending keeps stories with no design last', () => {
+  const sorted = sortStories(stories, 'design', 'desc', rankOf);
+  assert.deepEqual(titles(sorted), ['beta', 'delta', 'Alpha', 'Gamma']);
+});
+
+test('stories with the same design state keep backlog order in both directions', () => {
+  const same = (story: { title: string }): string => (story.title === 'Gamma' ? '' : '2');
+  assert.deepEqual(titles(sortStories(stories, 'design', 'asc', same)), ['beta', 'Alpha', 'delta', 'Gamma']);
+  assert.deepEqual(titles(sortStories(stories, 'design', 'desc', same)), ['beta', 'Alpha', 'delta', 'Gamma']);
+});
+
 test('filter options are sorted, NONE last', () => {
   assert.deepEqual(filterOptions(stories, 'epic'), ['Admin', 'Billing']);
   assert.deepEqual(filterOptions(stories, 'feature'), ['Invoices', 'Payments', 'Users', NONE]);

@@ -8,9 +8,15 @@ export type FilterKey = 'epic' | 'feature';
 export type SortDir = 'asc' | 'desc';
 export type Filter = Record<FilterKey, string>;
 
-export const SORT_KEYS: readonly string[] = ['code', 'epic', 'feature', 'title', 'points', 'dependsOn'];
+export const SORT_KEYS: readonly string[] = ['code', 'epic', 'feature', 'title', 'points', 'dependsOn', 'design'];
 
-const sortValue = (story: Story, key: string) => (key === 'dependsOn' ? story.dependsOn.join(', ') : String(story[key as keyof Story] ?? '')).trim();
+// The sort value of a key the story does not hold, such as the design state: the caller knows it, the story does not.
+export type SortValueOf = (story: Story, key: string) => string;
+
+const sortValue = (story: Story, key: string, valueOf?: SortValueOf) => {
+  if (key === 'design') return (valueOf?.(story, key) ?? '').trim();
+  return (key === 'dependsOn' ? story.dependsOn.join(', ') : String(story[key as keyof Story] ?? '')).trim();
+};
 
 // A blank filter value ('') keeps every story. Each of epic and feature, when set, must equal the story's
 // value (ignoring surrounding spaces); NONE matches an empty one.
@@ -42,11 +48,11 @@ export function tickRange(rows: readonly Story[], id: number, anchor: number | n
 
 // Alphabetical by one column, ignoring case, with digit runs in numeric order (IAM-0002 before IAM-0010, 3 before 13).
 // Empty values go last either way. The sort is stable, so ties keep their incoming order. dir is 'asc' or 'desc'.
-export function sortStories(stories: Story[], key: string, dir: SortDir = 'asc'): Story[] {
+export function sortStories(stories: Story[], key: string, dir: SortDir = 'asc', valueOf?: SortValueOf): Story[] {
   if (!SORT_KEYS.includes(key)) return stories;
   const sign = dir === 'desc' ? -1 : 1;
   return [...stories].sort((a, b) => {
-    const [x, y] = [sortValue(a, key), sortValue(b, key)];
+    const [x, y] = [sortValue(a, key, valueOf), sortValue(b, key, valueOf)];
     if (!x || !y) return x === y ? 0 : x ? -1 : 1;
     return sign * x.localeCompare(y, undefined, { numeric: true, sensitivity: 'base' });
   });

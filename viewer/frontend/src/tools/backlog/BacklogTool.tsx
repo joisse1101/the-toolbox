@@ -14,6 +14,7 @@ import type { MigrateRequest } from './shared/useMigrateFlow.ts';
 import MigrateDialog from './shared/MigrateDialog.tsx';
 import { useOtherBacklogs } from './shared/useOtherBacklogs.ts';
 import { useShortcuts } from './shell/useShortcuts.ts';
+import { useDesignIndex } from './features/stories/useDesignIndex.ts';
 import { useLexicon } from './features/lexicon/useLexicon.ts';
 import { useLexiconSuggestions } from './features/lexicon/useLexiconSuggestions.ts';
 import FileBar from './shell/FileBar.tsx';
@@ -100,6 +101,10 @@ export default function App() {
   const reloadLexiconSuggestions = lexiconSuggestions.reload;
   const openSuggestions = openRows(lexiconSuggestions.file).length;
 
+  // The design index of the open backlog, for the Design column of the Stories tab.
+  const design = useDesignIndex(current);
+  const reloadDesign = design.reload;
+
   // Wait until every pending save is on disk; the Settings tab needs it before it switches the data folder.
   const settleAll = async () => {
     const saved = await Promise.all([actions.settle(), proposals.actions.settle(), review.settle(), lexicon.actions.settle(), lexiconSuggestions.settle()]);
@@ -131,7 +136,8 @@ export default function App() {
     refreshProposals();
     refreshLexicon();
     reloadLexiconSuggestions();
-  }, [actions, reload, refreshProposals, refreshLexicon, reloadLexiconSuggestions]);
+    reloadDesign();
+  }, [actions, reload, refreshProposals, refreshLexicon, reloadLexiconSuggestions, reloadDesign]);
 
   useEffect(() => {
     actions.init();
@@ -281,7 +287,7 @@ export default function App() {
         />
 
         <StoriesTab
-          stories={stories} headers={backlog?.headers ?? []} problems={problems} checked={checked} lastChecked={lastChecked} hidden={!current || tab !== 'stories'} migrate={migrate}
+          stories={stories} headers={backlog?.headers ?? []} problems={problems} checked={checked} lastChecked={lastChecked} hidden={!current || tab !== 'stories'} migrate={migrate} designRows={design.rows} designError={design.error}
           onOpen={openInEditor} onCheck={actions.toggleChecked} onCheckAll={actions.checkAll} onApplyBulk={actions.applyBulkPatch} onDeleteChecked={actions.deleteChecked}
         />
 

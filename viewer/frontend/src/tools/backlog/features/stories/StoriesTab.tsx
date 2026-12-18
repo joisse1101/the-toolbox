@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BulkPatch } from '#frontend/src/tools/backlog/shell/useBacklog.ts';
 import type { Story } from '#shared/types.ts';
+import type { DesignIndexRow } from '#shared/design/design-index-csv.ts';
+import { designSortValue, designStates } from './design-status.ts';
 import { fitWidths, makeRoom } from '#frontend/src/shared/lib/panel-size.ts';
 import { displayOrder } from '#shared/backlog/model.ts';
 import { matchesQuery } from '#shared/backlog/story-search.ts';
@@ -24,8 +26,9 @@ const distinct = (stories: readonly Story[], key: 'epic' | 'feature') => [...new
 const NO_FILTER: Filter = { epic: '', feature: '' };
 
 // Every story in one table, with ticks and a bulk edit bar. The table itself is read-only.
-export default function StoriesTab({ stories, headers, problems, checked, lastChecked, hidden, migrate, onOpen, onCheck, onCheckAll, onApplyBulk, onDeleteChecked }: {
+export default function StoriesTab({ stories, headers, problems, checked, lastChecked, hidden, migrate, designRows, designError, onOpen, onCheck, onCheckAll, onApplyBulk, onDeleteChecked }: {
   stories: Story[]; headers: readonly string[]; problems: ReadonlyMap<number, string[]>; checked: ReadonlySet<number>; lastChecked: number | null; hidden: boolean; migrate: MigrateFlow;
+  designRows: readonly DesignIndexRow[]; designError: string | null;
   onOpen: (id: number) => void; onCheck: (ids: number[], on: boolean, anchor: number | null) => void;
   onCheckAll: (on: boolean, ids: Iterable<number>) => void;
   onApplyBulk: (patch: BulkPatch, ids: ReadonlySet<number>) => { skipped: number };
@@ -65,11 +68,13 @@ export default function StoriesTab({ stories, headers, problems, checked, lastCh
   const searching = query.trim() !== '';
   const filtering = Object.values(filter).some(Boolean);
   const narrowed = searching || filtering;
+  // Computed from the live stories, so an edit in the Editor tab shows here before it is saved.
+  const designs = useMemo(() => designStates(designRows, stories), [designRows, stories]);
   const rows = useMemo(() => {
     const filtered = filterStories(allRows, filter);
     const found = searching ? filtered.filter((s) => matchesQuery(s, query, headers)) : filtered;
-    return sort ? sortStories(found, sort.key, sort.dir) : found;
-  }, [allRows, filter, searching, query, headers, sort]);
+    return sort ? sortStories(found, sort.key, sort.dir, (story) => designSortValue(designs.get(story.code))) : found;
+  }, [allRows, filter, searching, query, headers, sort, designs]);
   const options = useMemo(() => ({
     epic: filterOptions(stories, 'epic'), feature: filterOptions(stories, 'feature'),
   }), [stories]);
@@ -148,8 +153,9 @@ export default function StoriesTab({ stories, headers, problems, checked, lastCh
         onQuery={setQuery} onFilter={setFilterKey} onClear={() => setFilter(NO_FILTER)}
       />
       <p id="storiesCount" className="muted" role="status" aria-live="polite">{`${rows.length} of ${allRows.length} stories`}</p>
+      {designError && <p id="designError" className="warning" role="status">{designError}</p>}
       <StoriesTable
-        rows={rows} tickable={tickable} problems={problems} checked={checked} shownChecked={shownChecked} sort={sort} widthOf={widthOf}
+        rows={rows} designs={designs} tickable={tickable} problems={problems} checked={checked} shownChecked={shownChecked} sort={sort} widthOf={widthOf}
         wrapRef={wrap} tableRef={table} selectAllRef={selectAll}
         onSort={toggleSort} onResize={resize} onCommitWidths={commitAll} onFit={fit}
         onCheckAll={onCheckAll} onTick={tick} onOpen={onOpen}

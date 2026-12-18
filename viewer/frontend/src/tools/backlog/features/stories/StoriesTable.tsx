@@ -1,3 +1,4 @@
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { storyIssues, storyLabel } from '#shared/backlog/model.ts';
 import { issueClass, rowTooltip } from '#frontend/src/tools/backlog/shared/issues.ts';
@@ -7,6 +8,85 @@ import { COLUMNS, CHECK_WIDTH, COLUMN_LIMITS } from './storiesColumns.ts';
 import type { Column } from './storiesColumns.ts';
 import type { SortDir } from './story-table.ts';
 import type { Story } from '#shared/types.ts';
+import { designLabel, designTooltip } from './design-status.ts';
+import type { DesignEntry, DesignState } from './design-status.ts';
+
+const DESIGN_ICONS: Record<DesignState, string> = { designed: '✓', outdated: '↻', gaps: '⚠' };
+
+const TIP_GAP = 6;
+const TIP_CLOSE_DELAY_MS = 150; // lets the pointer cross the gap from the mark into the tooltip
+
+// The Design cell: the state's word with an icon, so colour is not the only sign. The mark takes keyboard focus. Its tooltip is a
+// manual popover (top layer), so the cell's `overflow: hidden` cannot clip it; it shows on hover and focus. It hides on blur and Escape,
+// and shortly after the pointer leaves the mark or the tooltip, so the pointer can move into the tooltip to read or select text.
+function DesignCell({ entry }: { entry: DesignEntry | undefined }) {
+  const [open, setOpen] = useState(false);
+  const mark = useRef<HTMLSpanElement>(null);
+  const tipEl = useRef<HTMLDivElement>(null);
+  const closeTimer = useRef<number | undefined>(undefined);
+  const tipId = useId();
+
+  const cancelClose = () => window.clearTimeout(closeTimer.current);
+  const openTip = () => {
+    cancelClose();
+    setOpen(true);
+  };
+  const closeSoon = () => {
+    cancelClose();
+    closeTimer.current = window.setTimeout(() => setOpen(false), TIP_CLOSE_DELAY_MS);
+  };
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+
+  useLayoutEffect(() => {
+    const markEl = mark.current;
+    const tip = tipEl.current;
+    if (!open || !markEl || !tip) return;
+    tip.showPopover();
+    const rect = markEl.getBoundingClientRect();
+    const fitsBelow = rect.bottom + TIP_GAP + tip.offsetHeight <= window.innerHeight;
+    const top = fitsBelow ? rect.bottom + TIP_GAP : Math.max(0, rect.top - TIP_GAP - tip.offsetHeight);
+    const left = Math.max(0, Math.min(rect.left, window.innerWidth - tip.offsetWidth));
+    tip.style.top = `${top}px`;
+    tip.style.left = `${left}px`;
+    const close = () => setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close();
+    };
+    document.addEventListener('keydown', onKey);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+      tip.hidePopover();
+    };
+  }, [open]);
+
+  if (!entry) return <td />;
+  const tip = designTooltip(entry);
+  // An empty title stops this cell inheriting the row's title (the completeness reasons), so the browser's native tooltip does not show beside this one.
+  return (
+    <td title="">
+      <span
+        ref={mark} className={`design-mark ${entry.state}`} tabIndex={0} aria-describedby={tipId}
+        onMouseEnter={openTip} onMouseLeave={closeSoon} onFocus={openTip} onBlur={() => { cancelClose(); setOpen(false); }}
+      >
+        <span aria-hidden="true">{DESIGN_ICONS[entry.state]}</span> {designLabel(entry.state)}
+      </span>
+      <div ref={tipEl} id={tipId} className="design-tip" role="tooltip" popover="manual" onMouseEnter={cancelClose} onMouseLeave={() => { cancelClose(); setOpen(false); }}>
+        <p className="design-tip-summary">{tip.summary}</p>
+        {tip.sections.map((section) => (
+          <div key={section.heading} className="design-tip-section">
+            <p className="design-tip-heading">{section.heading}</p>
+            {section.items.length > 0 && <ul>{section.items.map((item) => <li key={item}>{item}</li>)}</ul>}
+          </div>
+        ))}
+        <p className="design-tip-next">{tip.next}</p>
+      </div>
+    </td>
+  );
+}
 
 const FROZEN_TICK_HINT = 'A frozen story cannot be changed in bulk';
 
@@ -15,8 +95,8 @@ const cellTitle = (text: string, rowTip: string | undefined) => [text, rowTip].f
 
 // The read-only table: tick column, sortable headers with resize handles, one row per story.
 // `wrapRef`, `tableRef` and `selectAllRef` are the refs StoriesTab measures and updates.
-export default function StoriesTable({ rows, tickable, problems, checked, shownChecked, sort, widthOf, wrapRef, tableRef, selectAllRef, onSort, onResize, onCommitWidths, onFit, onCheckAll, onTick, onOpen }: {
-  rows: Story[]; tickable: number[]; problems: ReadonlyMap<number, string[]>; checked: ReadonlySet<number>; shownChecked: number;
+export default function StoriesTable({ rows, designs, tickable, problems, checked, shownChecked, sort, widthOf, wrapRef, tableRef, selectAllRef, onSort, onResize, onCommitWidths, onFit, onCheckAll, onTick, onOpen }: {
+  rows: Story[]; designs: ReadonlyMap<string, DesignEntry>; tickable: number[]; problems: ReadonlyMap<number, string[]>; checked: ReadonlySet<number>; shownChecked: number;
   sort: { key: string; dir: SortDir } | null; widthOf: (column: Column) => number;
   wrapRef: RefObject<HTMLDivElement | null>; tableRef: RefObject<HTMLTableElement | null>; selectAllRef: RefObject<HTMLInputElement | null>;
   onSort: (key: string) => void; onResize: (key: string, width: number) => void; onCommitWidths: () => void; onFit: (key: string) => void;
@@ -80,6 +160,7 @@ export default function StoriesTable({ rows, tickable, problems, checked, shownC
                 <td title={cellTitle(storyLabel(s), tip)}><button type="button" className="link-btn" onClick={() => onOpen(s.id)}><StateMark kind={issueClass(errors, warnings)} iconOnly />{storyLabel(s)}</button></td>
                 <td className="num">{s.points}</td>
                 <td title={cellTitle(s.dependsOn.join(', '), tip)}>{s.dependsOn.join(', ')}</td>
+                <DesignCell entry={designs.get(s.code)} />
               </tr>
             );
           })}
