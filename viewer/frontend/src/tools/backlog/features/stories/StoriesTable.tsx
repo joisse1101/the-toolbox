@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { storyIssues, storyLabel } from '#shared/backlog/model.ts';
 import { issueClass, rowTooltip } from '#frontend/src/tools/backlog/shared/issues.ts';
@@ -14,14 +14,28 @@ import type { DesignEntry, DesignState } from './design-status.ts';
 const DESIGN_ICONS: Record<DesignState, string> = { designed: '✓', outdated: '↻', gaps: '⚠' };
 
 const TIP_GAP = 6;
+const TIP_CLOSE_DELAY_MS = 150; // lets the pointer cross the gap from the mark into the tooltip
 
 // The Design cell: the state's word with an icon, so colour is not the only sign. The mark takes keyboard focus. Its tooltip is a
-// manual popover (top layer), so the cell's `overflow: hidden` cannot clip it; it shows on hover and focus, and hides on leave, blur and Escape.
+// manual popover (top layer), so the cell's `overflow: hidden` cannot clip it; it shows on hover and focus. It hides on blur and Escape,
+// and shortly after the pointer leaves the mark or the tooltip, so the pointer can move into the tooltip to read or select text.
 function DesignCell({ entry }: { entry: DesignEntry | undefined }) {
   const [open, setOpen] = useState(false);
   const mark = useRef<HTMLSpanElement>(null);
   const tipEl = useRef<HTMLDivElement>(null);
+  const closeTimer = useRef<number | undefined>(undefined);
   const tipId = useId();
+
+  const cancelClose = () => window.clearTimeout(closeTimer.current);
+  const openTip = () => {
+    cancelClose();
+    setOpen(true);
+  };
+  const closeSoon = () => {
+    cancelClose();
+    closeTimer.current = window.setTimeout(() => setOpen(false), TIP_CLOSE_DELAY_MS);
+  };
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
   useLayoutEffect(() => {
     const markEl = mark.current;
@@ -50,15 +64,26 @@ function DesignCell({ entry }: { entry: DesignEntry | undefined }) {
   }, [open]);
 
   if (!entry) return <td />;
+  const tip = designTooltip(entry);
+  // An empty title stops this cell inheriting the row's title (the completeness reasons), so the browser's native tooltip does not show beside this one.
   return (
-    <td>
+    <td title="">
       <span
         ref={mark} className={`design-mark ${entry.state}`} tabIndex={0} aria-describedby={tipId}
-        onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)} onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
+        onMouseEnter={openTip} onMouseLeave={closeSoon} onFocus={openTip} onBlur={() => { cancelClose(); setOpen(false); }}
       >
         <span aria-hidden="true">{DESIGN_ICONS[entry.state]}</span> {designLabel(entry.state)}
       </span>
-      <div ref={tipEl} id={tipId} className="design-tip" role="tooltip" popover="manual">{designTooltip(entry)}</div>
+      <div ref={tipEl} id={tipId} className="design-tip" role="tooltip" popover="manual" onMouseEnter={cancelClose} onMouseLeave={() => { cancelClose(); setOpen(false); }}>
+        <p className="design-tip-summary">{tip.summary}</p>
+        {tip.sections.map((section) => (
+          <div key={section.heading} className="design-tip-section">
+            <p className="design-tip-heading">{section.heading}</p>
+            {section.items.length > 0 && <ul>{section.items.map((item) => <li key={item}>{item}</li>)}</ul>}
+          </div>
+        ))}
+        <p className="design-tip-next">{tip.next}</p>
+      </div>
     </td>
   );
 }

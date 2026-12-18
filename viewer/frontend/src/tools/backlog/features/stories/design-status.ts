@@ -61,26 +61,29 @@ export function designStates(rows: readonly DesignIndexRow[], stories: readonly 
   return entries;
 }
 
-const bullets = (items: readonly string[]): string[] => items.map((item) => `- ${item}`);
+export interface DesignTooltip {
+  summary: string; // what the state means
+  sections: { heading: string; items: string[] }[]; // a heading, then the criteria it covers (none for a heading alone)
+  next: string; // the next step
+}
 
-// Plain text for the cell's tooltip: what the state means, then the next step.
-export function designTooltip(entry: DesignEntry): string {
+// The cell's tooltip as structured content, so the popover can show a hierarchy.
+export function designTooltip(entry: DesignEntry): DesignTooltip {
   if (entry.state === 'designed') {
-    return ['The design is complete: every criterion has artboards and the index matches the story.', 'Next: plan the story with jois-story-plan.'].join('\n');
+    return { summary: 'The design is complete: every criterion has artboards and the index matches the story.', sections: [], next: 'Next: plan the story with jois-story-plan.' };
   }
+  const next = 'Next: update the design with jois-story-design.';
   if (entry.state === 'outdated') {
-    const lines = ['The story changed after it was designed.'];
-    if (entry.oldTitle !== null) lines.push(`The title changed. It was "${entry.oldTitle}".`);
-    if (entry.removed.length > 0) lines.push('Criteria removed since the design:', ...bullets(entry.removed));
-    if (entry.added.length > 0) lines.push('Criteria added since the design:', ...bullets(entry.added));
-    lines.push('Next: update the design with jois-story-design.');
-    return lines.join('\n');
+    const sections: DesignTooltip['sections'] = [];
+    if (entry.oldTitle !== null) sections.push({ heading: `The title changed. It was "${entry.oldTitle}".`, items: [] });
+    if (entry.removed.length > 0) sections.push({ heading: 'Criteria removed since the design:', items: entry.removed });
+    if (entry.added.length > 0) sections.push({ heading: 'Criteria added since the design:', items: entry.added });
+    return { summary: 'The story changed after it was designed.', sections, next };
   }
   const missing = entry.gaps.filter((g) => g.reason === 'no-artboard').map((g) => g.criterion);
   const noError = entry.gaps.filter((g) => g.reason === 'no-error-artboard').map((g) => g.criterion);
-  const lines = ['The design has gaps.'];
-  if (missing.length > 0) lines.push('Criteria without an artboard:', ...bullets(missing));
-  if (noError.length > 0) lines.push('Failure criteria without an error-state artboard:', ...bullets(noError));
-  lines.push('Next: update the design with jois-story-design.');
-  return lines.join('\n');
+  const sections: DesignTooltip['sections'] = [];
+  if (missing.length > 0) sections.push({ heading: 'Criteria without an artboard:', items: missing });
+  if (noError.length > 0) sections.push({ heading: 'Failure criteria without an error-state artboard:', items: noError });
+  return { summary: 'The design has gaps.', sections, next };
 }

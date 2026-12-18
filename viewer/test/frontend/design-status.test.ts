@@ -96,22 +96,26 @@ test('labels and sort values follow out of date, gaps, designed, then none', () 
 test('the designed tooltip says the design is complete and names jois-story-plan', () => {
   const entry = designStates(rowsOf(DESIGNED), stories()).get('H1-H-0001');
   assert.ok(entry);
-  const text = designTooltip(entry);
-  assert.match(text, /design is complete/);
-  assert.match(text, /every criterion has artboards/);
-  assert.match(text, /jois-story-plan/);
+  const tip = designTooltip(entry);
+  assert.match(tip.summary, /design is complete/);
+  assert.match(tip.summary, /every criterion has artboards/);
+  assert.deepEqual(tip.sections, []);
+  assert.match(tip.next, /jois-story-plan/);
 });
 
 test('the out of date tooltip lists the old title, the removed and added criteria and names jois-story-design', () => {
   const changed = BACKLOG.replace('See my streak', 'See my daily streak').replace('then it shows a streak of 3.', 'then it shows a streak of 3 days.');
   const entry = designStates(rowsOf(DESIGNED), stories(changed)).get('H1-H-0001');
   assert.ok(entry);
-  const text = designTooltip(entry);
-  assert.match(text, /changed after it was designed/);
-  assert.match(text, /It was "See my streak"/);
-  assert.match(text, /removed since the design:\n- Given a habit checked off.*streak of 3\./);
-  assert.match(text, /added since the design:\n- Given a habit checked off.*streak of 3 days\./);
-  assert.match(text, /jois-story-design/);
+  const tip = designTooltip(entry);
+  assert.match(tip.summary, /changed after it was designed/);
+  assert.equal(tip.sections.length, 3);
+  assert.match(tip.sections[0].heading, /It was "See my streak"/);
+  assert.match(tip.sections[1].heading, /removed since the design:$/);
+  assert.deepEqual(tip.sections[1].items, [AC_STREAK]);
+  assert.match(tip.sections[2].heading, /added since the design:$/);
+  assert.deepEqual(tip.sections[2].items, [AC_STREAK.replace('streak of 3.', 'streak of 3 days.')]);
+  assert.match(tip.next, /jois-story-design/);
 });
 
 test('the gaps tooltip lists each criterion without an artboard and each failure criterion without an error artboard', () => {
@@ -119,8 +123,11 @@ test('the gaps tooltip lists each criterion without an artboard and each failure
   lines[0] = [lines[0][0], lines[0][1], lines[0][2], lines[0][3], ''];
   const entry = designStates(rowsOf(lines), stories()).get('H1-H-0001');
   assert.ok(entry);
-  const text = designTooltip(entry);
-  assert.match(text, /without an artboard:\n- Given a habit checked off/);
-  assert.match(text, /without an error-state artboard:\n- Given a habit named Run/);
-  assert.match(text, /jois-story-design/);
+  const tip = designTooltip(entry);
+  assert.equal(tip.sections.length, 2);
+  assert.match(tip.sections[0].heading, /without an artboard:$/);
+  assert.deepEqual(tip.sections[0].items, [AC_STREAK]);
+  assert.match(tip.sections[1].heading, /without an error-state artboard:$/);
+  assert.deepEqual(tip.sections[1].items, [AC_DUPLICATE]);
+  assert.match(tip.next, /jois-story-design/);
 });
