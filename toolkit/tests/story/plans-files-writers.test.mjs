@@ -98,8 +98,13 @@ test('the printed .gitignore block re-includes exactly the committed and user-de
   assert.ok(block, 'no block printed');
   const reIncluded = block.split('\n').filter((line) => line.startsWith('!') && line.includes('/*/slices/*/') && !line.endsWith('/'));
   const expected = PLANS_FILES.filter(
-    (row) => row.path.startsWith('slices/') && (row.lifecycle.includes('committed') || row.lifecycle.includes('user decides')),
+    (row) => row.path.startsWith('slices/') && !row.path.endsWith('/') && (row.lifecycle.includes('committed') || row.lifecycle.includes('user decides')),
   ).map((row) => `!.plans/*/${row.path.replace(/<slice>/g, '*')}`);
   assert.deepEqual(reIncluded, expected);
+  const lines = block.split('\n');
+  const reInclude = lines.indexOf('!.plans/*/slices/*/designs/');
+  const ignoreRaw = lines.indexOf('.plans/*/slices/*/designs/*.dc.html');
+  assert.ok(reInclude >= 0, 'the designs/ folder is re-included');
+  assert.ok(ignoreRaw > reInclude, 'the .dc.html ignore line follows the re-include');
   assert.ok(!block.includes('decisions.md'), 'decisions.md must not be re-included');
 });

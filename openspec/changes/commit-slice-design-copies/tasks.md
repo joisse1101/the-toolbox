@@ -8,9 +8,9 @@
 
 ## 2. Plan skill commit step
 
-- [ ] 2.1 In `toolkit/skills/jois-story-plan/SKILL.md`, rewrite the "Save the design copies" closing paragraph (the folder is committed except `.dc.html` copies) and the "Ask whether to commit" step: stage clean copies by path, stage a pruned copy's deletion, run the `git check-ignore` check on `designs/`, and handle an older block. Verify with `node --test toolkit/tests/story/plan-skill.test.mjs` after adding assertions for these sentences.
-- [ ] 2.2 Update `toolkit/tests/story/plans-files-writers.test.mjs` and `toolkit/tests/story/print-gitignore.test.mjs` for the new block, and `sample-stages.test.mjs` plus the sample's saved stages if they pin the ignore block. Verify with `node --test` on those three files.
-- [ ] 2.3 Docs task: modified `wiki/Story-To-Code.md` (steps 6 and 10 and the "What each stage leaves behind" table) and `wiki/viewer/Story-Skills.md` (the plan section on design copies). Verify with `python scripts/check_docs.py`.
+- [x] 2.1 In `toolkit/skills/jois-story-plan/SKILL.md`, rewrite the "Save the design copies" closing paragraph (the folder is committed except `.dc.html` copies) and the "Ask whether to commit" step: stage clean copies by path, stage a pruned copy's deletion, run the `git check-ignore` check on `designs/`, and handle an older block. Verify with `node --test toolkit/tests/story/plan-skill.test.mjs` after adding assertions for these sentences.
+- [x] 2.2 Update `toolkit/tests/story/plans-files-writers.test.mjs` and `toolkit/tests/story/print-gitignore.test.mjs` for the new block, and `sample-stages.test.mjs` plus the sample's saved stages if they pin the ignore block. Verify with `node --test` on those three files.
+- [x] 2.3 Docs task: modified `wiki/Story-To-Code.md` (steps 6 and 10 and the "What each stage leaves behind" table) and `wiki/viewer/Story-Skills.md` (the plan section on design copies). Verify with `python scripts/check_docs.py`.
 
 ## 3. Validate and apply agents
 
