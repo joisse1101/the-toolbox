@@ -19,7 +19,7 @@
 
 ## 4. Whole-change checks
 
-- [ ] 4.1 Run the project's own test commands for the whole change and fix any failure they show: `cd viewer; npm run lint; npm run typecheck; npm test`, then `cd toolkit; python check_toolkit.py; python -m pytest`, `node --test toolkit/tests/story/*.test.mjs` and `python scripts/check_docs.py`. Verify every command exits 0.
+- [x] 4.1 Run the project's own test commands for the whole change and fix any failure they show: `cd viewer; npm run lint; npm run typecheck; npm test`, then `cd toolkit; python check_toolkit.py; python -m pytest`, `node --test toolkit/tests/story/*.test.mjs` and `python scripts/check_docs.py`. Verify every command exits 0.
 
 ## Workflow follow-up
 
