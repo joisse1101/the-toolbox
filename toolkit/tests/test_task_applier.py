@@ -300,6 +300,6 @@ def test_agent_reads_a_named_copy_before_any_link_and_opens_a_link_only_without_
 
 def test_agent_copy_rule_is_narrowed_to_artboard_files():
     section = _design_section()
-    assert "Never commit or place an artboard file, or a screenshot of one, in the repo" in section
+    assert "Never place an artboard file, or a screenshot of one, in the repo outside the slice's `designs/` folder" in section
     assert "Adapting an artboard's markup into the project's own components is allowed" in section
     assert "Never copy an artboard, its markup" not in section

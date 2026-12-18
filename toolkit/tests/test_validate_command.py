@@ -233,8 +233,10 @@ def test_validate_says_cleanup_removes_the_working_files_after_merge():
 def test_claims_carry_absolute_copy_paths_and_links_only_without_a_copy():
     text = _text()
     assert "Also read the `copies:` section of that output" in text
-    assert "the claim carries that absolute path, which points into the main checkout's slice folder" in text
-    assert "lacks the git-ignored `designs/` folder" in text
+    assert "the path is in the main checkout's slice folder" in text
+    assert "When the tested commit tracks that copy" in text
+    assert "the claim carries the same file's path inside the throwaway checkout" in text
+    assert "the claim carries the main-checkout absolute path" in text
     assert "Turn a canvas name into a link only for an artboard that reports `no copy`" in text
 
 

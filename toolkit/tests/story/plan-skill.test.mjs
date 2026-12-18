@@ -64,6 +64,9 @@ test('the design copies are saved after the read-back and before verify, bundled
   assert.match(step, /raw `<stem>\.dc\.html`[\s\S]*for reading only/);
   assert.match(step, /unresolved on this machine`? gets no copy\. Say \*\*once\*\* which artboards have no copy/);
   assert.match(step, /no file outside `<slice folder>\/designs\/`/);
+  assert.match(step, /The folder is committed with the plan, except the `\.dc\.html` copies \(raw or flagged\)/);
+  assert.match(step, /deletes the folder after the pull request merges, and the copies stay in git history/);
+  assert.doesNotMatch(step, /git-ignored/);
   assert.match(body, /The seven scripts/);
   assert.match(body, /`copies:` section with one line per artboard stem/);
   assert.match(body, /\*\*You write only the slice, the copies of its design artboards in the slice's `designs\/` folder, the context map/);
@@ -199,6 +202,13 @@ test('the skill asks once, after the freeze, whether to commit the three plan fi
   assert.match(section, /options are "Yes, commit" and "Not now"/);
   assert.equal((section.match(/AskUserQuestion/g) || []).length, 1);
   assert.match(section, /`UC-<slice>\.md`, `tasks\.md` and `source\.json`[\s\S]*by explicit path/);
+  assert.match(section, /each file of `<slice folder>\/designs\/` that is not `\*\.dc\.html`, all by explicit path/);
+  assert.match(section, /Never stage a folder, and never use `git add -A` or `git add \.`/);
+  assert.match(section, /stage its deletion with `git add -u -- <that path>`/);
+  assert.match(section, /Never stage a `\.dc\.html` copy, raw or flagged \(exit code 3\): say that it stays local/);
+  assert.match(section, /git check-ignore --no-index <slice folder>\/designs\/<a file>/);
+  assert.match(section, /block is older[\s\S]*Commit only the three plan files[\s\S]*`!<data folder>\/\*\/slices\/\*\/designs\/`[\s\S]*`<data folder>\/\*\/slices\/\*\/designs\/\*\.dc\.html`[\s\S]*print-gitignore\.mjs/);
+  assert.match(section, /Never edit `\.gitignore`/);
   assert.match(section, /`docs\(plans\): plan <backlog>\/<slice>`/);
   assert.match(section, /never push/);
   assert.match(section, /Stage no other file/);

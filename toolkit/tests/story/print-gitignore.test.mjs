@@ -83,7 +83,7 @@ for (const skill of ['jois-story-plan', 'jois-story-propose', 'jois-story-review
   });
 }
 
-test('the block leaves the designs/ folder of a mock slice out of git status, and keeps the slice file that is re-included', () => {
+test('the block shows the clean copies in designs/ of a mock slice, hides the .dc.html copies, and keeps the slice file that is re-included', () => {
   // Runs under the OS temp folder, not .scratch/, because git ignores .scratch/ and the test asks git what is ignored.
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'print-gitignore-designs-'));
   try {
@@ -100,8 +100,9 @@ test('the block leaves the designs/ folder of a mock slice out of git status, an
     const status = git('status', '--porcelain', '--untracked-files=all');
     assert.equal(status.status, 0, status.stderr);
     const listed = status.stdout.split('\n').filter(Boolean).map((line) => line.slice(3)).filter((file) => file !== '.gitignore');
-    assert.deepEqual(listed, ['.plans/mock-backlog/slices/mock-slice/tasks.md']);
-    assert.doesNotMatch(printed.stdout, /designs/);
+    assert.deepEqual(listed, ['.plans/mock-backlog/slices/mock-slice/designs/mock-b.html', '.plans/mock-backlog/slices/mock-slice/tasks.md']);
+    assert.match(printed.stdout, /^!\.plans\/\*\/slices\/\*\/designs\/$/m);
+    assert.match(printed.stdout, /^\.plans\/\*\/slices\/\*\/designs\/\*\.dc\.html$/m);
   } finally {
     fs.rmSync(cwd, { recursive: true });
   }

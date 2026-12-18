@@ -1,0 +1,3 @@
+- archive: which change to archive | commit-slice-design-copies or another | commit-slice-design-copies | run mode takes the name from the argument
+- archive: sync the delta specs into the main specs | sync now, archive without syncing, cancel | sync now | run mode syncs without asking
+- archive: commit the archive without the confirmation word | commit now or wait for the word | commit now | run mode on branch feat/commit-designs, which is not main or master

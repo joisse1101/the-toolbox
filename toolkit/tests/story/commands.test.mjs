@@ -55,6 +55,17 @@ test('propose skips the yes/no step and re-read and review write nothing', () =>
   assert.match(read('review'), /run a writer only with `--check`/);
 });
 
+test('validate uses the checkout copy of an artboard when tracked and the main-checkout path otherwise', () => {
+  const text = fs
+    .readFileSync(path.join(TOOLKIT, 'commands', 'jois-code', 'validate.md'), 'utf8')
+    .replace(/\r\n/g, '\n');
+  assert.match(text, /When the tested commit tracks that copy/);
+  assert.match(text, /the claim carries the same file's path inside the throwaway checkout/);
+  assert.match(text, /the claim carries the main-checkout absolute path/);
+  assert.doesNotMatch(text, /lacks the git-ignored `designs\/` folder/);
+  assert.match(text, /validate never changes the slice's `designs\/` folder/);
+});
+
 test('the old command folder is gone', () => {
   assert.equal(fs.existsSync(path.join(TOOLKIT, '..', '.claude', 'commands', 'story')), false);
 });
