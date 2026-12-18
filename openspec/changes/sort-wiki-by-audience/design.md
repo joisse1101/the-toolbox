@@ -65,7 +65,7 @@ Level 2 and level 3 are not told apart by name. The checker enforces depth and m
 - Each folder that holds a page, directly or below, appears as exactly one group, in one place.
 - Depth is set by indentation relative to the parent group's bullet, not by a fixed number of spaces, so two-space and four-space sidebars both parse.
 
-The ledger's sidebar already uses bold audience lines and plain-text bullets for subgroups. This repo's `# Contents` title is allowed as the optional title.
+The reference project's sidebar already uses bold audience lines and plain-text bullets for subgroups. This repo's `# Contents` title is allowed as the optional title.
 
 ### D4. Home grammar
 
@@ -76,13 +76,13 @@ The ledger's sidebar already uses bold audience lines and plain-text bullets for
 - A heading with no link items is allowed, so the starter can hold an empty `## User guide` section with a comment.
 - The order of folder groups, and of pages within a group, is the same on Home as in the sidebar. Root pages are left out of the order comparison.
 
-Root pages sit in the sidebar's top block and in Home's `## About the docs` section. The user chose this over listing them under Contributing, because it is how the ledger reads, and because a root page under a folder group would need an exception to "group equals folder".
+Root pages sit in the sidebar's top block and in Home's `## About the docs` section. The user chose this over listing them under Contributing, because it is how the reference project reads, and because a root page under a folder group would need an exception to "group equals folder".
 
 ### D5. Routing rows follow the contributor tree
 
 A `CLAUDE.md` routing row is required for each audience folder that holds a page, and for each folder directly under `contributing/`. The old rule asked for one row per folder directly under `wiki/`, which would now be only `user-guide/` and `contributing/` and say nothing about the code. The row rule still counts any table row that links a page under the folder, as today.
 
-The ledger's routing table already has a row per contributor area, so it passes once its folders move.
+The reference project's routing table already has a row per contributor area, so it passes once its folders move.
 
 ### D6. The template's checker runs read-only to detect sorting
 
