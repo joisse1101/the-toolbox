@@ -206,7 +206,7 @@ test('the skill asks once, after the freeze, whether to commit the three plan fi
   assert.match(section, /Never stage a folder, and never use `git add -A` or `git add \.`/);
   assert.match(section, /stage its deletion with `git add -u -- <that path>`/);
   assert.match(section, /Never stage a `\.dc\.html` copy, raw or flagged \(exit code 3\): say that it stays local/);
-  assert.match(section, /git check-ignore <slice folder>\/designs\/<a file>/);
+  assert.match(section, /git check-ignore --no-index <slice folder>\/designs\/<a file>/);
   assert.match(section, /block is older[\s\S]*Commit only the three plan files[\s\S]*`!<data folder>\/\*\/slices\/\*\/designs\/`[\s\S]*`<data folder>\/\*\/slices\/\*\/designs\/\*\.dc\.html`[\s\S]*print-gitignore\.mjs/);
   assert.match(section, /Never edit `\.gitignore`/);
   assert.match(section, /`docs\(plans\): plan <backlog>\/<slice>`/);
