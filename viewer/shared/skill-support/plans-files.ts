@@ -4,8 +4,9 @@
 // viewer/shared/guidelines/plans-files.md shows the same table to people, and a test keeps the two equal. The .gitignore block
 // the story skills print is built from these rows, so a file the table lacks is a file the block would not cover.
 //
-// A path that ends in `/` is a folder row: the folder and everything in it share the row's lifecycle, so the block never re-includes
-// anything in it (the contents of `slices/<slice>/` are already ignored, which covers the folder).
+// A path that ends in `/` is a folder row: the folder and everything in it share the row's lifecycle. A `committed` folder row is
+// re-included as a folder (its direct children are not ignored below it), followed by a line that ignores `*.dc.html` copies in it;
+// any other folder row is never re-included (the contents of `slices/<slice>/` are already ignored, which covers the folder).
 //
 // Lifecycles: `committed` (belongs in git), `local` (stays on the machine, ignored), `user decides` (re-included so a plain
 // `git add` works, untracked until the user commits it or declines), `removed by archive` (/jois-code:archive's cleanup mode deletes it after the PR merges).
@@ -46,7 +47,7 @@ export const PLANS_FILES: PlansFile[] = [
   { path: 'slices/<slice>/validation.partial.md', writer: '/jois-code:validate', lifecycle: ['local', 'removed by archive'] },
   { path: 'slices/<slice>/decisions.md', writer: '/jois-code:run, /jois-code:apply and /jois-code:archive (run mode)', lifecycle: ['local', 'removed by archive'] },
   { path: 'slices/<slice>/review-comments.md', writer: '/jois-code:triage, /jois-code:apply (fix mode marks entries fixed)', lifecycle: ['local', 'removed by archive'] },
-  { path: 'slices/<slice>/designs/', writer: 'jois-story-plan', lifecycle: ['local', 'removed by archive'] },
+  { path: 'slices/<slice>/designs/', writer: 'jois-story-plan', lifecycle: ['committed', 'removed by archive'] },
 ];
 
 // The start of a row's path when the file sits directly in the data folder, not in a backlog folder.
@@ -56,8 +57,13 @@ const DATA_FOLDER_PREFIX = '<data folder>/';
 const pattern = (rowPath: string): string => rowPath.replace(/<slice>/g, '*');
 const inDataFolder = (row: PlansFile): boolean => row.path.startsWith(DATA_FOLDER_PREFIX);
 const isFolder = (row: PlansFile): boolean => row.path.endsWith('/');
-// A folder row is never re-included: its files inherit the ignore of the folder level above, and `!x/` would only reopen the folder.
-const kept = (row: PlansFile): boolean => !isFolder(row) && (row.lifecycle.includes('committed') || row.lifecycle.includes('user decides'));
+// A folder row is re-included only when it is `committed`; its contents need no line, because the ignore line of the folder level above
+// matches direct children only. A `user decides` folder row is not re-included.
+const kept = (row: PlansFile): boolean => (isFolder(row)
+  ? row.lifecycle.includes('committed')
+  : row.lifecycle.includes('committed') || row.lifecycle.includes('user decides'));
+// Raw and flagged board copies are saved as `<stem>.dc.html` (they can carry artifact links), so git ignores them inside a committed folder.
+const RAW_COPY_PATTERN = '*.dc.html';
 
 export const BLOCK_COMMENT = '# planner data: committed files only (printed by jois-story-plan/print-gitignore.mjs)';
 
@@ -89,6 +95,7 @@ export function gitignoreBlock({ dataDir, root }: { dataDir: string; root: strin
     `!${base}/*/slices/*/`,
     `${base}/*/slices/*/*`,
     ...inSlices.map((row) => `!${base}/*/${pattern(row.path)}`),
+    ...inSlices.filter(isFolder).map((row) => `${base}/*/${pattern(row.path)}${RAW_COPY_PATTERN}`),
   ];
   return `${lines.join('\n')}\n`;
 }

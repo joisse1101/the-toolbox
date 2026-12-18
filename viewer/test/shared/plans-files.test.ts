@@ -26,6 +26,8 @@ const EXPECTED_PLANS_BLOCK = `# planner data: committed files only (printed by j
 !.plans/*/slices/*/source.json
 !.plans/*/slices/*/UC-*.md
 !.plans/*/slices/*/tasks.md
+!.plans/*/slices/*/designs/
+.plans/*/slices/*/designs/*.dc.html
 `;
 
 const root = path.resolve('some', 'project');
@@ -36,14 +38,16 @@ test('the rows hold the paths and lifecycles of the spec', () => {
     'design-index.csv',
     'slices/<slice>/ARCHIVED.md', 'slices/<slice>/source.json',
   ]);
+  assert.deepEqual(lifecycleOf('slices/<slice>/designs/'), ['committed', 'removed by archive']);
   assert.deepEqual(pathsWith('local'), [
     'designs.json', 'user-stories/proposals.csv', 'user-stories/review.csv', 'user-stories/review.csv.decided', '<data folder>/lexicon-suggestions.csv',
   ]);
   assert.deepEqual(pathsWith('user decides, removed by archive'), ['slices/<slice>/UC-<slice>.md', 'slices/<slice>/tasks.md']);
   assert.deepEqual(pathsWith('local, removed by archive'), [
     'slices/<slice>/review.md', 'slices/<slice>/validation.md', 'slices/<slice>/validation.partial.md',
-    'slices/<slice>/decisions.md', 'slices/<slice>/review-comments.md', 'slices/<slice>/designs/',
+    'slices/<slice>/decisions.md', 'slices/<slice>/review-comments.md',
   ]);
+  assert.deepEqual(pathsWith('committed, removed by archive'), ['slices/<slice>/designs/']);
   assert.equal(PLANS_FILES.length, 21);
   assert.deepEqual(lifecycleOf('slices/<slice>/tasks.md'), ['user decides', 'removed by archive']);
 });
@@ -68,7 +72,8 @@ test('the block re-includes the shared lexicon and not its suggestions, right af
 
 test('no line ignores a folder without its /*', () => {
   const lines = (gitignoreBlock({ dataDir: path.join(root, '.plans'), root }) as string).split('\n').filter((l) => l && !l.startsWith('#'));
-  const ignores = lines.filter((l) => !l.startsWith('!'));
+  // The one line that ends in a file pattern ignores the raw board copies inside the committed designs folder.
+  const ignores = lines.filter((l) => !l.startsWith('!') && !l.endsWith('/designs/*.dc.html'));
   assert.ok(ignores.length > 0);
   for (const line of ignores) assert.match(line, /\/\*$/, `${line} must ignore contents (/*), not a folder`);
   // A folder that is re-included with `!x/` is ignored first through its parent's `/*`.

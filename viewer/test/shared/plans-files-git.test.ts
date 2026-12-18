@@ -14,6 +14,8 @@ const DATA_FOLDER_PREFIX = '<data folder>/';
 const mockPath = (row: { path: string }): string => (row.path.startsWith(DATA_FOLDER_PREFIX)
   ? `.plans/${row.path.slice(DATA_FOLDER_PREFIX.length)}`
   : `.plans/b1/${row.path.replace(/<slice>/g, 's1')}`);
+const FOLDER_CLEAN_COPY = 'a.html';
+const FOLDER_RAW_COPY = 'c.dc.html';
 const git = (cwd: string, ...args: string[]) => {
   const run = spawnSync('git', args, { cwd, encoding: 'utf8' });
   assert.equal(run.status, 0, run.stderr);
@@ -28,8 +30,8 @@ test('git status lists exactly the committed and user decides files of a mock .p
     git(repo, 'init', '--quiet');
     fs.writeFileSync(path.join(repo, '.gitignore'), gitignoreBlock({ dataDir: path.join(repo, '.plans'), root: repo })!);
     for (const row of PLANS_FILES) {
-      // A folder row (a path ending in `/`) gets two files inside it.
-      const files = row.path.endsWith('/') ? ['a.dc.html', 'b.html'].map((name) => `${mockPath(row)}${name}`) : [mockPath(row)];
+      // A folder row (a path ending in `/`) gets a clean copy and a raw `.dc.html` copy inside it.
+      const files = row.path.endsWith('/') ? [FOLDER_CLEAN_COPY, FOLDER_RAW_COPY].map((name) => `${mockPath(row)}${name}`) : [mockPath(row)];
       for (const rel of files) {
         const file = path.join(repo, ...rel.split('/'));
         fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -40,9 +42,16 @@ test('git status lists exactly the committed and user decides files of a mock .p
       .map((line) => line.slice(3)).filter((file) => file !== '.gitignore').sort();
     const expected = PLANS_FILES
       .filter((row) => row.lifecycle.includes('committed') || row.lifecycle.includes('user decides'))
-      .map(mockPath).sort();
+      // A committed folder row lists its clean copy only; the raw copy is ignored.
+      .map((row) => (row.path.endsWith('/') ? `${mockPath(row)}${FOLDER_CLEAN_COPY}` : mockPath(row))).sort();
     assert.deepEqual(listed, expected);
-    assert.equal(expected.length, 10);
+    assert.equal(expected.length, 11);
+    assert.ok(listed.includes('.plans/b1/slices/s1/designs/a.html'), 'a.html in designs/ is untracked and not ignored');
+    assert.ok(!listed.includes('.plans/b1/slices/s1/designs/c.dc.html'), 'c.dc.html in designs/ is ignored');
+    const ignored = spawnSync('git', ['check-ignore', '--quiet', '.plans/b1/slices/s1/designs/c.dc.html'], { cwd: repo });
+    assert.equal(ignored.status, 0, 'git check-ignore reports c.dc.html as ignored');
+    const notIgnored = spawnSync('git', ['check-ignore', '--quiet', '.plans/b1/slices/s1/designs/a.html'], { cwd: repo });
+    assert.equal(notIgnored.status, 1, 'git check-ignore does not report a.html');
     assert.ok(listed.includes('.plans/lexicon.csv'), 'the shared lexicon.csv is untracked and not ignored');
     assert.ok(!listed.includes('.plans/lexicon-suggestions.csv'), 'the shared suggestions file is ignored');
     assert.ok(listed.includes('.plans/b1/design-index.csv'), 'design-index.csv is untracked and not ignored');

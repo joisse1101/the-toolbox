@@ -26,7 +26,7 @@ This page lists every file the story skills, the `jois-code` commands and the pl
 | `slices/<slice>/validation.partial.md` | /jois-code:validate | local, removed by archive |
 | `slices/<slice>/decisions.md` | /jois-code:run, /jois-code:apply and /jois-code:archive (run mode) | local, removed by archive |
 | `slices/<slice>/review-comments.md` | /jois-code:triage, /jois-code:apply (fix mode marks entries fixed) | local, removed by archive |
-| `slices/<slice>/designs/` | jois-story-plan | local, removed by archive |
+| `slices/<slice>/designs/` | jois-story-plan | committed, removed by archive |
 
 ## The lifecycles
 
@@ -36,7 +36,7 @@ This page lists every file the story skills, the `jois-code` commands and the pl
 
 `user decides` files are the slice's plan: the use-case file and the task list. The block re-includes them so a plain `git add` works, and they show as untracked until the user commits them or leaves them out.
 
-`removed by archive` files are working files. Archiving itself keeps them, after `ARCHIVED.md` holds their summary, and `/jois-code:archive`'s cleanup mode deletes them once the slice's PR has merged. `slices/<slice>/designs/` is a folder row: it holds the copies of the design artboards that plan saved for the slice, one file per `Design` stem, and the cleanup mode deletes the folder with the files in it. The block ignores the folder through the slice's contents and never re-includes anything in it. A reduced slice keeps only `ARCHIVED.md` and `source.json`.
+`removed by archive` files are working files. Archiving itself keeps them, after `ARCHIVED.md` holds their summary, and `/jois-code:archive`'s cleanup mode deletes them once the slice's PR has merged. `slices/<slice>/designs/` is a folder row: it holds the copies of the design artboards that plan saved for the slice, one file per `Design` stem, and the cleanup mode deletes the folder with the files in it. The folder is `committed`: the block re-includes it (`!.plans/*/slices/*/designs/`), so the clean copies go to git with the plan and reach the reviewer and the validate checkout. The block then ignores `designs/*.dc.html`, because a flagged or raw copy can carry an artifact link, so `.dc.html` copies stay local and never reach git. A reduced slice keeps only `ARCHIVED.md` and `source.json`.
 
 ## Printing the block
 
