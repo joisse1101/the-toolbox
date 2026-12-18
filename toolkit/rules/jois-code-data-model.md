@@ -1,6 +1,6 @@
 ---
 metadata:
-  version: "1.0.0"
+  version: "1.0.2"
   last_updated: "2026-12-18"
 ---
 # Data model
@@ -15,3 +15,4 @@ Applies whenever you design or change a database schema, in any file: a `.sql` f
 ## After the schema
 
 - When the schema change is done, dispatch the `data-model-reviewer` agent to review it.
+- Run it in the foreground, with `run_in_background: false`, and wait for its report. Decide on each finding before you call the change done.

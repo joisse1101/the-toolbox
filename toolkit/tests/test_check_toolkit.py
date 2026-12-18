@@ -488,6 +488,13 @@ def test_data_model_rule_has_no_paths_and_a_short_body():
     assert len(_body_lines(text)) <= 15
 
 
+def test_data_model_rule_waits_for_the_reviewer():
+    path = Path(check_toolkit.__file__).parent / "rules" / "jois-code-data-model.md"
+    text = path.read_text(encoding="utf-8")
+    assert "dispatch the `data-model-reviewer` agent" in text
+    assert "Run it in the foreground, with `run_in_background: false`, and wait for its report" in text
+
+
 def test_data_model_rule_checks_fail_on_paths_or_long_body():
     with_paths = f'---\n{VERSION}\npaths:\n  - "**/*.sql"\n---\n# Rule\n'
     assert check_toolkit._rule_paths(with_paths)

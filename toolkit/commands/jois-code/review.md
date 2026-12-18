@@ -3,7 +3,7 @@ name: "JOIS: Review"
 description: "Review a PR, or the current branch against main, in one step: run the built-in code-review skill (the static check against CLAUDE.md, the rules and the wiki), then /jois-code:validate (the behavioural check against what the PR, slice or OpenSpec change claims), then, when the diff changes a database schema, the data-model-reviewer agent, and print one report with up to three parts. Passes the effort level and --comment through, never --fix. Never edits the code, commits or pushes"
 allowed-tools: Skill, Bash(git branch --show-current:*), Bash(git rev-parse:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(gh pr view:*), Agent, Read, Glob, AskUserQuestion
 metadata:
-  version: "1.3.0"
+  version: "1.3.1"
   last_updated: "2026-12-18"
 ---
 
@@ -72,7 +72,7 @@ This command writes no file itself. In the slice form and in the change form, `/
    - Detect a schema change from the changed lines of the diff (`git diff` against `main`, or the PR's diff): a changed line that holds `CREATE TABLE`, `ALTER TABLE`, `CREATE INDEX`, `pgTable(` or `sqliteTable(`, or a changed file under a `migrations/` folder, in any language, a `.py` file with SQL in a string included. Keep the files that match.
    - No match: dispatch nothing. The first line of the report (step 7) says the data-model check was not needed.
    - A match: check that `data-model-reviewer.md` exists in `~/.claude/agents/` or in this project's `.claude/agents/`, the same way step 4 checks `code-validator.md`. If it is missing, the check was not run (step 6).
-   - Otherwise dispatch the `data-model-reviewer` agent with the Agent tool and `model: sonnet`, giving it the changed schema files. Keep its findings in its own wording for part 3. Do not re-rank or fix them.
+   - Otherwise dispatch the `data-model-reviewer` agent with the Agent tool, `model: sonnet` and `run_in_background: false`, giving it the changed schema files. Wait for its report before the next step, and never print the report while the agent is still running, because a caller such as `/jois-code:apply` acts on the report as soon as it is printed. Keep its findings in its own wording for part 3. Do not re-rank or fix them.
 
 6. **Handle a check that did not run.**
    - The report always says, for each of the two checks, whether it ran.

@@ -2,7 +2,7 @@
 name: jois-data-model-principles
 description: Rules for a relational data model. Use when designing, changing or reviewing a database schema, a table, a migration or an ORM table definition (such as a Drizzle schema), including SQL held in a string inside code. Covers Postgres, SQLite and Drizzle on Postgres. Do not use for a non-relational store such as a key-value or document store, or for query tuning with no schema change.
 metadata:
-  version: "1.0.0"
+  version: "1.0.1"
   last_updated: "2026-12-18"
 ---
 # Data model principles
@@ -16,7 +16,7 @@ The core rules below hold for any relational database. A dialect (one database's
 There are two kinds of store, and the rules differ.
 
 - A **system of record** holds the real data. Nothing else can rebuild it. All the core rules apply.
-- A **cache or read model** is rebuilt from another source, such as files, an API or another database. It may hold derived and copied columns, and it may use external IDs as keys, so long as a comment or the docs name the source it is rebuilt from.
+- A **cache or read model** is rebuilt from another source, such as files, an API or another database. It may hold derived and copied columns, and it may use external IDs as keys, so long as a comment or the docs name the source it is rebuilt from. Its ID columns need no foreign key and no index of their own, because the cache is dropped and rebuilt in bulk and a constraint would only block that rebuild: index a cache column only because the cache is queried by it.
 
 When a table looks like a cache but nothing names its source, ask which kind it is before judging it. For example, a table rebuilt on every start from files may keep a derived `message_count`, once its source is named.
 
@@ -70,7 +70,7 @@ A value fixed at a moment in time is its own data and not a copied column. The `
 
 ### Caches and read models
 
-A cache may break the one-source and no-derived-column rules, as Step 1 says, if it names its source.
+A cache may break the one-source, no-derived-column, foreign-key and foreign-key-index rules, as Step 1 says, if it names its source.
 
 ### The user's request wins
 
@@ -97,8 +97,8 @@ Each line can be answered from the schema text alone.
 - [ ] Is a copied-looking value really a point-in-time fact, such as an order-line price?
 - [ ] Are tables linked by ID only, never by an email, username or slug?
 - [ ] Is there no derived or cached column that the user did not ask for?
-- [ ] Does every relational ID have a `REFERENCES` constraint with an explicit `ON DELETE`?
-- [ ] Is every foreign key column indexed?
+- [ ] Does every relational ID of a system-of-record table have a `REFERENCES` constraint with an explicit `ON DELETE`?
+- [ ] Is every foreign key column of a system-of-record table indexed?
 - [ ] Is every column `NOT NULL` unless a business reason allows an absent value?
 - [ ] Are names `snake_case`, tables plural and columns singular?
 - [ ] Does every table have an `id` primary key, with a composite key only on a pure join table?

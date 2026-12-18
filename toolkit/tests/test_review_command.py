@@ -167,7 +167,8 @@ def test_command_dispatches_the_data_model_agent_when_a_schema_changed():
         assert pattern in step
     assert "a `.py` file with SQL in a string included" in step
     assert "`data-model-reviewer.md` exists in `~/.claude/agents/` or in this project's `.claude/agents/`" in step
-    assert "`data-model-reviewer` agent with the Agent tool and `model: sonnet`" in step
+    assert "`data-model-reviewer` agent with the Agent tool, `model: sonnet` and `run_in_background: false`" in step
+    assert "Wait for its report before the next step" in step
     assert "giving it the changed schema files" in step
     assert _text().index("4. **Run the behavioural check.**") < _text().index("5. **Run the data-model check.**")
 
