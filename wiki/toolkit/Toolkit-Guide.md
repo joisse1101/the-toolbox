@@ -30,11 +30,12 @@ Skills and rules are named `jois-<domain>-<thing>`, and a command namespace fold
 
 ## Skills
 
-The toolkit holds seven skills, in `toolkit/skills/`.
+The toolkit holds ten skills, in `toolkit/skills/`.
 
 | Skill | What it does | Use it when |
 | --- | --- | --- |
 | `jois-design-ui-principles` | Gives visual-design rules and frontend structure rules, with a checklist and reference files read on demand. It uses the project's design tokens first and fills gaps from starter values. | You design, build, style or review a page, component, form or layout, or ask to "make it look better". Not for behaviour-only changes, command-line tools or backend code. |
+| `jois-data-model-principles` | Gives rules for a relational data model: one canonical table per fact, links by ID only, explicit foreign keys with an index, naming and keys, UTC timestamps, exact money types, no `ENUM` types, and two exceptions (point-in-time values and caches). It ends with a review checklist, and reference files for Postgres, SQLite and Drizzle on Postgres are read on demand. A database with no reference file gets the core rules only. | You design, change or review a database schema, a table, a migration or an ORM table definition. Not for key-value or document stores. |
 | `jois-design` | Designs or redesigns screens from your request on your pages canvas on claude.ai, in a repo that has no story backlog, in the look of your Design System artifact (or the project's own tokens). It remembers the design system and the pages canvas in `designs.json` at the project root, so it asks for them once, and it adds a `/designs.json` line to `.gitignore` when git does not ignore the file, because the file holds claude.ai links. A designer agent draws on the canvas, then the loop stops at a user checkpoint: you look at the drawing and correct it by chat, canvas comment (type "check comments" to have them read) or your own hand edit, as often as you like, until you say "go to review". Two reviewer agents then check the markup for up to 3 rounds. There is no publish question, and only deleting artboards asks first. It ends with the canvas link, pages and artboard file names, and points to `/jois-git:write-issue`. It runs only in an interactive session, because a headless `claude -p` session has neither the Artifact tool nor the `mcp__claude-artifacts__*` tools. | You want screens designed, mocked up or redesigned in a repo that does not use the story-to-code flow. For the accepted stories of a backlog use `jois-story-design`. |
 | `jois-init-docs-templates` | Holds the files that `/jois-init:docs` copies into a project, the two commit-guidance blocks that `/jois-init:opsx` writes (in `opsx/`), and `check/check_init.py`, a read-only script that reports whether a project's blocks still match them (never copied into a project): the checker, the builder and their tests, the starter `wiki/` pages and the docs standard page, the four OpenSpec templates (proposal rules, tasks rules, apply guidance and archive check), then for GitHub the workflows, and for GitLab the publish script, its test and the `pre-push` hook. It also holds three skeletons for the contributor pages (setup, testing and repository layout), which `/jois-init:contributing` fills in. | Never directly. It is not a skill to invoke, and `/jois-init:docs` and `/jois-init:contributing` read it. <!-- docs-check: ignore --> |
 | `jois-story-explore` | Talks new stories through with you against the backlog guidelines and the existing stories. It never writes a file. | You want to explore, shape or brainstorm stories before saving them. |
@@ -78,13 +79,14 @@ The toolkit holds twenty commands, in `toolkit/commands/`, in five namespaces.
 
 ## Rules
 
-The toolkit holds sixteen rules, in `toolkit/rules/`. The [Rules](Rules.md) page says when each one loads and why. Nine are scoped to file types and seven are not.
+The toolkit holds seventeen rules, in `toolkit/rules/`. The [Rules](Rules.md) page says when each one loads and why. Nine are scoped to file types and eight are not.
 
 | Rule | What it asks | Loads |
 | --- | --- | --- |
 | `jois-code-architecture-boundaries` | Keeps frontend, backend and shared code apart: no import across the boundary, one shared contract definition, authorization on the server. | When source code is touched |
 | `jois-code-config-files` | Mechanics for configuration files. | When a YAML, JSON or TOML file is touched |
 | `jois-code-core-principles` | Language-agnostic principles: simplicity, one job per unit, fail fast, no real user state in tests. | When source code is touched |
+| `jois-code-data-model` | Before Claude designs or changes a database schema, in any file, it loads `jois-data-model-principles`, and it dispatches the `data-model-reviewer` agent when the change is done. | Every session |
 | `jois-code-java` | Java mechanics. | When a Java file is touched |
 | `jois-code-python` | Python mechanics. | When a Python file is touched |
 | `jois-code-quality` | Concrete code smells to avoid and a testing structure to follow. | When source code is touched |
@@ -130,7 +132,7 @@ The [Benchmark](Benchmark.md) page explains cases, arms, the cost guard and the 
 
 ## Where the numbers come from
 
-The counts on this page were read from a listing of each folder, not from the READMEs. The seven skills, twenty commands, sixteen rules and five agents are every entry in `toolkit/skills/`, `toolkit/commands/`, `toolkit/rules/` and `toolkit/agents/`.
+The counts on this page were read from a listing of each folder, not from the READMEs. The ten skills, twenty commands, seventeen rules and seven agents are every entry in `toolkit/skills/`, `toolkit/commands/`, `toolkit/rules/` and `toolkit/agents/`.
 
 ## The protect scripts and the launcher
 

@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import check_toolkit
 import pytest
 
@@ -472,3 +474,22 @@ def test_orchestrator_row_is_not_compared_with_any_file(tmp_path):
     _agent(tmp_path, "code-validator", "sonnet")
     _record(tmp_path, ("code-validator", "agent", "sonnet"), ("claim extraction", "orchestrator step", "opus"))
     assert _problems(tmp_path) == []
+
+
+def _body_lines(text):
+    body = text.split("---\n", 2)[2]
+    return [line for line in body.splitlines() if line.strip()]
+
+
+def test_data_model_rule_has_no_paths_and_a_short_body():
+    path = Path(check_toolkit.__file__).parent / "rules" / "jois-code-data-model.md"
+    text = path.read_text(encoding="utf-8")
+    assert not check_toolkit._rule_paths(text)
+    assert len(_body_lines(text)) <= 15
+
+
+def test_data_model_rule_checks_fail_on_paths_or_long_body():
+    with_paths = f'---\n{VERSION}\npaths:\n  - "**/*.sql"\n---\n# Rule\n'
+    assert check_toolkit._rule_paths(with_paths)
+    long_body = f"---\n{VERSION}\n---\n" + "line\n" * 16
+    assert len(_body_lines(long_body)) > 15
