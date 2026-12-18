@@ -55,9 +55,9 @@ Its tools are `Read`, `Grep` and `Glob`, like `artboard-reviewer`. It reads sche
 
 The reviewer decides "system of record" or "cache" before judging. When it cannot tell, it judges as a system of record and marks the findings that the cache exception would remove. Judging a cache by system-of-record rules gives a wall of false findings, and the main session can then dismiss the marked ones in one step.
 
-### Verify's checks become ten
+### Verify gains an eleventh check
 
-Verify's spec says it runs "all nine checks" when plan calls it. The data-model check becomes the tenth and is a warning, never critical, so a slice with a data-model breach is still frozen and the plan owner fixes it. The SKILL.md text that counts the checks is updated to ten.
+Verify already runs ten checks when plan calls it (its spec still says nine, and the tenth is the artboard-copy check). The data-model check becomes the eleventh and is a warning, never critical, so a slice with a data-model breach is still frozen and the plan owner fixes it. The SKILL.md text that counts the checks is updated to eleven.
 
 ### The live test runs on its own fixtures, not the story-to-code sample
 

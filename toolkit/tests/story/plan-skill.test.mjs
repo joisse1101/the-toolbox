@@ -13,7 +13,7 @@ const storyChanges = fs.readFileSync(new URL('../../../viewer/shared/guidelines/
 test('the skill is named jois-story-plan, versioned, and allows only its seven scripts, the init script and the file tools', () => {
   const meta = frontmatter(skill);
   assert.equal(meta.name, 'jois-story-plan');
-  assert.match(body, /metadata:\n  version: "1\.18\.0"\n  last_updated: "2026-12-14"/);
+  assert.match(body, /metadata:\n  version: "1\.19\.0"\n  last_updated: "2026-12-18"/);
   assert.deepEqual(meta['allowed-tools'].split(/,\s*/).sort(), [
     'Artifact', 'AskUserQuestion', 'Bash(git add *slices*)', 'Bash(git check-ignore:*)', 'Bash(git commit:*)', 'Bash(git rev-parse:*)', 'Bash(node *bundle-artboard.mjs*)', 'Bash(node *check-design-index.mjs*)', 'Bash(node *init-plans.mjs*)', 'Bash(node *read-context-map.mjs*)', 'Bash(node *read-diagrams.mjs*)', 'Bash(node *write-context-map.mjs*)', 'Bash(node *write-diagram.mjs*)', 'Bash(node *write-freeze.mjs*)', 'Glob', 'Grep', 'Read', 'Skill',
   ]);
@@ -270,4 +270,14 @@ test('the skill reads design-index.csv itself, names the canvas from the rows, s
   assert.match(body, /full design run/);
   assert.match(body, /This step needs no Artifact tool/);
   assert.match(body, /input has \*\*no `design` field\*\*/);
+});
+
+test('the design checkpoint loads the data-model skill when the slice stores data, asks the kind of store and goes on when it is missing', () => {
+  const section = body.split('## Design checkpoint')[1].split('## Draft the slice')[0];
+  assert.match(section, /\*\*Stored data\.\*\* When the slice adds or changes stored data/);
+  assert.match(section, /load `jois-data-model-principles` with the Skill tool before the outline/);
+  assert.match(section, /a task for a table names its foreign keys, their `ON DELETE` behaviour and their indexes/);
+  assert.match(section, /ask it at the checkpoint for each new table, and never default it/);
+  assert.match(section, /When the slice stores nothing, do not load the skill/);
+  assert.match(section, /say so once, name `Install-Toolkit\.ps1 -Skill jois-data-model-principles`, and go on without the rules/);
 });
