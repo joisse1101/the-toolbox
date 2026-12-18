@@ -78,3 +78,4 @@ When you edit a skill or command of the story-to-code flow (`toolkit/skills/jois
 | The viewer, its data folder or story skills (`wiki/viewer/`) | [Viewer Guide](wiki/viewer/Viewer-Guide.md), then [Logic Layer](wiki/viewer/architecture/Logic-Layer.md) |
 | The toolkit's skills, commands, rules or installer (`wiki/toolkit/`) | [Toolkit Guide](wiki/toolkit/Toolkit-Guide.md) |
 | Making a change, committing, or adding a tool | [Workflow](wiki/Workflow.md) |
+| Setting up, running the tests or finding your way around | [Setup](wiki/contributing/setup.md), [Testing](wiki/contributing/testing.md), [Repository layout](wiki/contributing/repository-layout.md) |
