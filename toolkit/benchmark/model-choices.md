@@ -11,6 +11,7 @@ This record names the model chosen for each toolkit agent and each orchestrator 
 | `ui-reviewer` | agent | sonnet | baseline, not yet measured |
 | `ui-designer` | agent | sonnet | baseline, not yet measured |
 | `artboard-reviewer` | agent | sonnet | baseline, not yet measured |
+| `data-model-reviewer` | agent | sonnet | baseline, not yet measured |
 | `jois-worker` | agent | sonnet | baseline, not yet measured |
 | `test-runner` | agent | haiku | baseline, not yet measured |
 | main-session orchestration of the story-to-code stages | orchestrator step | opus | baseline, not yet measured (validate only, see the next row) |
