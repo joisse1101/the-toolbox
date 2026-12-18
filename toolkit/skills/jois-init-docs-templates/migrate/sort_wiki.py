@@ -32,6 +32,10 @@ With `--apply` the script:
     `## About the docs`);
   - appends the routing rows.
 
+An inline-code folder path in other markdown (`wiki/viewer/`) that names a folder no page will sit in
+after the moves is never rewritten, because a folder can split across audiences. Both modes print
+`warning: <file>:<line>: <path> ...` on standard error for each one.
+
 The dry run and `--apply` share one planning function, so the diff printed is what is written.
 Line endings of each file are kept.
 """
@@ -100,6 +104,7 @@ class Plan:
     moves: list[tuple[str, str]] = field(default_factory=list)  # repo-relative
     changes: list[Change] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
 
 
 def _read(path: Path) -> Doc:
@@ -236,6 +241,32 @@ def rewrite_text(text: str, old_file: str, new_file: str, moves: dict[str, str])
             line = checker.INLINE_CODE_RE.sub(inline, build_wiki.LINK_RE.sub(link, line))
         out.append(line)
     return "\n".join(out)
+
+
+def stale_folder_warnings(path: str, text: str, final_pages: list[str]) -> list[str]:
+    """A warning for each inline-code `wiki/<folder>/` path that names a folder no page will sit in.
+
+    A folder can split across audiences and has no single new path, so the path is never rewritten.
+    """
+    prefix = f"{WIKI}/"
+    warnings, in_fence = [], False
+    for number, line in enumerate(text.split("\n"), start=1):
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        for match in checker.INLINE_CODE_RE.finditer(line):
+            span = match.group(1)
+            bare = span.removeprefix("./")
+            if not bare.startswith(prefix) or not bare.endswith("/") or bare == prefix:
+                continue
+            folder = bare.removeprefix(prefix)
+            if not any(page.startswith(folder) for page in final_pages):
+                warnings.append(
+                    f"{path}:{number}: {bare} names a folder that will not exist after the moves; fix it by hand"
+                )
+    return warnings
 
 
 # ---------------------------------------------------------------- navigation files
@@ -525,6 +556,9 @@ def build_plan(root: Path, raw_moves: object, rows: list[str] | None = None) -> 
             raise Refusal(["routing_rows: the repo has no root CLAUDE.md"])
         new_docs["CLAUDE.md"] = Doc(append_routing_rows(claude.text, [row.strip() for row in rows]), claude.crlf)
 
+    for path in other_markdown(root, git):
+        plan.warnings += stale_folder_warnings(path, new_docs[path].text, final_pages)
+
     reverse = {new: old for old, new in full.items()}
     for new_path in sorted(new_docs):
         old_path = reverse.get(new_path, new_path)
@@ -613,6 +647,8 @@ def main(argv: list[str] | None = None) -> int:
     sys.stdout.write(render_diff(plan))
     for note in plan.notes:
         print(f"note: {note}", file=sys.stderr)
+    for warning in plan.warnings:
+        print(f"warning: {warning}", file=sys.stderr)
     if args.apply:
         apply_plan(root, plan)
         print(f"applied: {len(plan.moves)} move(s), {len(plan.changes)} file(s) changed", file=sys.stderr)

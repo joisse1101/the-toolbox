@@ -145,6 +145,10 @@ With `--apply` the migration script SHALL rewrite every relative link to a moved
 - **WHEN** `wiki/viewer/User-Flows.md` links `../Workflow.md` and both pages move
 - **THEN** the link SHALL resolve to the moved `Workflow.md` from the moved `User-Flows.md`
 
+#### Scenario: Stale folder path warned
+- **WHEN** the root `CLAUDE.md` names `` `wiki/viewer/` `` in inline code and the moves leave no `wiki/viewer/` folder
+- **THEN** the dry run and `--apply` SHALL print a warning naming the file, the line and the path, and SHALL NOT rewrite it, because a folder can split across audiences and has no single new path
+
 ### Requirement: Migration rebuilds Home and the sidebar
 With `--apply` the migration script SHALL rewrite `_Sidebar.md` and `Home.md` to the sorted grammar. Each sidebar link SHALL keep its old title, in its old sidebar order. Home SHALL keep its text before the first `##` heading and each link item's line, purpose included. A non-link line of an old Home section SHALL go to the section of the folder that received most of that section's pages, so no text is lost. Routing rows given in the input SHALL be appended to the routing table.
 

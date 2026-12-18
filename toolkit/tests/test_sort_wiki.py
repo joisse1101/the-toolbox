@@ -219,6 +219,24 @@ def test_fenced_code_is_left_alone(tmp_path):
     assert "[x](viewer/Viewer-Guide.md)" in read(root, "wiki/Glossary.md")
 
 
+STALE_CLAUDE = (
+    PAGES["CLAUDE.md"]
+    + "\nThe viewer docs are in `wiki/viewer/`, the rest in `wiki/contributing/`.\n\n```\n`wiki/viewer/`\n```\n"
+)
+
+
+@pytest.mark.parametrize("flags", [(), ("--apply",)])
+def test_stale_folder_path_is_warned_and_not_rewritten(tmp_path, flags):
+    root = build(tmp_path / "mock", {**PAGES, "CLAUDE.md": STALE_CLAUDE})
+    line = STALE_CLAUDE.split("\n").index("The viewer docs are in `wiki/viewer/`, the rest in `wiki/contributing/`.") + 1
+    code, _, err, _ = run(root, MOVES, *flags)
+    assert code == 0
+    assert f"warning: CLAUDE.md:{line}: wiki/viewer/ names a folder that will not exist after the moves" in err
+    assert err.count("warning:") == 1  # wiki/contributing/ still exists, the fenced path is skipped
+    if flags:
+        assert "`wiki/viewer/`" in read(root, "CLAUDE.md")
+
+
 # ---- Migration rebuilds Home and the sidebar
 
 def test_purpose_kept_for_a_page_that_does_not_move(wiki):

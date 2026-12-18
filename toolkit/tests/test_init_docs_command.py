@@ -745,11 +745,19 @@ def test_step_2_runs_the_template_checker_read_only_for_sorting():
 def test_step_2_drafts_the_map_and_runs_the_migration_script_dry():
     step = _step_2()
     assert "draft a move map" in step
-    assert "python <templates>/migrate/sort_wiki.py --root ." in step
-    assert "with the map on standard input" in step
+    assert "python <templates>/migrate/sort_wiki.py --root . <<'EOF'" in step
+    assert "with the map as a quoted heredoc on the same command line" in step
+    assert "writes no file" in step
     assert '"routing_rows"' in step
     assert "Without `--apply` the script writes nothing" in step
     assert "a unified diff of every file it would change" in step
+
+
+def test_step_2_fixes_stale_folder_paths_in_the_same_question():
+    step = _step_2()
+    assert "inline-code `wiki/<folder>/` path in other markdown" in step
+    assert "Fix each stale folder path the script warned about in the same question" in step
+    assert "name the edit in the diff you show, make it by hand after a yes" in step
 
 
 def test_step_2_asks_one_question_and_applies_exactly_the_diff_shown():
