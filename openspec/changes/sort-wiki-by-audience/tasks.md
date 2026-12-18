@@ -43,7 +43,7 @@ All template paths below are under `toolkit/skills/jois-init-docs-templates/`. T
 
 ## 7. Final test run
 
-- [ ] 7.1 Run the project's test commands for the whole change and fix any failures. Verify: `cd toolkit; python check_toolkit.py; python -m pytest` and `python -m pytest toolkit/skills/jois-init-docs-templates/scripts/tests` pass, and `python scripts/check_docs.py` passes.
+- [x] 7.1 Run the project's test commands for the whole change and fix any failures. Verify: `cd toolkit; python check_toolkit.py; python -m pytest` and `python -m pytest toolkit/skills/jois-init-docs-templates/scripts/tests` pass, and `python scripts/check_docs.py` passes.
 
 ## Workflow follow-up
 
