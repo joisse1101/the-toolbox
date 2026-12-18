@@ -1,0 +1,2 @@
+- archive: Sync the delta specs to the main specs? | Sync now, Archive without syncing, Cancel | Sync now | run mode syncs without asking; all five deltas only add requirements (2 new specs, 4 requirements added to 3 specs) at commit 79d3f2a9
+- archive: Commit the archive without a confirmation word? | commit, ask for the word | commit | run mode on branch feat/data-engineer, which is not main or master
