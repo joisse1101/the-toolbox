@@ -26,8 +26,8 @@ All template paths below are under `toolkit/skills/jois-init-docs-templates/`. T
 
 ## 4. OpenSpec blocks
 
-- [ ] 4.1 Update `openspec-proposal-rules.yml` so the proposal rule also says: when `wiki/Writing-The-Docs.md` has a Sorting section, place each added page as it says. Update `openspec-tasks-rules.yml` so a docs task gives a new folder its sidebar group, its Home heading and, where the routing rule needs one, its routing row. Update `openspec-archive-guidance.yml`'s older-change line the same way, and `openspec-apply-guidance.yml`'s Writing-The-Docs line to name the page's place in the tree. Verify: `toolkit/tests/test_init_docs_openspec.py` gains asserts for "Proposal rule places pages by the standard" and "Tasks rule names the folder navigation", and its existing asserts are updated.
-- [ ] 4.2 Copy the four updated blocks into this repo's `openspec/config.yaml` between their markers, changing nothing outside them. Verify: `test_repository_config_block_equals_its_template` and `toolkit/tests/test_apply_guidance.py` cover it, and `openspec list` still parses the file.
+- [x] 4.1 Update `openspec-proposal-rules.yml` so the proposal rule also says: when `wiki/Writing-The-Docs.md` has a Sorting section, place each added page as it says. Update `openspec-tasks-rules.yml` so a docs task gives a new folder its sidebar group, its Home heading and, where the routing rule needs one, its routing row. Update `openspec-archive-guidance.yml`'s older-change line the same way, and `openspec-apply-guidance.yml`'s Writing-The-Docs line to name the page's place in the tree. Verify: `toolkit/tests/test_init_docs_openspec.py` gains asserts for "Proposal rule places pages by the standard" and "Tasks rule names the folder navigation", and its existing asserts are updated.
+- [x] 4.2 Copy the four updated blocks into this repo's `openspec/config.yaml` between their markers, changing nothing outside them. Verify: `test_repository_config_block_equals_its_template` and `toolkit/tests/test_apply_guidance.py` cover it, and `openspec list` still parses the file.
 
 ## 5. The docs command
 
