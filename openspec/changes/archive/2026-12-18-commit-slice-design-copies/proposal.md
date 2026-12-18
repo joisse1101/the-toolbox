@@ -12,7 +12,7 @@
 - When git still ignores `designs/` because the project's `.gitignore` block is older, plan commits the three plan files as before, says the block is older and prints the line to add.
 - Archive cleanup already deletes the folder and commits the deletion of tracked files, so its spec needs no change; the copies remain in git history after cleanup.
 - The task-applier rule narrows to: never place an artboard file or a screenshot of one in the repo outside the slice's `designs/` folder.
-- Validate's throwaway checkout now holds the copies, so it reads them there and no longer passes absolute paths back into the main checkout.
+- Validate's throwaway checkout now holds the copies, so it reads a copy there when the tested commit tracks it. It keeps the main-checkout path as a fallback for a copy the commit does not hold.
 
 ## Capabilities
 
