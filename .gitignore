@@ -8,3 +8,4 @@ viewer/frontend/dist/
 __pycache__/
 .pytest_cache/
 .venv/
+/designs.json
