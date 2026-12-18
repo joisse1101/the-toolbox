@@ -48,7 +48,11 @@ The backlog tool owns the hook because it already owns tab-focus refresh. A focu
 
 ### The cell shows a word, with the reasons in a tooltip
 
-The Design column is fixed width, added last in `COLUMNS`. Its cell shows the word ("Designed", "Out of date", "Gaps") with an icon, so the state does not rest on colour alone, as the portal's accessibility spec asks. The tooltip text is built by a pure helper `designTooltip(entry)` in `design-status.ts`, so it can be tested. It uses the same tooltip mechanism the completeness indicator uses, which also works on keyboard focus.
+The Design column is fixed width, added last in `COLUMNS`. Its cell shows the word ("Designed", "Out of date", "Gaps") with an icon, so the state does not rest on colour alone, as the portal's accessibility spec asks. The tooltip content is built by a pure helper `designTooltip(entry)` in `design-status.ts`, so it can be tested. It returns `{ summary, sections, next }`: a summary sentence, a heading with a list of criteria for each group of affected criteria, and the next step.
+
+The tooltip is a popover of its own (`popover="manual"`, with `role="tooltip"` and linked from the cell by `aria-describedby`), placed with fixed coordinates next to the mark. It opens on hover and on keyboard focus, and closes on blur, Escape and when the pointer leaves. It stays open for a short delay after the pointer leaves the mark, so the pointer can move into it to read or select a long criterion. The Design cell sets an empty `title`, so it does not also show the row's native completeness title.
+
+The first build used the completeness indicator's mechanism, the native `title` attribute. A browser check showed that browsers do not show a `title` on keyboard focus, so keyboard users could not read the tooltip, and the review replaced it with the popover. A child positioned inside the cell was rejected, because the table cells clip their content (`overflow: hidden`). The popover renders in the top layer, so it escapes that clipping.
 
 ### Sorting uses a rank passed into the existing sort
 
