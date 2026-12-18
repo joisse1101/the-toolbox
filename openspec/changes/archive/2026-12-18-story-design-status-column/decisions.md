@@ -1,0 +1,3 @@
+- archive: which change to archive | the active changes | story-design-status-column | run mode names the change in the argument
+- archive: sync the delta specs before archiving | sync now, archive without syncing, cancel | sync now | run mode syncs without asking; user-story-editor took 1 modified and 9 added requirements, and openspec validate --specs passed
+- archive: commit the archive without a confirmation word | commit, wait for the word | commit | run mode on branch feat/design-complete-indicator, which is not main or master
