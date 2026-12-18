@@ -14,8 +14,8 @@
 
 ## 3. Validate and apply agents
 
-- [ ] 3.1 In `toolkit/commands/jois-code/validate.md` steps 5 and the user-interface group text, use the checkout's copy path when the tested commit tracks it and keep the main-checkout path as the fallback. Verify `node --test toolkit/tests/story/commands.test.mjs` passes with an added assertion.
-- [ ] 3.2 In `toolkit/agents/task-applier.md`, narrow the rule to forbid artboard files and screenshots outside the slice's `designs/` folder. Verify with `cd toolkit; python check_toolkit.py`.
+- [x] 3.1 In `toolkit/commands/jois-code/validate.md` steps 5 and the user-interface group text, use the checkout's copy path when the tested commit tracks it and keep the main-checkout path as the fallback. Verify `node --test toolkit/tests/story/commands.test.mjs` passes with an added assertion.
+- [x] 3.2 In `toolkit/agents/task-applier.md`, narrow the rule to forbid artboard files and screenshots outside the slice's `designs/` folder. Verify with `cd toolkit; python check_toolkit.py`.
 
 ## 4. Whole-change checks
 

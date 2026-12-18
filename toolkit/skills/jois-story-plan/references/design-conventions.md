@@ -118,4 +118,4 @@ A scope entry `{ scope, url }` in `designs.json`, or a `Canvas` cell holding a f
 
 ### What the repo holds
 
-The repo holds no artboard content, no screenshot and no copy of the index. `designs.json` holds the design system, the canvas names with their links, and each scope's canvas name; the committed files hold no link of the design flow. A stage that needs an artboard reads it from the canvas when it needs it, through the link the checker resolved, and a file such a read saves goes under `.scratch/`.
+The repo holds artboard content only as the slice's committed clean copies in `designs/`, and holds no screenshot and no copy of the index. `designs.json` holds the design system, the canvas names with their links, and each scope's canvas name; the committed files hold no link of the design flow. A stage that needs an artboard reads it from the canvas when it needs it, through the link the checker resolved, and a file such a read saves goes under `.scratch/`.
