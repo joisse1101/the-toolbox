@@ -10,7 +10,7 @@ const front = text.split('---')[1];
 
 test('the skill is named jois-story-verify, versioned, and may only run the story reader and writer scripts', () => {
   assert.match(front, /^name: jois-story-verify$/m);
-  assert.match(front, /^metadata:\n {2}version: "1\.5\.0"\n {2}last_updated: "\d{4}-\d{2}-\d{2}"$/m);
+  assert.match(front, /^metadata:\n {2}version: "1\.6\.0"\n {2}last_updated: "\d{4}-\d{2}-\d{2}"$/m);
   const allowed = /^allowed-tools: (.*)$/m.exec(front)[1];
   assert.match(allowed, /^Skill, /);
   for (const script of ['read-diagrams', 'write-diagram', 'read-story-context', 'read-backlog', 'write-review']) {
@@ -156,4 +156,15 @@ test('the data-model check loads the skill only for stored data, names the secti
   assert.match(check, /A breach is never critical/);
   assert.match(check, /report the check as not run, with the reason and `Install-Toolkit\.ps1 -Skill jois-data-model-principles`, and never count it as passed/);
   assert.match(text, /a data-model breach and a confirmed finding of checks 7 to 9 are warnings/);
+});
+
+test('check 1 names the format line as critical and owned by the plan, and check 11 reports only the judgement lines of the data model', () => {
+  const one = /^1\. \*\*Stale slice\.\*\*(.*)$/m.exec(text)[1];
+  assert.match(one, /`format: no "## Data model" section` line/);
+  assert.match(one, /redraw it with `jois-story-plan`, which owns it\. Critical\.$/);
+  const eleven = /^11\. \*\*The slice's data model\.\*\*(.*)$/m.exec(text)[1];
+  assert.match(eleven, /Source: the `## Data model` section of `UC-<slice>\.md`/);
+  assert.match(eleven, /one source of truth and copied columns; derived columns; point-in-time values; `created_at` and `updated_at` on core tables; the kind of store; whether a nullable reason holds up/);
+  assert.match(eleven, /already checks names, keys, foreign-key rows, indexes, `ON DELETE` and nullable markers, so do not repeat them/);
+  assert.match(eleven, /A breach is never critical/);
 });

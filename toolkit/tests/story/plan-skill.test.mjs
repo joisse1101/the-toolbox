@@ -13,7 +13,7 @@ const storyChanges = fs.readFileSync(new URL('../../../viewer/shared/guidelines/
 test('the skill is named jois-story-plan, versioned, and allows only its seven scripts, the init script and the file tools', () => {
   const meta = frontmatter(skill);
   assert.equal(meta.name, 'jois-story-plan');
-  assert.match(body, /metadata:\n  version: "1\.19\.0"\n  last_updated: "2026-12-18"/);
+  assert.match(body, /metadata:\n  version: "1\.20\.0"\n  last_updated: "2026-12-19"/);
   assert.deepEqual(meta['allowed-tools'].split(/,\s*/).sort(), [
     'Artifact', 'AskUserQuestion', 'Bash(git add *slices*)', 'Bash(git check-ignore:*)', 'Bash(git commit:*)', 'Bash(git rev-parse:*)', 'Bash(node *bundle-artboard.mjs*)', 'Bash(node *check-design-index.mjs*)', 'Bash(node *init-plans.mjs*)', 'Bash(node *read-context-map.mjs*)', 'Bash(node *read-diagrams.mjs*)', 'Bash(node *write-context-map.mjs*)', 'Bash(node *write-diagram.mjs*)', 'Bash(node *write-freeze.mjs*)', 'Glob', 'Grep', 'Read', 'Skill',
   ]);
@@ -276,8 +276,39 @@ test('the design checkpoint loads the data-model skill when the slice stores dat
   const section = body.split('## Design checkpoint')[1].split('## Draft the slice')[0];
   assert.match(section, /\*\*Stored data\.\*\* When the slice adds or changes stored data/);
   assert.match(section, /load `jois-data-model-principles` with the Skill tool before the outline/);
-  assert.match(section, /a task for a table names its foreign keys, their `ON DELETE` behaviour and their indexes/);
+  assert.match(section, /A task that creates or changes a table refers to its foreign keys, their `ON DELETE` behaviour and their indexes as `` `table\.column` ``/);
   assert.match(section, /ask it at the checkpoint for each new table, and never default it/);
   assert.match(section, /When the slice stores nothing, do not load the skill/);
   assert.match(section, /say so once, name `Install-Toolkit\.ps1 -Skill jois-data-model-principles`, and go on without the rules/);
+});
+
+test('the stored-data step draws ## Data model with the diagram and the constraints table, shows the tables at the checkpoint and cites the conventions', () => {
+  const section = body.split('## Design checkpoint')[1].split('## Draft the slice')[0];
+  assert.match(section, /`## Data model`, an ER diagram followed by the constraints table/);
+  assert.match(section, /section 4 of the conventions, "The data model"; do not restate it/);
+  assert.match(section, /The class diagram's stored entities keep no fields/);
+  assert.match(section, /Show the tables \(the diagram and the constraints table\) at the checkpoint/);
+  assert.match(section, /`None - <reason>` under `## Data model`/);
+  assert.match(section, /browser local storage/);
+});
+
+test('tasks and the Implementation overview refer to columns as table.column and list none', () => {
+  const draft = /## Draft the slice([\s\S]*?)\n## Self-check/.exec(body)[1];
+  assert.match(draft, /name a column as `` `table\.column` ``/);
+  assert.match(draft, /database step names the tables of `## Data model` and lists no columns/);
+});
+
+test('a slice stale for the format reason is explained, and its redraw changes only the data-model parts and asks what the old slice never decided', () => {
+  const section = /## Existing slices and stale ones([\s\S]*?)\n## Decide the scope first/.exec(body)[1];
+  assert.match(section, /`format: no "## Data model" section`/);
+  assert.match(section, /`STALE \(format\)`/);
+  assert.match(section, /build stops until it is redrawn/);
+  assert.match(section, /Redraw only when they ask/);
+  assert.match(section, /\*\*Redraw for format\.\*\* Change only the data-model parts/);
+  assert.match(section, /so the writer keeps the task ticks/);
+  assert.match(section, /`ON DELETE` behaviour, a derived column, a plural rename\) is asked at the design checkpoint[\s\S]*never defaulted/);
+  assert.match(section, /`user-confirmed` row of `## Design decisions`, and the constraints row cites it/);
+  assert.match(section, /A rename of a table or column is asked before it is drawn/);
+  assert.match(section, /In repo mode, read the schema in the code first[\s\S]*becomes a migration task/);
+  assert.match(section, /section 4 of the conventions/);
 });
