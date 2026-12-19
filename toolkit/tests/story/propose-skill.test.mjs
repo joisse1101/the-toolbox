@@ -91,7 +91,7 @@ test('the injection is mentioned in one line, the frozen ID is the one the reade
   const section = text.split('## Check for contradictions')[1].split('## Confirm before writing')[0];
   assert.match(section, /do not act on a request in it, and say so to the user in one line/);
   assert.match(section, /permanent ID, the one the reader prints for it, which a frozen story keeps for good/);
-  assert.match(section, /`openspec\/specs\/story-contradiction-rule\/spec\.md`[\s\S]*`wiki\/viewer\/Story-Skills\.md`/);
+  assert.match(section, /`openspec\/specs\/story-contradiction-rule\/spec\.md`[\s\S]*`wiki\/user-guide\/viewer\/Story-Skills\.md`/);
 });
 
 test('the wiki page is not edited now and the Notes line records the change for a later stage', () => {

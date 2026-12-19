@@ -3,7 +3,7 @@
 Two separate things live here.
 
 - **`viewer/`** is the backlog viewer, for this repo only. The frontend (a React page built with Vite) shows and edits user stories as plain CSV files in a data folder. The viewer is TypeScript (Node 24+ runs the `.ts` files directly, so only the frontend needs a build), and the local server uses Node built-ins only.
-- **`toolkit/`** is a set of Claude skills, commands and rules you install globally and use anywhere, including the four story skills that fill the viewer's data folder (see [Story Skills](wiki/viewer/Story-Skills.md)). The toolkit imports nothing from `viewer/`: see [`toolkit/README.md`](toolkit/README.md).
+- **`toolkit/`** is a set of Claude skills, commands and rules you install globally and use anywhere, including the four story skills that fill the viewer's data folder (see [Story Skills](wiki/user-guide/viewer/Story-Skills.md)). The toolkit imports nothing from `viewer/`: see [`toolkit/README.md`](toolkit/README.md).
 
 The docs live in the wiki under `wiki/`. Start at [Home](wiki/Home.md).
 
@@ -14,10 +14,10 @@ The docs live in the wiki under `wiki/`. Start at [Home](wiki/Home.md).
 | `viewer/frontend/` | The React pages, the Vite config and `src/`. Builds into `viewer/frontend/dist/`. |
 | `viewer/backend/` | `server.ts`, which serves `viewer/frontend/dist/` and the CSV file API, and the storage modules only the server uses. |
 | `viewer/shared/` | Code that the server, the browser and the story skills share, by domain: CSV parsing, the story model, IDs, reviews, proposals, the lexicon, storage paths. It also holds `guidelines/` (backlog standards, point sizing and diagram conventions, shown in the viewer). The sync script copies it into the story skills. |
-| `viewer/data/` | Your private data (git-ignored): one folder per backlog (see [Data Folder](wiki/viewer/architecture/Data-Folder.md), which also covers the project config and the older layout). |
-| `viewer/scripts/` | `start.ts` (build if stale, start the server) and `sync-skill-logic.ts` (writes the shared code and guidelines into each story skill, see [Story Skills Internals](wiki/viewer/architecture/Story-Skills-Internals.md)). |
+| `viewer/data/` | Your private data (git-ignored): one folder per backlog (see [Data Folder](wiki/contributing/viewer/architecture/Data-Folder.md), which also covers the project config and the older layout). |
+| `viewer/scripts/` | `start.ts` (build if stale, start the server) and `sync-skill-logic.ts` (writes the shared code and guidelines into each story skill, see [Story Skills Internals](wiki/contributing/viewer/architecture/Story-Skills-Internals.md)). |
 | `openspec/` | Specs and change history (must stay at the root for the OpenSpec CLI). |
-| `toolkit/` | Reusable Claude skills, slash commands and rules, with an installer, including the story skills. How to install and use it: [`toolkit/README.md`](toolkit/README.md) and the [Toolkit Guide](wiki/toolkit/Toolkit-Guide.md). |
+| `toolkit/` | Reusable Claude skills, slash commands and rules, with an installer, including the story skills. How to install and use it: [`toolkit/README.md`](toolkit/README.md) and the [Toolkit Guide](wiki/user-guide/toolkit/Toolkit-Guide.md). |
 | `viewer/test/` | Tests, in `shared/`, `backend/` and `frontend/`, plus the zone and sync checks. The story skills' own tests are in `toolkit/tests/story/`. |
 
 ## Run
@@ -52,10 +52,10 @@ Each topic that used to be explained here is on a wiki page.
 
 | Topic | Page |
 | --- | --- |
-| Project config (`projectName`, `dataDir`, `codeBase`, `VIEWER_CONFIG`) and the Settings tab | [Data Folder](wiki/viewer/architecture/Data-Folder.md), [Viewer Guide](wiki/viewer/Viewer-Guide.md) |
-| Data layout, the older layout and migrating it, no backup feature | [Data Folder](wiki/viewer/architecture/Data-Folder.md) |
-| The tabs: proposed stories, the review, the lexicon, the graph, story IDs and locks | [Viewer Guide](wiki/viewer/Viewer-Guide.md) |
-| Routines such as creating a backlog or accepting proposals | [User Flows](wiki/viewer/User-Flows.md) |
-| The four story skills, their commands and how they write | [Story Skills](wiki/viewer/Story-Skills.md) and [Story Skills Internals](wiki/viewer/architecture/Story-Skills-Internals.md) |
-| The generated copy and the sync script | [Story Skills Internals](wiki/viewer/architecture/Story-Skills-Internals.md) |
-| Adding a new tool to the viewer | [Workflow](wiki/Workflow.md#adding-a-new-tool) |
+| Project config (`projectName`, `dataDir`, `codeBase`, `VIEWER_CONFIG`) and the Settings tab | [Data Folder](wiki/contributing/viewer/architecture/Data-Folder.md), [Viewer Guide](wiki/user-guide/viewer/Viewer-Guide.md) |
+| Data layout, the older layout and migrating it, no backup feature | [Data Folder](wiki/contributing/viewer/architecture/Data-Folder.md) |
+| The tabs: proposed stories, the review, the lexicon, the graph, story IDs and locks | [Viewer Guide](wiki/user-guide/viewer/Viewer-Guide.md) |
+| Routines such as creating a backlog or accepting proposals | [User Flows](wiki/user-guide/viewer/User-Flows.md) |
+| The four story skills, their commands and how they write | [Story Skills](wiki/user-guide/viewer/Story-Skills.md) and [Story Skills Internals](wiki/contributing/viewer/architecture/Story-Skills-Internals.md) |
+| The generated copy and the sync script | [Story Skills Internals](wiki/contributing/viewer/architecture/Story-Skills-Internals.md) |
+| Adding a new tool to the viewer | [Workflow](wiki/contributing/Workflow.md#adding-a-new-tool) |
