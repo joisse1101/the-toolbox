@@ -51,6 +51,8 @@ MODEL_STARTABLE_COMMANDS = (
 # verification (a push, a deploy, a request for data) touches no code file either, and replies
 # happen without touching a file. Installs (`pip`, `npm -g`) touch no code file either, and the
 # rule that keeps Claude's own files and reads inside the repo applies before any code file is read.
+# The data-model rule is unscoped because a schema also lives in `.sql` files, migrations and
+# `CREATE TABLE` text inside a code string, so no file-type list could name every place it applies.
 UNSCOPED_RULES = (
     "jois-git-commit-hygiene.md",
     "jois-test-mock-data.md",
@@ -59,6 +61,7 @@ UNSCOPED_RULES = (
     "jois-env-stay-in-repo.md",
     "jois-env-protect-sensitive.md",
     "jois-env-subagents.md",
+    "jois-code-data-model.md",
 )
 # The source-code file types the three code-scoped rules load for. Each of them declares exactly
 # this set, one `**/*.<ext>` glob per type, so they load together. Config and data extensions

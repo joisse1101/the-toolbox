@@ -10,7 +10,7 @@ const front = text.split('---')[1];
 
 test('the skill is named jois-story-verify, versioned, and may only run the story reader and writer scripts', () => {
   assert.match(front, /^name: jois-story-verify$/m);
-  assert.match(front, /^metadata:\n {2}version: "1\.4\.0"\n {2}last_updated: "\d{4}-\d{2}-\d{2}"$/m);
+  assert.match(front, /^metadata:\n {2}version: "1\.5\.0"\n {2}last_updated: "\d{4}-\d{2}-\d{2}"$/m);
   const allowed = /^allowed-tools: (.*)$/m.exec(front)[1];
   assert.match(allowed, /^Skill, /);
   for (const script of ['read-diagrams', 'write-diagram', 'read-story-context', 'read-backlog', 'write-review']) {
@@ -26,7 +26,7 @@ test('the skill holds no script, no package.json and no lib folder', () => {
   assert.equal(fs.existsSync(path.join(SKILL_DIR, 'lib')), false);
 });
 
-test('the skill names the ten checks, each with its severity', () => {
+test('the skill names the eleven checks, each with its severity', () => {
   assert.match(text, /## The checks/);
   assert.match(text, /^1\. \*\*Stale slice\.\*\*.*Critical\.$/m);
   assert.match(text, /^2\. \*\*Document or diagram check fails\.\*\*.*Critical\.$/m);
@@ -38,7 +38,8 @@ test('the skill names the ten checks, each with its severity', () => {
   assert.match(text, /^8\. \*\*Silent contradiction with a wiki page\.\*\*.*Warning\.$/m);
   assert.match(text, /^9\. \*\*Changes to existing specs against the wiki\.\*\*.*Warning\.$/m);
   assert.match(text, /^10\. \*\*A design artboard with no copy\.\*\*.*Warning\.$/m);
-  assert.match(text, /Run all ten, and say in the report which ran/);
+  assert.match(text, /^11\. \*\*The slice's data model\.\*\*.*Warning\.$/m);
+  assert.match(text, /Run all eleven, and say in the report which ran/);
 });
 
 test('an artboard with no copy is a warning that names the stem, the task and the fix, and a slice with no design has none', () => {
@@ -50,7 +51,7 @@ test('an artboard with no copy is a warning that names the stem, the task and th
   assert.match(check, /run `jois-story-plan` on the slice again[\s\S]*`jois-story-design` when the `canvases:` section marks the stem's canvas `unresolved on this machine`/);
   assert.match(check, /A slice with no `Design` line has no `copies:` section, so there is no finding, whether or not a `designs\/` folder exists/);
   assert.match(check, /a slice whose every stem has a path has none either/);
-  assert.match(text, /an artboard with no copy and a confirmed finding of checks 7 to 9 are warnings/);
+  assert.match(text, /an artboard with no copy, a data-model breach and a confirmed finding of checks 7 to 9 are warnings/);
 });
 
 test('the project checks cite a path and a quoted line, and an unconfirmed finding is a suggestion', () => {
@@ -146,4 +147,13 @@ test('the writer-input one-liner in the skill turns the printed slice into the J
   const uc = json.files.find((f) => f.name === 'UC-streaks.md').content;
   assert.match(uc, /<!-- stories:start -->\n<!-- stories:end -->/);
   assert.doesNotMatch(uc, /- H1-HT-0001 See the current streak/);
+});
+
+test('the data-model check loads the skill only for stored data, names the section or task, is a warning owned by the plan and is not run without the skill', () => {
+  const check = /^11\. \*\*The slice's data model\.\*\*(.*)$/m.exec(text)[1];
+  assert.match(check, /Run it only when the slice adds or changes stored data, and then load the skill with the Skill tool/);
+  assert.match(check, /names the slice section or the task id, the checklist line it breaks and a fix, which the plan owns \(`jois-story-plan`/);
+  assert.match(check, /A breach is never critical/);
+  assert.match(check, /report the check as not run, with the reason and `Install-Toolkit\.ps1 -Skill jois-data-model-principles`, and never count it as passed/);
+  assert.match(text, /a data-model breach and a confirmed finding of checks 7 to 9 are warnings/);
 });
