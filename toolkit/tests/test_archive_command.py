@@ -95,8 +95,8 @@ def test_command_is_model_startable_and_versioned():
     assert "disable-model-invocation" not in frontmatter
     description = frontmatter.split("description:", 1)[1].split("\nallowed-tools:", 1)[0]
     assert "Start only when the user asks or from /jois-code:run" in description
-    assert 'version: "2.9.0"' in frontmatter
-    assert 'last_updated: "2026-12-15"' in frontmatter
+    assert 'version: "2.10.0"' in frontmatter
+    assert 'last_updated: "2026-12-18"' in frontmatter
 
 
 def test_command_treats_text_read_as_data_and_deletes_only_through_the_script():
@@ -1344,3 +1344,147 @@ def test_the_steps_stay_numbered_one_to_eight():
     text = _text().split("## Steps", 1)[1].split("\n## Cleanup mode", 1)[0]
     numbers = [int(line.split(".", 1)[0]) for line in text.splitlines() if line[:1].isdigit() and ". **" in line[:6]]
     assert numbers == [1, 2, 3, 4, 5, 6, 7, 8]
+
+
+# Sorted wiki: detection, layout, mapping and navigation
+
+def _layout():
+    return _text().split("## Wiki layout", 1)[1].split("\n## ", 1)[0]
+
+
+def test_detection_heading_rule_comes_before_the_map_and_the_map_names_the_layout():
+    step = _step(5, 6)
+    assert "holds a `##` heading whose text starts with the word `Sorting`, matched in any letter case" in step
+    assert step.index("Decide the layout once, before the map") < step.index("Map each part to the page")
+    assert "The map names the layout it uses, sorted or folder" in step
+    assert "the checker is not the detector" in step
+
+
+def test_detection_ignores_headings_in_code_fences_and_comments_like_the_checker():
+    step = _step(5, 6)
+    assert "starts with the word `Sorting`" in step
+    assert "outside code fences and HTML comments, the same test as the checker's `declares_sorting`" in step
+
+
+def test_a_standard_page_without_a_sorting_heading_or_no_page_means_the_folder_layout():
+    step = _step(5, 6)
+    assert "When the page is missing, or holds no such heading, the wiki is not sorted and archive uses the folder layout and its navigation rules, as before" in step
+
+
+def test_wiki_layout_holds_both_layouts_and_the_folder_layout_text_is_kept():
+    layout = _layout()
+    assert "### The folder layout" in layout
+    assert "### The sorted layout" in layout
+    assert "Each topic is a folder, `wiki/<topic>/`" in layout
+    assert "The user page sits under `wiki/user-guide/`" in layout
+    assert "The contributor page sits under `wiki/contributing/`" in layout
+    assert "the title `# <Topic>`, the reference tables (none when the topic has no such facts), the `## Current design` section, the slice's marked blocks (step 7) and the `## Sources` table" in layout
+    assert "A slice with nothing a user does or sees gets no user page" in layout
+
+
+def test_sorted_layout_picks_the_component_folder_as_the_sorting_section_says():
+    layout = _layout()
+    assert "reuse the component folder under the audience folder that covers the code" in layout
+    assert "put the page directly in the audience folder when that folder holds pages and no component folder" in layout
+    assert "Name a new component folder only when the audience folder has component folders and none fits" in layout
+    assert "run mode logs it in `decisions.md`" in layout
+
+
+def test_a_contributor_page_takes_every_rule_of_a_design_page():
+    layout = _layout()
+    assert "A contributor page takes every rule of a design page" in layout
+    for rule in ("the `## Current design` section", "seeding a missing section", "the append-only rule", "the marked blocks",
+                 "rerun replacement in place", "the Known limits section", "the `## Sources` table", "the links `ARCHIVED.md` makes"):
+        assert rule in layout
+    assert "A flat topic page is a single page that covers a topic, wherever it sits" in layout
+    assert "rerun replacement in place" in layout
+    step5 = _step(5, 6)
+    assert "the contributor page of a topic is one" in step5
+    step7 = _step(7, 8)
+    assert "`design.md` (or of the contributor page or the flat topic page)" in step7
+    assert "A contributor page follows the flat topic page rule, after its reference tables" in step7
+    assert "`design.md` (or to the contributor page) in a block" in step7
+    assert "(or the contributor page, or the flat topic page) with a source table" in step7
+    assert "A new contributor page starts with the heading `# <Topic>`" in step7
+    step8 = _last_step(8)
+    assert "in `design.md` (or the contributor page), after `### Decisions`" in step8
+    assert "count `design.md` (or the contributor page, or the flat topic page) as replaced" in step8
+    assert "a `design.md`, a contributor page or a flat topic page" in step8
+
+
+def test_sorted_mapping_sends_parts_to_the_user_and_contributor_pages():
+    step = _step(5, 6)
+    assert "In the sorted layout, map the parts to the topic's two pages" in step
+    assert "goes to the user page as one row or one line" in step
+    assert "go to the contributor page as reference tables before `## Current design`" in step
+    assert "go to the contributor page: into the slice's block" in step
+    assert "A slice with nothing a user does or sees gets no user page. The map says so and names the contributor page alone" in step
+    assert "`wiki/user-guide/habits/Streaks.md` and `wiki/contributing/habits/Streaks.md`, and no `overview.md`, `reference.md` or `design.md`" in step
+
+
+def test_existing_topics_stay_where_they_are_in_both_layouts():
+    step = _step(5, 6)
+    assert "Existing topics stay where they are, in both layouts" in step
+    assert "puts its block into that `design.md` and creates no contributor page for habits" in step
+    assert "The map says which pages it extends" in step
+    assert "Never move, split or rename a page on your own" in step
+
+
+def test_single_page_under_the_user_guide_is_the_user_page_and_design_goes_to_a_contributor_page():
+    step = _step(5, 6)
+    assert "a single topic page under `wiki/user-guide/` is the topic's user page" in step
+    assert "go to the topic's contributor page, created when the topic has none" in step
+
+
+def test_sorted_navigation_follows_the_pages_folder_and_names_the_rule_folder():
+    step = _step(5, 6)
+    assert "**Links in a sorted wiki follow the page's folder.**" in step
+    assert "after the last link to a page directly in that folder and before the folder's subgroups" in step
+    assert "labelled by the folder name with each `-` read as a space" in step
+    assert "at the end of its parent folder's group in the sidebar and the heading at the end of its parent's section in Home" in step
+    assert 'The map names the rule "folder" for each Home link' in step
+    assert "add the group after the `**User guide**` group (or at the end of the sidebar when it has none) and the heading after the `## User guide` section and before `## About the docs`" in step
+
+
+def test_the_unsorted_navigation_rules_are_marked_as_the_unsorted_wiki_rules():
+    step = _step(5, 6)
+    assert "are the rules of a wiki that is not sorted. A sorted wiki follows the folder rules after them instead" in step
+    assert step.index("are the rules of a wiki that is not sorted") < step.index("**Links in a sorted wiki follow the page's folder.**")
+    assert "In a sorted wiki the map names the rule folder instead" in step
+
+
+def test_sorted_routing_rows_follow_the_checkers_topic_folders():
+    step = _step(5, 6)
+    assert "**Routing rows in a sorted wiki follow the topic folders.**" in step
+    assert "one routing row for each audience folder that holds a page at any depth, and one for each folder directly under `wiki/contributing/` that holds a page" in step
+    assert "so a row for `wiki/contributing/payments/` also covers `wiki/contributing/`" in step
+    assert "links the topic's contributor page, and also its user page in the same cell when the slice wrote one" in step
+    assert "A row for `wiki/user-guide/` links the user page" in step
+    assert "A page added to a folder that a row already covers gets no row" in step
+
+
+def test_a_new_glossary_in_a_sorted_wiki_goes_in_the_root_block_and_under_about_the_docs():
+    step = _step(5, 6)
+    assert "its sidebar link goes at the end of the root block" in step
+    assert "its Home link goes under `## About the docs`" in step
+
+
+def test_the_glossary_see_line_and_links_in_a_sorted_wiki():
+    step = _step(7, 8)
+    assert "it links the topic's user page, or its contributor page when the slice wrote no user page" in step
+    assert "climb one `../` for each folder the page sits in" in _text()
+
+
+def test_the_commit_waits_for_the_docs_check_and_a_sorting_problem_names_file_and_line():
+    step = _last_step(8)
+    assert "The commit waits for a pass" in step
+    assert "on a sorting problem, name the file and line the check prints" in step
+    assert "without a commit" in step
+
+
+def test_the_description_and_write_scope_describe_both_layouts():
+    description = _frontmatter().split("description:", 1)[1].split("\nallowed-tools:", 1)[0]
+    assert "a user page and a contributor page per topic" in description
+    assert "Writes only inside wiki/, plus appending to the root CLAUDE.md" in description
+    files = _text().split("## Files this command writes", 1)[1].split("\n## ", 1)[0]
+    assert "in a sorted wiki for each topic folder the routing table lacks" in files
