@@ -64,8 +64,9 @@ The argument alone picks the form. Never guess between them.
    - Otherwise read `tasks.md` and `UC-<slice>.md` from that folder. If the folder or `tasks.md` is missing, say what is missing, point to `jois-story-plan` and stop.
    - Look for `read-diagrams.mjs` in this project's `.claude/skills/jois-story-plan/` first, then in `~/.claude/skills/jois-story-plan/`. If it is in neither, say the plan skill is not installed, name `Install-Toolkit.ps1` and stop.
    - Run `node <that folder>/read-diagrams.mjs <backlog> --slice <slice>` from the project root and read the whole output. `<backlog>` is the backlog's folder name (for example `habits`), never a path such as `.plans/habits`. Never re-implement the comparison. When the home copy is refused (a session can block reads outside the project) and a project copy exists, run the project copy. Stop only when no copy runs.
-   - Stop and test nothing in each of these cases: the output says `STALE`, it has a `changed:`, `missing:`, `new:` or `ambiguous:` line, or the command fails.
+   - Stop and test nothing in each of these cases: the output says `STALE`, it has a `changed:`, `missing:`, `new:`, `ambiguous:` or `format:` line, or the command fails.
      - A stale slice: name each story by its Title and say the slice must be redrawn with `jois-story-plan`.
+     - A `format:` line: there is no story to name. Say the slice has no `## Data model` section because it predates it, and must be redrawn with `jois-story-plan`.
      - A missing slice: name what is missing and point to `jois-story-plan`.
      - An ambiguous slice: list the ambiguous items and point to `jois-story-plan`.
    - A `healed:` line alone does not make the slice stale. Mention it and go on.

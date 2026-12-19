@@ -66,6 +66,14 @@ test('validate uses the checkout copy of an artboard when tracked and the main-c
   assert.match(text, /validate never changes the slice's `designs\/` folder/);
 });
 
+test('apply, validate, archive and run stop on a `format:` line and name the missing section and the redraw', () => {
+  for (const name of ['apply', 'validate', 'archive', 'run']) {
+    const text = fs.readFileSync(path.join(TOOLKIT, 'commands', 'jois-code', `${name}.md`), 'utf8').replace(/\r\n/g, '\n');
+    assert.match(text, /`format:`/, name);
+    assert.match(text, /`format:`[^\n]*(?:\n[^\n]*)?[^\n]*## Data model[^\n]*`jois-story-plan`/, name);
+  }
+});
+
 test('the old command folder is gone', () => {
   assert.equal(fs.existsSync(path.join(TOOLKIT, '..', '.claude', 'commands', 'story')), false);
 });
