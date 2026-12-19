@@ -5,6 +5,7 @@ import { sameTitle } from '../lib/backlog/story-ref.mjs';
 import { criteriaOf } from './source.js';
 import { layerForStereotype } from './limits.js';
 import { readDocument } from './document.js';
+import { readEr, columnOf, isStubTable, isJoinTable, nullability, pluralize, singulars, snakeCase } from './er.js';
 
 const SLUG = '[a-z0-9]+(?:-[a-z0-9]+)*';
 const STORY_ID = /\b[A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-\d{4}\b/;
@@ -13,7 +14,7 @@ const GREENFIELD_MATURITY = /^planned\s*\(greenfield\)/i;
 const CONVENTIONS_MODES = 'section 5, Modes';
 const GREENFIELD_HINT = `a story that builds the code from scratch uses greenfield mode (conventions, ${CONVENTIONS_MODES}): Maturity "planned (greenfield)"`;
 const FAILURE_WORDS = /\b(fail\w*|invalid|wrong|reject\w*|refus\w*|denied|error\w*|expired|unauthori[sz]ed)\b/i;
-const TYPES = { class: 'classDiagram', sequence: 'sequenceDiagram' };
+const TYPES = { class: 'classDiagram', 'data-model': 'erDiagram', sequence: 'sequenceDiagram' };
 // The line every sequence diagram opens with (conventions, "Readable in both themes"): it fixes the message text color so
 // the diagram reads on GitHub and in the VS Code preview in either theme. The conventions show the same text.
 export const SEQUENCE_INIT = "%%{init: {'themeVariables': {'signalTextColor':'#1f2328','labelTextColor':'#1f2328','loopTextColor':'#1f2328','signalColor':'#444','labelBoxBkgColor':'#dde3ea','labelBoxBorderColor':'#444'}}}%%";
@@ -25,7 +26,7 @@ const BLOCK_OPEN = /^(rect|alt|opt|loop|par|critical|break|box)\b/;
 const MESSAGE = /^([A-Za-z_]\w*)\s*(?:-->>|->>|--x|-x|--\)|-\)|-->|->)\s*[+-]?([A-Za-z_]\w*)\s*:\s*(.*)$/;
 const STEP = /^(\d+)\.(\d+)('*)(?=\s|$)/;
 
-const SPEC_HEADINGS = ['## Description', '## Preconditions', '## Main flow', '## Alternative and exception flows', '## Postconditions', '## Acceptance criteria', '## Class diagram', '## Sequence diagrams', '## Design decisions', '## Interface contracts', '## Failure responses', '## Non-functional and security rules', '## Open questions', '## Changes to existing specs', '## Implementation overview', '## Traceability'];
+const SPEC_HEADINGS = ['## Description', '## Preconditions', '## Main flow', '## Alternative and exception flows', '## Postconditions', '## Acceptance criteria', '## Class diagram', '## Data model', '## Sequence diagrams', '## Design decisions', '## Interface contracts', '## Failure responses', '## Non-functional and security rules', '## Open questions', '## Changes to existing specs', '## Implementation overview', '## Traceability'];
 const DESIGN_SECTIONS = ['## Design decisions', '## Interface contracts', '## Failure responses', '## Non-functional and security rules', '## Open questions', '## Changes to existing specs'];
 const DECISION_SOURCES = ['user-confirmed', 'repo', 'TBC'];
 const SPEC_CHANGES = '## Changes to existing specs';
@@ -36,6 +37,19 @@ const STUB_NOTE = /^note\s+for\s+([A-Za-z_]\w*)\s+"\(see\s/;
 const RULE_NOTE = /^note\s+for\s+([A-Za-z_]\w*)\s+"Rule:\s*\S/;
 const AGGREGATE_SUFFIX = 'Aggregate';
 const ROOT_STEREOTYPE = 'root entity';
+const STORED_STEREOTYPES = [ROOT_STEREOTYPE, 'entity'];
+const CLASS_HEADING = '## Class diagram';
+const DATA_MODEL = '## Data model';
+const NOTE_FOR = /^note\s+for\s+([A-Za-z_]\w*)\s+"(.*)"\s*$/;
+const TABLES_OVERRIDE = /Tables:\s*([a-z][a-z0-9_]*(?:\s*,\s*[a-z][a-z0-9_]*)*)/;
+const MEMBER_LINE = /^([A-Za-z_]\w*)\s*:\s*(.+)$/;
+const NONE_WITH_REASON = /^None\s+[-\u2013\u2014]\s*\S/;
+const SNAKE = /^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$/;
+const ON_DELETE = ['RESTRICT', 'CASCADE', 'SET NULL'];
+const CONSTRAINT_COLUMNS = 'Table.column | References | On delete | Index | Source | Steps';
+const QUERY_START = /^(?:SELECT|INSERT|UPDATE|DELETE)\b/;
+const QUERY_TABLES = [/\bUPDATE\s+(\w+)/g, /\bDELETE\s+FROM\s+(\w+)/g, /\bDELETE\s+(?!FROM\b)(\w+)/g, /\bINSERT\s+INTO\s+(\w+)/g, /\bFROM\s+(\w+)/g, /\bJOIN\s+(\w+)/g];
+const COLUMN_REFERENCE = /`([a-z][a-z0-9_]*)\.([A-Za-z_]\w*)`/g;
 
 const problem = (file, message, line) => ({ file, ...(line ? { line } : {}), message });
 const squash = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
@@ -52,7 +66,11 @@ function checkClasses(lines, comment, stereotypeProblem) {
     if (comment(raw)) return;
     if (open) {
       if (line.startsWith('}')) open = null;
-      else if (!classes.get(open).stereotype) classes.get(open).stereotype = /^<<([^>]+)>>$/.exec(line)?.[1].trim();
+      else {
+        const stereotype = /^<<([^>]+)>>$/.exec(line)?.[1].trim();
+        if (stereotype) classes.get(open).stereotype ??= stereotype;
+        else if (!line.includes('(')) classes.get(open).fields.push({ line: i + 1, text: line });
+      }
       return;
     }
     const ns = NAMESPACE_OPEN.exec(line);
@@ -67,12 +85,14 @@ function checkClasses(lines, comment, stereotypeProblem) {
     const decl = CLASS_DECL.exec(line);
     if (decl) {
       const [, name, brace, rest] = decl;
-      classes.set(name, { line: i + 1, namespace, stereotype: brace ? /^<<([^>]+)>>/.exec(rest.trim())?.[1].trim() : undefined });
+      classes.set(name, { line: i + 1, namespace, fields: [], stereotype: brace ? /^<<([^>]+)>>/.exec(rest.trim())?.[1].trim() : undefined });
       if (brace && !line.includes('}')) open = name;
       return;
     }
     const standalone = STEREOTYPE_LINE.exec(line);
     if (standalone && classes.has(standalone[2])) classes.get(standalone[2]).stereotype = standalone[1].trim();
+    const member = MEMBER_LINE.exec(line);
+    if (member && classes.has(member[1]) && !member[2].includes('(')) classes.get(member[1]).fields.push({ line: i + 1, text: member[2].trim() });
   });
   for (const [name, { line, stereotype }] of classes) stereotypeProblem(line, name, stereotype);
   return classes;
@@ -113,9 +133,61 @@ function checkAggregates(lines, comment, classes, at) {
   }
 }
 
+// The notes of the class diagram that the data model reads: the stubs of another slice's entity (`note for X "(see <slice>)"`) and
+// the `Tables: <name>` override of an irregular plural in a rule note. -> { stubs: Set of class names, tables: Map class -> [names] }
+function readNotes(lines, comment) {
+  const stubs = new Set();
+  const tables = new Map();
+  for (const raw of lines) {
+    if (comment(raw)) continue;
+    const note = NOTE_FOR.exec(raw.trim());
+    if (!note) continue;
+    if (STUB_NOTE.test(raw.trim())) stubs.add(note[1]);
+    const override = TABLES_OVERRIDE.exec(note[2]);
+    if (override) tables.set(note[1], override[1].split(',').map((t) => t.trim()));
+  }
+  return { stubs, tables };
+}
+
+// A query step (conventions, "The data model"): after its step id the message starts with SELECT, INSERT, UPDATE or DELETE in
+// capitals. Only the capitalised keywords are read, WHERE is not, and any other step is left alone.
+function checkQuery({ at, n, id, flow, text, tables }) {
+  if (!QUERY_START.test(text)) return;
+  const known = [...tables.keys()].join(', ');
+  const named = new Set();
+  for (const re of QUERY_TABLES) for (const m of text.matchAll(re)) named.add(m[1]);
+  for (const name of named) {
+    if (!tables.has(name)) at(n, `step ${id} of the flow ${flow} names the table ${name}, which is not a table of "${DATA_MODEL}" (${known})`);
+  }
+  const target = /\bUPDATE\s+(\w+)/.exec(text)?.[1];
+  const set = /\bSET\s+(.*?)(?:\bWHERE\b|$)/.exec(text)?.[1];
+  if (!target || set === undefined || !tables.has(target)) return;
+  for (const pair of splitTopLevel(set)) {
+    const column = /^\s*(\w+)\s*=/.exec(pair)?.[1];
+    if (column && !columnOf(tables.get(target), column)) at(n, `step ${id} of the flow ${flow} sets the column ${target}.${column}, which the table ${target} does not declare in "${DATA_MODEL}"`);
+  }
+}
+
+// "a = 1, b = f(x, y)" -> ["a = 1", " b = f(x, y)"]: commas inside parentheses do not split.
+function splitTopLevel(text) {
+  const parts = [];
+  let depth = 0;
+  let start = 0;
+  [...text].forEach((c, i) => {
+    if (c === '(') depth += 1;
+    else if (c === ')') depth -= 1;
+    else if (c === ',' && depth === 0) {
+      parts.push(text.slice(start, i));
+      start = i + 1;
+    }
+  });
+  parts.push(text.slice(start));
+  return parts;
+}
+
 // Participants declared before use, a stereotype in each label, `phase.step` ids and the rect/Note phase.
 // -> { hasAlt, ids } (whether the diagram has an alt branch, and the step ids it holds).
-function checkSequence(lines, comment, at, stereotypeProblem) {
+function checkSequence(lines, comment, at, stereotypeProblem, query) {
   const declared = new Set();
   const blocks = []; // the open blocks: { type, line, phase }
   const state = { alt: false, last: null, ids: new Set() };
@@ -160,6 +232,7 @@ function checkSequence(lines, comment, at, stereotypeProblem) {
     if (!step) return;
     const [, phaseNo, stepNo, primes] = step;
     const id = `${phaseNo}.${stepNo}${primes}`;
+    if (query) checkQuery({ at, n, id, flow: query.flow, text: msg[3].trim().slice(step[0].length).trim(), tables: query.tables });
     const phase = phaseOf();
     if (phase !== null && Number(phaseNo) !== phase) at(n, `step ${id} is in Phase ${phase}; its first number must be ${phase}`);
     if (state.ids.has(id)) at(n, `step ${id} is used twice in this diagram`);
@@ -173,7 +246,7 @@ function checkSequence(lines, comment, at, stereotypeProblem) {
 }
 
 // One diagram of the document. -> { problems: [{ line, message }], hasAlt, ids }
-function checkDiagram({ diagram, limits }) {
+function checkDiagram({ diagram, limits, tables }) {
   const problems = [];
   const at = (n, message) => problems.push({ line: diagram.line + n, message: `${diagram.heading}: ${message}` });
   const lines = diagram.text.split('\n');
@@ -182,7 +255,8 @@ function checkDiagram({ diagram, limits }) {
   const typeLine = lines.findIndex((l) => !comment(l));
   const type = typeLine === -1 ? '' : lines[typeLine].trim().split(/\s+/)[0];
   if (type !== TYPES[diagram.kind]) {
-    at(Math.max(typeLine, 0) + 1, `the block opens with "${type}" but must be a ${TYPES[diagram.kind]}; only classDiagram and sequenceDiagram are accepted`);
+    const expected = TYPES[diagram.kind];
+    at(Math.max(typeLine, 0) + 1, `the block opens with "${type}" but must be ${/^[aeiou]/.test(expected) ? 'an' : 'a'} ${expected}; an erDiagram is accepted only under "${DATA_MODEL}", a classDiagram under "${CLASS_HEADING}" and a sequenceDiagram under "### Sequence: <flow>"`);
     return { problems, hasAlt: false, ids: new Set() };
   }
   const first = lines.find((l) => l.trim() !== '');
@@ -200,10 +274,20 @@ function checkDiagram({ diagram, limits }) {
     const classes = checkClasses(lines, comment, stereotypeProblem);
     if (classes.size > limits.maxClasses) at(0, `declares ${classes.size} classes; the limit is ${limits.maxClasses} (diagram-conventions.md); split the slice by Feature`);
     checkAggregates(lines, comment, classes, at);
-    return { problems, hasAlt: false, ids: new Set() };
+    const notes = readNotes(lines, comment);
+    if (tables) {
+      for (const [name, c] of classes) {
+        if (!isStored(c, name, notes.stubs)) continue;
+        for (const f of c.fields) at(f.line, `${name} is a stored entity and lists the attribute "${f.text}"; its columns belong in "${DATA_MODEL}", so the class carries its stereotype and no attribute`);
+      }
+    }
+    return { problems, hasAlt: false, ids: new Set(), classInfo: { classes, notes } };
   }
-  return { problems, ...checkSequence(lines, comment, at, stereotypeProblem) };
+  if (diagram.kind === 'data-model') return { problems, hasAlt: false, ids: new Set() };
+  return { problems, ...checkSequence(lines, comment, at, stereotypeProblem, tables ? { tables, flow: diagram.flow } : null) };
 }
+
+const isStored = (c, name, stubs) => STORED_STEREOTYPES.includes(String(c.stereotype ?? '').toLowerCase()) && !stubs.has(name);
 
 const tableRows = (lines) =>
   lines
@@ -371,6 +455,146 @@ function checkSpecChanges({ bodyOf, heading, at }) {
   }
 }
 
+// The tables of the document's ER diagram, or null when `## Data model` holds none (`None`, a missing section or a block of
+// another type). -> Map table name -> table (see er.js).
+export function erTablesOf(diagrams) {
+  const diagram = diagrams.find((d) => d.kind === 'data-model');
+  if (!diagram) return null;
+  const type = diagram.text.split('\n').find((l) => l.trim() !== '' && !l.trim().startsWith('%%'));
+  return type?.trim().split(/\s+/)[0] === 'erDiagram' ? readEr(diagram.text).tables : null;
+}
+
+// Column references (conventions, "The data model"): a backticked `name.column` whose `name` is a table of the ER diagram must
+// name a column that table declares; any other `name.ext` is not read. `skip` holds the lines already judged elsewhere.
+// -> [{ file, line, message }]
+export function columnReferenceProblems({ file, text, tables, skip = new Set() }) {
+  const problems = [];
+  String(text ?? '').split(/\r?\n/).forEach((raw, i) => {
+    if (skip.has(i + 1)) return;
+    for (const m of raw.matchAll(COLUMN_REFERENCE)) {
+      const table = tables.get(m[1]);
+      if (table && !columnOf(table, m[2])) problems.push(problem(file, `names the column ${m[1]}.${m[2]}, which the table ${m[1]} does not declare in "${DATA_MODEL}"`, i + 1));
+    }
+  });
+  return problems;
+}
+
+// `## Data model` (conventions, section 4, "The data model"): the section's form, the ER diagram's names, keys and links, the
+// constraints table, and the entity-to-table mapping. Returns { problems: [{ line, message }], constraintLines: Set }.
+// `diagram` is the section's block (or undefined), `er` its reading (null when it is not an erDiagram), `section` the document's
+// { line, prose }, `classes` the class diagram's { diagram, classes, notes } (or undefined).
+function checkDataModel({ diagram, er, section, classes, limits }) {
+  const problems = [];
+  const constraintLines = new Set();
+  const add = (line, message) => problems.push({ line, message });
+  if (!section) return { problems, constraintLines };
+  const prose = section.prose.filter((p) => p.text.trim() !== '');
+  const rows = prose
+    .filter((p) => p.text.trim().startsWith('|'))
+    .map((p) => ({ line: p.line, cells: p.text.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim().replace(/`/g, '')) }))
+    .filter(({ cells }) => !cells.every((c) => /^:?-{3,}:?$/.test(c)) && !/^Table\.column$/i.test(cells[0]));
+  const none = prose.find((p) => !p.text.trim().startsWith('|') && /^None\b/.test(p.text.trim()));
+
+  if (!diagram) {
+    if (rows.length > 0) add(rows[0].line, `"${DATA_MODEL}" holds a constraints table but no erDiagram block; draw the tables, or write None and its reason and no table`);
+    else if (prose.length === 0) add(section.line, `"${DATA_MODEL}" is empty; hold one erDiagram block, or write "None - <reason>"`);
+    else if (!none) add(prose[0].line, `"${DATA_MODEL}" holds neither an erDiagram block nor "None - <reason>"`);
+    if (none && !NONE_WITH_REASON.test(none.text.trim())) add(none.line, `"${DATA_MODEL}" reads None without its reason; write "None - <reason>"`);
+    return { problems, constraintLines };
+  }
+  if (none) add(none.line, `"${DATA_MODEL}" says None but also holds an erDiagram block; keep one of the two`);
+  if (!er) return { problems, constraintLines };
+
+  const at = (n, message) => add(diagram.line + n, `${DATA_MODEL}: ${message}`);
+  for (const p of er.problems) at(p.line, p.message);
+  const { tables, relationships } = er;
+  if (tables.size > limits.maxTables) at(0, `declares ${tables.size} tables; the limit is ${limits.maxTables} (diagram-conventions.md); stubs count; split the slice by Feature`);
+
+  // The stored entities of the class diagram and the tables they map to (a `Tables:` note names an irregular plural).
+  const stored = classes ? [...classes.classes].filter(([name, c]) => isStored(c, name, classes.notes.stubs)) : [];
+  const expected = new Map(); // table name -> entity name
+  for (const [name] of stored) for (const table of classes.notes.tables.get(name) ?? [pluralize(snakeCase(name))]) expected.set(table, name);
+  const overrides = new Map(stored.filter(([name]) => classes.notes.tables.has(name)).flatMap(([name]) => classes.notes.tables.get(name).map((t) => [t, name])));
+  const singularForms = (table) => (overrides.has(table) ? [snakeCase(overrides.get(table)), ...singulars(table)] : singulars(table));
+
+  for (const t of tables.values()) {
+    const join = isJoinTable(t);
+    const stub = isStubTable(t);
+    if (!SNAKE.test(t.name)) at(t.line, `the table "${t.name}" is not snake_case`);
+    if (!overrides.has(t.name) && !t.name.split('_').pop().endsWith('s')) {
+      at(t.line, `the table "${t.name}" is not plural: table names are plural (the last word ends in "s"); name an irregular plural with "Tables: <name>" in the aggregate's rule note`);
+    }
+    if (!t.declared) at(t.line, `the table "${t.name}" is named only in a relationship; declare it with its columns`);
+    else if (!join && !t.columns.some((c) => c.name === 'id' && c.keys.includes('PK'))) at(t.line, `the table "${t.name}" has no "id PK" column; every table has a primary key named id, except a pure join table`);
+    for (const c of t.columns) {
+      if (!SNAKE.test(c.name)) at(c.line, `the column ${t.name}.${c.name} is not snake_case`);
+      const { nullable, reason } = nullability(c);
+      if (nullable && reason === '') at(c.line, `the column ${t.name}.${c.name} is nullable but gives no reason; write "nullable: <the business reason the value can be absent>"`);
+      if (nullable && c.keys.includes('PK')) at(c.line, `the column ${t.name}.${c.name} is a primary key and cannot be nullable`);
+    }
+    if (classes && !join && !stub && !expected.has(t.name)) {
+      at(t.line, `the table "${t.name}" has no stored entity in the class diagram: draw the entity, mark the table a stub with "(see <slice>)" on its id, or make it a join table`);
+    }
+  }
+  for (const rel of relationships) {
+    if (rel.fromMany && rel.toMany) at(rel.line, `the link ${rel.from} }o--o{ ${rel.to} is many-to-many; add a join table such as ${singulars(rel.from)[0] ?? rel.from}_${rel.to} that holds a foreign key to each side`);
+  }
+  if (classes) {
+    for (const [name, c] of stored) {
+      for (const table of classes.notes.tables.get(name) ?? [pluralize(snakeCase(name))]) {
+        if (!tables.has(table)) add(classes.diagram.line + c.line, `${CLASS_HEADING}: the stored entity ${name} has no table; expected "${table}" in "${DATA_MODEL}" (an irregular plural is named with "Tables: <name>" in the aggregate's rule note)`);
+      }
+    }
+  }
+
+  // The constraints table.
+  const byColumn = new Map(); // "table.column" -> { line, references }
+  for (const { line, cells } of rows) {
+    constraintLines.add(line);
+    const key = cells[0];
+    const label = `the constraints row "${key}"`;
+    if (cells.length !== 6) {
+      add(line, `${DATA_MODEL}: ${label} must have the six columns ${CONSTRAINT_COLUMNS}`);
+      continue;
+    }
+    const [tableName, columnName] = key.split('.');
+    const table = tables.get(tableName);
+    const column = table && columnOf(table, columnName);
+    if (!columnName) add(line, `${DATA_MODEL}: ${label} must name Table.column`);
+    else if (!table) add(line, `${DATA_MODEL}: ${label} names the table ${tableName}, which is not a table of the ER diagram`);
+    else if (!column) add(line, `${DATA_MODEL}: ${label} names the column ${key}, which the table ${tableName} does not declare`);
+    else if (!column.keys.includes('FK')) add(line, `${DATA_MODEL}: ${label} names ${key}, which the ER diagram does not mark FK; a row names only a foreign key`);
+    else if (byColumn.has(key)) add(line, `${DATA_MODEL}: ${label} appears twice; a foreign key has exactly one row`);
+    const [, references, onDelete, index, source, steps] = cells;
+    const [refTable, refColumn] = references.split('.');
+    if (!refTable || !refColumn) add(line, `${DATA_MODEL}: ${label} has References "${references}"; write table.column`);
+    else if (!tables.has(refTable)) add(line, `${DATA_MODEL}: ${label} references the table ${refTable}, which is not a table of the ER diagram`);
+    else if (!columnOf(tables.get(refTable), refColumn)) add(line, `${DATA_MODEL}: ${label} references the column ${references}, which the table ${refTable} does not declare`);
+    if (!ON_DELETE.includes(onDelete)) add(line, `${DATA_MODEL}: ${label} has On delete "${onDelete}"; it must be one of ${ON_DELETE.join(', ')}`);
+    if (index === '') add(line, `${DATA_MODEL}: ${label} has an empty Index; every foreign key is indexed, so name the index`);
+    if (source === '') add(line, `${DATA_MODEL}: ${label} has an empty Source; name a decision id of "## Design decisions" or a data-model rule`);
+    if (steps === '') add(line, `${DATA_MODEL}: ${label} has an empty Steps; name the steps that rely on the constraint`);
+    if (column) byColumn.set(key, { line, refTable });
+  }
+
+  // Foreign keys: a row each, and the name after the table referred to.
+  for (const t of tables.values()) {
+    for (const c of t.columns.filter((col) => col.keys.includes('FK'))) {
+      const row = byColumn.get(`${t.name}.${c.name}`);
+      if (!row) at(c.line, `the foreign key ${t.name}.${c.name} has no row in the constraints table of "${DATA_MODEL}"`);
+      const linked = relationships.filter((r) => (r.from === t.name && r.fromMany) || (r.to === t.name && r.toMany)).map((r) => (r.from === t.name ? r.to : r.from));
+      const refs = row && tables.has(row.refTable) ? [row.refTable] : linked;
+      const forms = refs.flatMap(singularForms);
+      const named = forms.some((f) => c.name === `${f}_id` || c.name.endsWith(`_${f}_id`));
+      if (!c.name.endsWith('_id') || (forms.length > 0 && !named)) {
+        const example = forms.length > 0 ? ` (for ${refs[0]}: ${forms[0]}_id)` : '';
+        at(c.line, `the foreign key ${t.name}.${c.name} is not named after its table: a foreign key is named <singular_table>_id${example}`);
+      }
+    }
+  }
+  return { problems, constraintLines };
+}
+
 // The whole slice. Input:
 //   backlog      backlog file name without .csv          slice   the slice name
 //   files        { 'UC-<slice>.md': text }: a slice is one document plus source.json
@@ -393,11 +617,18 @@ export function checkSlice({ slice, files, stories, limits, repo = null }) {
   if (!document.diagrams.some((d) => d.kind === 'sequence')) problems.push(problem(specName, 'the slice needs at least one "### Sequence: <flow>" heading with a mermaid block'));
 
   const flows = new Map();
+  const tables = erTablesOf(document.diagrams);
+  let classes;
   for (const diagram of document.diagrams) {
-    const r = checkDiagram({ diagram, limits });
+    const r = checkDiagram({ diagram, limits, tables });
     problems.push(...r.problems.map((p) => problem(specName, p.message, p.line)));
     if (diagram.kind === 'sequence') flows.set(diagram.flow, { hasAlt: r.hasAlt, ids: r.ids });
+    if (diagram.kind === 'class' && r.classInfo) classes = { diagram, ...r.classInfo };
   }
+  const model = document.diagrams.find((d) => d.kind === 'data-model');
+  const dataModel = checkDataModel({ diagram: model, er: tables && readEr(model.text), section: document.dataModel, classes, limits });
+  problems.push(...dataModel.problems.map((p) => problem(specName, p.message, p.line)));
+  if (tables) problems.push(...columnReferenceProblems({ file: specName, text: files[specName], tables, skip: dataModel.constraintLines }));
   problems.push(...checkSpec({ file: specName, text: files[specName], slice, stories, flows, repo }));
   return { ok: problems.length === 0, problems, diagrams: document.diagrams.map(({ heading, line, text }) => ({ heading, line, text })) };
 }

@@ -1,0 +1,2 @@
+ID,Epic,Feature,Title,User Story,Sprint points,Depends On,User Acceptance Criteria,Notes,Frozen,Clarifications
+A1-A-0001,Accounts,Sign in,Sign in with a password,"As a registered person, I want to sign in with my email and password, so that I can reach my account.",3,,"AC1: Given a registered person with the right password, when I sign in with my email and password, then I see my account page.",,,

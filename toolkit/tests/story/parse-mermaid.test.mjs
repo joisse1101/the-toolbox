@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { planSkillCopy } from './helpers/plan-skill.mjs';
+import { readDocument } from '../../skills/jois-story-plan/diagrams/document.js';
 
 const plan = planSkillCopy();
 const { parseMermaid, mermaidBlocks } = await plan.load('parse-mermaid.mjs');
@@ -52,6 +54,40 @@ test('a participant named after a Mermaid keyword is refused', async () => {
   const r = await parseMermaid('sequenceDiagram\n  participant end as «value object»<br/>ResetLink\n  participant A\n  A->>end: 1.1 x');
   assert.equal(r.ok, false);
   assert.equal(r.line, 4);
+});
+
+// The relational fixture slice: its `## Data model` block holds every construct of the conventions' ER subset (an entity block with
+// PK, FK and UK keys, quoted comments, an empty-comment column and a one-to-many link).
+const ACCOUNTS_SLICE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'fixtures', 'accounts', 'slices', 'sign-in', 'UC-sign-in.md');
+const accountsEr = () => readDocument(fs.readFileSync(ACCOUNTS_SLICE, 'utf8')).diagrams.find((d) => d.kind === 'data-model').text;
+
+test('the erDiagram of the relational fixture slice parses', async () => {
+  assert.deepEqual(await parseMermaid(accountsEr()), { ok: true });
+});
+
+test('the conventions\' ER subset parses: composite keys on a join table, many-to-many links and a stub', async () => {
+  const er = `erDiagram
+    users ||--o{ user_roles : "hold"
+    roles ||--o{ user_roles : "granted through"
+    users }o--o{ roles : "directly"
+    user_roles {
+        uuid user_id PK, FK
+        uuid role_id PK, FK
+    }
+    roles {
+        uuid id PK "(see authorisation)"
+    }`;
+  assert.deepEqual(await parseMermaid(er), { ok: true });
+});
+
+test('a broken erDiagram is refused with the parser message and its line', async () => {
+  const lines = accountsEr().split('\n');
+  const at = lines.findIndex((l) => l.includes('uuid user_account_id FK'));
+  lines[at] = '        uuid user_account_id (FK';
+  const r = await parseMermaid(lines.join('\n'));
+  assert.equal(r.ok, false);
+  assert.equal(r.line, at + 1);
+  assert.match(r.message, new RegExp(`Parse error on line ${at + 1}`));
 });
 
 // The command line, which /jois-code:archive uses to check a diagram before it shows a diff.

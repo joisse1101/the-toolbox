@@ -8,6 +8,7 @@ import { parseLimits } from '../../skills/jois-story-plan/diagrams/limits.js';
 import { scopeStories } from '../../skills/jois-story-plan/diagrams/source.js';
 import { readDocument } from '../../skills/jois-story-plan/diagrams/document.js';
 import { checkSlice, formatProblems, SEQUENCE_INIT } from '../../skills/jois-story-plan/diagrams/checks.js';
+import { checkTasks } from '../../skills/jois-story-plan/diagrams/tasks.js';
 import { SAMPLE_SLICE, FIXTURE_BACKLOG_CSV } from './helpers/backlog-tree.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -29,7 +30,7 @@ const changed = (from, to) => {
 test('the mock slice passes every check and yields its three diagrams', () => {
   const r = run(mock);
   assert.deepEqual(formatProblems(r.problems), []);
-  assert.deepEqual(r.diagrams.map((d) => d.heading), ['## Class diagram', '### Sequence: current', '### Sequence: best']);
+  assert.deepEqual(r.diagrams.map((d) => d.heading), ['## Class diagram', '### Sequence: current', '### Sequence: best'], 'None holds no block');
 });
 
 test('a second document and a missing document are reported', () => {
@@ -301,4 +302,270 @@ test('greenfield errors do not carry the greenfield hint', () => {
 test('without a repo, a path in the text is rejected and the message does not call it a lower level', () => {
   const text = messages(run(changed('streak shown next to the habit', 'streak shown next to the habit in habit-list.json')));
   assert.match(text, /a slice without a repo names no path/);
+});
+
+// ---- the data model (## Data model): the new relational fixture slice `accounts/sign-in`, and the mock's `None` ----
+const ACCOUNTS = path.join(HERE, 'fixtures', 'accounts');
+const accountsSlice = path.join(ACCOUNTS, 'slices', 'sign-in');
+const accountsDoc = fs.readFileSync(path.join(accountsSlice, 'UC-sign-in.md'), 'utf8');
+const accountsTasks = fs.readFileSync(path.join(accountsSlice, 'tasks.md'), 'utf8');
+const accountsStories = scopeStories(loadBacklog(fs.readFileSync(path.join(ACCOUNTS, 'user-stories.csv'), 'utf8'), { initials: 'A1' }).stories, { type: 'feature', epic: 'Accounts', feature: 'Sign in' });
+const SIGN_IN = 'UC-sign-in.md';
+const runAccounts = (text, extra = {}) => checkSlice({ slice: 'sign-in', files: { [SIGN_IN]: text }, stories: accountsStories, limits, ...extra });
+const acc = (from, to) => {
+  assert.ok(accountsDoc.includes(from), `the accounts slice holds "${from}"`);
+  return accountsDoc.replace(from, to);
+};
+const NO_PROBLEMS = [];
+
+test('the relational fixture slice passes: two tables, one foreign key, one stub and one query step, and its tasks pass', () => {
+  const r = runAccounts(accountsDoc);
+  assert.deepEqual(formatProblems(r.problems), NO_PROBLEMS);
+  assert.deepEqual(r.diagrams.map((d) => d.heading), ['## Class diagram', '## Data model', '### Sequence: password']);
+  assert.deepEqual(formatProblems(checkTasks({ tasksText: accountsTasks, document: accountsDoc, slice: 'sign-in' })), NO_PROBLEMS);
+});
+
+// Specification content
+test('data model heading missing: a document with no "## Data model" heading is rejected and names it', () => {
+  assert.match(messages(run(changed('## Data model\n\nNone - the app keeps its data in browser local storage\n\n', ''))), /has no "## Data model" heading/);
+});
+
+test('slice with no relational store: None with its reason is accepted and runs no mapping, field, reference or query check', () => {
+  assert.deepEqual(formatProblems(run(mock).problems), NO_PROBLEMS);
+  // the mock's Habit root entity lists fields and has no table, and that is fine under None
+  assert.match(mock, /-days : DaySet/);
+});
+
+test('None without a reason, an empty section, and a section with neither a block nor None are rejected', () => {
+  assert.match(messages(run(changed('None - the app keeps its data in browser local storage', 'None'))), /UC-streaks\.md:\d+: "## Data model" reads None without its reason/);
+  assert.match(messages(run(changed('None - the app keeps its data in browser local storage\n', ''))), /"## Data model" is empty/);
+  assert.match(messages(run(changed('None - the app keeps its data in browser local storage', 'The app has tables.'))), /holds neither an erDiagram block nor "None - <reason>"/);
+});
+
+test('constraints table without a diagram: the section is rejected', () => {
+  const table = '| Table.column | References | On delete | Index | Source | Steps |\n|---|---|---|---|---|---|\n| `sessions.user_account_id` | `user_accounts.id` | CASCADE | `i` | D1 | 1.1 |';
+  assert.match(messages(run(changed('None - the app keeps its data in browser local storage', table))), /"## Data model" holds a constraints table but no erDiagram block/);
+  assert.match(messages(run(changed('None - the app keeps its data in browser local storage', `None - x\n\n${table}`))), /holds a constraints table but no erDiagram block/);
+});
+
+test('slice with tables: the section holds an erDiagram with both tables and a constraints row for the foreign key', () => {
+  assert.match(accountsDoc, /\| `sessions\.user_account_id` \| `user_accounts\.id` \|/);
+  assert.deepEqual(formatProblems(runAccounts(accountsDoc).problems), NO_PROBLEMS);
+});
+
+test('None together with an erDiagram block is rejected', () => {
+  assert.match(messages(runAccounts(acc('## Data model\n\n```mermaid', '## Data model\n\nNone - x\n\n```mermaid'))), /says None but also holds an erDiagram block/);
+});
+
+test('a second block under ## Data model is rejected and names the heading', () => {
+  const two = readDocument('## Data model\n\n```mermaid\nerDiagram\n```\n\n```mermaid\nerDiagram\n```\n');
+  assert.match(two.problems[0].message, /"## Data model" must have at most one mermaid block \(found 2\)/);
+});
+
+test('a mermaid block under no diagram heading names the three headings that take one', () => {
+  const orphan = readDocument('## Notes\n\n```mermaid\nerDiagram\n```\n');
+  assert.deepEqual([orphan.problems[0].line, /"## Class diagram", "## Data model" or a "### Sequence: <flow>"/.test(orphan.problems[0].message)], [3, true]);
+});
+
+// Mermaid diagram content rules
+test('ER diagram under the wrong heading: under the class heading or a sequence heading, and a non-ER block under ## Data model', () => {
+  const er = 'erDiagram\n  roles {\n    uuid id PK\n  }';
+  assert.match(messages(run(changed('classDiagram\n  namespace', `${er}\n  namespace`))), /## Class diagram: the block opens with "erDiagram" but must be a classDiagram/);
+  const flow = run(changed(`${SEQUENCE_INIT}\nsequenceDiagram\n  actor U as Person\n  participant LIST`, `${er}\n  actor U as Person\n  participant LIST`));
+  assert.match(messages(flow), /### Sequence: current: the block opens with "erDiagram" but must be a sequenceDiagram/);
+  const wrong = messages(runAccounts(acc('erDiagram\n    user_accounts ||--o{', 'classDiagram\n    user_accounts ||--o{')));
+  assert.match(wrong, /UC-sign-in\.md:\d+: ## Data model: the block opens with "classDiagram" but must be an erDiagram/);
+});
+
+// Slice size limit
+test('thirteen tables break the table limit and name it, and twelve do not', () => {
+  const tables = (n) => Array.from({ length: n }, (_, i) => `    extras_${String.fromCharCode(97 + i)} {\n        uuid id PK "(see other)"\n    }`).join('\n');
+  const add = (n) => runAccounts(acc('    sessions {', `${tables(n)}\n    sessions {`));
+  assert.match(messages(add(11)), /## Data model: declares 13 tables; the limit is 12/);
+  assert.doesNotMatch(messages(add(10)), /declares/);
+});
+
+test('the table limit is read from the conventions, not the code', () => {
+  assert.match(messages(runAccounts(accountsDoc, { limits: { ...limits, maxTables: 1 } })), /declares 2 tables; the limit is 1/);
+});
+
+// Table and column names
+test('singular table name is rejected, named, and says table names are plural', () => {
+  const text = acc('    sessions {', '    session {').replace('o{ sessions :', 'o{ session :').replace('`sessions.user_account_id`', '`session.user_account_id`').replace('INSERT INTO sessions', 'INSERT INTO session');
+  assert.match(messages(runAccounts(text)), /## Data model: the table "session" is not plural: table names are plural/);
+});
+
+test('a table or column that is not snake_case is named', () => {
+  assert.match(messages(runAccounts(acc('        varchar token_hash UK', '        varchar tokenHash UK'))), /the column sessions\.tokenHash is not snake_case/);
+  assert.match(messages(runAccounts(acc('    sessions {', '    Sessions {').replace('o{ sessions :', 'o{ Sessions :'))), /the table "Sessions" is not snake_case/);
+});
+
+const PERSON_CLASS = '  namespace PersonAggregate {\n    class Person {\n      <<root entity>>\n    }\n  }\n';
+const withPerson = (note) => acc('  class UserAccount {', `${PERSON_CLASS}  note for Person "${note}"\n  class UserAccount {`).replace('    sessions {', '    people {\n        uuid id PK\n    }\n    sessions {');
+
+test('irregular plural: people is accepted when the note of Person reads Tables: people', () => {
+  assert.deepEqual(formatProblems(runAccounts(withPerson('Rule: a person is one human. Tables: people')).problems), NO_PROBLEMS);
+});
+
+test('irregular plural without the note is rejected: the name is not plural and no entity maps to it', () => {
+  const text = messages(runAccounts(withPerson('Rule: a person is one human')));
+  assert.match(text, /the table "people" is not plural/);
+  assert.match(text, /the stored entity Person has no table; expected "persons"/);
+  assert.match(text, /the table "people" has no stored entity/);
+});
+
+test('table without an id is rejected and named, and a pure join table needs none', () => {
+  assert.match(messages(runAccounts(acc('        uuid id PK\n        uuid user_account_id FK', '        uuid user_account_id FK'))), /the table "sessions" has no "id PK" column/);
+  assert.match(messages(runAccounts(acc('        uuid id PK\n        uuid user_account_id FK', '        uuid id\n        uuid user_account_id FK'))), /the table "sessions" has no "id PK" column/);
+  const join = acc('    sessions {', '    account_roles {\n        uuid user_account_id PK, FK\n        uuid role_id PK, FK\n    }\n    roles {\n        uuid id PK "(see roles)"\n    }\n    sessions {')
+    .replace('| `sessions.user_account_id` |', '| `account_roles.user_account_id` | `user_accounts.id` | CASCADE | `a_idx` | D1 | 2.5 |\n| `account_roles.role_id` | `roles.id` | CASCADE | `b_idx` | D1 | 2.5 |\n| `sessions.user_account_id` |');
+  assert.deepEqual(formatProblems(runAccounts(join).problems), NO_PROBLEMS);
+});
+
+test('foreign key named after nothing is rejected and says how it is named', () => {
+  const text = acc('uuid user_account_id FK', 'uuid owner FK').replace('`sessions.user_account_id`', '`sessions.owner`').replace('(user_account_id, token_hash)', '(owner, token_hash)');
+  assert.match(messages(runAccounts(text)), /the foreign key sessions\.owner is not named after its table: a foreign key is named <singular_table>_id \(for user_accounts: user_account_id\)/);
+  const wrongTable = acc('uuid user_account_id FK', 'uuid role_id FK').replace('`sessions.user_account_id`', '`sessions.role_id`');
+  assert.match(messages(runAccounts(wrongTable)), /sessions\.role_id is not named after its table/);
+  const prefixed = acc('uuid user_account_id FK', 'uuid manager_user_account_id FK').replace('`sessions.user_account_id`', '`sessions.manager_user_account_id`');
+  assert.doesNotMatch(messages(runAccounts(prefixed)), /not named after its table/);
+});
+
+// Nullable columns
+test('nullable column with a reason is accepted, and one with no reason or on a primary key is rejected', () => {
+  assert.deepEqual(formatProblems(runAccounts(accountsDoc).problems), NO_PROBLEMS);
+  assert.match(messages(runAccounts(acc('"nullable: still active until the person signs out"', '"nullable:"'))), /the column sessions\.revoked_at is nullable but gives no reason/);
+  assert.match(messages(runAccounts(acc('        uuid id PK\n        uuid user_account_id FK', '        uuid id PK "nullable: never"\n        uuid user_account_id FK'))), /the column sessions\.id is a primary key and cannot be nullable/);
+});
+
+// Foreign keys
+test('foreign key with no row names the column', () => {
+  const noRow = acc('| `sessions.user_account_id` | `user_accounts.id` | CASCADE | `sessions_user_account_id_idx` | D1 | password 2.5 |\n', '');
+  assert.match(messages(runAccounts(noRow)), /the foreign key sessions\.user_account_id has no row in the constraints table/);
+});
+
+test('a missing or unknown ON DELETE is rejected and lists the allowed values', () => {
+  assert.match(messages(runAccounts(acc('| CASCADE |', '|  |'))), /On delete ""; it must be one of RESTRICT, CASCADE, SET NULL/);
+  assert.match(messages(runAccounts(acc('| CASCADE |', '| NO ACTION |'))), /On delete "NO ACTION"; it must be one of RESTRICT, CASCADE, SET NULL/);
+  assert.deepEqual(formatProblems(runAccounts(acc('| CASCADE |', '| SET NULL |')).problems), NO_PROBLEMS);
+});
+
+test('a missing index is rejected and says every foreign key is indexed', () => {
+  assert.match(messages(runAccounts(acc('| `sessions_user_account_id_idx` |', '|  |'))), /has an empty Index; every foreign key is indexed/);
+});
+
+test('a constraints row must have six columns, a Source and Steps, and may name only a foreign key once', () => {
+  assert.match(messages(runAccounts(acc('| D1 | password 2.5 |\n', '| D1 |\n'))), /the constraints row "sessions\.user_account_id" must have the six columns/);
+  assert.match(messages(runAccounts(acc('| D1 | password 2.5 |\n', '|  | password 2.5 |\n'))), /has an empty Source/);
+  assert.match(messages(runAccounts(acc('| D1 | password 2.5 |\n', '| D1 |  |\n'))), /has an empty Steps/);
+  const row = '| `sessions.user_account_id` | `user_accounts.id` | CASCADE | `sessions_user_account_id_idx` | D1 | password 2.5 |\n';
+  assert.match(messages(runAccounts(acc(row, row + row))), /appears twice; a foreign key has exactly one row/);
+  assert.match(messages(runAccounts(acc(row, `${row}| \`sessions.token_hash\` | \`user_accounts.id\` | CASCADE | \`i\` | D1 | 1.1 |\n`))), /names sessions\.token_hash, which the ER diagram does not mark FK/);
+  assert.match(messages(runAccounts(acc(row, `${row}| \`sessions.nope\` | \`user_accounts.id\` | CASCADE | \`i\` | D1 | 1.1 |\n`))), /names the column sessions\.nope, which the table sessions does not declare/);
+  assert.match(messages(runAccounts(acc('`user_accounts.id` | CASCADE', '`accounts.id` | CASCADE'))), /references the table accounts, which is not a table of the ER diagram/);
+  assert.match(messages(runAccounts(acc('`user_accounts.id` | CASCADE', '`user_accounts.uuid` | CASCADE'))), /references the column user_accounts\.uuid, which the table user_accounts does not declare/);
+});
+
+test('many-to-many link is rejected and names a join table', () => {
+  const text = acc('    user_accounts ||--o{ sessions', '    user_accounts }o--o{ roles : "hold"\n    user_accounts ||--o{ sessions').replace('    sessions {', '    roles {\n        uuid id PK "(see roles)"\n    }\n    sessions {');
+  assert.match(messages(runAccounts(text)), /the link user_accounts \}o--o\{ roles is many-to-many; add a join table such as user_account_roles/);
+});
+
+// Stored entities and tables
+test('entity without a table is rejected and names the entity and the table it expected', () => {
+  const text = acc('  class UserAccount {', '  namespace OrderAggregate {\n    class Order {\n      <<root entity>>\n    }\n  }\n  note for Order "Rule: an order is paid once"\n  class UserAccount {');
+  assert.match(messages(runAccounts(text)), /UC-sign-in\.md:\d+: ## Class diagram: the stored entity Order has no table; expected "orders"/);
+});
+
+test('table without an entity is rejected and named, but a stub and a join table need none', () => {
+  const text = acc('    sessions {', '    invoices {\n        uuid id PK\n    }\n    sessions {');
+  assert.match(messages(runAccounts(text)), /the table "invoices" has no stored entity in the class diagram/);
+  assert.doesNotMatch(messages(runAccounts(accountsDoc)), /user_accounts/);
+});
+
+test('an entity under a stub note is not stored by this slice and needs no table', () => {
+  assert.doesNotMatch(messages(runAccounts(acc('  note for UserAccount "(see registration)"\n', '  note for UserAccount "(see registration)"\n'))), /UserAccount/);
+  const noStub = acc('  note for UserAccount "(see registration)"\n', '');
+  assert.match(messages(runAccounts(noStub)), /root entity UserAccount is not inside an aggregate boundary/);
+});
+
+// Stored entities carry no columns
+test('entity with fields is rejected when the slice has an ER diagram, and says its columns belong in the data model', () => {
+  const text = acc('    class Session {\n      <<root entity>>\n    }', '    class Session {\n      <<root entity>>\n      +tokenHash string\n    }');
+  assert.match(messages(runAccounts(text)), /UC-sign-in\.md:\d+: ## Class diagram: Session is a stored entity and lists the attribute "\+tokenHash string"; its columns belong in "## Data model"/);
+  const methods = acc('    class Session {\n      <<root entity>>\n    }', '    class Session {\n      <<root entity>>\n      +revoke()\n    }');
+  assert.deepEqual(formatProblems(runAccounts(methods).problems), NO_PROBLEMS);
+  const colon = acc('  note for Session', '  Session : +tokenHash string\n  note for Session');
+  assert.match(messages(runAccounts(colon)), /Session is a stored entity and lists the attribute/);
+});
+
+// Column references
+test('unknown column in the document names the file, the line and the table', () => {
+  const text = acc('Only a hash of the token is stored, in `sessions.token_hash`', 'Only a hash of the token is stored, in `sessions.last_seen_at`');
+  assert.match(messages(runAccounts(text)), /UC-sign-in\.md:\d+: names the column sessions\.last_seen_at, which the table sessions does not declare in "## Data model"/);
+});
+
+test('unknown column in tasks.md names tasks.md, the line and the table', () => {
+  const tasks = accountsTasks.replace('`sessions.user_account_id`', '`sessions.last_seen_at`');
+  const r = formatProblems(checkTasks({ tasksText: tasks, document: accountsDoc, slice: 'sign-in' }));
+  assert.equal(r.length, 1);
+  assert.match(r[0], /^tasks\.md:7: names the column sessions\.last_seen_at, which the table sessions does not declare/);
+});
+
+test('a backticked name that is not a table is not read, and a stub counts as a table', () => {
+  const text = acc('Only a hash of the token is stored, in `sessions.token_hash`', 'Only a hash of the token is stored, in `sessions.token_hash`, never in `routes.ts` or `user_accounts.email`');
+  const repo = {}; // a file name in the text is only allowed with a repo read
+  assert.deepEqual(formatProblems(runAccounts(text, { repo }).problems), NO_PROBLEMS);
+  assert.match(messages(runAccounts(text.replace('`user_accounts.email`', '`user_accounts.phone`'), { repo })), /names the column user_accounts\.phone/);
+});
+
+test('with None there is no table, so a column reference is never read', () => {
+  const text = changed('`StreakService` loads the habit', '`StreakService` loads `habits.nothing` and the habit');
+  assert.deepEqual(formatProblems(run(text).problems), NO_PROBLEMS);
+});
+
+// Query steps
+test('query on an unknown table names the step, its flow and the table', () => {
+  const text = acc('INSERT INTO sessions (', 'INSERT INTO session (');
+  assert.match(messages(runAccounts(text)), /### Sequence: password: step 2\.5 of the flow password names the table session, which is not a table of "## Data model" \(user_accounts, sessions\)/);
+});
+
+test('query on an unknown column names the column', () => {
+  const update = acc('2.5 INSERT INTO sessions (user_account_id, token_hash) VALUES (account, hash)', '2.5 UPDATE sessions SET last_seen_at = now(), revoked_at = coalesce(a, b) WHERE id matches');
+  assert.match(messages(runAccounts(update)), /step 2\.5 of the flow password sets the column sessions\.last_seen_at, which the table sessions does not declare/);
+  assert.doesNotMatch(messages(runAccounts(update)), /revoked_at/);
+  assert.deepEqual(formatProblems(runAccounts(acc('INSERT INTO sessions (user_account_id, token_hash) VALUES (account, hash)', 'UPDATE sessions SET revoked_at = now(), updated_at = now() WHERE id matches')).problems), NO_PROBLEMS);
+});
+
+test('the tables of SELECT, DELETE and JOIN steps are read too', () => {
+  assert.match(messages(runAccounts(acc('INSERT INTO sessions (user_account_id, token_hash) VALUES (account, hash)', 'SELECT id FROM sessions JOIN accounts ON x WHERE y'))), /names the table accounts/);
+  assert.match(messages(runAccounts(acc('INSERT INTO sessions (user_account_id, token_hash) VALUES (account, hash)', 'DELETE FROM session WHERE y'))), /names the table session,/);
+  assert.match(messages(runAccounts(acc('INSERT INTO sessions (user_account_id, token_hash) VALUES (account, hash)', 'DELETE session WHERE y'))), /names the table session,/);
+});
+
+test('a prose step with a lowercase keyword, or one that does not start with SQL, is not read', () => {
+  const prose = acc('2.1 findAccount(email)', '2.1 opens a page, or the browser restores one from its back-forward cache');
+  assert.deepEqual(formatProblems(runAccounts(prose).problems), NO_PROBLEMS);
+  const lower = acc('2.1 findAccount(email)', '2.1 update the row in nothing set x = 1');
+  assert.deepEqual(formatProblems(runAccounts(lower).problems), NO_PROBLEMS);
+});
+
+// Stubs
+test('a stub is not matched with an entity and keeps the owner columns marked', () => {
+  const r = runAccounts(acc('        varchar email UK "(see registration)"', '        varchar email UK "(see registration)"\n        timestamptz last_activity_at'));
+  assert.deepEqual(formatProblems(r.problems), NO_PROBLEMS);
+});
+
+test('every problem of the data model is reported together, each naming its table or column', () => {
+  const text = acc('    sessions {', '    session {').replace('o{ sessions :', 'o{ session :').replace('uuid user_account_id FK', 'uuid owner FK');
+  const m = messages(runAccounts(text));
+  assert.match(m, /table "session" is not plural/);
+  assert.match(m, /session\.owner/);
+});
+
+test('the writer-level problems keep the file, the line and the heading', () => {
+  const r = runAccounts(acc('| CASCADE |', '|  |'));
+  const p = r.problems.find((x) => /On delete/.test(x.message));
+  assert.equal(p.file, SIGN_IN);
+  assert.equal(accountsDoc.split('\n')[p.line - 1].includes('sessions.user_account_id'), true, 'the line is the row');
 });

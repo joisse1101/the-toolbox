@@ -176,7 +176,7 @@ no block and no table. A constraints table with no diagram is rejected.
   (never empty: every foreign key is indexed), `Source` is a `D` id of `## Design decisions` or a
   data-model rule, and `Steps` are the steps that rely on it.
 - **Entity to table.** A stored entity of the class diagram maps to the table named after it in
-  `snake_case`, plural (`UserAccount` to `user_accounts`). The plural rules are simple: `y` becomes `ies`;
+  `snake_case`, plural (`UserAccount` to `user_accounts`). The plural rules are simple: `y` after a consonant becomes `ies`;
   `s`, `x`, `ch` and `sh` add `es`; anything else adds `s`. An irregular plural is named in the
   aggregate's rule note as `Tables: <name>` (for example `Tables: people`), and that one note exempts the
   name from the plural check. Every stored entity has its table, and every table has its entity, except a
