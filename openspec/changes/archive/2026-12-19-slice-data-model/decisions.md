@@ -1,0 +1,3 @@
+- archive: which change to archive | slice-data-model or another active change | slice-data-model | run mode names the change from the run's argument
+- archive: sync the delta specs into the main specs | sync now, archive without syncing, cancel | sync now | run mode syncs without asking; 5 capabilities, 19 added and 7 modified requirements, none blocked
+- archive: commit the archive | commit now or wait for a confirmation word | commit now | run mode on branch feat/story-to-erd, which is not main or master

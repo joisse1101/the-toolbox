@@ -27,7 +27,7 @@ The slice read script SHALL match each story of a slice to the backlog by Title 
 - **THEN** the slice is reported ambiguous for that story and `source.json` is not changed for it
 
 ### Requirement: Stale detection
-The slice read script SHALL report a slice stale when a story's hash differs from the one recorded, a story is missing from the backlog, or the Epic or Feature now holds a story the slice does not list. It SHALL name each story by Title and say which of the three applies, and SHALL NOT change the diagram files.
+The slice read script SHALL report a slice stale when a story's hash differs from the one recorded, a story is missing from the backlog, the Epic or Feature now holds a story the slice does not list, or the slice's document has no `## Data model` heading. It SHALL name each story by Title and say which of the story reasons applies, SHALL name the `format` reason with the missing heading, and SHALL NOT change the diagram files.
 
 #### Scenario: Story reworded
 - **WHEN** a story's User Story or criteria changed since the slice was written
@@ -36,6 +36,14 @@ The slice read script SHALL report a slice stale when a story's hash differs fro
 #### Scenario: Story added to the Feature
 - **WHEN** a Feature slice's Feature gains a story
 - **THEN** the read lists the story as new
+
+#### Scenario: Slice from before the data model section
+- **WHEN** a slice's `UC-<slice>.md` has no `## Data model` heading and its stories are unchanged
+- **THEN** the read reports the slice STALE with the reason `format` and names the missing `## Data model` heading
+
+#### Scenario: Both reasons
+- **WHEN** a slice has no `## Data model` heading and one of its stories was reworded
+- **THEN** the read lists the changed story and the `format` reason together
 
 ### Requirement: Validation before writing
 The slice writer SHALL apply the same checks of `diagram-conventions` with and without `--check`, including Mermaid's own parser on every `mermaid` block, and report every problem found, each naming the document and the heading, line or story. It SHALL read the mode of a slice from the document's Maturity row, and apply the greenfield checks when it reads `planned (greenfield)`. With `--check` it writes nothing. One failing diagram or section SHALL write nothing of the slice. When a check fails because a code-bound section reads other than `TBC`, or a file path appears, in a slice that is not in greenfield mode, the error text SHALL say that a story which builds the code from scratch uses greenfield mode and name the section of the conventions that defines it. When the packages the Mermaid parser needs are not installed in the skill's folder, the writer SHALL refuse, name the folder and say to run `npm ci` there, and SHALL NOT skip the check.
@@ -114,3 +122,14 @@ The story hash does not cover Notes, so a changed `Source issue:` line SHALL NOT
 #### Scenario: Renumber keeps the issues
 - **WHEN** a story with `issues` changes ID because another story was added before it
 - **THEN** the next read updates its `id` and its `issues` list is unchanged
+
+### Requirement: Format staleness blocks like story staleness
+A slice that is stale for the `format` reason SHALL be stale in every place a stale slice is read today, so the stages that refuse a stale slice refuse it too, and its tasks are stale with it. The read script SHALL NOT add the missing section itself.
+
+#### Scenario: Apply on a format-stale slice
+- **WHEN** apply reads a slice that is stale only for the `format` reason
+- **THEN** apply stops as for any stale slice and names `jois-story-plan` to redraw it
+
+#### Scenario: Read changes nothing
+- **WHEN** the read script reports the `format` reason
+- **THEN** `UC-<slice>.md`, `tasks.md` and `source.json` are byte for byte as before, apart from the ID repairs it already makes
