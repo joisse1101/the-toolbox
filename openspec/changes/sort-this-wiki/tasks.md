@@ -10,7 +10,7 @@
 
 ## 3. Tests
 
-- [ ] 3.1 Run the project's tests for the whole change and fix any failure: `python toolkit/check_toolkit.py`, `python -m pytest toolkit scripts/tests`, `node --test "toolkit/tests/story/*.test.mjs"`, `node --test "toolkit/tests/protect/*.test.mjs"`, `node --test "toolkit/tests/benchmark/*.test.mjs"`, `python scripts/check_docs.py`, and, when 2.3 changed a file under `viewer/`, `npm ci` and `npm test` in `viewer/`. Verify: every command passes.
+- [x] 3.1 Run the project's tests for the whole change and fix any failure: `python toolkit/check_toolkit.py`, `python -m pytest toolkit` and `python -m pytest scripts/tests` (two runs, because the two test folders share file names), `node --test "toolkit/tests/story/*.test.mjs"`, `node --test "toolkit/tests/protect/*.test.mjs"`, `node --test "toolkit/tests/benchmark/*.test.mjs"`, `python scripts/check_docs.py`, and, when 2.3 changed a file under `viewer/`, `npm ci` and `npm test` in `viewer/`. Verify: every command passes. (result: `toolkit check passed`; pytest toolkit 1385 passed; pytest scripts/tests 88 passed, 7 skipped; story tests 788 passed after updating the two tests in `explore-skill.test.mjs` and `propose-skill.test.mjs` that pinned the old `wiki/viewer/Story-Skills.md` path; protect 60 passed; benchmark 93 passed; `docs check passed` and `sorting check passed`; viewer `npm test` 899 passed, `npm run lint` and `npm run typecheck` clean)
 
 ## Follow-ups
 
