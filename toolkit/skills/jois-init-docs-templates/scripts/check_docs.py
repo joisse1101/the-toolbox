@@ -19,9 +19,10 @@ Checks:
   9. a GitHub project's `.github/workflows/wiki-publish.yml`, when present, has a non-comment line that runs
      `build_wiki.py --out` (without it `.md` links reach the wiki unrewritten)
   10. every topic folder has a routing row in the root `CLAUDE.md`: a table line that links a
-     page under that folder at any depth. A topic folder is an audience folder that holds a page
-     and each folder directly under `contributing/` that holds a page (skipped when there is no
-     root `CLAUDE.md`)
+     page under that folder at any depth (skipped when there is no root `CLAUDE.md`). In a wiki
+     that declares the sorting standard a topic folder is an audience folder that holds a page
+     and each folder directly under `contributing/` that holds a page. In any other wiki it is
+     each folder directly under `wiki/`
   11. the tree: only `Home.md`, `_Sidebar.md`, `Glossary.md` and `Writing-The-Docs.md` sit directly in
      `wiki/`, level-1 folders are `user-guide` or `contributing`, no page is deeper than three
      folders and folder names are lowercase words joined by `-`
@@ -29,8 +30,11 @@ Checks:
      groups, each page in the group of its folder before the subgroups, one group per folder
   13. `Home.md`'s `##` to `####` headings mirror the folders and the sidebar order, and each link
      item sits under the heading of its page's folder
-  Checks 10 to 13 are the sorting checks. `--only sorting` runs just those, writes nothing and
-  exits 1 when any fails (a project with no `wiki/` has none).
+  Checks 10 (in its sorted form) to 13 are the sorting checks. A full run applies them only when
+  `wiki/Writing-The-Docs.md` has a `##` heading that starts with `Sorting` (any letter case), so a
+  flat wiki that never adopted the standard passes as before and is checked for check 10 in its
+  plain form. `--only sorting` ignores that declaration: it runs just the sorting checks, writes
+  nothing and exits 1 when any fails (a project with no `wiki/` has none).
 """
 
 from __future__ import annotations
@@ -72,6 +76,8 @@ BOLD_LINE_RE = re.compile(r"^\*\*(.+?)\*\*$")
 BULLET_RE = re.compile(r"^(\s*)[-*+]\s+(.*\S)\s*$")
 LIST_ITEM_RE = re.compile(r"^\s*[-*+]\s")
 HEADING_RE = re.compile(r"^(#{2,4})\s+(.+?)\s*$")
+STANDARD_PAGE = "Writing-The-Docs.md"
+SORTING_HEADING_RE = re.compile(r"^##\s+sorting\b", re.IGNORECASE)
 
 
 def _lines_outside_fences(text: str) -> list[tuple[int, str]]:
@@ -227,13 +233,29 @@ def check_claude_wiki_links(root: Path, files: list[Path]) -> list[str]:
     return problems
 
 
-def routing_topics(pages: list[str]) -> list[str]:
-    """The topic folders that need a routing row: each audience folder that holds a page at any
-    depth, and each folder directly under `contributing/` that does."""
+def declares_sorting(root: Path) -> bool:
+    """True when `wiki/Writing-The-Docs.md` has a `##` heading that starts with `Sorting`, in any
+    letter case. That heading is how a wiki declares the sorted standard."""
+    page = root / build_wiki.WIKI_DIR / STANDARD_PAGE
+    if not page.is_file():
+        return False
+    text = page.read_text(encoding="utf-8")
+    return any(SORTING_HEADING_RE.match(line) for _, line in _content_lines(text))
+
+
+def routing_topics(pages: list[str], sorted_wiki: bool = True) -> list[str]:
+    """The topic folders that need a routing row. In a sorted wiki: each audience folder that holds
+    a page at any depth, and each folder directly under `contributing/` that does. Otherwise: each
+    folder directly under `wiki/`."""
     topics = set()
     for page in pages:
         folders = page.split("/")[:-1]
-        if not folders or folders[0] not in AUDIENCES:
+        if not folders:
+            continue
+        if not sorted_wiki:
+            topics.add(folders[0])
+            continue
+        if folders[0] not in AUDIENCES:
             continue
         topics.add(folders[0])
         if folders[0] == CONTRIBUTING and len(folders) > 1:
@@ -241,7 +263,7 @@ def routing_topics(pages: list[str]) -> list[str]:
     return sorted(topics)
 
 
-def check_routing(root: Path, pages: list[str]) -> list[str]:
+def check_routing(root: Path, pages: list[str], sorted_wiki: bool = True) -> list[str]:
     """Every topic folder (see `routing_topics`) has a routing row in the root `CLAUDE.md`.
 
     A routing row is a table line that links a page under `wiki/<topic>/`, at any depth. A target
@@ -250,7 +272,7 @@ def check_routing(root: Path, pages: list[str]) -> list[str]:
     claude = root / "CLAUDE.md"
     if not claude.is_file():
         return []
-    topics = routing_topics(pages)
+    topics = routing_topics(pages, sorted_wiki)
     wiki_prefix = build_wiki.WIKI_DIR.as_posix() + "/"
     routed = set()
     for _, line in _lines_outside_fences(claude.read_text(encoding="utf-8")):
@@ -514,7 +536,8 @@ def check_navigation_sorting(wiki: Path, pages: list[str]) -> list[str]:
 
 def check_sorting(root: Path) -> list[str]:
     """Every sorting problem (tree, sidebar, Home and routing rows). Read-only. A project with no
-    `wiki/` has none."""
+    `wiki/` has none. It does not look at the declaration: `--only sorting` and the migration
+    need the strict answer."""
     wiki = root / build_wiki.WIKI_DIR
     if not wiki.is_dir():
         return []
@@ -560,7 +583,7 @@ def check_docs(root: Path) -> list[str]:
         + check_claude_sizes(root, claude)
         + check_sidebar(wiki, pages)
         + check_claude_wiki_links(root, claude)
-        + check_sorting(root)
+        + (check_sorting(root) if declares_sorting(root) else check_routing(root, pages, sorted_wiki=False))
         + check_not_published(wiki)
         + check_publish_workflow(root)
     )
@@ -575,7 +598,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent,
                         help="the repo root (default: the parent of this script's folder)")
     parser.add_argument("--only", choices=[ONLY_SORTING],
-                        help="run only the sorting checks (tree, sidebar, Home, routing rows)")
+                        help="run only the sorting checks (tree, sidebar, Home, routing rows), "
+                             "whether or not wiki/Writing-The-Docs.md declares a Sorting section")
     args = parser.parse_args(argv)
     root = args.root.resolve()
     problems = check_sorting(root) if args.only == ONLY_SORTING else check_docs(root)

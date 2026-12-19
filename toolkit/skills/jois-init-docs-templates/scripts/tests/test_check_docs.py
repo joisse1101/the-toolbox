@@ -14,6 +14,8 @@ LIFECYCLE = "wiki/contributing/orders/lifecycle.md"
 INVOICES = "wiki/contributing/billing/invoices.md"
 PAGES = ("contributing/orders/lifecycle.md", "contributing/billing/refunds.md")  # not alphabetical
 SORTING_HINT = "Sorting section of wiki/Writing-The-Docs.md"
+STANDARD = "Writing-The-Docs.md"
+DECLARING_STANDARD = "# Writing the docs\n\n## Sorting the pages\n\nPages are sorted by audience.\n"
 
 
 def _file(root, relative, text="# Title\n"):
@@ -74,8 +76,14 @@ def _home_text(pages):
 
 
 def _nav(root, home, sidebar):
-    """Write sorted `Home.md` and `_Sidebar.md`, each linking the given pages (relative to `wiki/`)."""
-    _file(root, "wiki/Home.md", _home_text([page for page in home if page != "Home.md"]))
+    """Write sorted `Home.md` and `_Sidebar.md`, each linking the given pages (relative to `wiki/`).
+
+    It also writes the standard page with its Sorting section and links it from both, so a full run
+    applies the sorting checks."""
+    _file(root, f"wiki/{STANDARD}", DECLARING_STANDARD)
+    home = [page for page in home if page not in ("Home.md", STANDARD)] + [STANDARD]
+    sidebar = [page for page in sidebar if page != STANDARD] + [STANDARD]
+    _file(root, "wiki/Home.md", _home_text(home))
     _file(root, "wiki/_Sidebar.md", _sidebar_text(sidebar))
 
 
@@ -438,6 +446,7 @@ def _sorted_wiki(root, sidebar=SORTED_SIDEBAR, home=SORTED_HOME, extra=()):
     """The sorted wiki of the spec, with `sidebar` and `home` as given and `extra` pages added."""
     for page in SORTED_PAGES + tuple(extra):
         _file(root, f"wiki/{page}")
+    _file(root, f"wiki/{STANDARD}", DECLARING_STANDARD)
     _file(root, "wiki/_Sidebar.md", sidebar)
     _file(root, "wiki/Home.md", home)
     _file(root, "CLAUDE.md", "# Project\n\n" + SORTED_ROUTING)
@@ -639,6 +648,77 @@ def test_only_sorting_on_a_sorted_tree_prints_the_one_line_pass(tmp_path, capsys
 def test_only_sorting_with_no_wiki_counts_as_sorted(tmp_path, capsys):
     assert check_docs.main(["--root", str(tmp_path), "--only", "sorting"]) == 0
     assert capsys.readouterr().out == "sorting check passed\n"
+
+
+# The declaration: a full run applies the sorting checks only when the standard page has a Sorting section.
+
+
+def _flat_wiki(root):
+    """A flat wiki with no standard page, as the sample's mock repo holds."""
+    _file(root, "wiki/Future-Releases.md")
+    _file(root, "wiki/Home.md", "# Home\n\n- [Future releases](Future-Releases.md)\n")
+    _file(root, "wiki/_Sidebar.md", "- [Future releases](Future-Releases.md)\n")
+    return root
+
+
+def test_flat_wiki_without_the_sorting_section_passes_a_full_run(tmp_path, capsys):
+    _flat_wiki(tmp_path)
+    assert not check_docs.declares_sorting(tmp_path)
+    assert _problems(tmp_path) == []
+    assert check_docs.main(["--root", str(tmp_path)]) == 0
+    assert "docs check passed" in capsys.readouterr().out
+
+
+def test_declared_wiki_reports_a_page_at_the_root_in_a_full_run(tmp_path):
+    _sorted_wiki(tmp_path)
+    _file(tmp_path, "wiki/Workflow.md")
+    _file(tmp_path, "wiki/Home.md", SORTED_HOME + "- [Workflow](Workflow.md)\n")
+    _file(tmp_path, "wiki/_Sidebar.md", SORTED_SIDEBAR + "\n- [Workflow](Workflow.md)\n")
+    assert check_docs.declares_sorting(tmp_path)
+    assert any("wiki/Workflow.md:1:" in p and "directly in wiki/" in p for p in _problems(tmp_path))
+
+
+@pytest.mark.parametrize("heading", ["## Sorting the pages", "## sorting", "## SORTING RULES"])
+def test_sorting_heading_in_any_letter_case_declares_the_standard(tmp_path, heading):
+    _file(tmp_path, f"wiki/{STANDARD}", f"# Writing the docs\n\n{heading}\n")
+    assert check_docs.declares_sorting(tmp_path)
+
+
+@pytest.mark.parametrize("text", [
+    "# Writing the docs\n\n## Page kinds\n",
+    "# Writing the docs\n\n### Sorting the pages\n",
+    "# Writing the docs\n\n## Sortingly\n",
+    "# Writing the docs\n\n```\n## Sorting the pages\n```\n",
+    "# Writing the docs\n\n<!--\n## Sorting the pages\n-->\n",
+])
+def test_other_headings_do_not_declare_the_standard(tmp_path, text):
+    _file(tmp_path, f"wiki/{STANDARD}", text)
+    assert not check_docs.declares_sorting(tmp_path)
+
+
+def test_undeclared_wiki_checks_one_routing_row_per_folder_under_wiki(tmp_path):
+    _file(tmp_path, "wiki/payments/overview.md")
+    _file(tmp_path, "wiki/Home.md", "# Home\n\n- [Payments](payments/overview.md)\n")
+    _file(tmp_path, "wiki/_Sidebar.md", "- [Payments](payments/overview.md)\n")
+    _file(tmp_path, "CLAUDE.md", "# Project\n")
+    assert _problems(tmp_path) == [
+        "CLAUDE.md:1: topic 'payments' has no routing row (add a table row that links a page under wiki/payments/)"
+    ]
+    _file(tmp_path, "CLAUDE.md", "# Project\n\n" + _routing_row("payments/overview.md"))
+    assert _problems(tmp_path) == []
+
+
+def test_undeclared_wiki_does_not_apply_the_sorted_routing_topics(tmp_path):
+    pages = ["contributing/viewer/Guide.md"]
+    assert check_docs.routing_topics(pages, sorted_wiki=False) == ["contributing"]
+    assert check_docs.routing_topics(pages) == ["contributing", "contributing/viewer"]
+
+
+def test_only_sorting_stays_strict_on_a_flat_wiki(tmp_path, capsys):
+    _flat_wiki(tmp_path)
+    assert check_docs.main(["--root", str(tmp_path), "--only", "sorting"]) == 1
+    out = capsys.readouterr().out
+    assert "wiki/Future-Releases.md:1:" in out and SORTING_HINT in out
 
 
 WORKFLOW = ".github/workflows/wiki-publish.yml"
