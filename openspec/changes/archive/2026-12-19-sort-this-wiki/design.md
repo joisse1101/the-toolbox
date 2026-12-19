@@ -59,6 +59,6 @@ The checker swap goes first. It is safe on the unsorted wiki, because a full run
 
 ## Risks / Trade-offs
 
-- [The GitHub wiki copy changes page names] → The builder flattens to the page's own name, so the published names do not change; only the sidebar order changes.
+- [The GitHub wiki copy changes page names] → The builder joins a page's folders into its flat name, so all 17 moved pages get new published names. The publisher syncs with `rsync --delete`, so the old names are removed rather than left as orphans. Bookmarks and outside links to the old names break; no file in the repo links the published wiki by URL.
 - [PR #211 merges after this branch was cut] → The stack is rebased with `git rebase --onto` when #211 merges; its only wiki edit is in `Command-Details.md`, which git follows through the rename.
 - [A link the script misses] → The full docs check runs after the move and fails on any broken link under `wiki/` or in a `CLAUDE.md`; a grep for the old paths covers the other files.

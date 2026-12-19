@@ -27,7 +27,7 @@ None.
 
 - `scripts/check_docs.py` and `scripts/tests/test_check_docs.py` are replaced by the template's copies.
 - `CLAUDE.md`, `README.md`, `toolkit/README.md` and any other file that links an old page path get their links rewritten.
-- The GitHub wiki copy gets the new flat names on its next publish. The builder already flattens nested folders, so no published page name collides.
+- The GitHub wiki copy changes page names on its next publish, because the builder joins a page's folders into its flat name (`viewer-Viewer-Guide` becomes `user-guide-viewer-Viewer-Guide`). The publisher syncs with `rsync --delete`, so the old pages are removed and none is left behind; links into the published wiki from outside the repo break. No file in the repo links the published wiki by URL.
 - Open PR #211 edits `wiki/toolkit/Command-Details.md`, which this change moves, so this change stacks on its branch.
 
 Wiki pages:
