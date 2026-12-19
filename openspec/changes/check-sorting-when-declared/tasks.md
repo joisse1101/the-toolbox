@@ -7,4 +7,4 @@
 
 ## 2. Final test run
 
-- [ ] 2.1 Run the project's test commands for the whole change and fix any failures. Verify: `cd toolkit; python check_toolkit.py; python -m pytest`, `node --test toolkit/tests/story/*.test.mjs` and `python scripts/check_docs.py` pass.
+- [x] 2.1 Run the project's test commands for the whole change and fix any failures. Verify: `cd toolkit; python check_toolkit.py; python -m pytest`, `node --test toolkit/tests/story/*.test.mjs` and `python scripts/check_docs.py` pass.
