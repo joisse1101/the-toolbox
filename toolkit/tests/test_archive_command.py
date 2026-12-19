@@ -1423,6 +1423,12 @@ def test_existing_topics_stay_where_they_are_in_both_layouts():
     assert "Never move, split or rename a page on your own" in step
 
 
+def test_single_page_under_the_user_guide_is_the_user_page_and_design_goes_to_a_contributor_page():
+    step = _step(5, 6)
+    assert "a single topic page under `wiki/user-guide/` is the topic's user page" in step
+    assert "go to the topic's contributor page, created when the topic has none" in step
+
+
 def test_sorted_navigation_follows_the_pages_folder_and_names_the_rule_folder():
     step = _step(5, 6)
     assert "**Links in a sorted wiki follow the page's folder.**" in step

@@ -39,11 +39,15 @@ In a sorted wiki, archive SHALL write a new topic as two pages named for the top
 - **THEN** archive SHALL write only the contributor page
 
 ### Requirement: Existing topics stay where they are
-Archive SHALL NOT move, split or rename an existing topic page or folder in any layout. In a sorted wiki, a slice whose topic already has a folder of `overview.md`, `reference.md` and `design.md`, a flat topic page, or a user page and contributor page SHALL be folded into those pages where they are, and the map SHALL say which pages it extends.
+Archive SHALL NOT move, split or rename an existing topic page or folder in any layout. In a sorted wiki, a slice whose topic already has a folder of `overview.md`, `reference.md` and `design.md`, a flat topic page, or a user page and contributor page SHALL be folded into those pages where they are, and the map SHALL say which pages it extends. A single topic page under `wiki/user-guide/` SHALL count as the topic's user page, so the slice's contributor parts go to the topic's contributor page.
 
 #### Scenario: Old folder in a sorted wiki
 - **WHEN** a sorted wiki holds `wiki/contributing/habits/design.md` and the slice extends the habits topic
 - **THEN** the slice's block SHALL go into that `design.md` and no contributor page SHALL be created for habits
+
+#### Scenario: Single page under the user guide
+- **WHEN** a sorted wiki holds `wiki/user-guide/Streaks.md` as the only page of the streaks topic
+- **THEN** that page SHALL be the topic's user page and take the overview line, and the slice's reference facts, design parts and decisions SHALL go to a new contributor page
 
 ### Requirement: Links in a sorted wiki follow the page's folder
 In a sorted wiki, archive SHALL add each created page's sidebar link to the sidebar group of its folder and its Home link to the Home heading of its folder, after the last link to a page directly in that folder and before the folder's subgroups, in the form of that sibling. A page in a folder that neither file has yet SHALL get a new sidebar group and a new Home heading, labelled by the folder name with `-` read as a space, at the end of its parent folder's group in the sidebar and at the end of its parent's section in Home, so both files list the folders in the same order. After the navigation edits, the docs check SHALL pass before archive commits.
