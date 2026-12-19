@@ -15,7 +15,7 @@
 ## 3. Live test and final run
 
 - [x] 3.1 Live test in the sample's mock repo, per CLAUDE.md "Testing an edit to a story-to-code skill". Build `.scratch/mock-app/` at the `validated` stage and reinstall `-Command jois-code` at project scope there (never a global copy). Run archive headless with `claude -p --model sonnet --disable-slash-commands --strict-mcp-config` and `--allowedTools` for Bash(node:*), Bash(python:*), Bash(git:*), Read, Edit, Write, Glob and Grep; the prompt tells it to follow `.claude/commands/jois-code/archive.md` by path in run mode for the sample's slice, to print the `metadata.version` it read, and gives any answers it needs. Run 1, as built: the folder layout is written as before. Run 2, on a fresh build: first copy the template `wiki/Writing-The-Docs.md`, `scripts/check_docs.py` and `scripts/build_wiki.py` in, then sort the wiki with `migrate/sort_wiki.py --apply` and commit that in the mock repo; archive must write the sorted layout and `python scripts/check_docs.py` must pass. Never re-record the sample. Verify: each run prints the bumped version, the pages it wrote and the checker's line; `node --test toolkit/tests/story/sample-stages.test.mjs` passes.
-- [ ] 3.2 Run the project's test commands for the whole change and fix any failures. Verify: `cd toolkit; python check_toolkit.py; python -m pytest`, `node --test toolkit/tests/story/*.test.mjs` and `python scripts/check_docs.py` pass.
+- [x] 3.2 Run the project's test commands for the whole change and fix any failures. Verify: `cd toolkit; python check_toolkit.py; python -m pytest`, `node --test toolkit/tests/story/*.test.mjs` and `python scripts/check_docs.py` pass.
 
 ## Workflow follow-up
 
