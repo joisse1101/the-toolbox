@@ -114,6 +114,10 @@ classDiagram
   Habit ..> Day
 ```
 
+## Data model
+
+None - the app keeps its data in browser local storage
+
 ## Sequence diagrams
 
 ### Sequence: current

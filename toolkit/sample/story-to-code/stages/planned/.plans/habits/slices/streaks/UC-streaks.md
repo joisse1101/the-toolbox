@@ -94,6 +94,10 @@ classDiagram
   Habit *-- CheckedDay : holds
 ```
 
+## Data model
+
+None - the app keeps its data in browser local storage
+
 ## Sequence diagrams
 
 ### Sequence: current-streak

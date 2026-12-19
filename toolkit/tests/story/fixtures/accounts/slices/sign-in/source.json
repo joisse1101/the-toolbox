@@ -1,0 +1,17 @@
+{
+  "scope": {
+    "type": "feature",
+    "epic": "Accounts",
+    "feature": "Sign in"
+  },
+  "stories": [
+    {
+      "id": "A1-A-0001",
+      "title": "Sign in with a password",
+      "hash": "1689b06dd13a",
+      "epic": "Accounts",
+      "feature": "Sign in"
+    }
+  ],
+  "drawnAt": "2026-12-19T00:00:00.000Z"
+}

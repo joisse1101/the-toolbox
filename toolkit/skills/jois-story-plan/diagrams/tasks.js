@@ -1,6 +1,7 @@
 // The build tasks of a slice (references/diagram-conventions.md, section 10): reads `tasks.md`, checks it against the slice's
 // document, carries ticks over a redraw and counts progress. Pure: the caller reads and writes the files.
 import { readDocument } from './document.js';
+import { erTablesOf, columnReferenceProblems } from './checks.js';
 
 const SLUG = '[a-z0-9]+(?:-[a-z0-9]+)*';
 const FILE = 'tasks.md';
@@ -178,6 +179,8 @@ export function checkTasks({ tasksText, document, slice, design }) {
     if (!named.has(row.id)) problems.push(problem(`the AC id ${row.id} (story "${row.story}") has no task; add a task that names it`));
   }
   if (design) problems.push(...checkDesignLines(tasks, table, design));
+  const tables = erTablesOf(readDocument(document).diagrams);
+  if (tables) problems.push(...columnReferenceProblems({ file: FILE, text: tasksText, tables }));
   return problems;
 }
 

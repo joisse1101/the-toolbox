@@ -17,6 +17,7 @@ the value is the layer the stereotype belongs to.
 ```diagram-limits
 {
   "maxClasses": 12,
+  "maxTables": 12,
   "stereotypes": {
     "boundary": "boundary",
     "service": "service",
@@ -39,9 +40,9 @@ the value is the layer the stereotype belongs to.
 }
 ```
 
-`relationshipTypes` are the types a link of the context map (section 9) may have; `TBC` is also accepted there.
+`maxTables` is the most tables an ER diagram under `## Data model` may hold; stubs (section 3) count, because they take space in the picture. `relationshipTypes` are the types a link of the context map (section 9) may have; `TBC` is also accepted there.
 
-Every class and participant states its stereotype, so the layers read without color. Color is optional
+Every class and participant states its stereotype, so the layers read without color; an ER table carries none. Color is optional
 and nothing checks it. A database participant is `infra`.
 
 ## 2. Slice layout
@@ -66,11 +67,11 @@ they are kept only here, healed by Title on read, and **never written in a diagr
 
 ## 3. Diagram rules
 
-- Every diagram is a fenced `mermaid` block that Mermaid's own parser accepts, and is a `classDiagram`
-  or a `sequenceDiagram`; another type is rejected. Keep to the syntax GitHub and the VS Code markdown
-  preview both draw.
-- A class diagram holds at most `maxClasses` classes (section 1). A slice that needs more is split by
-  Feature.
+- Every diagram is a fenced `mermaid` block that Mermaid's own parser accepts, and is a `classDiagram`,
+  an `erDiagram` (only under `## Data model`) or a `sequenceDiagram`; another type is rejected. Keep to the
+  syntax GitHub and the VS Code markdown preview both draw.
+- A class diagram holds at most `maxClasses` classes and an ER diagram at most `maxTables` tables, stubs
+  included (section 1). A slice that needs more is split by Feature.
 - **Stereotype form.** A class states it as the first line of its body, `<<stereotype>>`; a participant
   in its label, `participant ID as «stereotype»<br/>Name`. An `actor` needs none. The stereotype is one
   of section 1's.
@@ -110,13 +111,15 @@ they are kept only here, healed by Title on read, and **never written in a diagr
 Sections, in this order, with these exact headings: the title line `# UC-<slice> - <name>`, a header
 table, **Stories**, `## Description`, `## Preconditions`, `## Main flow`,
 `## Alternative and exception flows`, `## Postconditions`, `## Acceptance criteria`, `## Class diagram`,
-`## Sequence diagrams`, `## Design decisions`, `## Interface contracts`, `## Failure responses`,
+`## Data model`, `## Sequence diagrams`, `## Design decisions`, `## Interface contracts`, `## Failure responses`,
 `## Non-functional and security rules`, `## Open questions`, `## Changes to existing specs`,
 `## Implementation overview`, `## Traceability`.
 
 - `## Class diagram` holds exactly one `mermaid` block. `## Sequence diagrams` holds one
   `### Sequence: <flow>` heading per flow (`<flow>` a lowercase slug), each with exactly one `mermaid`
   block. A block under no such heading, or a heading with no block or two, is rejected.
+- `## Data model` holds one `erDiagram` block, or the word `None` with its reason; see "The data model"
+  below.
 
 - The header table has `Slice`, `Scope`, `Primary actor` and `Maturity` rows.
 - **Stories** is the generated block `<!-- stories:start -->` ... `<!-- stories:end -->`, one
@@ -153,6 +156,82 @@ existing page.
 A row records a change to be made, not one already made. The slice and its checks never read, edit or
 verify a wiki page, so an `added` row may name a page that does not exist yet. Archive applies the rows
 to the wiki, and the slice never marks a row as applied.
+
+### The data model
+
+`## Data model` holds the slice's relational tables, and it is the only place in the slice that lists a
+table's columns. The class diagram, the Implementation overview and the tasks refer to columns and never
+copy them, because three copies let a gap hide in one of them. The section is one `erDiagram` block in
+crow's-foot notation, followed by the constraints table. A slice with no relational tables writes `None`,
+a dash and the reason (for example `None - the app keeps its data in browser local storage`), and holds
+no block and no table. A constraints table with no diagram is rejected.
+
+- **Names.** Table and column names are `snake_case`. A table name is plural, its last word ending in `s`.
+  Every table has a primary key `id PK`, except a pure join table. A foreign key column is named
+  `<singular_table>_id` after the table it refers to; a role prefix such as `manager_` is allowed, for a
+  self-reference.
+- **Constraints table.** `| Table.column | References | On delete | Index | Source | Steps |`. Every column
+  marked `FK` has exactly one row, and a row names only a column marked `FK`. `References` is
+  `table.column`, `On delete` is `RESTRICT`, `CASCADE` or `SET NULL`, `Index` names the index on the column
+  (never empty: every foreign key is indexed), `Source` is a `D` id of `## Design decisions` or a
+  data-model rule, and `Steps` are the steps that rely on it.
+- **Entity to table.** A stored entity of the class diagram maps to the table named after it in
+  `snake_case`, plural (`UserAccount` to `user_accounts`). The plural rules are simple: `y` after a consonant becomes `ies`;
+  `s`, `x`, `ch` and `sh` add `es`; anything else adds `s`. An irregular plural is named in the
+  aggregate's rule note as `Tables: <name>` (for example `Tables: people`), and that one note exempts the
+  name from the plural check. Every stored entity has its table, and every table has its entity, except a
+  pure join table and a stub.
+- **Stored entities carry no fields.** A stored entity in the class diagram states its stereotype and keeps
+  its aggregate and rule note, but lists no attribute; its columns live in `## Data model` only. Methods of
+  other classes are unchanged. When the section is `None`, the class diagram is unchanged.
+- **References.** Prose, tasks and table cells name a table as `` `table` `` and a column as
+  `` `table.column` ``. A backticked `name.column` whose `name` is a table of the diagram (a stub
+  included) must name a column that table declares; a name that is no table, such as `` `routes.ts` ``, is
+  not read.
+- **Query steps.** A sequence step whose message, after its step id, starts with `SELECT`, `INSERT`,
+  `UPDATE` or `DELETE` in capitals is a query step. Each table named in it after `UPDATE`, `DELETE FROM`,
+  `INSERT INTO`, `FROM` or `JOIN`, and each column named after `SET`, must exist in the diagram. Write the
+  SQL with the exact table name. `WHERE` clauses and prose steps are not read.
+- **Nullable columns.** A column is `NOT NULL` unless its comment starts with `nullable:` followed by the
+  business reason the value can be absent. A `PK` column is never nullable.
+- **Stubs.** A slice that uses or extends a table another slice owns draws it as a stub: its `id`, the
+  columns this slice adds, and the owner's columns this slice refers to. Each column the slice does not add
+  carries the comment `(see <slice>)`; a stub has no entity of its own to match. A table is drawn in full
+  only in the slice that owns it.
+- **Join tables.** There is no direct many-to-many link. The link goes through a join table that holds a
+  foreign key to each side. A pure join table has no `id` and exactly two columns, both `PK` and `FK`,
+  which form its composite key.
+- **Types.** A column type is one word (`numeric`, `varchar`), because Mermaid's ER syntax allows no spaces
+  or parentheses in it. The precision or length goes in the comment (`"precision 12,2"`).
+
+A worked example of a two-table slice, in which `sessions` refers to `user_accounts`:
+
+````markdown
+## Data model
+
+```mermaid
+erDiagram
+    user_accounts ||--o{ sessions : "signs in through"
+    user_accounts {
+        uuid id PK
+        varchar email UK "unique, lower-cased"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    sessions {
+        uuid id PK
+        uuid user_account_id FK
+        varchar token_hash UK
+        timestamptz revoked_at "nullable: still active until the user signs out"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+```
+
+| Table.column | References | On delete | Index | Source | Steps |
+|---|---|---|---|---|---|
+| `sessions.user_account_id` | `user_accounts.id` | CASCADE | `sessions_user_account_id_idx` | D3 | 1.4, 2.2 |
+````
 
 What `## Implementation overview` and `## Traceability` hold depends on the mode (section 5). In
 greenfield mode the Implementation overview holds the build plan, because there is no code to describe, and
@@ -291,6 +370,9 @@ indented lines, and by a third, `Design:`, when the slice's scope is designed:
   no longer match its criteria, and a link that is not an artboard of a criterion the task satisfies.
 - `Verify` is not empty. The writer checks only that it is there; the review of the complete text is where
   the user judges whether the verification is real.
+- A task that touches the data model refers to a table as `` `table` `` and to a column as
+  `` `table.column` ``, and does not restate the column's type, key or nullability: those live only in
+  `## Data model` (section 4). A reference to a column the table does not declare is refused.
 - The file may open with a `# Tasks` title line, and blank lines may separate tasks. The writer ignores text
   outside the `## <flow>` groups and the task lines.
 - Step ids are bare (`2.3`, not `pin 2.3`) and are separated by commas or spaces. The flow is the task's

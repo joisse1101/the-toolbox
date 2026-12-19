@@ -73,6 +73,46 @@ test('read: a reworded story is changed and nothing is rewritten', () => {
   assert.deepEqual(snapshot(sliceDir(root)), before);
 });
 
+const dropDataModel = (root) => {
+  const file = path.join(sliceDir(root), 'UC-streaks.md');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^## Data model\r?\n/m, '## Data layout\n'));
+};
+
+test('read: a slice with no "## Data model" heading is stale for format only, and nothing is written', () => {
+  const root = setup({ withSlice: true });
+  dropDataModel(root);
+  const before = snapshot(sliceDir(root));
+  const one = readDiagrams({ dataDir: root, name: 'sample', slice: 'streaks' });
+  assert.equal(one.slices[0].stale, true);
+  assert.equal(one.slices[0].formatStale, true);
+  assert.deepEqual(one.slices[0].stories.map((s) => s.status), ['ok', 'ok']);
+  const text = formatDiagrams(one);
+  assert.match(text, /\| STALE \(format\)/);
+  assert.match(text, /^ {2}format: no "## Data model" section$/m);
+  assert.doesNotMatch(text, /changed:|missing:|new:|ambiguous:/);
+  assert.match(formatDiagrams(readDiagrams({ dataDir: root, name: 'sample' })), /streaks \|.*\| STALE \(format\)/);
+  assert.deepEqual(snapshot(sliceDir(root)), before, 'the read changes no file because of format');
+});
+
+test('read: format and a changed story are both reported, and the files stay as they are', () => {
+  const root = setup({ withSlice: true });
+  dropDataModel(root);
+  editCsv(root, (t) => t.replace('then it shows a best streak of 5', 'then it shows a longest run of 5'));
+  const before = snapshot(sliceDir(root));
+  const text = formatDiagrams(readDiagrams({ dataDir: root, name: 'sample', slice: 'streaks' }));
+  assert.match(text, /STALE \(format\)/);
+  assert.match(text, /format: no "## Data model" section/);
+  assert.match(text, /changed: "See the best streak" was reworded/);
+  assert.deepEqual(snapshot(sliceDir(root)), before);
+});
+
+test('read: a slice with the heading is not format-stale', () => {
+  const root = setup({ withSlice: true });
+  const r = readDiagrams({ dataDir: root, name: 'sample', slice: 'streaks' });
+  assert.equal(r.slices[0].formatStale, false);
+  assert.doesNotMatch(formatDiagrams(r), /format:|STALE/);
+});
+
 test('read: a slice that does not exist, a bad backlog and a missing source.json are reported', () => {
   const root = setup({ withSlice: true });
   assert.match(readDiagrams({ dataDir: root, name: 'sample', slice: 'nope' }).errors[0], /no slice "nope"/);

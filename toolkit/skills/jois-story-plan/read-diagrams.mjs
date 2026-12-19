@@ -1,7 +1,8 @@
 // How the jois-story-plan skill reads slices. A slice is the folder <data folder>/<backlog>/slices/<slice>/ (see
 // references/diagram-conventions.md). Reading compares the slice's source.json with the backlog as it is now: a story whose ID
 // shifted is found again by Title and its ID is repaired in source.json and in the specification's generated story list; a
-// changed, missing or new story makes the slice stale and is only reported. A diagram or the specification's prose is never
+// changed, missing or new story makes the slice stale and is only reported, and so does a specification with no "## Data model"
+// heading (the `format:` reason, shown as `STALE (format)` in the list); nothing is changed because of it. A diagram or the specification's prose is never
 // changed here. Usage:
 //   node <skill folder>/read-diagrams.mjs <backlog name> [--slice <slice>]
 // For one slice (--slice) whose tasks.md has Design lines it also prints a canvases section: one line per distinct canvas the
@@ -174,7 +175,24 @@ export function resolveTaskCanvases({ tasksText, dataDir, backlog }) {
 
 export const canvasLine = (c) => (c.kind === 'unresolved' ? `${c.canvas} -> unresolved on this machine` : c.kind === 'link' ? `${c.canvas} -> ${c.url} (old link)` : `${c.canvas} -> ${c.url}`);
 
-// One slice against the backlog -> { slice, scope, stories, healed, issuesChanged, added, stale, files?, error? }.
+export const FORMAT_LINE = 'format: no "## Data model" section';
+
+// Whether a specification has a heading line that is exactly `## Data model`, outside a fenced code block.
+export function hasDataModelHeading(text) {
+  let fence = null;
+  for (const raw of text.split(/\r?\n/)) {
+    const f = /^\s*(`{3,}|~{3,})/.exec(raw);
+    if (f) {
+      if (!fence) fence = f[1][0];
+      else if (f[1][0] === fence) fence = null;
+      continue;
+    }
+    if (!fence && raw.trimEnd() === '## Data model') return true;
+  }
+  return false;
+}
+
+// One slice against the backlog -> { slice, scope, stories, healed, issuesChanged, added, stale, formatStale, files?, error? }.
 function readOne({ sliceDir, slice, base, stories, dataDir, withFiles }) {
   const { files, source, sourceError } = readSliceFolder(sliceDir);
   if (!source) return { slice, error: sourceError };
@@ -182,7 +200,10 @@ function readOne({ sliceDir, slice, base, stories, dataDir, withFiles }) {
   const compared = compareSource(source, stories);
   let repairError = null;
   if (compared.healed.length || compared.issuesChanged.length) repairError = heal({ sliceDir, slice, base, source: compared.source, dataDir });
-  const out = { slice, scope: source.scope, stories: compared.stories, healed: compared.healed, issuesChanged: compared.issuesChanged, added: compared.added, stale: compared.stale, repairError };
+  // Format staleness is a property of the document, not of source.json: a specification with no "## Data model" heading predates the section.
+  const specText = files[`UC-${slice}.md`];
+  const formatStale = specText !== undefined && !hasDataModelHeading(specText);
+  const out = { slice, scope: source.scope, stories: compared.stories, healed: compared.healed, issuesChanged: compared.issuesChanged, added: compared.added, stale: compared.stale || formatStale, formatStale, repairError };
   if (TASKS_FILE in files) out.tasks = countTasks(files[TASKS_FILE]); // counted only: tasks.md is never written here
   if (withFiles) {
     const again = repairError ? { files } : readSliceFolder(sliceDir);
@@ -241,9 +262,10 @@ export function formatDiagrams(r) {
       continue;
     }
     const attention = attentionLines(s);
-    out.push(`${s.slice} | ${scopeText(s.scope)} | ${s.stories.length} stor${s.stories.length === 1 ? 'y' : 'ies'} | ${s.stale ? 'STALE' : 'up to date'}`);
+    out.push(`${s.slice} | ${scopeText(s.scope)} | ${s.stories.length} stor${s.stories.length === 1 ? 'y' : 'ies'} | ${s.formatStale ? 'STALE (format)' : s.stale ? 'STALE' : 'up to date'}`);
     if (s.tasks) out.push(`  tasks: ${s.tasks.done} of ${s.tasks.total} done`);
     for (const line of attention) out.push(`  ${line}`);
+    if (s.files && s.formatStale) out.push(`  ${FORMAT_LINE}`);
     if (s.files) {
       out.unshift(DATA_LABEL);
       out.push(`stories: ${s.source.stories.map((t) => `${t.id} "${t.title}"`).join(', ')}`);

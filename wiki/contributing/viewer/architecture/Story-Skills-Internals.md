@@ -50,8 +50,8 @@ Every story has a `Clarifications` column of `Q1: ...` and `A1: ...` pairs, wher
 
 `jois-story-plan` turns the shaped stories of one Epic, Feature or story into a slice in `<backlog>/slices/<slice>/`. The slice holds two files:
 
-- `UC-<slice>.md` holds the specification, the class diagram, a `### Sequence: <flow>` heading per flow, and the design sections.
-- `source.json` holds the stories by Title and a hash of their text, so a changed, missing or new story shows the slice as stale.
+- `UC-<slice>.md` holds the specification, the class diagram, the `## Data model` section (an ER diagram, a Mermaid `erDiagram`, plus a constraints table), a `### Sequence: <flow>` heading per flow, and the design sections.
+- `source.json` holds the stories by Title and a hash of their text, so a changed, missing or new story shows the slice as stale. A slice with no `## Data model` heading is also stale, with the reason `format`, and `read-diagrams.mjs` lists it as `STALE (format)`.
 
 The design sections of `UC-<slice>.md` follow the fixed order of `SPEC_HEADINGS` in `toolkit/skills/jois-story-plan/diagrams/checks.js`. The section `## Changes to existing specs` sits after `## Open questions` and before `## Implementation overview`, so the code-bound sections stay last. It holds a table with the columns Change, Wiki page, What changes and Reason, or the word `None`. `checks.js` checks the shape only: four cells, `Change` one of `added`, `modified` or `removed`, and `Wiki page` a path under `wiki/` that ends in `.md` and does not start with `wiki/`. It never opens the wiki, because the diagram logic must not depend on the repo it runs in and an `added` row names a page that does not exist yet. A row has no status column, because applying a row is for a later stage. A slice drawn before this section existed fails the check until it is redrawn, and no slice is rewritten automatically.
 
@@ -75,7 +75,7 @@ The skill reads the target code base with ordinary `Read` and `Grep` in the curr
 
 | Script | Skill that holds it | Used for |
 | --- | --- | --- |
-| `read-diagrams.mjs` | `jois-story-plan` | the slice list, one slice with its files and whether it is stale |
+| `read-diagrams.mjs` | `jois-story-plan` | the slice list, one slice with its files and whether it is stale (reasons: a story changed, or `format` for a slice with no `## Data model` heading); it reads the ER diagram through `toolkit/skills/jois-story-plan/diagrams/er.js` |
 | `write-diagram.mjs` | `jois-story-plan` | `--check` on the stored slice, and the write of a corrected slice |
 | `read-story-context.mjs` | `jois-story-propose` or `jois-story-explore` | one story with its `Clarifications` |
 | `read-backlog.mjs` | `jois-story-review` | the `epic-<n>` sections with the `Clarifications` column |

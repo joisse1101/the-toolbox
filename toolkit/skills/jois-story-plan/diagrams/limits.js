@@ -8,7 +8,7 @@ const fail = (key, why) => {
   throw new Error(`diagram-conventions.md, diagram-limits block: "${key}" ${why}`);
 };
 
-// markdown text -> { maxClasses, stereotypes: {name: layer}, relationshipTypes: [name] } (the types a context map may use). Throws naming the bad key.
+// markdown text -> { maxClasses, maxTables, stereotypes: {name: layer}, relationshipTypes: [name] } (the types a context map may use). Throws naming the bad key.
 export function parseLimits(markdown) {
   const match = BLOCK.exec(String(markdown ?? ''));
   if (!match) throw new Error('diagram-conventions.md has no diagram-limits block');
@@ -23,7 +23,8 @@ export function parseLimits(markdown) {
   for (const [name, layer] of Object.entries(raw.stereotypes)) if (typeof layer !== 'string' || !layer) fail(`stereotypes.${name}`, 'must name a layer');
   if (!Array.isArray(raw.relationshipTypes) || raw.relationshipTypes.length === 0) fail('relationshipTypes', 'must be a non-empty list of names');
   for (const [i, type] of raw.relationshipTypes.entries()) if (typeof type !== 'string' || !type.trim()) fail(`relationshipTypes[${i}]`, 'must be a name');
-  return { maxClasses: raw.maxClasses, stereotypes: raw.stereotypes, relationshipTypes: raw.relationshipTypes.map((t) => t.trim()) };
+  if (!Number.isInteger(raw.maxTables) || raw.maxTables < 1) fail('maxTables', 'must be a positive integer');
+  return { maxClasses: raw.maxClasses, maxTables: raw.maxTables, stereotypes: raw.stereotypes, relationshipTypes: raw.relationshipTypes.map((t) => t.trim()) };
 }
 
 // The layer of a stereotype (case-insensitive), or undefined for a stereotype that is not in the conventions.

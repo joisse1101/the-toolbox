@@ -107,7 +107,7 @@ Every command can be run again, and it picks up where it stopped. When you come 
 
 A `validation.partial.md` alone never counts as validated, because it tested one story only. An `ARCHIVED.md` from an earlier commit records an earlier archive, so after new code the slice is archived again, and the rerun replaces its block in the wiki in place.
 
-When a story changes after the slice was planned, apply, validate and archive report the slice as stale and stop. Redraw it with `jois-story-plan` and run the stage again.
+When a story changes after the slice was planned, apply, validate and archive report the slice as stale and stop. Redraw it with `jois-story-plan` and run the stage again. A slice planned before the `## Data model` section existed is also stale, with the reason `format`, and is redrawn the same way.
 
 ## Try the flow on a sample project
 

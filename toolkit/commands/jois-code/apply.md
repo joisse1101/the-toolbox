@@ -85,7 +85,7 @@ A slice is the folder `<backlog>/slices/<slice>/` of the data folder the plan sk
    - Run `node <that folder>/read-diagrams.mjs <backlog> --slice <slice>` and read the whole output.
    - Never re-implement the comparison yourself, and never redraw the slice.
    - The script repairs a shifted story ID in the slice's `source.json`. That write stays inside the slice folder.
-   - If the output says `STALE`, or has a `changed:`, `missing:`, `new:` or `ambiguous:` line, or the command fails: dispatch nothing. Name each story by its Title, say the slice must be redrawn with `jois-story-plan`, and stop.
+   - If the output says `STALE`, or has a `changed:`, `missing:`, `new:`, `ambiguous:` or `format:` line, or the command fails: dispatch nothing. Name each story by its Title, say the slice must be redrawn with `jois-story-plan`, and stop. For a `format:` line there is no story to name: say the slice has no `## Data model` section because it predates it, and must be redrawn with `jois-story-plan`.
    - A `healed:` line alone does not make the slice stale. Mention it and go on.
    - Keep the text of `UC-<slice>.md` in mind for the briefs.
 
