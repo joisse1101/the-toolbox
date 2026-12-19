@@ -104,6 +104,14 @@ def test_apply_guidance_holds_the_how_of_a_docs_task():
     assert "## Sources" in text
 
 
+def test_apply_guidance_names_the_contributor_page_as_a_page_with_archive_blocks():
+    text = "\n".join(_entries("openspec-apply-guidance.yml"))
+    assert "a contributor page" in text
+    assert "design.md" in text
+    assert "flat topic page" in text
+    assert "after its reference tables" in text
+
+
 def test_archive_guidance_checks_and_archives_nothing_on_a_failure():
     text = "\n".join(_entries("openspec-archive-guidance.yml"))
     for phrase in ("Wiki pages", "added", "modified", "removed", "tasks.md",
