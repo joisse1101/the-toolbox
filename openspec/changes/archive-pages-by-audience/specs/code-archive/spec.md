@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: A sorted wiki is detected by the docs standard
-Archive SHALL treat the wiki as sorted when `wiki/Writing-The-Docs.md` exists and holds a `##` heading whose text starts with `Sorting`, matched in any letter case. It SHALL decide this once, before the page map, and the map SHALL say which layout it uses, sorted or folder. Every other wiki SHALL be archived by the folder layout and its navigation rules, as before.
+Archive SHALL treat the wiki as sorted when `wiki/Writing-The-Docs.md` exists and holds a `##` heading whose text starts with the word `Sorting`, matched in any letter case and outside code fences and HTML comments, as the docs checker reads it. It SHALL decide this once, before the page map, and the map SHALL say which layout it uses, sorted or folder. Every other wiki SHALL be archived by the folder layout and its navigation rules, as before.
 
 #### Scenario: Sorted wiki
 - **WHEN** `wiki/Writing-The-Docs.md` has a `## Sorting the pages` section

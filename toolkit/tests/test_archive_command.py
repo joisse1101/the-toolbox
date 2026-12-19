@@ -1354,10 +1354,16 @@ def _layout():
 
 def test_detection_heading_rule_comes_before_the_map_and_the_map_names_the_layout():
     step = _step(5, 6)
-    assert "holds a `##` heading whose text starts with `Sorting`, matched in any letter case" in step
+    assert "holds a `##` heading whose text starts with the word `Sorting`, matched in any letter case" in step
     assert step.index("Decide the layout once, before the map") < step.index("Map each part to the page")
     assert "The map names the layout it uses, sorted or folder" in step
     assert "the checker is not the detector" in step
+
+
+def test_detection_ignores_headings_in_code_fences_and_comments_like_the_checker():
+    step = _step(5, 6)
+    assert "starts with the word `Sorting`" in step
+    assert "outside code fences and HTML comments, the same test as the checker's `declares_sorting`" in step
 
 
 def test_a_standard_page_without_a_sorting_heading_or_no_page_means_the_folder_layout():
@@ -1391,6 +1397,7 @@ def test_a_contributor_page_takes_every_rule_of_a_design_page():
                  "rerun replacement in place", "the Known limits section", "the `## Sources` table", "the links `ARCHIVED.md` makes"):
         assert rule in layout
     assert "A flat topic page is a single page that covers a topic, wherever it sits" in layout
+    assert "rerun replacement in place" in layout
     step5 = _step(5, 6)
     assert "the contributor page of a topic is one" in step5
     step7 = _step(7, 8)
