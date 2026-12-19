@@ -1,0 +1,13 @@
+## 1. Checker
+
+- [x] 1.1 Copy `toolkit/skills/jois-init-docs-templates/scripts/check_docs.py` and `scripts/tests/test_check_docs.py` over the repo's `scripts/check_docs.py` and `scripts/tests/test_check_docs.py` (`/jois-init:docs` step 3). Verify: `python scripts/check_docs.py` prints `docs check passed` on the unsorted wiki, and `python -m pytest scripts/tests -q` passes. (result: `docs check passed`; 88 passed, 7 skipped; `toolkit check passed`)
+
+## 2. Sort the wiki
+
+- [ ] 2.1 Docs task: modified wiki/Writing-The-Docs.md. Add the template's `## Sorting` section from `toolkit/skills/jois-init-docs-templates/wiki/Writing-The-Docs.md`, placed where the template places it, and keep this page's other sections, "This project's conventions" included. Verify: `python scripts/check_docs.py --only sorting` names the 17 unsorted pages of the map in `design.md`.
+- [ ] 2.2 Docs task: added and removed the 17 pages of the map in `design.md`; modified wiki/_Sidebar.md, wiki/Home.md and CLAUDE.md. Run `/jois-init:docs` step 2 by path: dry run `python toolkit/skills/jois-init-docs-templates/migrate/sort_wiki.py --root .` with the map and the `wiki/contributing/toolkit/` routing row of D2 as a quoted heredoc, check the diff, then run it again with `--apply`. Fix each stale inline-code folder path it warns about, including the `wiki/viewer/` and `wiki/toolkit/` names in the `CLAUDE.md` routing table and the "Edited by hand" comments in Home and the sidebar. Verify: `git status` shows 17 renames, `python scripts/check_docs.py --only sorting` prints `sorting check passed` and `python scripts/check_docs.py` prints `docs check passed`.
+- [ ] 2.3 Fix the old page paths outside `wiki/` that the script does not rewrite, as D4 says: run `git grep -n -E 'wiki/(viewer|toolkit)/|wiki/Workflow\.md|wiki/Story-To-Code\.md' -- . ':!openspec/changes/archive/**'`, and rewrite each hit that names this repo's own page (for example `viewer/scripts/start.ts`, `toolkit/commands/jois-code/run.md`, `toolkit/benchmark/`, `toolkit/sample/story-to-code/README.md`), leaving test fixtures and spec examples. Verify: the grep shows only fixtures and spec examples, and `python toolkit/check_toolkit.py` passes.
+
+## 3. Tests
+
+- [ ] 3.1 Run the project's tests for the whole change and fix any failure: `python toolkit/check_toolkit.py`, `python -m pytest toolkit scripts/tests`, `node --test "toolkit/tests/story/*.test.mjs"`, `node --test "toolkit/tests/protect/*.test.mjs"`, `node --test "toolkit/tests/benchmark/*.test.mjs"`, `python scripts/check_docs.py`, and, when 2.3 changed a file under `viewer/`, `npm ci` and `npm test` in `viewer/`. Verify: every command passes.
