@@ -154,14 +154,36 @@ def _write_contributor_pages(root):
         _write(root, f"wiki/contributing/{name}", _text(name))
     home = root / "wiki" / "Home.md"
     home_lines = home.read_text(encoding="utf-8").splitlines()
-    after = max(i for i, line in enumerate(home_lines) if line.startswith("- ["))
-    home_lines[after + 1:after + 1] = LINK_LINES
+    at = _home_insert_index(home_lines)
+    home_lines[at:at] = LINK_LINES
     home.write_text("\n".join(home_lines) + "\n", encoding="utf-8", newline="\n")
     sidebar = root / "wiki" / "_Sidebar.md"
     sidebar_lines = sidebar.read_text(encoding="utf-8").splitlines()
-    after = max(i for i, line in enumerate(sidebar_lines) if line.startswith("- ["))
-    sidebar_lines[after + 1:after + 1] = [line.split(":")[0] for line in LINK_LINES]
+    at = _sidebar_insert_index(sidebar_lines)
+    sidebar_lines[at:at] = [line.split(":")[0] for line in LINK_LINES]
     sidebar.write_text("\n".join(sidebar_lines) + "\n", encoding="utf-8", newline="\n")
+
+
+def _home_insert_index(lines):
+    """Where the command puts the Home links: after the last link line of `## Contributing`, else directly under it after one blank line."""
+    start = next(i for i, line in enumerate(lines) if line.lower().startswith("## contributing"))
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+    links = [i for i in range(start + 1, end) if lines[i].startswith("- [")]
+    if links:
+        return links[-1] + 1
+    lines[start + 1:start + 1] = [""]
+    return start + 2
+
+
+def _sidebar_insert_index(lines):
+    """Where the command puts the sidebar links: after the last link directly in the contributing folder, else under the `**Contributing**` line, else after the last link line."""
+    own = [i for i, line in enumerate(lines) if re.match(r"- \[[^\]]*\]\(contributing/[^/)]+\)", line)]
+    if own:
+        return own[-1] + 1
+    group = next((i for i, line in enumerate(lines) if line.lower() == "**contributing**"), None)
+    if group is not None:
+        return group + 1
+    return max(i for i, line in enumerate(lines) if line.startswith("- [")) + 1
 
 
 def _run_checker(root):
@@ -232,7 +254,7 @@ def _step(number, next_number=None):
 def test_command_is_hidden_and_versioned():
     frontmatter = _command_frontmatter()
     assert re.search(r"^disable-model-invocation: true$", frontmatter, flags=re.MULTILINE)
-    assert re.search(r'^  version: "1\.0\.0"$', frontmatter, flags=re.MULTILINE)
+    assert re.search(r'^  version: "1\.1\.0"$', frontmatter, flags=re.MULTILINE)
     assert re.search(r'^  last_updated: "\d{4}-\d{2}-\d{2}"$', frontmatter, flags=re.MULTILINE)
     assert re.search(r"^description: \"", frontmatter, flags=re.MULTILINE)
 
@@ -431,8 +453,24 @@ def test_step_4_places_the_home_line_without_adding_a_heading():
 
 def test_step_4_places_the_sidebar_line_after_the_last_contributing_link_or_the_last_link_line():
     step = _step(4, 5)
-    assert "after the last link to a page of the contributing folder, in that link's form" in step
+    assert "after the last link to a page directly in the contributing folder, in that link's form" in step
     assert "directly after the last link line of the file, with no blank line, in the form of the sidebar's own links" in step
+
+
+def test_step_4_places_the_first_sidebar_line_under_the_contributing_group():
+    step = _step(4, 5)
+    assert "after the last link to a page directly in the contributing folder, in that link's form" in step
+    assert "Otherwise it goes directly under the `**Contributing**` group line" in step
+    assert step.index("`**Contributing**` group line") < step.index("directly after the last link line of the file")
+
+
+def test_first_page_in_a_sorted_starter_wiki_lands_under_the_empty_contributing_headings(tmp_path):
+    _copy_starter(tmp_path)
+    home = (tmp_path / "wiki" / "Home.md").read_text(encoding="utf-8").splitlines()
+    sidebar = (tmp_path / "wiki" / "_Sidebar.md").read_text(encoding="utf-8").splitlines()
+    assert not [l for l in home[home.index("## Contributing"):home.index("## About the docs")] if l.startswith("- [")]
+    assert _sidebar_insert_index(sidebar) == sidebar.index("**Contributing**") + 1
+    assert _home_insert_index(home) == home.index("## Contributing") + 2
 
 
 def test_step_4_offers_an_existing_page_only_its_missing_links_on_their_own_questions():

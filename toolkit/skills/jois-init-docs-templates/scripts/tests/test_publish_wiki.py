@@ -40,11 +40,15 @@ def _page(root, relative, text="# Title\n"):
 
 
 def _tree(root):
-    """A minimal passing repo: a page two folders deep, and hand-written navigation that links every page."""
-    _page(root, "architecture/billing/refunds.md", "# Refunds\n\nSee [states](../orders/lifecycle.md#states).\n")
-    _page(root, "architecture/orders/lifecycle.md", "# Order lifecycle\n")
-    _page(root, "Home.md", "# Home\n\n- [Refunds](architecture/billing/refunds.md)\n- [Lifecycle](architecture/orders/lifecycle.md)\n")
-    _page(root, "_Sidebar.md", "- [Home](Home.md)\n- [Refunds](architecture/billing/refunds.md)\n- [Lifecycle](architecture/orders/lifecycle.md)\n")
+    """A minimal passing repo: pages two folders deep, and sorted hand-written navigation that links every page."""
+    _page(root, "contributing/billing/refunds.md", "# Refunds\n\nSee [states](../orders/lifecycle.md#states).\n")
+    _page(root, "contributing/orders/lifecycle.md", "# Order lifecycle\n")
+    _page(root, "Home.md", "# Home\n\n## Contributing\n\n### Billing\n\n- [Refunds](contributing/billing/refunds.md)\n\n### Orders\n\n- [Lifecycle](contributing/orders/lifecycle.md)\n")
+    _page(
+        root, "_Sidebar.md",
+        "- [Home](Home.md)\n\n**Contributing**\n- Billing\n  - [Refunds](contributing/billing/refunds.md)\n"
+        "- Orders\n  - [Lifecycle](contributing/orders/lifecycle.md)\n",
+    )
     return root / "wiki"
 
 
@@ -95,25 +99,25 @@ def test_nested_page_keeps_its_folder(tmp_path):
     wiki = _tree(tmp_path)
     out = tmp_path / "out"
     written = publish_wiki.build_output(wiki, out)
-    assert (out / "architecture" / "billing" / "refunds.md").is_file()
-    assert "architecture/billing/refunds.md" in written
-    assert not (out / "architecture-billing-refunds.md").exists()
+    assert (out / "contributing" / "billing" / "refunds.md").is_file()
+    assert "contributing/billing/refunds.md" in written
+    assert not (out / "contributing-billing-refunds.md").exists()
 
 
 def test_link_loses_md_and_keeps_its_anchor(tmp_path):
     wiki = _tree(tmp_path)
     out = tmp_path / "out"
     publish_wiki.build_output(wiki, out)
-    text = (out / "architecture" / "billing" / "refunds.md").read_text(encoding="utf-8")
+    text = (out / "contributing" / "billing" / "refunds.md").read_text(encoding="utf-8")
     assert "(../orders/lifecycle#states)" in text
 
 
 def test_link_to_a_navigation_page_names_its_lowercase_file(tmp_path):
     wiki = _tree(tmp_path)
-    _page(tmp_path, "architecture/billing/back.md", "[home](../../Home.md#top)\n")
+    _page(tmp_path, "contributing/billing/back.md", "[home](../../Home.md#top)\n")
     out = tmp_path / "out"
     publish_wiki.build_output(wiki, out)
-    assert (out / "architecture/billing/back.md").read_text(encoding="utf-8") == "[home](../../home#top)\n"
+    assert (out / "contributing/billing/back.md").read_text(encoding="utf-8") == "[home](../../home#top)\n"
 
 
 def test_web_link_unknown_page_and_code_fence_stay_as_written(tmp_path):
@@ -130,19 +134,19 @@ def test_navigation_links_start_with_a_slash(tmp_path):
     out = tmp_path / "out"
     publish_wiki.build_output(wiki, out)
     sidebar = (out / "_sidebar.md").read_text(encoding="utf-8")
-    assert "(/architecture/orders/lifecycle)" in sidebar
+    assert "(/contributing/orders/lifecycle)" in sidebar
     assert "(/home)" in sidebar
-    assert "(/architecture/billing/refunds)" in (out / "home.md").read_text(encoding="utf-8")
+    assert "(/contributing/billing/refunds)" in (out / "home.md").read_text(encoding="utf-8")
 
 
 def test_navigation_page_leaves_web_links_and_code_fences_alone(tmp_path):
     wiki = _tree(tmp_path)
-    text = "- [Lifecycle](architecture/orders/lifecycle.md)\n- [web](https://example.com/a.md)\n```\n[c](Home.md)\n```\n"
+    text = "- [Lifecycle](contributing/orders/lifecycle.md)\n- [web](https://example.com/a.md)\n```\n[c](Home.md)\n```\n"
     _page(tmp_path, "Home.md", text)
     out = tmp_path / "out"
     publish_wiki.build_output(wiki, out)
     assert (out / "home.md").read_text(encoding="utf-8") == text.replace(
-        "(architecture/orders/lifecycle.md)", "(/architecture/orders/lifecycle)")
+        "(contributing/orders/lifecycle.md)", "(/contributing/orders/lifecycle)")
 
 
 # --- addresses and the token ----------------------------------------------------------------------
@@ -216,7 +220,7 @@ def test_first_publish_writes_the_pages_as_the_bot(tmp_path, capsys):
     bare = _bare(tmp_path)
     assert _publish(root, bare) == 0
     assert sorted(_files(bare)) == [
-        "_sidebar.md", "architecture/billing/refunds.md", "architecture/orders/lifecycle.md", "home.md"]
+        "_sidebar.md", "contributing/billing/refunds.md", "contributing/orders/lifecycle.md", "home.md"]
     assert _git(bare, "log", "-1", "--format=%an", "main").strip() == "wiki-publish-bot"
     assert "(/home)" in _show(bare, "_sidebar.md")
     assert "branch 'main'" in capsys.readouterr().out
@@ -248,11 +252,11 @@ def test_removed_page_is_deleted_from_the_wiki(tmp_path):
         path = root / "wiki" / name
         text = "".join(line for line in path.read_text(encoding="utf-8").splitlines(True) if "lifecycle" not in line)
         path.write_text(text, encoding="utf-8")
-    (root / "wiki/architecture/billing/refunds.md").write_text("# Refunds\n", encoding="utf-8")
-    (root / "wiki/architecture/orders/lifecycle.md").unlink()
+    (root / "wiki/contributing/billing/refunds.md").write_text("# Refunds\n", encoding="utf-8")
+    (root / "wiki/contributing/orders/lifecycle.md").unlink()
     assert _publish(root, bare) == 0
-    assert "architecture/orders/lifecycle.md" not in _files(bare)
-    assert "architecture/billing/refunds.md" in _files(bare)
+    assert "contributing/orders/lifecycle.md" not in _files(bare)
+    assert "contributing/billing/refunds.md" in _files(bare)
 
 
 def test_nothing_to_publish_pushes_no_commit(tmp_path, capsys):
@@ -284,7 +288,7 @@ def test_no_warning_for_the_bots_own_commits(tmp_path, capsys):
     _tree(root)
     bare = _bare(tmp_path)
     _publish(root, bare)
-    _page(tmp_path / "repo", "architecture/orders/lifecycle.md", "# Order lifecycle\n\nChanged.\n")
+    _page(tmp_path / "repo", "contributing/orders/lifecycle.md", "# Order lifecycle\n\nChanged.\n")
     capsys.readouterr()
     assert _publish(root, bare) == 0
     assert "warning" not in capsys.readouterr().out
@@ -315,7 +319,7 @@ def test_out_writes_the_pages_without_cloning(tmp_path, capsys):
     out = tmp_path / "out"
     missing = tmp_path / "nowhere.wiki.git"
     assert _publish(root, missing, "--out", str(out)) == 0
-    assert (out / "architecture/billing/refunds.md").is_file()
+    assert (out / "contributing/billing/refunds.md").is_file()
     assert not missing.exists()
     assert "wrote 4 page(s)" in capsys.readouterr().out
 
@@ -323,7 +327,7 @@ def test_out_writes_the_pages_without_cloning(tmp_path, capsys):
 def test_checker_failure_blocks_the_publish(tmp_path, capsys):
     root = tmp_path / "repo"
     _tree(root)
-    _page(root, "architecture/orders/lifecycle.md", "# Order lifecycle\n\n[gone](nope.md)\n")
+    _page(root, "contributing/orders/lifecycle.md", "# Order lifecycle\n\n[gone](nope.md)\n")
     bare = _bare(tmp_path)
     assert _publish(root, bare) == 1
     out = capsys.readouterr().out
@@ -334,7 +338,7 @@ def test_checker_failure_blocks_the_publish(tmp_path, capsys):
 def test_checker_failure_blocks_out_too(tmp_path):
     root = tmp_path / "repo"
     _tree(root)
-    _page(root, "architecture/orders/lifecycle.md", "[gone](nope.md)\n")
+    _page(root, "contributing/orders/lifecycle.md", "[gone](nope.md)\n")
     out = tmp_path / "out"
     assert _publish(root, tmp_path / "x.git", "--out", str(out)) == 1
     assert not out.exists()
@@ -458,7 +462,7 @@ def test_wiki_on_master_is_pushed_to_master(tmp_path, capsys):
     _tree(root)
     bare = _bare(tmp_path, branch="master")
     _publish(root, bare)
-    _page(root, "architecture/orders/lifecycle.md", "# Order lifecycle\n\nChanged.\n")
+    _page(root, "contributing/orders/lifecycle.md", "# Order lifecycle\n\nChanged.\n")
     capsys.readouterr()
     assert _publish(root, bare) == 0
     assert _commit_count(bare, "master") == 2

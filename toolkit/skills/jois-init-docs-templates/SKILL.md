@@ -17,9 +17,9 @@ Both hosts:
 
 - `scripts/build_wiki.py`: lists the pages under `wiki/` and flattens them for the GitHub wiki. It writes neither `Home.md` nor `_Sidebar.md`.
 - `scripts/tests/test_build_wiki.py`: tests for the builder.
-- `scripts/check_docs.py`: the drift checker (links, orphans of `Home.md`, inline-code paths, `CLAUDE.md` sizes, unpublished files). It keeps the hand-written `_Sidebar.md` complete (every page linked once, every link resolving, at most one link to `Home.md`) and checks that a `CLAUDE.md` link into `wiki/` names an existing file. It also fails once per topic folder (the first folder under `wiki/`) when the root `CLAUDE.md` has no table row that links a page under it, and it skips that check when there is no root `CLAUDE.md`.
+- `scripts/check_docs.py`: the drift checker (links, orphans of `Home.md`, inline-code paths, `CLAUDE.md` sizes, unpublished files). It keeps the hand-written `_Sidebar.md` complete (every page linked once, every link resolving, at most one link to `Home.md`) and checks that a `CLAUDE.md` link into `wiki/` names an existing file. It also checks that the pages are sorted by audience (folder tree, sidebar groups and Home headings agree; `--only sorting` prints only those problems). It fails once per audience folder that holds a page, and once per folder directly under `contributing/`, when the root `CLAUDE.md` has no table row that links a page under it, and it skips that check when there is no root `CLAUDE.md`.
 - `scripts/tests/test_check_docs.py`: tests for the checker.
-- `wiki/Home.md` and `wiki/_Sidebar.md`: the starter pages, with no markers. The command copies each only when it is missing, and the repo edits them by hand. The starter Home has a `## Using` and a `## Contributing` section, so each page goes in the section of its audience, and both starter pages link `Writing-The-Docs.md`.
+- `wiki/Home.md` and `wiki/_Sidebar.md`: the starter pages, with no markers. The command copies each only when it is missing, and the repo edits them by hand. The starter Home has a `## User guide`, a `## Contributing` and an `## About the docs` section, and the starter sidebar has the matching groups, so each page goes under the heading of its folder. Both starter pages link `Writing-The-Docs.md`.
 - `wiki/Writing-The-Docs.md`: the docs standard page. The title and the standard text sit between `jois-init:docs` markers, so a re-run offers template updates as a diff, and a `## This project's conventions` section sits below the end marker with no markers, because the repo owns it. The command copies the page on its own question, after the two starter pages.
 - `openspec-proposal-rules.yml`: the proposal rule for `openspec/config.yaml` (`rules.proposal`). It asks for a "Wiki pages" list at the end of the Impact section. Four-space indent.
 - `openspec-tasks-rules.yml`: the tasks rule (`rules.tasks`). It asks for a docs task in the group whose work changes each listed page, before any final test or integration-check task. Four-space indent.
@@ -34,6 +34,10 @@ Both hosts, for `/jois-init:opsx`:
 The check, never copied into a project:
 
 - `check/check_init.py`: reads a project and one command (`opsx` or `docs`) and prints a JSON report that says whether each block the command manages is `current`, `stale` or `missing`. It writes nothing and needs only Python and `git`. It holds a table of the marked templates above, and a toolkit test fails when a marked template is missing from that table. The folder `check/` is not copied into a project, and `scripts/` is, so nothing else may live in `scripts/`.
+
+The migration, never copied into a project:
+
+- `migrate/sort_wiki.py`: moves the pages of an unsorted wiki into the sorted tree and rewrites the links, the sidebar, Home and the routing rows. `/jois-init:docs` runs it from here, once, when a wiki is not sorted, and a project never gets a copy, because it needs it only once. The folder `migrate/` is not listed in the check's table of templates.
 
 GitHub only:
 

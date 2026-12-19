@@ -13,9 +13,9 @@ HOOK_TEMPLATE = TEMPLATES / "hooks" / "pre-push"
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="git is not installed")
 
 PAGES = {
-    "Home.md": "# Home\n\n- [Guide](Guide.md)\n",
-    "_Sidebar.md": "# Contents\n\n- [Guide](Guide.md)\n",
-    "Guide.md": "# Guide\n\nA page with no links.\n",
+    "Home.md": "# Home\n\n- [Guide](Glossary.md)\n",
+    "_Sidebar.md": "# Contents\n\n- [Guide](Glossary.md)\n",
+    "Glossary.md": "# Guide\n\nA page with no links.\n",
 }
 
 
@@ -77,7 +77,7 @@ def _origin_has_main(origin):
 
 def test_push_fails_and_prints_the_problem_when_a_page_links_a_missing_page(mock_repo):
     repo, origin = mock_repo
-    (repo / "wiki" / "Guide.md").write_bytes(b"# Guide\n\nSee [the gap](missing.md).\n")
+    (repo / "wiki" / "Glossary.md").write_bytes(b"# Guide\n\nSee [the gap](missing.md).\n")
     _commit_all(repo, "docs: link a page that does not exist")
 
     result = _git(repo, "push", "origin", "main", check=False)

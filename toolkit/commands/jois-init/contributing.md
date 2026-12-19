@@ -4,8 +4,8 @@ description: "Draft the contributor pages of this project's wiki once, from what
 allowed-tools: Bash(git status:*), Bash(git ls-files:*), Bash(git rev-parse:*), Bash(python scripts/check_docs.py:*), Read, Glob, Grep, Write(wiki/contributing/**), Edit(wiki/**), Edit(/CLAUDE.md), AskUserQuestion
 disable-model-invocation: true
 metadata:
-  version: "1.0.0"
-  last_updated: "2026-12-11"
+  version: "1.1.0"
+  last_updated: "2026-12-18"
 ---
 
 Draft the contributor pages of the project this runs in: how to set it up, how to run its tests and where things live.
@@ -67,9 +67,9 @@ The pages go in `wiki/contributing/`, and the project's wiki on its host is a on
    - Say in the question that the page is published to the project's wiki, and that the user can run a command and drop its label.
    - A write creates the page first, then appends both links once the page exists. When the page write is refused, append nothing and report `skipped (declined)`. A change redrafts the page and asks again. A skip, or no answer after the print (as in a headless run, where answers given in the prompt do not count), writes neither the page nor its links. Report `skipped (declined)` and say to run the command interactively.
    - **The Home line** is `- [Setup](contributing/setup.md): <one-line purpose>`, with the page's own title, path (in the folder's spelling) and purpose.
-     - Put it after the last link line of the `##` section whose heading starts with `Contributing`, in any letter case. When that section holds no link line, put it directly under the heading, after one blank line.
+     - Put it after the last link line of the `##` section whose heading starts with `Contributing`, in any letter case. When that section holds no link line, put it directly under the heading, after one blank line. In a sorted starter this is the first page of the section, so the line lands above the guidance comment and below the heading, never in another section.
      - Without that heading, put it after the last link line of the file. Never add a heading.
-   - **The sidebar line** goes after the last link to a page of the contributing folder, in that link's form. Otherwise it goes directly after the last link line of the file, with no blank line, in the form of the sidebar's own links.
+   - **The sidebar line** goes after the last link to a page directly in the contributing folder, in that link's form. Otherwise it goes directly under the `**Contributing**` group line, in any letter case. Otherwise it goes directly after the last link line of the file, with no blank line, in the form of the sidebar's own links. The order matters in a sorted sidebar, where a link after the root block or under another group fails the docs check.
    - An append changes no other line.
    - For a page that exists, never show the page. Ask only for what its navigation lacks, with a diff and its own question for each: a missing Home link, then a missing sidebar link. A page that Home already links needs no Home link.
 5. **Offer the routing row.** Do this once a page of the three exists under the contributing folder, whether this run wrote it or an earlier run did. When no page of the three exists, print no row and ask nothing.

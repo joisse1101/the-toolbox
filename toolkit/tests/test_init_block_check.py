@@ -353,6 +353,13 @@ def test_unknown_host_holds_only_the_host_neutral_entries(tmp_path, origin):
     assert report["status"] == "up-to-date"
 
 
+def test_docs_report_covers_the_standard_page_and_lists_nothing_from_migrate(tmp_path):
+    _docs_project(tmp_path, "github")
+    files = _files(_report(tmp_path, "docs"))
+    assert "wiki/Writing-The-Docs.md" in files
+    assert not any(name.startswith("migrate/") or "sort_wiki" in name for name in files)
+
+
 def test_a_project_that_is_not_a_git_repository_still_gets_a_report(tmp_path):
     (tmp_path / "wiki").mkdir()
     (tmp_path / "wiki" / "Writing-The-Docs.md").write_bytes((SKILL / "wiki" / "Writing-The-Docs.md").read_bytes())

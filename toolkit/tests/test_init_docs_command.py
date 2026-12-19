@@ -4,6 +4,7 @@ from pathlib import Path
 TOOLKIT = Path(__file__).resolve().parents[1]
 COMMAND = TOOLKIT / "commands" / "jois-init" / "docs.md"
 TEMPLATES = TOOLKIT / "skills" / "jois-init-docs-templates"
+ROUTING_BULLET = "- Add one row per audience folder and per folder directly under `contributing/` as `wiki/` grows."
 
 
 def _text():
@@ -35,7 +36,7 @@ def test_template_keeps_the_heading_and_bullets_between_the_markers_and_the_tabl
     end = lines.index("<!-- jois-init:docs end -->")
     assert lines[begin + 1] == "## Where the docs are"
     block = lines[begin + 1:end]
-    assert "- Add one row per topic folder as `wiki/` grows." in block
+    assert ROUTING_BULLET in block
     assert not any(line.startswith("|") for line in block)
     below = lines[end + 1:]
     assert [line for line in below if line] == [
@@ -68,10 +69,10 @@ def test_files_without_markers_says_the_routing_section_brings_its_table():
     assert "also brings its starter table, unless the file already has a routing table" in section
 
 
-# Task 2.3: step 6
+# Task 2.3: step 7
 
-def test_step_6_names_the_three_cases():
-    step = _step(6, 7)
+def test_step_7_names_the_three_cases():
+    step = _step(7, 8)
     assert "**A fresh section.**" in step
     assert "Without an existing heading, add the block and the starter table at the end of the file" in step
     assert "**A `CLAUDE.md` with its own routing table.**" in step
@@ -81,35 +82,35 @@ def test_step_6_names_the_three_cases():
     assert "Migrate it as one diff with one question" in step
 
 
-def test_step_6_creates_the_file_with_the_block_and_the_starter_table():
-    step = _step(6, 7)
+def test_step_7_creates_the_file_with_the_block_and_the_starter_table():
+    step = _step(7, 8)
     assert "**No root `CLAUDE.md`.** Create it with the routing section: the block and the starter table" in step
     assert "Ask separately" in step
 
 
-def test_step_6_finds_the_outside_table_by_its_links_like_archive():
-    step = _step(6, 7)
+def test_step_7_finds_the_outside_table_by_its_links_like_archive():
+    step = _step(7, 8)
     assert "**Finding a routing table outside the markers.**" in step
     assert "the first markdown table, outside fenced code and outside the markers" in step
     assert "a row linking a page under `wiki/<folder>/`" in step
     assert "`check_docs.py` and the archive command use" in step
 
 
-def test_step_6_moves_hand_lines_above_the_heading_above_the_begin_marker():
-    step = _step(6, 7)
+def test_step_7_moves_hand_lines_above_the_heading_above_the_begin_marker():
+    step = _step(7, 8)
     assert "Hand lines above the heading" in step
     assert "the line `## Where the docs are`" in step
     assert "move, word for word, to directly above the begin marker" in step
 
 
-def test_step_6_moves_the_table_below_the_end_marker_word_for_word():
-    step = _step(6, 7)
+def test_step_7_moves_the_table_below_the_end_marker_word_for_word():
+    step = _step(7, 8)
     assert "The table moves, word for word, to directly below the end marker" in step
     assert "keeps every row and every hand-written line" in step
 
 
-def test_step_6_merges_the_inside_rows_into_an_outside_table():
-    step = _step(6, 7)
+def test_step_7_merges_the_inside_rows_into_an_outside_table():
+    step = _step(7, 8)
     assert "The merge into an outside table" in step
     assert "append to it each row of the inside table whose links the outside table lacks" in step
     assert "after the outside table's last row, in the outside table's column style" in step
@@ -117,15 +118,15 @@ def test_step_6_merges_the_inside_rows_into_an_outside_table():
     assert "Never drop a row because it looks redundant" in step
 
 
-def test_step_6_says_hand_lines_would_be_lost_when_the_heading_is_missing():
-    step = _step(6, 7)
+def test_step_7_says_hand_lines_would_be_lost_when_the_heading_is_missing():
+    step = _step(7, 8)
     assert "When the heading `## Where the docs are` cannot be found" in step
     assert "every other line between the markers would be lost" in step
     assert "so the user can decline" in step
 
 
-def test_step_6_replaces_an_existing_heading_line_in_place():
-    step = _step(6, 7)
+def test_step_7_replaces_an_existing_heading_line_in_place():
+    step = _step(7, 8)
     assert "**An existing heading.**" in step
     assert "the first line that is exactly `## Where the docs are`, ignoring trailing spaces, outside fenced code." in step
     assert "the block replaces that line instead of going to the end of the file" in step
@@ -133,16 +134,16 @@ def test_step_6_replaces_an_existing_heading_line_in_place():
     assert "When there is none, the block goes to the end of the file" in step
 
 
-def test_step_6_keeps_the_section_lines_after_the_table_and_the_own_table_untouched():
-    step = _step(6, 7)
+def test_step_7_keeps_the_section_lines_after_the_table_and_the_own_table_untouched():
+    step = _step(7, 8)
     assert "the starter table sits directly below the end marker with one blank line between" in step
     assert "the section's own lines follow the table unchanged" in step
     assert "the existing table and every other line stay as they are" in step
     assert "The question says that the existing heading is replaced by the block" in step
 
 
-def test_step_6_never_repairs_a_heading_outside_the_markers():
-    step = _step(6, 7)
+def test_step_7_never_repairs_a_heading_outside_the_markers():
+    step = _step(7, 8)
     assert "A re-run never removes a heading that sits outside the markers" in step
     assert "\"Block already matches\" stays `unchanged`" in step
     assert "to remove by hand, and writes nothing for it" in step
@@ -150,11 +151,11 @@ def test_step_6_never_repairs_a_heading_outside_the_markers():
 
 def test_files_without_markers_lets_the_routing_block_replace_an_existing_heading():
     section = _section("Files without markers")
-    assert "takes the place of an existing `## Where the docs are` heading line (step 6)" in section
+    assert "takes the place of an existing `## Where the docs are` heading line (step 7)" in section
 
 
-def test_step_6_reports_replaced_after_a_yes_and_skipped_declined_after_a_no():
-    step = _step(6, 7)
+def test_step_7_reports_replaced_after_a_yes_and_skipped_declined_after_a_no():
+    step = _step(7, 8)
     assert "A yes writes the file and reports `replaced`" in step
     assert "A no leaves the file as it is and reports `skipped (declined)`" in step
     assert "Report `unchanged`" in step
@@ -166,16 +167,16 @@ def test_report_line_keeps_the_claude_md_routing_field_and_its_values():
     assert "Each field takes one value: `added`, `replaced`, `unchanged`, `skipped` or `skipped (declined)`" in text
 
 
-# Step 8 and step 4
+# Step 9 and step 5
 
 def test_read_back_does_not_expect_markers_around_the_table_and_checks_a_migration():
-    step = _step(8, 9)
+    step = _step(9, 10)
     assert "The routing table carries no markers, so the read-back does not look for any around it" in step
     assert "every row and every hand-written line of the old file is still there" in step
 
 
-def test_step_4_leaves_the_routing_rows_to_the_repo():
-    step = _step(4, 5)
+def test_step_5_leaves_the_routing_rows_to_the_repo():
+    step = _step(5, 6)
     assert "the routing table, which the repo owns" in step
     assert "never changes the rows of a routing table" in step
 
@@ -233,14 +234,14 @@ def test_step_1_reports_the_host_and_managed_files_of_the_other_host():
     assert "delete none of them" in step
 
 
-def test_step_3_writes_the_workflow_on_github_and_no_workflow_on_gitlab():
-    step = _step(3, 4)
+def test_step_4_writes_the_workflow_on_github_and_no_workflow_on_gitlab():
+    step = _step(4, 5)
     assert "On GitHub, ask about `.github/workflows/docs-check.yml`" in step
     assert "On GitLab, write no workflow" in step
 
 
-def test_step_3_pins_the_gitlab_hook_rules():
-    step = _step(3, 4)
+def test_step_4_pins_the_gitlab_hook_rules():
+    step = _step(4, 5)
     assert "The template is `hooks/pre-push`" in step
     assert "the folder that `git rev-parse --git-path hooks` names" in step
     assert "Write it with LF line endings" in step
@@ -254,11 +255,11 @@ def test_step_3_pins_the_gitlab_hook_rules():
     assert "use `python3` where `python` is not Python 3" in step
     assert "report `skipped`" in step
     assert "follow the Markers section" in step
-    assert "Skip the hook when step 2 was refused" in step
+    assert "Skip the hook when step 3 was refused" in step
 
 
-def test_step_3_offers_to_remove_the_legacy_pr_line_on_its_own_question():
-    step = _step(3, 4)
+def test_step_4_offers_to_remove_the_legacy_pr_line_on_its_own_question():
+    step = _step(4, 5)
     assert "**The old PR line.**" in step
     assert "`.github/pull_request_template.md` on GitHub" in step
     assert "`.gitlab/merge_request_templates/Default.md` on GitLab" in step
@@ -273,32 +274,32 @@ def test_step_3_offers_to_remove_the_legacy_pr_line_on_its_own_question():
     assert "pr-checklist-line" not in _text()
 
 
-def test_step_8_reads_back_a_pr_template_with_a_removed_block():
-    step = _text().split("\n8. **", 1)[1].split("\n9. **", 1)[0]
+def test_step_9_reads_back_a_pr_template_with_a_removed_block():
+    step = _text().split("\n9. **", 1)[1].split("\n10. **", 1)[0]
     assert "Read a PR template that had its old block removed back too" in step
 
 
-def test_step_5_writes_the_publish_workflow_on_github_and_the_publisher_on_gitlab():
-    step = _step(5, 6)
+def test_step_6_writes_the_publish_workflow_on_github_and_the_publisher_on_gitlab():
+    step = _step(6, 7)
     assert "On GitHub, ask first. Then write `.github/workflows/wiki-publish.yml`" in step
     assert "Ask once per file about `scripts/publish_wiki.py` and `scripts/tests/test_publish_wiki.py`" in step
-    assert "so skip it when step 2 was refused" in step
+    assert "so skip it when step 3 was refused" in step
     assert "Never run a real publish from this command" in step
 
 
-def test_step_6_uses_the_gitlab_routing_template_on_gitlab():
-    step = _step(6, 7)
+def test_step_7_uses_the_gitlab_routing_template_on_gitlab():
+    step = _step(7, 8)
     assert "`claude-md-routing.md` on GitHub and from `claude-md-routing-gitlab.md` on GitLab" in step
 
 
-def test_step_9_names_the_unchecked_first_publish_for_the_host():
-    step = _text().split("\n9. **", 1)[1].split("\n## ", 1)[0]
+def test_step_10_names_the_unchecked_first_publish_for_the_host():
+    step = _text().split("\n10. **", 1)[1].split("\n## ", 1)[0]
     assert "say the first real publish is unchecked: it runs only on GitHub" in step
     assert "say the first real publish to the GitLab wiki is unchecked until someone runs the publisher" in step
 
 
-def test_step_9_names_the_contributing_command_without_drafting_the_pages():
-    step = _text().split("\n9. **", 1)[1].split("\n## ", 1)[0]
+def test_step_10_names_the_contributing_command_without_drafting_the_pages():
+    step = _text().split("\n10. **", 1)[1].split("\n## ", 1)[0]
     assert "when `wiki/` holds no folder named `contributing` in any letter case, name `/jois-init:contributing` in one line" in step
     assert "it drafts the setup, testing and repository-layout pages, each after its own yes" in step
     assert "This command does not draft them" in step
@@ -308,9 +309,9 @@ def test_step_9_names_the_contributing_command_without_drafting_the_pages():
 
 def test_report_lists_the_fields_per_host():
     text = _text()
-    assert "host: github | checker: added | builder: added | workflows: added | CLAUDE.md routing" in text
+    assert "host: github | wiki sort: unchanged | checker: added | builder: added | workflows: added | CLAUDE.md routing" in text
     assert (
-        "host: gitlab | checker: added | builder: added | publisher: added | pre-push hook: added | CLAUDE.md routing"
+        "host: gitlab | wiki sort: unchanged | checker: added | builder: added | publisher: added | pre-push hook: added | CLAUDE.md routing"
         in text
     )
     gitlab_line = next(line for line in text.splitlines() if line.strip().startswith("host: gitlab"))
@@ -319,7 +320,7 @@ def test_report_lists_the_fields_per_host():
     report_lines = [line for line in text.splitlines() if line.strip().startswith("host: ")]
     assert len(report_lines) == 3
     assert not any("PR line" in line for line in report_lines)
-    assert "`PR line` (only when step 3 found an old block" in text
+    assert "`PR line` (only when step 4 found an old block" in text
     assert "`removed` or `kept (legacy)`" in text
     assert "`publisher` (GitLab only)" in text
     assert "`pre-push hook` (GitLab only)" in text
@@ -369,9 +370,9 @@ def test_description_names_both_hosts():
     assert "GitLab" in description
 
 
-def test_step_headings_keep_their_numbers_one_to_nine():
+def test_step_headings_keep_their_numbers_one_to_ten():
     numbers = re.findall(r"^(\d+)\. \*\*", _text(), flags=re.MULTILINE)
-    assert numbers == [str(n) for n in range(1, 10)]
+    assert numbers == [str(n) for n in range(1, 11)]
 
 
 # Task 3.1: the GitLab routing template
@@ -393,16 +394,64 @@ def test_gitlab_routing_template_has_the_same_table_and_different_bullets():
     assert not any("GitHub" in line for line in gitlab_block)
     assert any("`python scripts/publish_wiki.py`" in line for line in gitlab_block)
     assert any("pre-push hook" in line and "`python scripts/check_docs.py`" in line for line in gitlab_block)
-    assert "- Add one row per topic folder as `wiki/` grows." in gitlab_block
+    assert ROUTING_BULLET in gitlab_block
     assert not any(line.startswith("|") for line in gitlab_block)
+
+
+def test_routing_templates_ask_for_a_row_per_audience_and_contributor_folder():
+    for name in ("claude-md-routing.md", "claude-md-routing-gitlab.md"):
+        text = (TEMPLATES / name).read_text(encoding="utf-8")
+        assert ROUTING_BULLET in text
+        assert "per topic folder" not in text
+
+
+def test_command_still_recognises_the_old_routing_bullet_for_replacement():
+    assert "the old line `Add one row per topic folder as `wiki/` grows.`" in _text()
+
+
+# Task 2.1: the Sorting section of the standard page
+
+def _standard_page():
+    return (TEMPLATES / "wiki" / "Writing-The-Docs.md").read_text(encoding="utf-8")
+
+
+def _sorting_section():
+    return _standard_page().split("\n## Sorting the pages", 1)[1].split("\n## Readability rules", 1)[0]
+
+
+def test_sorting_section_names_the_root_pages_the_audience_folders_and_the_rules():
+    section = _sorting_section()
+    for name in ("`Home.md`", "`_Sidebar.md`", "`Glossary.md`", "`Writing-The-Docs.md`"):
+        assert name in section
+    assert "`user-guide/` and `contributing/`" in section
+    assert "lowercase words joined by `-`" in section
+    assert "one row for each audience folder that holds a page, and one for each folder directly under `contributing/`" in section
+    assert "A page's folder, its sidebar group and its Home heading always match." in section
+    assert "No page sits deeper than three folders." in section
+
+
+def test_sorting_section_has_a_sidebar_and_a_home_example():
+    section = _sorting_section()
+    assert "**User guide**" in section
+    assert "## Contributing" in section
+
+
+def test_standard_page_has_one_user_page_and_one_contributor_page_per_topic():
+    text = _standard_page()
+    assert "A topic has one user page and one contributor page" in text
+    assert "grouped another way" not in text
+    assert "`## Using`" not in text
+    page = text.split("- **Contributor page**", 1)[1].split("\n- **", 1)[0]
+    assert "`## Current design`" in page
+    assert "`archive:` comment lines" in page
 
 
 # The versions
 
 def test_command_is_versioned_for_the_openspec_planning_rules():
     frontmatter = _frontmatter()
-    assert re.search(r'version: "1\.11\.1"', frontmatter)
-    assert 'last_updated: "2026-12-14"' in frontmatter
+    assert re.search(r'version: "1\.12\.0"', frontmatter)
+    assert 'last_updated: "2026-12-18"' in frontmatter
     skill = (TEMPLATES / "SKILL.md").read_text(encoding="utf-8")
     assert 'version: "1.9.2"' in skill
     assert 'last_updated: "2026-12-14"' in skill
@@ -416,8 +465,8 @@ def test_whole_file_question_names_the_lost_edits_and_the_ownership_line():
     assert "When a line in the file states that the repo owns it, the question names that line" in section
 
 
-def test_step_2_points_the_per_file_question_at_the_files_without_markers_section():
-    assert 'as the Rules say in the section "Files without markers"' in _step(2, 3)
+def test_step_3_points_the_per_file_question_at_the_files_without_markers_section():
+    assert 'as the Rules say in the section "Files without markers"' in _step(3, 4)
 
 
 def test_publish_workflow_finds_the_last_bot_publish_as_fixed_text():
@@ -438,8 +487,8 @@ def test_added_sections_keep_the_target_line_ending():
     assert "write it in the target file's line ending (LF or CRLF), so the file never mixes the two" in section
 
 
-def test_step_3_says_a_failing_check_keeps_pushes_blocked():
-    step = _step(3, 4)
+def test_step_4_says_a_failing_check_keeps_pushes_blocked():
+    step = _step(4, 5)
     assert "The hook blocks every push while the check fails" in step
     assert "say that pushes stay blocked until it passes" in step
 
@@ -458,6 +507,7 @@ def test_all_three_report_lines_end_with_the_docs_standard_field():
     assert len(lines) == 3
     for line in lines:
         assert line.endswith("| OpenSpec guidance: skipped | docs standard: added")
+        assert " | wiki sort: unchanged | checker: added | " in line
     assert [line.split(" | ")[0] for line in lines] == ["host: github", "host: gitlab", "host: unknown"]
 
 
@@ -484,11 +534,11 @@ def test_rules_and_markers_name_the_page_and_its_repo_owned_conventions_section(
 def test_rules_make_the_link_appends_the_one_change_to_an_existing_home_or_sidebar():
     rules = _rules()
     assert "The one change a re-run may make to an existing Home or sidebar" in rules
-    assert "one appended link line to `Writing-The-Docs.md`, after its own yes" in rules
+    assert "one added link line to `Writing-The-Docs.md`, with a new `## About the docs` heading when Home has none, after its own yes" in rules
 
 
-def test_step_4_offers_the_page_on_its_own_question_after_the_starter_pages():
-    step = _step(4, 5)
+def test_step_5_offers_the_page_on_its_own_question_after_the_starter_pages():
+    step = _step(5, 6)
     assert step.count("**The docs standard page.**") == 1
     assert "Ask on its own question, after the starter pages" in step
     assert "Say that the two link questions for Home and the sidebar follow" in step
@@ -498,58 +548,62 @@ def test_step_4_offers_the_page_on_its_own_question_after_the_starter_pages():
     assert step.index("**The docs standard page.**") > step.index("each only when it is missing")
 
 
-def test_step_4_skips_the_page_and_the_link_questions_when_the_checker_was_refused():
-    step = _step(4, 5)
-    assert "Skip this step if step 2 was refused" in step
+def test_step_5_skips_the_page_and_the_link_questions_when_the_checker_was_refused():
+    step = _step(5, 6)
+    assert "Skip this step if step 3 was refused" in step
     assert "That covers the docs standard page and its link questions too" in step
 
 
-def test_step_4_asks_one_link_question_per_file_that_does_not_link_the_page():
-    step = _step(4, 5)
+def test_step_5_asks_one_link_question_per_file_that_does_not_link_the_page():
+    step = _step(5, 6)
     assert step.count("**The link appends.**") == 1
     assert "Ask one question per file" in step
     assert "A link counts as present when any line links `Writing-The-Docs.md`" in step
     assert "just wrote from the template already holds the link, so it gets no question" in step
     assert "If the page was declined and does not exist, ask no link question" in step
-    assert "Append one line and change no other line" in step
-    assert "Show the append as a diff" in step
+    assert "Add the link line, with the new section heading when Home has no `## About the docs` section, and change no other line" in step
+    assert "Show the addition as a diff" in step
     assert "Write it in the file's own line ending" in step
 
 
-def test_step_4_places_the_home_link_after_the_contributing_links_or_the_last_link():
-    step = _step(4, 5)
+def test_step_5_places_the_home_link_in_the_about_the_docs_section():
+    step = _step(5, 6)
     home_line = (
         "- [Writing the docs](Writing-The-Docs.md): "
         "page kinds, audience, readability rules, glossary and certainty labels"
     )
     assert f"The Home line is `{home_line}`" in step
-    assert "after the last link line of the `## Contributing` section" in step
-    assert "a `##` heading whose text starts with `Contributing`, in any letter case" in step
-    assert "Without that heading, put it after the last link line of the file" in step
+    assert "after the last link line of the `## About the docs` section" in step
+    assert "a `##` heading whose text is `About the docs`, in any letter case" in step
     assert "When that section holds no link line, put it directly under the heading" in step
-    assert "gets the line before its closing comment, or at its end when it has none" in step
+    assert "add a new `## About the docs` section at the end of the file" in step
+    assert "Do this even when Home has a `## Contributing` section, which stays unchanged" in step
+    assert "Contributing`, in any letter case" not in step
 
 
-def test_step_4_writes_the_sidebar_line_as_a_top_level_link():
-    step = _step(4, 5)
+def test_step_5_writes_the_sidebar_line_as_a_top_level_link():
+    step = _step(5, 6)
     assert "The sidebar line is a top-level link" in step
-    assert "even when the sidebar ends in an indented group" in step
     assert "Give it a purpose only when the sidebar's top-level links have one" in step
+    assert "The root block is the links before the first group line" in step
+    assert "after the last link line of the root block" in step
+    assert "When the root block holds no link, put it directly before the first group line" in step
+    assert "put it before the closing comment, or at the end of the file when there is none" in step
 
 
-def test_step_4_says_the_check_keeps_failing_after_a_declined_link():
-    step = _step(4, 5)
+def test_step_5_says_the_check_keeps_failing_after_a_declined_link():
+    step = _step(5, 6)
     assert "After a no, say that the check keeps failing until the link is added by hand" in step
     assert "on GitLab that pushes stay blocked" in step
 
 
-def test_step_4_runs_the_checker_after_the_link_writes():
-    step = _step(4, 5)
+def test_step_5_runs_the_checker_after_the_link_writes():
+    step = _step(5, 6)
     assert step.index("run `python scripts/check_docs.py`") > step.index("**The link appends.**")
 
 
-def test_step_8_reads_the_page_back_and_checks_its_markers_once_each():
-    step = _step(8, 9)
+def test_step_9_reads_the_page_back_and_checks_its_markers_once_each():
+    step = _step(9, 10)
     assert "Read `wiki/Writing-The-Docs.md` back too" in step
     assert "begin and end marker lines appear once each" in step
     assert "Read a Home or sidebar that got a link append back" in step
@@ -572,12 +626,12 @@ def test_description_mentions_the_docs_standard_page():
 
 # OpenSpec planning rules (change plan-wiki-pages-in-opsx)
 
-def _step_7():
-    return _step(7, 8)
+def _step_8():
+    return _step(8, 9)
 
 
-def test_step_7_writes_the_four_blocks_as_one_write_with_one_question():
-    step = _step_7()
+def test_step_8_writes_the_four_blocks_as_one_write_with_one_question():
+    step = _step_8()
     assert "**The four blocks are one write.**" in step
     assert "**The four blocks are one write.** Ask once. The templates" in step
     assert "the archive check needs the planning rules" in step
@@ -587,8 +641,8 @@ def test_step_7_writes_the_four_blocks_as_one_write_with_one_question():
     assert "The old archive block then stays, because it works on its own" in step
 
 
-def test_step_7_names_the_four_templates_and_their_lists():
-    step = _step_7()
+def test_step_8_names_the_four_templates_and_their_lists():
+    step = _step_8()
     assert "`openspec-proposal-rules.yml` into the list `rules.proposal`" in step
     assert "`openspec-tasks-rules.yml` into the list `rules.tasks`" in step
     assert "`openspec-apply-guidance.yml` into the `guidance:` list of `operations.apply`" in step
@@ -603,8 +657,8 @@ def test_step_7_names_the_four_templates_and_their_lists():
         assert (TEMPLATES / name).is_file()
 
 
-def test_step_7_places_the_blocks_by_list_and_keeps_the_project_entries():
-    step = _step_7()
+def test_step_8_places_the_blocks_by_list_and_keeps_the_project_entries():
+    step = _step_8()
     assert "identify a block by the list that holds it" in step
     assert "Create `rules:` before `operations:`" in step
     assert "no uncommented top-level `rules:` key" in step
@@ -617,8 +671,8 @@ def test_step_7_places_the_blocks_by_list_and_keeps_the_project_entries():
     assert "Never rewrite it" in step
 
 
-def test_step_7_checks_that_the_yaml_parses_and_restores_the_file():
-    step = _step_7()
+def test_step_8_checks_that_the_yaml_parses_and_restores_the_file():
+    step = _step_8()
     assert "run `openspec list`, or `openspec status`" in step
     assert "Restore the file, report `skipped` and say it was restored" in step
     allowed = next(line for line in _frontmatter().splitlines() if line.startswith("allowed-tools:"))
@@ -626,8 +680,8 @@ def test_step_7_checks_that_the_yaml_parses_and_restores_the_file():
     assert "Bash(openspec status:*)" in allowed
 
 
-def test_step_7_offers_hand_written_archive_lines_for_removal_after_the_blocks_are_accepted():
-    step = _step_7()
+def test_step_8_offers_hand_written_archive_lines_for_removal_after_the_blocks_are_accepted():
+    step = _step_8()
     assert "**Hand-written docs lines come first.**" not in step
     assert step.index("**The four blocks are one write.**") < step.index("**The write.**")
     assert step.index("A no restores the file as it was before the blocks were written") < step.index("**Hand-written docs lines come after a yes.**")
@@ -642,7 +696,7 @@ def test_step_7_offers_hand_written_archive_lines_for_removal_after_the_blocks_a
 
 def test_markers_section_allows_the_one_hand_line_exception():
     markers = _markers()
-    assert "Keep every line outside the markers as it is. The one exception is a hand-written `wiki/` entry in `operations.archive.guidance`, removed only after its own yes (step 7)." in markers
+    assert "Keep every line outside the markers as it is. The one exception is a hand-written `wiki/` entry in `operations.archive.guidance`, removed only after its own yes (step 8)." in markers
 
 
 def test_markers_section_tells_the_four_openspec_blocks_apart_by_their_list():
@@ -653,18 +707,150 @@ def test_markers_section_tells_the_four_openspec_blocks_apart_by_their_list():
 
 def test_files_without_markers_says_the_openspec_section_is_four_blocks():
     section = _section("Files without markers")
-    assert "The OpenSpec section template is four blocks, one per list, written as step 7 says" in section
+    assert "The OpenSpec section template is four blocks, one per list, written as step 8 says" in section
     assert "A YAML block is the exception to the blank line: it goes at the end of its list with no blank line" in section
 
 
-def test_step_8_checks_the_openspec_markers_once_per_list():
-    step = _step(8, 9)
+def test_step_9_checks_the_openspec_markers_once_per_list():
+    step = _step(9, 10)
     assert "check the markers once per list" in step
     assert "each of the four lists holds one begin and one end marker line of its docs block" in step
 
 
-def test_step_9_defines_the_mixed_openspec_guidance_value():
-    step = _text().split("\n9. **", 1)[1].split("\n## ", 1)[0]
-    assert "`OpenSpec guidance` covers all four blocks of step 7" in step
+def test_step_10_defines_the_mixed_openspec_guidance_value():
+    step = _text().split("\n10. **", 1)[1].split("\n## ", 1)[0]
+    assert "`OpenSpec guidance` covers all four blocks of step 8" in step
     assert "It is `replaced` when any block was replaced, otherwise `added` when any block was added, otherwise `unchanged`" in step
     assert "name the list and say its block was not written" in step
+
+
+# Sorting (change sort-wiki-by-audience)
+
+def _step_2():
+    return _step(2, 3)
+
+
+def test_step_2_runs_the_template_checker_read_only_for_sorting():
+    step = _step_2()
+    assert step.startswith("Sort the wiki.**")
+    assert "python <templates>/scripts/check_docs.py --root . --only sorting" in step
+    assert "It writes nothing and prints only sorting problems" in step
+    assert "`sorting check passed`" in step
+    assert "a project with no `wiki/`" in step
+    assert "report `wiki sort: unchanged`, ask nothing about sorting" in step
+    assert _text().index("2. **Sort the wiki.**") > _text().index("\n1. **Check the project")
+    assert _text().index("2. **Sort the wiki.**") < _text().index("\n3. **Add the checker")
+
+
+def test_step_2_drafts_the_map_and_runs_the_migration_script_dry():
+    step = _step_2()
+    assert "draft a move map" in step
+    assert "python <templates>/migrate/sort_wiki.py --root . <<'EOF'" in step
+    assert "with the map as a quoted heredoc on the same command line" in step
+    assert "writes no file" in step
+    assert '"routing_rows"' in step
+    assert "Without `--apply` the script writes nothing" in step
+    assert "a unified diff of every file it would change" in step
+
+
+def test_step_2_fixes_stale_folder_paths_in_the_same_question():
+    step = _step_2()
+    assert "inline-code `wiki/<folder>/` path in other markdown" in step
+    assert "Fix each stale folder path the script warned about in the same question" in step
+    assert "name the edit in the diff you show, make it by hand after a yes" in step
+
+
+def test_step_2_asks_one_question_and_applies_exactly_the_diff_shown():
+    step = _step_2()
+    assert "Show the map as a table of old path and new path, and the script's whole diff" in step
+    assert "Ask one yes/no question for the whole migration" in step
+    assert "Run the same command again with `--apply` and the same map" in step
+    assert "The files written equal the diff shown" in step
+    assert "run the read-only check again" in step
+    assert "Report `wiki sort: replaced`" in step
+    assert "**A no.** Change nothing. Report `wiki sort: skipped (declined)`" in step
+
+
+def test_allowed_tools_cover_the_two_template_script_runs():
+    allowed = next(line for line in _frontmatter().splitlines() if line.startswith("allowed-tools:"))
+    for base in (".claude", "~/.claude"):
+        assert f"Bash(python {base}/skills/jois-init-docs-templates/scripts/check_docs.py:*)" in allowed
+        assert f"Bash(python {base}/skills/jois-init-docs-templates/migrate/sort_wiki.py:*)" in allowed
+
+
+def test_the_checker_and_its_test_wait_for_a_sorted_wiki():
+    step = _step(3, 4)
+    assert "**Waits for a sorted wiki.**" in step
+    assert "do not offer `scripts/check_docs.py` or its test" in step
+    assert "Report the checker as `skipped`, say the wiki is not sorted" in step
+    assert "keep the project's own checker as it is" in step
+
+
+def test_the_builder_is_not_gated_by_sorting():
+    step = _step(3, 4)
+    assert "The builder and its test are not affected by sorting. Ask about them as above" in step
+    gated = step.split("**Waits for a sorted wiki.**", 1)[1]
+    assert "do not offer `scripts/build_wiki.py`" not in gated
+
+
+def test_the_docs_standard_block_and_the_starter_pages_wait_for_a_sorted_wiki():
+    step = _step(5, 6)
+    assert "write neither starter page" in step
+    assert "do not offer the page or its managed block" in step
+    assert "Report `docs standard: skipped`, say the wiki is not sorted, and ask no link question" in step
+
+
+def test_the_routing_block_waits_for_a_sorted_wiki():
+    step = _step(7, 8)
+    assert "**Waits for a sorted wiki.**" in step
+    assert "do not offer the routing block" in step
+    assert "Report `CLAUDE.md routing: skipped` and say the wiki is not sorted" in step
+
+
+def test_workflows_publisher_hook_and_openspec_blocks_stay_offered_on_an_unsorted_wiki():
+    assert "Sorting does not gate this step. Offer the workflow or the hook" in _step(4, 5)
+    assert "Sorting does not gate this step. Offer the workflow or the publisher" in _step(6, 7)
+    assert "Sorting does not gate this step. Offer the four blocks" in _step(8, 9)
+
+
+def test_report_follow_up_names_the_gated_parts_with_the_reason():
+    step = _text().split("\n10. **", 1)[1].split("\n## ", 1)[0]
+    assert "name each part that waited for it as `skipped` with the reason \"wiki not sorted\"" in step
+    assert "the checker and its test, the docs standard page and the `CLAUDE.md` routing block" in step
+    assert "the builder, the workflows, the publisher, the hook and the OpenSpec guidance were still offered" in step
+
+
+def test_report_field_wiki_sort_has_three_values_and_follows_the_host():
+    text = _text()
+    assert "`wiki sort` (right after the host fields)" in text
+    assert "`unchanged` when the wiki was already sorted or held no pages" in text
+    assert "`replaced` when the migration of step 2 was applied" in text
+    assert "`skipped (declined)` when the user answered no" in text
+
+
+def test_setup_note_after_a_migration_names_the_broken_published_links():
+    notes = _section("Setup notes")
+    section = notes.split("\n### After a migration", 1)[1].split("\n### ", 1)[0]
+    assert "every moved page gets a new published wiki name at the next publish" in section
+    assert "links to the old published pages from outside the repo break" in section
+    step = _text().split("\n10. **", 1)[1].split("\n## ", 1)[0]
+    assert "when step 2 was applied, state the setup note of a migration" in step
+    assert step.index("setup note of a migration") < step.index("host: github")
+
+
+def test_read_back_checks_the_moved_pages_and_the_sorting_run():
+    step = _step(9, 10)
+    assert "each page of the move map sits at its new path" in step
+    assert "`sorting check passed`" in step
+
+
+def test_existing_home_with_a_contributing_section_gets_a_new_about_section():
+    step = _step(5, 6)
+    assert "Do this even when Home has a `## Contributing` section, which stays unchanged" in step
+    assert "one blank line, the heading, one blank line and the link line" in step
+
+
+def test_older_starter_page_with_no_link_gets_the_line_before_its_closing_comment():
+    step = _step(5, 6)
+    assert "such as a starter page from an older version that holds only a comment" in step
+    assert "put it before the closing comment, or at the end of the file when there is none" in step

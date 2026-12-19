@@ -63,6 +63,29 @@ def test_proposal_rule_asks_for_the_wiki_pages_list():
         assert phrase in text
 
 
+def test_proposal_rule_places_pages_by_the_standard():
+    text = "\n".join(_entries("openspec-proposal-rules.yml"))
+    assert "Sorting section" in text
+    assert "wiki/Writing-The-Docs.md" in text
+    assert "only when that section exists" in text
+
+
+def test_tasks_rule_names_the_folder_navigation():
+    text = "\n".join(_entries("openspec-tasks-rules.yml"))
+    assert "A new folder gets its sidebar group, its heading in wiki/Home.md" in text
+    assert "where the routing rule needs one, its row in the routing table in CLAUDE.md" in text
+
+
+def test_older_change_path_and_apply_line_name_the_place_in_the_tree():
+    archive = "\n".join(_entries("openspec-archive-guidance.yml"))
+    assert "Sorting section of wiki/Writing-The-Docs.md says, only when that section exists" in archive
+    assert "a new folder also gets its sidebar group, its heading in wiki/Home.md" in archive
+    assert "where the routing rule needs one" in archive
+    apply = "\n".join(_entries("openspec-apply-guidance.yml"))
+    assert "the page's place in the tree" in apply
+    assert "Sorting section" in apply
+
+
 def test_tasks_rule_places_docs_tasks_before_the_final_test_task():
     text = "\n".join(_entries("openspec-tasks-rules.yml"))
     assert "any final test or integration-check task" in text
