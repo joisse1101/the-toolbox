@@ -1,6 +1,6 @@
 # Task Agent
 
-This page explains how `/jois-code:apply` carries out a slice through two agents, how it decides to commit, how it handles failures and what is enforced. It also covers `/jois-init:opsx`, which sets a project up for OpenSpec. The item lists are in the [Toolkit Guide](Toolkit-Guide.md), and the order of the commands is in [Task Recipes](Task-Recipes.md).
+This page explains how `/jois-code:apply` carries out a slice through two agents, how it decides to commit, how it handles failures and what is enforced. It also covers `/jois-init:opsx`, which sets a project up for OpenSpec. The item lists are in the [Toolkit Guide](../../user-guide/toolkit/Toolkit-Guide.md), and the order of the commands is in [Task Recipes](../../user-guide/toolkit/Task-Recipes.md).
 
 ## OpenSpec setup
 

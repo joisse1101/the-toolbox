@@ -1,6 +1,6 @@
 # Benchmark
 
-The benchmark runs one stage of the story-to-code flow live, in the sample mock repo, on the models you choose, and scores the result on quality, cost and time. It exists to answer one question with data: can a cheaper model do a stage as well as the one in use now? The answer is kept in the [model-choice record](../../toolkit/benchmark/model-choices.md), which says which model each agent uses and which results back it.
+The benchmark runs one stage of the story-to-code flow live, in the sample mock repo, on the models you choose, and scores the result on quality, cost and time. It exists to answer one question with data: can a cheaper model do a stage as well as the one in use now? The answer is kept in the [model-choice record](../../../toolkit/benchmark/model-choices.md), which says which model each agent uses and which results back it.
 
 A run costs real model tokens, so nothing starts it by itself. No `package.json` script, workflow or command file names the runner, and a test (`not-wired.test.mjs`) fails if one does. CI runs only the unit tests, which stub every PowerShell and `claude` call.
 
@@ -11,7 +11,7 @@ A run costs real model tokens, so nothing starts it by itself. No `package.json`
 - A **run** is one session of one case on one arm. `--runs N` repeats each case on the arm, 3 times by default.
 - The **mock repo** is the sample app built at the case's starting stage into `.scratch/benchmark/<id>/repo`, where `<id>` is a short random id of 4 hexadecimal characters. It is short because Windows paths over 260 characters fail and the app's `node_modules` is deep.
 
-The sample and its stages are described in the [sample README](../../toolkit/sample/story-to-code/README.md).
+The sample and its stages are described in the [sample README](../../../toolkit/sample/story-to-code/README.md).
 
 ## Run it
 
@@ -103,7 +103,7 @@ A model in the record changes only when, on one case, all of these hold:
 - No candidate run scores below the baseline's lowest quality.
 - The median cost gap is larger than the baseline's cost range (highest minus lowest cost).
 
-Fewer runs are fine to explore but cannot change the record. The rule is stricter than comparing medians because three runs of a model vary a lot. The record, its rows and the check that agent files follow it are in [model-choices.md](../../toolkit/benchmark/model-choices.md).
+Fewer runs are fine to explore but cannot change the record. The rule is stricter than comparing medians because three runs of a model vary a lot. The record, its rows and the check that agent files follow it are in [model-choices.md](../../../toolkit/benchmark/model-choices.md).
 
 ## How the runner isolates a run
 

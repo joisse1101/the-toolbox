@@ -99,4 +99,4 @@ It asks for every gap, shows the full minutes and saves a file only after you co
 4. Do the one-time wiki setup that `/jois-init:docs` states after it adds the publish workflow, the publish script or the hook. On GitHub: enable the wiki, create one first page in the web interface and set the Actions permission to read and write. On GitLab: turn the wiki on, put a token with wiki permissions in `WIKI_PUSH_TOKEN` (or keep a saved git login), run `/jois-init:docs` once in each clone to install the hook, and publish by hand after a merge with `python scripts/publish_wiki.py`.
 5. `python scripts/check_docs.py` runs the checker. It fails on a broken link, a page not linked from `Home.md` or the sidebar, a second sidebar link to `Home.md`, a topic folder with no routing row in the root `CLAUDE.md`, or a path in inline code that does not exist.
 
-The first real publish is unchecked on both hosts until someone runs it. The details are on [Docs Setup](Docs-Setup.md).
+The first real publish is unchecked on both hosts until someone runs it. The details are on [Docs Setup](../../contributing/toolkit/Docs-Setup.md).

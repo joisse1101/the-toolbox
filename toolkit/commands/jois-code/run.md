@@ -59,7 +59,7 @@ Once the slice is settled, announce its backlog and name. A slice is the folder 
 Repeat these steps. Count the fix rounds of this run as you go, and start at zero. A round for a `not met` claim and a round for an open review comment count in the same total.
 
 1. **Reread the folder.** Read `tasks.md`, `validation.md`, `ARCHIVED.md` and `review-comments.md` (each when it exists) and `git rev-parse HEAD`. Never rely on what you remember of the earlier pass, because the context may have been compacted.
-2. **Pick the stage.** Take the first row that holds, by the rules of the "Which command is next" table of the [Story to Code](../../../wiki/Story-To-Code.md) page:
+2. **Pick the stage.** Take the first row that holds, by the rules of the "Which command is next" table of the [Story to Code](../../../wiki/user-guide/Story-To-Code.md) page:
 
    | The folder shows | Stage |
    | --- | --- |
