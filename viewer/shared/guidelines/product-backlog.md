@@ -10,6 +10,8 @@ An Epic contains several Features, a Feature several User Stories, and a Story i
 
 **Story IDs and frozen stories.** A story ID has three parts: the backlog's initials, a short prefix for the Epic, and a number, for example `B1-IAM-0003`. The initials make every ID unique across backlogs. A story with an ID can be **frozen** (the `Frozen` column holds `Yes`) once its slice is confirmed. A frozen story is reference only: it is read-only, it keeps its ID for good, and a change to it needs a superseding story. When you review or write stories, use frozen stories as context and do not edit them.
 
+**Stories that need no design.** A story can carry the `No design` column (`Yes`, or empty for every other story): the user ticks "No design needed" in the portal's Editor for a story that never needs screens, such as a data fix or a background job. The design skills skip a marked story: it is left out of a design and of its story index (its rows, if any, are ignored), and `jois-story-plan` plans it with no `Design` line. To design it, the user unticks the box in the portal. The mark is not a clarification and does not block the freeze.
+
 ---
 
 ## 1. Epic
