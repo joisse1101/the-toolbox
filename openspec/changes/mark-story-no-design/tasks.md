@@ -18,5 +18,5 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Start the viewer on the sample data, check each state of the design files in `.scratch/design-not-needed-design/` at 1440 px and 390 x 844 with the ui-reviewer agent, and fix what it finds. Verify by the agent's report.
+- [x] 4.1 Start the viewer on the sample data, check each state of the design files in `.scratch/design-not-needed-design/` at 1440 px and 390 x 844 with the ui-reviewer agent, and fix what it finds. Verify by the agent's report.
 - [x] 4.2 Run the project's own test commands for the whole change and complete any fixes the failures need. Verify with `npm run build`, `npm run typecheck`, `npm run lint` and `npm test` from viewer/, then `python scripts/check_docs.py`.
