@@ -29,4 +29,4 @@
 
 ## 5. Whole-change check
 
-- [ ] 5.1 Run the project's test commands for the whole change and complete any fixes the failures need. Verify: `cd toolkit; python check_toolkit.py; python -m pytest` and `node --test toolkit/tests/story/*.test.mjs` both exit 0, and `python scripts/check_docs.py` passes.
+- [x] 5.1 Run the project's test commands for the whole change and complete any fixes the failures need. Verify: `cd toolkit; python check_toolkit.py; python -m pytest` and `node --test toolkit/tests/story/*.test.mjs` both exit 0, and `python scripts/check_docs.py` passes. (result: check_toolkit.py exit 0; pytest toolkit 1388 passed; node --test toolkit/tests/story/*.test.mjs 852 passed, 0 failed; check_docs.py passed)
