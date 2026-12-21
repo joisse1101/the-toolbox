@@ -1,6 +1,8 @@
 import type { Story } from '#shared/types.ts';
 import StateMark from '#frontend/src/shared/ui/StateMark.tsx';
 
+const NO_DESIGN_TIP = "This story has no screens to design: the Design column shows 'Not needed' and the design skills skip it. Nothing else changes.";
+
 // The ID line (with state mark, Frozen mark, and the No design needed and Benched toggles), the move and delete buttons, and the frozen note.
 export default function StoryHeader({ story: s, cls, frozen, onBench, onNoDesign, onMoveToProposed, onDelete }: {
   story: Story; cls: string; frozen: boolean;
@@ -14,10 +16,13 @@ export default function StoryHeader({ story: s, cls, frozen, onBench, onNoDesign
           <StateMark kind={cls} />
           {frozen && <span className="frozen-mark" id="frozenMark" title="Frozen: reference only">{'❄'} Frozen</span>}
           {onNoDesign && (
-            <label className="lock-toggle" title="This story has no screens to design: the Design column shows 'Not needed' and the design skills skip it. Nothing else changes.">
-              <input type="checkbox" id="noDesignToggle" checked={!!s.noDesign} disabled={frozen} onChange={(e) => onNoDesign(s.id, e.target.checked)} />
-              {' '}No design needed
-            </label>
+            <span className="toggle-tip-wrap">
+              <label className="lock-toggle">
+                <input type="checkbox" id="noDesignToggle" aria-describedby="noDesignTip" checked={!!s.noDesign} disabled={frozen} onChange={(e) => onNoDesign(s.id, e.target.checked)} />
+                {' '}No design needed
+              </label>
+              <span id="noDesignTip" className="toggle-tip" role="tooltip">{NO_DESIGN_TIP}</span>
+            </span>
           )}
           {onBench && (
             <label className="lock-toggle" title="Bench this story: the jois-story-explore and jois-story-propose skills ignore it. Nothing else changes.">

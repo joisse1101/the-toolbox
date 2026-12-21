@@ -331,7 +331,12 @@ legend { font-weight: 600; padding: 0 var(--space-2); }
 .suggestion-story { margin-bottom: var(--space-1); font-weight: 600; }
 .story-header { display: flex; align-items: center; gap: var(--space-3); justify-content: space-between; }
 .story-code { display: flex; align-items: center; gap: var(--space-3);}
-@media (max-width: 600px) { .story-header, .story-code { flex-wrap: wrap; } } /* the header controls wrap on a phone */
+@media (max-width: 600px) { .story-header, .story-code { flex-wrap: wrap; } }
+/* The No design needed tooltip: shown under the checkbox on hover and on keyboard focus (a title attribute does not show on focus). */
+.toggle-tip-wrap { position: relative; display: inline-flex; }
+.toggle-tip { display: none; position: absolute; top: 100%; left: 0; z-index: 2; box-sizing: border-box; width: max-content; max-width: 320px; margin-top: var(--space-1); padding: var(--space-2) var(--space-3); font: var(--text-xs) system-ui, sans-serif; font-weight: 400; white-space: normal; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-3); }
+.toggle-tip-wrap:hover .toggle-tip, .toggle-tip-wrap:focus-within .toggle-tip { display: block; }
+@media (max-width: 600px) { .toggle-tip { max-width: 240px; } } /* the header controls wrap on a phone */
 .story-code button { margin-left: auto; }
 .story-list .row-check { margin: 0 var(--space-2) 0 0; flex: none; }
 
