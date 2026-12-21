@@ -107,7 +107,7 @@
 .stories-search > div { min-width: 0; }
 @media (max-width: 600px) { .stories-search > .grow { flex-basis: 100%; } } /* the search takes a line, the filters wrap together under it */
 .table-wrap { overflow-x: auto; }
-@media (max-width: 600px) { .stories-view .stories-table { min-width: 1072px; } } /* a phone keeps every column and scrolls sideways to Design */
+.stories-view .stories-table { min-width: 1072px; } /* every column stays; a narrow window scrolls sideways to Design (TABLE_MIN_WIDTH in storiesColumns.ts) */
 .stories-table { table-layout: fixed; width: 100%; border-collapse: collapse; font-size: var(--text-sm); } /* widths come from the <col>s, so a dragged column changes only itself */
 .stories-table th, .stories-table td { padding: var(--space-1) var(--space-2); text-align: left; border-bottom: 1px solid var(--border); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stories-table th { position: relative; font-size: var(--text-sm); color: var(--muted); font-weight: 600; }

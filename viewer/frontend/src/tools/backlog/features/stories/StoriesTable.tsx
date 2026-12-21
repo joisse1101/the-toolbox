@@ -75,7 +75,7 @@ function DesignCell({ entry }: { entry: DesignEntry | undefined }) {
     <td title="">
       <span
         ref={mark} className={`design-mark ${DESIGN_CLASSES[entry.state]}`} tabIndex={0} aria-describedby={tipId}
-        onMouseEnter={openTip} onMouseLeave={closeSoon} onFocus={openTip} onBlur={() => { cancelClose(); setOpen(false); }}
+        onMouseEnter={openTip} onMouseLeave={closeSoon} onFocus={openTip} onClick={openTip} onBlur={() => { cancelClose(); setOpen(false); }}
       >
         <span aria-hidden="true">{DESIGN_ICONS[entry.state]}</span> {designLabel(entry.state)}
       </span>

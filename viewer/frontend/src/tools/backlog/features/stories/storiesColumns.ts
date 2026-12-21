@@ -10,6 +10,9 @@ export const COLUMNS: Column[] = [
 export const SIZED = COLUMNS.filter((c) => !c.fixed); // the columns a user can drag
 export const FIXED_TOTAL = COLUMNS.reduce((sum, c) => sum + (c.fixed ?? 0), 0);
 export const CHECK_WIDTH = 28; // the selection column: fixed, no handle
+// The table never gets narrower than this (ID 136, Points 96, Depends On 144, Design 128, tick 28, and 540 for Epic, Feature and Title),
+// so a phone keeps every column and scrolls sideways. backlog.css holds the same number as `min-width`.
+export const TABLE_MIN_WIDTH = 1072;
 export const COLUMN_LIMITS = { min: 48, max: 800 };
 export const COLUMN_DEFAULTS: Record<string, number> = { epic: 160, feature: 160, title: 380 };
 // When a column fitted to its text needs room, the others shrink to the minimum in this order.
