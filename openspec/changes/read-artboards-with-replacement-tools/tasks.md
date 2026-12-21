@@ -2,9 +2,9 @@
 
 ## 1. jois-story-plan
 
-- [ ] 1.1 In `toolkit/skills/jois-story-plan/SKILL.md`, add `mcp__claude-artifacts__read_file` to `allowed-tools`, and in the "Save the design copies" section name both read ways in step 1, say in steps 4 and 5 that a replacement-only session saves no copy (no `out_dir`, no write tool) and says so once, and report a missing tool only when the session has neither. Bump `version` and `last_updated`. Verify: `git diff` shows only those lines and `node --test toolkit/tests/story/plan-skill.test.mjs` still loads the skill.
-- [ ] 1.2 In `toolkit/tests/story/plan-skill.test.mjs`, add asserts that the skill names `Artifact` and `mcp__claude-artifacts__read_file`, lists the replacement tool in `allowed-tools`, and says no copy is saved with only the replacement tools. Verify: `node --test toolkit/tests/story/plan-skill.test.mjs` passes, and fails when the new wording is removed from a scratch copy of the skill.
-- [ ] 1.3 Docs task: modify `wiki/user-guide/viewer/Story-Skills.md` where the plan skill's design copies name only the Artifact tool. Verify: `python scripts/check_docs.py` passes.
+- [x] 1.1 In `toolkit/skills/jois-story-plan/SKILL.md`, add `mcp__claude-artifacts__read_file` to `allowed-tools`, and in the "Save the design copies" section name both read ways in step 1, say in steps 4 and 5 that a replacement-only session saves no copy (no `out_dir`, no write tool) and says so once, and report a missing tool only when the session has neither. Bump `version` and `last_updated`. Verify: `git diff` shows only those lines and `node --test toolkit/tests/story/plan-skill.test.mjs` still loads the skill.
+- [x] 1.2 In `toolkit/tests/story/plan-skill.test.mjs`, add asserts that the skill names `Artifact` and `mcp__claude-artifacts__read_file`, lists the replacement tool in `allowed-tools`, and says no copy is saved with only the replacement tools. Verify: `node --test toolkit/tests/story/plan-skill.test.mjs` passes, and fails when the new wording is removed from a scratch copy of the skill.
+- [x] 1.3 Docs task: modify `wiki/user-guide/viewer/Story-Skills.md` where the plan skill's design copies name only the Artifact tool. Verify: `python scripts/check_docs.py` passes.
 
 ## 2. jois-code commands
 
