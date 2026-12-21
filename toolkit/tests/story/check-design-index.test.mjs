@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { sampleTree, backlogPath, pathOf, putFile } from './helpers/backlog-tree.mjs';
 import { tempProject } from './helpers/temp-project.mjs';
 import { checkDesignIndex, formatCheck } from '../../skills/jois-story-design/check-design-index.mjs';
+import { loadBacklog, serializeBacklog } from '../../skills/jois-story-design/lib/backlog/model.mjs';
 
 const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../skills/jois-story-design/check-design-index.mjs');
 const AC_1_END = 'then it shows a streak of 3.';
@@ -215,4 +216,54 @@ test('canvases: a backlog with rows and no designs.json does not crash and lists
   const asJson = call(['sample', '--json']);
   assert.equal(asJson.status, 0);
   assert.deepEqual(JSON.parse(asJson.stdout).canvases, [{ canvas: 'habits-pages', kind: 'unresolved' }]);
+});
+
+// Marks a story as needing no design through the model that reads and writes the `No design` column.
+const markNoDesign = (root, id) => {
+  const file = pathOf(root, 'sample', 'backlog');
+  const backlog = loadBacklog(fs.readFileSync(file, 'utf8'), { initials: 'H1' });
+  backlog.stories.find((story) => story.code === id).noDesign = true;
+  fs.writeFileSync(file, serializeBacklog(backlog));
+};
+
+test('a marked story with no rows is skipped, not new, and is named by Title', () => {
+  const root = temp();
+  editBacklog(root, (t) => `${t.trimEnd()}\n${NEW_STORY}`);
+  assert.deepEqual(check(root).stale.new.map((s) => s.storyId), ['H1-HT-0003']);
+  markNoDesign(root, 'H1-HT-0003');
+  const r = check(root);
+  assert.equal(r.stale.stale, false);
+  assert.deepEqual(r.skipped, [{ storyId: 'H1-HT-0003', title: 'See the weekly streak' }]);
+  const text = formatCheck(r);
+  assert.match(text, /^no findings/);
+  assert.match(text, /skipped \(marked No design, left out of every check\): H1-HT-0003 "See the weekly streak"/);
+});
+
+test('a marked story with reworded rows is skipped, not changed', () => {
+  const root = temp();
+  editBacklog(root, (t) => t.replace(AC_1_END, 'then it shows 3 days.'));
+  assert.equal(check(root).stale.changed.length, 1);
+  markNoDesign(root, 'H1-HT-0001');
+  const r = check(root);
+  assert.equal(r.stale.changed.length, 0);
+  assert.deepEqual(r.skipped.map((s) => s.storyId), ['H1-HT-0001']);
+});
+
+test('a marked story with a criterion that has no artboard reports no coverage gap', () => {
+  const root = temp();
+  const file = designFile(root, 'design-index.csv');
+  const text = fs.readFileSync(file, 'utf8');
+  const noBoards = text.split(/\r?\n/).map((line) => (line.startsWith('H1-HT-0001,') && line.includes(AC_1_END) ? line.replace(/,main,[^,]*,/, ',main,,') : line)).join('\r\n');
+  fs.writeFileSync(file, noBoards);
+  assert.equal(check(root).coverage.noArtboard.length, 1);
+  markNoDesign(root, 'H1-HT-0001');
+  const r = check(root);
+  assert.equal(r.coverage.noArtboard.length, 0);
+  assert.equal(r.coverage.ok, true);
+});
+
+test('a backlog with no marked story has no skipped line', () => {
+  const r = check(temp());
+  assert.deepEqual(r.skipped, []);
+  assert.doesNotMatch(formatCheck(r), /skipped/);
 });

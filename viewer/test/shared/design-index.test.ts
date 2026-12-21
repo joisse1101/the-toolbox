@@ -244,3 +244,48 @@ test('resolveCanvas reports a name no file defines as unresolved', () => {
   assert.deepEqual(resolveCanvas('ghost-pages', byBacklog, 'habits'), { kind: 'unresolved', name: 'ghost-pages' });
   assert.deepEqual(resolveCanvas('ghost-pages', new Map(), 'habits'), { kind: 'unresolved', name: 'ghost-pages' });
 });
+
+// The backlog with the `No design` column, marked for the given story IDs.
+const markedBacklog = (ids: string[], extra = ''): ReturnType<typeof backlog> => {
+  const lines = [...LINES, ...(extra ? [extra] : [])];
+  const withColumn = lines.map((l, i) => (i === 0 ? `${l},No design` : `${l},${ids.some((id) => l.startsWith(`${id},`)) ? 'Yes' : ''}`));
+  return backlog(csvOf(...withColumn));
+};
+
+test('a marked story with no rows is not reported as new, an unmarked one still is', () => {
+  const extra = 'H1-H-0004,Habits,Streaks,Reset a streak,,1,,"AC1: Given a streak, when I reset it, then it is 0.",,,';
+  assert.deepEqual(compareIndex(index(), markedBacklog(['H1-H-0004'], extra), designs), { changed: [], missing: [], new: [], stale: false });
+  assert.deepEqual(compareIndex(index(), markedBacklog([], extra), designs).new, [{ storyId: 'H1-H-0004', title: 'Reset a streak' }]);
+});
+
+test('a marked story with reworded rows is not reported as changed, and one that is not marked is', () => {
+  const reworded = LINES[1].replace('streak of 3', 'streak of three');
+  const withReword = (ids: string[]) => {
+    const lines = [LINES[0], reworded, LINES[2], LINES[3]].map((l, i) => (i === 0 ? `${l},No design` : `${l},${ids.some((id) => l.startsWith(`${id},`)) ? 'Yes' : ''}`));
+    return backlog(csvOf(...lines));
+  };
+  assert.equal(compareIndex(index(), withReword([]), designs).changed.length, 1);
+  assert.deepEqual(compareIndex(index(), withReword(['H1-H-0001']), designs), { changed: [], missing: [], new: [], stale: false });
+});
+
+test('a marked story with rows is never reported as new or changed', () => {
+  const result = compareIndex(index(), markedBacklog(['H1-H-0001', 'H1-H-0002']), designs);
+  assert.deepEqual(result, { changed: [], missing: [], new: [], stale: false });
+});
+
+test('rows for an ID the backlog lacks are still missing when other stories are marked', () => {
+  const result = compareIndex(index(), markedBacklog(['H1-H-0001'], '').filter((s) => s.code !== 'H1-H-0002'), designs);
+  assert.deepEqual(result.missing, [{ storyId: 'H1-H-0002', title: 'See my best streak' }]);
+});
+
+test('checkCoverage skips the rows of a marked story and still reports an unmarked one', () => {
+  const gappy = buildDesignIndex([
+    row({ artboards: [] }),
+    row({ storyId: 'H1-H-0002', story: 'See my best streak', criterion: AC_BEST, artboards: [] }),
+  ]);
+  assert.equal(checkCoverage(gappy).noArtboard.length, 2);
+  assert.equal(checkCoverage(gappy, markedBacklog([])).noArtboard.length, 2);
+  const result = checkCoverage(gappy, markedBacklog(['H1-H-0001']));
+  assert.deepEqual(result.noArtboard.map((p) => p.storyId), ['H1-H-0002']);
+  assert.equal(checkCoverage(gappy, markedBacklog(['H1-H-0001', 'H1-H-0002'])).ok, true);
+});

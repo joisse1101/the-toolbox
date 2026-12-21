@@ -6,7 +6,8 @@
 // stale findings (changed, missing and new stories) and the coverage findings (a criterion with no
 // artboard; a failure criterion with no error artboard). A story is `new` only when it is in the scope of a designs.json entry, so a
 // migrated story whose canvas designs.json does not list is checked for changed and missing only. A missing design-index.csv counts
-// as no rows when designs.json exists; with neither file there is no design to check.
+// as no rows when designs.json exists; with neither file there is no design to check. A story marked No design (noDesign) is
+// skipped by every check, rows or none, and listed in a `skipped` line (and the `skipped` key of --json) by Title.
 // Exit codes, as read-diagrams.mjs has them: 0 when the check ran (findings or none, they are printed), 1 when it could not run
 // (an unreadable file, no backlog, no design), 2 for a wrong command line. An unresolved canvas name is information, not a failure. The data folder is the .plans folder in the current
 // folder (see lib/skill-support/resolve-data-dir.mjs). The jois-story-plan copy of this script is the same file.
@@ -16,7 +17,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadBacklog } from './lib/backlog/model.mjs';
 import { IndexError, parseDesignIndexCsv } from './lib/design/design-index-csv.mjs';
-import { buildDesignIndex, checkCoverage, compareIndex, parseDesigns, resolveCanvas } from './lib/skill-support/design-index.mjs';
+import { buildDesignIndex, checkCoverage, compareIndex, parseDesigns, resolveCanvas, storiesInDesigns } from './lib/skill-support/design-index.mjs';
 import { dataDirOrThrow } from './lib/skill-support/resolve-data-dir.mjs';
 import { initialsOf } from './lib/skill-support/backlog-initials.mjs';
 import { backlogDir, backlogFile } from './lib/storage/backlog-paths.mjs';
@@ -82,7 +83,12 @@ export function checkDesignIndex({ dataDir = dataDirOrThrow(), name }) {
     const found = resolveCanvas(canvas, designsByBacklog, backlog);
     return found.kind === 'unresolved' ? { canvas, kind: 'unresolved' } : { canvas, kind: found.kind, url: found.url };
   });
-  return { ok: true, backlog, stale: compareIndex(index, stories, designs), coverage: checkCoverage(index), canvases };
+  // A story marked No design is left out of every check above. It is listed so the caller can name it.
+  const indexed = new Set(rows.map((r) => r.storyId));
+  const skipped = [...new Set([...storiesInDesigns(stories, designs), ...stories.filter((s) => indexed.has(s.code))])]
+    .filter((s) => s.noDesign)
+    .map((s) => ({ storyId: s.code, title: s.title.trim() }));
+  return { ok: true, backlog, stale: compareIndex(index, stories, designs), coverage: checkCoverage(index, stories), skipped, canvases };
 }
 
 export function formatCheck(r) {
@@ -99,10 +105,12 @@ export function formatCheck(r) {
   for (const p of r.coverage.noErrorArtboard) lines.push(`no error artboard: ${p.storyId} "${p.story}": ${p.criterion}`);
   const count = lines.filter((l) => !l.startsWith('  ')).length;
   const summary = lines.length ? `${count} finding${count === 1 ? '' : 's'}:\n${lines.join('\n')}` : 'no findings: the index matches the backlog and every criterion has its artboards.';
+  const skipped = (r.skipped ?? []).map((s) => `${s.storyId} "${s.title}"`);
+  const skippedLine = skipped.length ? `\nskipped (marked No design, left out of every check): ${skipped.join(', ')}` : '';
   const canvases = r.canvases ?? [];
-  if (canvases.length === 0) return summary;
+  if (canvases.length === 0) return `${summary}${skippedLine}`;
   const canvasLines = canvases.map((c) => (c.kind === 'unresolved' ? `${c.canvas} -> unresolved on this machine` : c.kind === 'link' ? `${c.canvas} -> ${c.url} (old link)` : `${c.canvas} -> ${c.url}`));
-  return `${summary}\ncanvases:\n${canvasLines.map((l) => `  ${l}`).join('\n')}`;
+  return `${summary}${skippedLine}\ncanvases:\n${canvasLines.map((l) => `  ${l}`).join('\n')}`;
 }
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
