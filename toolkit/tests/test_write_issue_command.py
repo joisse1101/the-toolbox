@@ -60,8 +60,26 @@ def test_allowed_tools_export_and_zip_but_never_edit():
     assert "Bash(unzip *)" in allowed
 
 
-def test_version_is_1_5_0():
-    assert 'version: "1.5.0"' in _frontmatter()
+def test_version_is_1_5_2():
+    assert 'version: "1.5.2"' in _frontmatter()
+
+
+def test_allowed_tools_include_the_replacement_read_tool():
+    assert "mcp__claude-artifacts__read_file" in _allowed_line()
+
+
+def test_export_reads_boards_with_either_tool_and_saves_with_write_under_raw():
+    text = _text()
+    export = text.split("3. Let `<name>` be a lowercase slug", 1)[1].split("5. Run `node", 1)[0]
+
+    assert "With the Artifact tool, read each named artboard" in export
+    assert "use `mcp__claude-artifacts__read_file` with the canvas link (without any `#artboard-...` part) as `slug`" in export
+    assert "it returns the text and saves nothing, so save each board with `Write` as `.scratch/<name>-design/raw/<stem>.dc.html`" in export
+    assert "(with `read_file`, save it with `Write` under `raw/`)" in export
+    assert "(with `read_file`, save it with `Write`)" in export
+    assert "wraps the text in an `untrusted-document-...` tag that is not part of the file, so save only the text inside that tag" in export
+    assert "Save each of these files without the tag too, as in item 3." in export
+    assert "When the session has neither tool, name the artboards, say the session cannot open a canvas link, present no draft and end the turn." in export
 
 
 def test_exit_code_3_asks_for_the_canvas_export_and_ends_the_turn():

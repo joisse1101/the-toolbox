@@ -1,0 +1,3 @@
+- archive: which change to archive | the one named in the argument | read-artboards-with-replacement-tools | the run command passed the name
+- archive: sync the delta specs into the main specs | sync now, archive without syncing, cancel | sync now | run mode answers yes without asking
+- archive: commit the archive without a confirmation word | commit now, wait for the word | commit now | run mode on branch feat/read-artifacts, not main or master

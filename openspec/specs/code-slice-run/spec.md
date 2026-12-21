@@ -47,19 +47,23 @@ The run SHALL start each stage with the Skill tool in the main session, passing 
 - **THEN** it calls the Skill tool on `jois-code:apply` with the slice and the run mode, and does not dispatch a task agent itself
 
 ### Requirement: Run checks the Artifact tool before a designed slice
-When a task of the slice has a `Design:` line naming an artboard that the slice read script reports `no copy` for, the run SHALL check that the session has the Artifact tool before the first stage. Without it, the run SHALL stop before any stage, name the artboards with no copy, and say that apply and validate need the tool to open them, so the run needs an interactive session or a fresh run of plan to save the copies.
+When a task of the slice has a `Design:` line naming an artboard that the slice read script reports `no copy` for, the run SHALL check that the session can open a canvas link, with the `Artifact` tool or with `mcp__claude-artifacts__read_file`, before the first stage. Without either, the run SHALL stop before any stage, name the artboards with no copy, and say that apply and validate need a tool to open them, so the run needs an interactive session or a fresh run of plan to save the copies.
 
 #### Scenario: Headless session
-- **WHEN** the run starts in a session without the Artifact tool on a slice with a `Design:` artboard that has no copy
+- **WHEN** the run starts in a session with neither the `Artifact` tool nor `mcp__claude-artifacts__read_file` on a slice with a `Design:` artboard that has no copy
 - **THEN** it runs no stage, names that artboard and says why
 
+#### Scenario: Replacement tools only
+- **WHEN** the run starts in a session that has `mcp__claude-artifacts__read_file` and no `Artifact` tool, on a slice with a `Design:` artboard that has no copy
+- **THEN** the run does not stop for a missing tool and starts its first stage
+
 #### Scenario: Every artboard has a copy
-- **WHEN** the run starts in a session without the Artifact tool and every `Design:` artboard of the slice has a copy
-- **THEN** the run does not require the Artifact tool and starts its first stage
+- **WHEN** the run starts in a session with neither tool and every `Design:` artboard of the slice has a copy
+- **THEN** the run does not require either tool and starts its first stage
 
 #### Scenario: Backend-only slice
 - **WHEN** no task of the slice has a `Design:` line
-- **THEN** the run does not require the Artifact tool
+- **THEN** the run does not require either tool
 
 ### Requirement: Run fixes failed claims for at most two rounds
 When validate reports a `not met` claim, the run SHALL start apply in fix mode and then validate again. A fix round started for open review comments SHALL count in the same total. It SHALL do at most two fix rounds per run, whatever started them. When a claim is still `not met`, or a bug or quality entry is still `open`, after the second round, the run SHALL stop and name each such claim or entry with its evidence.
@@ -156,3 +160,4 @@ The run SHALL stop and name the entry when `review-comments.md` holds an entry o
 #### Scenario: Story change pending
 - **WHEN** the file holds a story-change entry with the status `proposed` and an `open` bug entry
 - **THEN** the run starts no stage, names the story-change entry and says to plan again
+

@@ -13,10 +13,21 @@ const storyChanges = fs.readFileSync(new URL('../../../viewer/shared/guidelines/
 test('the skill is named jois-story-plan, versioned, and allows only its seven scripts, the init script and the file tools', () => {
   const meta = frontmatter(skill);
   assert.equal(meta.name, 'jois-story-plan');
-  assert.match(body, /metadata:\n  version: "1\.20\.0"\n  last_updated: "2026-12-19"/);
+  assert.match(body, /metadata:\n  version: "1\.20\.1"\n  last_updated: "2026-12-21"/);
   assert.deepEqual(meta['allowed-tools'].split(/,\s*/).sort(), [
-    'Artifact', 'AskUserQuestion', 'Bash(git add *slices*)', 'Bash(git check-ignore:*)', 'Bash(git commit:*)', 'Bash(git rev-parse:*)', 'Bash(node *bundle-artboard.mjs*)', 'Bash(node *check-design-index.mjs*)', 'Bash(node *init-plans.mjs*)', 'Bash(node *read-context-map.mjs*)', 'Bash(node *read-diagrams.mjs*)', 'Bash(node *write-context-map.mjs*)', 'Bash(node *write-diagram.mjs*)', 'Bash(node *write-freeze.mjs*)', 'Glob', 'Grep', 'Read', 'Skill',
+    'Artifact', 'AskUserQuestion', 'Bash(git add *slices*)', 'Bash(git check-ignore:*)', 'Bash(git commit:*)', 'Bash(git rev-parse:*)', 'Bash(node *bundle-artboard.mjs*)', 'Bash(node *check-design-index.mjs*)', 'Bash(node *init-plans.mjs*)', 'Bash(node *read-context-map.mjs*)', 'Bash(node *read-diagrams.mjs*)', 'Bash(node *write-context-map.mjs*)', 'Bash(node *write-diagram.mjs*)', 'Bash(node *write-freeze.mjs*)', 'Glob', 'Grep', 'Read', 'Skill', 'mcp__claude-artifacts__read_file',
   ]);
+});
+
+test('the design copies step names both read tools, saves no copy with only the replacement tool, and reports a missing tool only with neither', () => {
+  const meta = frontmatter(skill);
+  assert.ok(meta['allowed-tools'].split(/,\s*/).includes('mcp__claude-artifacts__read_file'), 'the replacement read tool is allowed');
+  const step = /## Save the design copies([\s\S]*?)\n## Verify before the freeze/.exec(body)[1];
+  assert.match(step, /With the `Artifact` tool, read each stem/);
+  assert.match(step, /`mcp__claude-artifacts__read_file` with the canvas link \(without any `#artboard-\.\.\.` part\) as `slug`/);
+  assert.match(step, /only `mcp__claude-artifacts__read_file`[\s\S]*saves no copy/);
+  assert.match(step, /A session with neither tool cannot read a board/);
+  assert.match(step, /Report a missing tool only when the session has neither/);
 });
 
 test('every script the skill names exists in the skill folder, and none of its own scripts imports outside it', () => {
