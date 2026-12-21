@@ -107,6 +107,7 @@
 .stories-search > div { min-width: 0; }
 @media (max-width: 600px) { .stories-search > .grow { flex-basis: 100%; } } /* the search takes a line, the filters wrap together under it */
 .table-wrap { overflow-x: auto; }
+@media (max-width: 600px) { .stories-view .stories-table { min-width: 1072px; } } /* a phone keeps every column and scrolls sideways to Design */
 .stories-table { table-layout: fixed; width: 100%; border-collapse: collapse; font-size: var(--text-sm); } /* widths come from the <col>s, so a dragged column changes only itself */
 .stories-table th, .stories-table td { padding: var(--space-1) var(--space-2); text-align: left; border-bottom: 1px solid var(--border); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stories-table th { position: relative; font-size: var(--text-sm); color: var(--muted); font-weight: 600; }
@@ -191,7 +192,7 @@ legend { font-weight: 600; padding: 0 var(--space-2); }
 .design-tip p, .design-tip ul { margin: 0; }
 .design-tip-summary { font-weight: 600; }
 .design-tip-section { margin-top: var(--space-2); }
-.design-tip-next { margin-top: var(--space-3); }
+.design-tip .design-tip-next { margin-top: var(--space-3); } /* more specific than `.design-tip p`, which clears paragraph margins */
 .design-tip-heading { color: var(--muted); }
 .design-tip ul { padding-left: var(--space-4); }
 @media (max-width: 600px) { .design-tip { max-width: 240px; } } /* a phone tooltip is narrower */
@@ -331,7 +332,7 @@ legend { font-weight: 600; padding: 0 var(--space-2); }
 .suggestion-story { margin-bottom: var(--space-1); font-weight: 600; }
 .story-header { display: flex; align-items: center; gap: var(--space-3); justify-content: space-between; }
 .story-code { display: flex; align-items: center; gap: var(--space-3);}
-@media (max-width: 600px) { .story-header, .story-code { flex-wrap: wrap; } }
+@media (max-width: 600px) { .story-header, .story-code, .story-actions { flex-wrap: wrap; } }
 /* The No design needed tooltip: shown under the checkbox on hover and on keyboard focus (a title attribute does not show on focus). */
 .toggle-tip-wrap { position: relative; display: inline-flex; }
 .toggle-tip { display: none; position: absolute; top: 100%; left: 0; z-index: 2; box-sizing: border-box; width: max-content; max-width: 320px; margin-top: var(--space-1); padding: var(--space-2) var(--space-3); font: var(--text-xs) system-ui, sans-serif; font-weight: 400; white-space: normal; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--shadow-3); }
