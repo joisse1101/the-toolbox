@@ -17,6 +17,7 @@
 
 - [x] 3.1 In `toolkit/commands/jois-git/write-issue.md`, add `mcp__claude-artifacts__read_file` to `allowed-tools`, and rewrite the export step (items 3 and 4) so the replacement path reads each board, `project/canvas.json` and `bundle.css` with `read_file` and saves the text with `Write` under `.scratch/<name>-design/raw/`, and stops with a report only when the session has neither tool. Bump `version` and `last_updated`. Verify: `git diff` shows only those lines, and the bundle step 5 is unchanged.
 - [x] 3.2 In `toolkit/tests/test_write_issue_command.py`, add asserts for the replacement tool in `allowed-tools`, both read ways in the export step, the `Write` save under `raw/`, and the neither-tool stop. Verify: `cd toolkit; python -m pytest tests/test_write_issue_command.py` passes.
+- [x] 3.3 Found in the live read of a mock canvas: `read_file` wraps the text it returns in an `untrusted-document-...` tag that is not part of the file. In `toolkit/commands/jois-git/write-issue.md` export items 3 and 4, say each file is saved with `Write` without that tag, and add an assert for it to `toolkit/tests/test_write_issue_command.py`. Bump `version` to the next patch. Verify: `cd toolkit; python -m pytest tests/test_write_issue_command.py` passes.
 
 ## 4. Live test in the mock repo
 

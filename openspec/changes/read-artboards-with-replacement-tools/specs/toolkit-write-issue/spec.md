@@ -39,7 +39,7 @@ The command SHALL read each board, `project/canvas.json` and the design system's
 
 #### Scenario: Replacement tools only
 - **WHEN** the session has `mcp__claude-artifacts__read_file` and no `Artifact` tool
-- **THEN** the command SHALL read each board, `project/canvas.json` and `bundle.css` with `read_file`, SHALL save each as a file under `.scratch/<name>-design/raw/` with `Write`, and SHALL run the bundle script on those files as usual
+- **THEN** the command SHALL read each board, `project/canvas.json` and `bundle.css` with `read_file`, SHALL save each as a file under `.scratch/<name>-design/raw/` with `Write` without the wrapper tag that `read_file` adds around the text, and SHALL run the bundle script on those files as usual
 
 #### Scenario: Neither tool
 - **WHEN** the session has neither the `Artifact` tool nor `mcp__claude-artifacts__read_file`
