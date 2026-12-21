@@ -8,13 +8,13 @@
 
 ## 2. Design state
 
-- [ ] 2.1 In design-status.ts add the `notNeeded` state: label "Not needed", rank after Designed, an entry for every marked story (mark wins, built without the index), and its tooltip ending "Next: plan the story with jois-story-plan." Verify with tests in viewer/test/frontend/design-status.test.ts for label, tooltip, sort rank, mark over rows, marked story with no rows and with an empty row list.
-- [ ] 2.2 In StoriesTable.tsx and backlog.css show the Not needed mark (icon, word, muted colour, tooltip, 240 px phone tooltip) and make the table scroll sideways on a phone, following the design files. Verify with `npm run build`, `npm run typecheck` and the checks in group 4.
+- [x] 2.1 In design-status.ts add the `notNeeded` state: label "Not needed", rank after Designed, an entry for every marked story (mark wins, built without the index), and its tooltip ending "Next: plan the story with jois-story-plan." Verify with tests in viewer/test/frontend/design-status.test.ts for label, tooltip, sort rank, mark over rows, marked story with no rows and with an empty row list.
+- [x] 2.2 In StoriesTable.tsx and backlog.css show the Not needed mark (icon, word, muted colour, tooltip, 240 px phone tooltip) and make the table scroll sideways on a phone, following the design files. Verify with `npm run build`, `npm run typecheck` and the checks in group 4.
 
 ## 3. Editor toggle
 
-- [ ] 3.1 Add the "No design needed" checkbox with its tooltip to StoryHeader.tsx, a handler prop on StoryForm.tsx, and the handler in EditorTab.tsx (`d.noDesign = on`); disabled on a frozen story with the saved value shown; wrap the header controls on a phone in backlog.css. Verify with `npm run typecheck` and `npm run lint` from viewer/, and the page check in group 4.
-- [ ] 3.2 Docs task: modified wiki/user-guide/viewer/Viewer-Guide.md (the checkbox, the fourth Design state, the sort order, the phone layout) and modified wiki/contributing/viewer/architecture/Portal.md (design-status.ts and the toggle). Verify with `python scripts/check_docs.py`.
+- [x] 3.1 Add the "No design needed" checkbox with its tooltip to StoryHeader.tsx, a handler prop on StoryForm.tsx, and the handler in EditorTab.tsx (`d.noDesign = on`); disabled on a frozen story with the saved value shown; wrap the header controls on a phone in backlog.css. Verify with `npm run typecheck` and `npm run lint` from viewer/, and the page check in group 4.
+- [x] 3.2 Docs task: modified wiki/user-guide/viewer/Viewer-Guide.md (the checkbox, the fourth Design state, the sort order, the phone layout) and modified wiki/contributing/viewer/architecture/Portal.md (design-status.ts and the toggle). Verify with `python scripts/check_docs.py`.
 
 ## 4. Integration
 

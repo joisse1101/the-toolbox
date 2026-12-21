@@ -11,7 +11,10 @@ import type { Story } from '#shared/types.ts';
 import { designLabel, designTooltip } from './design-status.ts';
 import type { DesignEntry, DesignState } from './design-status.ts';
 
-const DESIGN_ICONS: Record<DesignState, string> = { designed: '✓', outdated: '↻', gaps: '⚠' };
+const DESIGN_ICONS: Record<DesignState, string> = { designed: '✓', outdated: '↻', gaps: '⚠', notNeeded: '○' };
+
+// The CSS class of each state: kebab-case, because the state names are camelCase.
+const DESIGN_CLASSES: Record<DesignState, string> = { designed: 'designed', outdated: 'outdated', gaps: 'gaps', notNeeded: 'not-needed' };
 
 const TIP_GAP = 6;
 const TIP_CLOSE_DELAY_MS = 150; // lets the pointer cross the gap from the mark into the tooltip
@@ -69,7 +72,7 @@ function DesignCell({ entry }: { entry: DesignEntry | undefined }) {
   return (
     <td title="">
       <span
-        ref={mark} className={`design-mark ${entry.state}`} tabIndex={0} aria-describedby={tipId}
+        ref={mark} className={`design-mark ${DESIGN_CLASSES[entry.state]}`} tabIndex={0} aria-describedby={tipId}
         onMouseEnter={openTip} onMouseLeave={closeSoon} onFocus={openTip} onBlur={() => { cancelClose(); setOpen(false); }}
       >
         <span aria-hidden="true">{DESIGN_ICONS[entry.state]}</span> {designLabel(entry.state)}

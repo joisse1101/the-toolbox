@@ -3,9 +3,9 @@ import type { DesignIndexRow } from '#shared/design/design-index-csv.ts';
 import { buildDesignIndex, checkCoverage, compareIndex } from '#shared/skill-support/design-index.ts';
 
 // The design state of a story for the Stories tab. Pure: the rows of `design-index.csv` and the backlog's stories come in,
-// one entry per story that has rows comes out. A story with no rows has no entry.
+// one entry per story that has rows, or that is marked as needing no design, comes out. Any other story has no entry.
 
-export type DesignState = 'designed' | 'outdated' | 'gaps';
+export type DesignState = 'designed' | 'outdated' | 'gaps' | 'notNeeded';
 export type GapReason = 'no-artboard' | 'no-error-artboard';
 
 export interface DesignGap {
@@ -23,10 +23,10 @@ export interface DesignEntry {
   gaps: DesignGap[];
 }
 
-const LABELS: Record<DesignState, string> = { designed: 'Designed', outdated: 'Out of date', gaps: 'Gaps' };
+const LABELS: Record<DesignState, string> = { designed: 'Designed', outdated: 'Out of date', gaps: 'Gaps', notNeeded: 'Not needed' };
 
-// Sort ranks as strings, because sortStories compares text: out of date first, then gaps, then designed. No entry is blank.
-const RANKS: Record<DesignState, string> = { outdated: '1', gaps: '2', designed: '3' };
+// Sort ranks as strings, because sortStories compares text: out of date first, then gaps, then designed, then not needed. No entry is blank.
+const RANKS: Record<DesignState, string> = { outdated: '1', gaps: '2', designed: '3', notNeeded: '4' };
 
 export function designLabel(state: DesignState): string {
   return LABELS[state];
@@ -36,8 +36,9 @@ export function designSortValue(entry: DesignEntry | undefined): string {
   return entry ? RANKS[entry.state] : '';
 }
 
-// Out of date wins over gaps: a story that changed after its design needs the design redone before its gaps matter. Rows for
-// an ID the backlog lacks get no entry, and an empty designs list keeps compareIndex from reporting stories as new.
+// Out of date wins over gaps: a story that changed after its design needs the design redone before its gaps matter. A story marked
+// as needing no design is Not needed whatever its rows say, and has an entry even with no rows. Rows for an ID the backlog lacks
+// get no entry, and an empty designs list keeps compareIndex from reporting stories as new.
 export function designStates(rows: readonly DesignIndexRow[], stories: readonly Story[]): Map<string, DesignEntry> {
   const index = buildDesignIndex(rows);
   const comparison = compareIndex(index, stories, []);
@@ -45,7 +46,7 @@ export function designStates(rows: readonly DesignIndexRow[], stories: readonly 
   const entries = new Map<string, DesignEntry>();
   for (const { storyId } of index.stories) {
     const story = stories.find((s) => s.code === storyId);
-    if (!story) continue;
+    if (!story || story.noDesign) continue;
     const gaps: DesignGap[] = [
       ...coverage.noArtboard.filter((p) => p.storyId === storyId).map((p): DesignGap => ({ criterion: p.criterion, reason: 'no-artboard' })),
       ...coverage.noErrorArtboard.filter((p) => p.storyId === storyId).map((p): DesignGap => ({ criterion: p.criterion, reason: 'no-error-artboard' })),
@@ -57,6 +58,10 @@ export function designStates(rows: readonly DesignIndexRow[], stories: readonly 
     }
     const state: DesignState = gaps.length > 0 ? 'gaps' : 'designed';
     entries.set(storyId, { state, title: story.title.trim(), retitled: false, oldTitle: null, removed: [], added: [], gaps });
+  }
+  for (const story of stories) {
+    if (!story.noDesign || !story.code) continue;
+    entries.set(story.code, { state: 'notNeeded', title: story.title.trim(), retitled: false, oldTitle: null, removed: [], added: [], gaps: [] });
   }
   return entries;
 }
@@ -71,6 +76,13 @@ export interface DesignTooltip {
 export function designTooltip(entry: DesignEntry): DesignTooltip {
   if (entry.state === 'designed') {
     return { summary: 'The design is complete: every criterion has artboards and the index matches the story.', sections: [], next: 'Next: plan the story with jois-story-plan.' };
+  }
+  if (entry.state === 'notNeeded') {
+    return {
+      summary: 'This story is marked as needing no design.',
+      sections: [{ heading: 'The design skills skip it, and any design rows it already has are ignored.', items: [] }],
+      next: 'Next: plan the story with jois-story-plan.',
+    };
   }
   const next = 'Next: update the design with jois-story-design.';
   if (entry.state === 'outdated') {

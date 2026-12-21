@@ -26,7 +26,7 @@ const distinct = (values: string[]) => [...new Set(values.map((v) => v.trim()).f
 // The proposed tab passes no suggestions, so it needs no suggestion handlers.
 const noop = () => {};
 
-export default function StoryForm({ story: s, stories, problems, others, suggestions = [], backlogs, focusRequest, onFocused, onEdit, onCommitEpic, onOpen, onApplySuggestion = noop, onDismissSuggestion = noop, onMoveToProposed, onDelete, onBench }: {
+export default function StoryForm({ story: s, stories, problems, others, suggestions = [], backlogs, focusRequest, onFocused, onEdit, onCommitEpic, onOpen, onApplySuggestion = noop, onDismissSuggestion = noop, onMoveToProposed, onDelete, onBench, onNoDesign }: {
   story: Story;
   stories: Story[];
   problems: Map<number, string[]>;
@@ -43,6 +43,7 @@ export default function StoryForm({ story: s, stories, problems, others, suggest
   onMoveToProposed?: (story: Story) => void;
   onDelete?: () => void;
   onBench?: (id: number, on: boolean) => void;
+  onNoDesign?: (id: number, on: boolean) => void;
 }) {
   useEffect(() => {
     if (!focusRequest) return;
@@ -90,7 +91,7 @@ export default function StoryForm({ story: s, stories, problems, others, suggest
       className={`card story-form${cls === 'incomplete' ? ' incomplete' : ''}${cls === 'warn' ? ' warn' : ''}${frozen ? ' frozen' : ''}`}
       onKeyDown={(e) => onNavKeyDown(e, s)}
     >
-      <StoryHeader story={s} cls={cls} frozen={frozen} onBench={onBench} onMoveToProposed={onMoveToProposed} onDelete={onDelete} />
+      <StoryHeader story={s} cls={cls} frozen={frozen} onBench={onBench} onNoDesign={onNoDesign} onMoveToProposed={onMoveToProposed} onDelete={onDelete} />
 
       {wholeStory.length > 0 && (
         <fieldset>
