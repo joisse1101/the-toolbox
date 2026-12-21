@@ -9,22 +9,17 @@ This page says how the pages in `wiki/` are written, so that every page reads th
 
 Each page is one kind, and its kind decides its shape.
 
-- **Home** (`Home.md`) links every page with a one-line purpose, grouped by audience.
-- **Sidebar** (`_Sidebar.md`) lists every page once, in reading order.
-- **Overview** says what a feature does and how to use it.
-- **Guide** gives numbered steps for one task.
-- **Reference** holds the facts a reader looks up, as tables: settings, limits, endpoints and data files.
-- **Design** says how a part works and why.
-- **Contributor page** tells someone who changes the code how to set up, test and find their way, like this page.
+- **Home** (`Home.md`) links every page with a one-line purpose, sorted as the next section says.
+- **Sidebar** (`_Sidebar.md`) lists every page once, in reading order, sorted the same way.
+- **User page** says what a feature does and how to use it, with numbered steps for each task. It opens with a `| I want to | Do this |` table.
+- **Contributor page** tells someone who changes the code what they need to know. It holds the reference facts a reader looks up, as tables: settings, limits, endpoints and data files. It says how a part works and why, in a `## Current design` section that any change to the design edits. Below that section, `/jois-code:archive` records each finished piece of work in its own block between two `archive:` comment lines. Those blocks are history that only archive writes, so never edit one by hand. Pages for the whole repo, such as setup, testing and the repository layout, are contributor pages too, like this page.
 - **Glossary** (`Glossary.md`) gives each term a plain-English meaning, one `###` entry per term under a `##` area.
 
-A topic with more than one page gets a folder named for the topic in lowercase words joined by `-`. Its `overview.md` opens with a `| I want to | Do this |` table. Its `design.md` opens with a `## Current design` section, which any change to the design edits. Below that section, `/jois-code:archive` records each finished piece of work in its own block between two `archive:` comment lines. Those blocks are history that only archive writes, so never edit one by hand.
+A topic has one user page and one contributor page, so a reader finds what they need without reading the other reader's facts. A topic with no user or no contributor audience has only the page it needs.
 
 ## Audience
 
-Every page is written for one of two readers. A person who uses the project wants to get a task done, and a person who contributes wants to change the code without breaking something else. The starter Home has one section for each, so each reader finds their pages without reading through the other's.
-
-When Home has both sections, the `## Using` section links overview and guide pages, and a topic that is still one flat page. The `## Contributing` section links reference, design and contributor pages, this one included. `/jois-code:archive` finds the two headings by their first word and puts each new page's link in the right section, so keep both headings while Home is split this way. A Home grouped another way, such as by area, says so under the project's conventions below, and archive then puts each new link next to the other pages of its folder.
+Every page is written for one of two readers. A person who uses the project wants to get a task done, and a person who contributes wants to change the code without breaking something else. Each reader gets a folder of their own, so they find their pages without reading through the other's. The next section says where each page goes.
 
 ## Sorting the pages
 
@@ -105,7 +100,7 @@ A paragraph keeps a "because" or a "so" next to what it connects, which a list o
 
 ## Glossary
 
-When `Glossary.md` exists, link the first use of a term on each page to its entry instead of defining the term again. The link names the glossary by its path from the page and the entry by its heading, so a page inside a topic folder starts the link with `../`:
+When `Glossary.md` exists, link the first use of a term on each page to its entry instead of defining the term again. The link names the glossary by its path from the page and the entry by its heading, so a page inside a folder starts the link with one `../` for each folder level it sits below `wiki/`:
 
 ```markdown
 A [gateway](../Glossary.md#gateway) forwards requests from another device.
