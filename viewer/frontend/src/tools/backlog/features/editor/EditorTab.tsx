@@ -53,6 +53,7 @@ export default function EditorTab({
               story={selected} stories={stories} problems={problems} others={others} suggestions={selectedUnits} backlogs={backlogs} focusRequest={focusRequest}
               onFocused={onFocused} onEdit={actions.editStory} onCommitEpic={actions.commitEpic} onOpen={actions.selectStory}
               onApplySuggestion={onApplySuggestion} onDismissSuggestion={onDismissSuggestion} onMoveToProposed={onMoveToProposed} onDelete={actions.deleteSelected}
+              onNoDesign={(id, on) => actions.editStory(id, (d) => { d.noDesign = on; })}
             />
           )}
           <ResizeHandle className="list-divider" {...list.handleProps} />

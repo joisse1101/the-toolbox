@@ -11,9 +11,13 @@ import type { Story } from '#shared/types.ts';
 import { designLabel, designTooltip } from './design-status.ts';
 import type { DesignEntry, DesignState } from './design-status.ts';
 
-const DESIGN_ICONS: Record<DesignState, string> = { designed: '✓', outdated: '↻', gaps: '⚠' };
+const DESIGN_ICONS: Record<DesignState, string> = { designed: '✓', outdated: '↻', gaps: '⚠', notNeeded: '○' };
 
-const TIP_GAP = 6;
+// The CSS class of each state: kebab-case, because the state names are camelCase.
+const DESIGN_CLASSES: Record<DesignState, string> = { designed: 'designed', outdated: 'outdated', gaps: 'gaps', notNeeded: 'not-needed' };
+
+const TIP_GAP = 4; // the gap between the cell and its tooltip (space-1)
+const TIP_EDGE = 12; // the least room kept between the tooltip and the window edge
 const TIP_CLOSE_DELAY_MS = 150; // lets the pointer cross the gap from the mark into the tooltip
 
 // The Design cell: the state's word with an icon, so colour is not the only sign. The mark takes keyboard focus. Its tooltip is a
@@ -42,10 +46,11 @@ function DesignCell({ entry }: { entry: DesignEntry | undefined }) {
     const tip = tipEl.current;
     if (!open || !markEl || !tip) return;
     tip.showPopover();
-    const rect = markEl.getBoundingClientRect();
+    // Anchored under the cell and right-aligned to it, kept inside the window.
+    const rect = (markEl.closest('td') ?? markEl).getBoundingClientRect();
     const fitsBelow = rect.bottom + TIP_GAP + tip.offsetHeight <= window.innerHeight;
     const top = fitsBelow ? rect.bottom + TIP_GAP : Math.max(0, rect.top - TIP_GAP - tip.offsetHeight);
-    const left = Math.max(0, Math.min(rect.left, window.innerWidth - tip.offsetWidth));
+    const left = Math.max(0, Math.min(rect.right - tip.offsetWidth, window.innerWidth - tip.offsetWidth - TIP_EDGE));
     tip.style.top = `${top}px`;
     tip.style.left = `${left}px`;
     const close = () => setOpen(false);
@@ -69,8 +74,8 @@ function DesignCell({ entry }: { entry: DesignEntry | undefined }) {
   return (
     <td title="">
       <span
-        ref={mark} className={`design-mark ${entry.state}`} tabIndex={0} aria-describedby={tipId}
-        onMouseEnter={openTip} onMouseLeave={closeSoon} onFocus={openTip} onBlur={() => { cancelClose(); setOpen(false); }}
+        ref={mark} className={`design-mark ${DESIGN_CLASSES[entry.state]}`} tabIndex={0} aria-describedby={tipId}
+        onMouseEnter={openTip} onMouseLeave={closeSoon} onFocus={openTip} onClick={openTip} onBlur={() => { cancelClose(); setOpen(false); }}
       >
         <span aria-hidden="true">{DESIGN_ICONS[entry.state]}</span> {designLabel(entry.state)}
       </span>

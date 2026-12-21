@@ -16,7 +16,7 @@ import StoriesTable from './StoriesTable.tsx';
 import type { MigrateFlow } from '#frontend/src/tools/backlog/shared/useMigrateFlow.ts';
 import type { Column } from './storiesColumns.ts';
 import {
-  COLUMNS, SIZED, FIXED_TOTAL, CHECK_WIDTH, COLUMN_LIMITS, COLUMN_DEFAULTS, SHRINK_ORDER, fittedWidth,
+  COLUMNS, SIZED, FIXED_TOTAL, CHECK_WIDTH, TABLE_MIN_WIDTH, COLUMN_LIMITS, COLUMN_DEFAULTS, SHRINK_ORDER, fittedWidth,
 } from './storiesColumns.ts';
 import { useConfirm } from '#frontend/src/shared/hooks/useConfirm.ts';
 import usePanelSizes from '#frontend/src/shared/hooks/usePanelSizes.ts';
@@ -57,7 +57,7 @@ export default function StoriesTab({ stories, headers, problems, checked, lastCh
   const widthOf = ({ key, fixed }: Column) => fixed ?? shown[key]! + (key === 'title' ? spare : 0);
 
   useEffect(() => {
-    const measure = () => setAvailable(wrap.current!.clientWidth ? wrap.current!.clientWidth - CHECK_WIDTH - FIXED_TOTAL : Infinity);
+    const measure = () => setAvailable(wrap.current!.clientWidth ? Math.max(wrap.current!.clientWidth, TABLE_MIN_WIDTH) - CHECK_WIDTH - FIXED_TOTAL : Infinity);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(wrap.current!);

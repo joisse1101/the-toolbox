@@ -86,11 +86,54 @@ test('a story with no rows has no entry, and rows for an unknown ID get none', (
   assert.equal(orphan.has('H1-H-0009'), false);
 });
 
-test('labels and sort values follow out of date, gaps, designed, then none', () => {
-  assert.deepEqual((['outdated', 'gaps', 'designed'] as const).map(designLabel), ['Out of date', 'Gaps', 'Designed']);
+test('labels and sort values follow out of date, gaps, designed, not needed, then none', () => {
+  assert.deepEqual((['outdated', 'gaps', 'designed', 'notNeeded'] as const).map(designLabel), ['Out of date', 'Gaps', 'Designed', 'Not needed']);
+  assert.equal(designSortValue(designStates([], markNoDesign()).get('H1-H-0001')), '4');
   const entries = designStates(rowsOf(DESIGNED), stories());
   assert.equal(designSortValue(entries.get('H1-H-0001')), '3');
   assert.equal(designSortValue(undefined), '');
+});
+
+const markNoDesign = (csv = BACKLOG, id = 'H1-H-0001') => stories(csv).map((s) => (s.code === id ? { ...s, noDesign: true } : s));
+
+test('a marked story is Not needed over Designed rows', () => {
+  const entry = designStates(rowsOf(DESIGNED), markNoDesign()).get('H1-H-0001');
+  assert.equal(entry?.state, 'notNeeded');
+  assert.equal(designStates(rowsOf(DESIGNED), markNoDesign()).get('H1-H-0002')?.state, 'designed');
+});
+
+test('a marked story is Not needed over Out of date rows', () => {
+  const reworded = BACKLOG.replace('then it shows a streak of 3.', 'then it shows a streak of 3 days.');
+  const entry = designStates(rowsOf(DESIGNED), markNoDesign(reworded)).get('H1-H-0001');
+  assert.deepEqual(entry, { state: 'notNeeded', title: 'See my streak', retitled: false, oldTitle: null, removed: [], added: [], gaps: [] });
+});
+
+test('a marked story with no rows has an entry', () => {
+  const entries = designStates(rowsOf(DESIGNED.slice(0, 2)), markNoDesign(BACKLOG, 'H1-H-0002'));
+  assert.equal(entries.get('H1-H-0002')?.state, 'notNeeded');
+});
+
+test('a marked story has an entry when the row list is empty', () => {
+  const entries = designStates([], markNoDesign());
+  assert.equal(entries.size, 1);
+  assert.equal(entries.get('H1-H-0001')?.state, 'notNeeded');
+});
+
+test('a marked story with no ID has no entry, so its Design cell stays blank', () => {
+  const [first] = markNoDesign();
+  const entries = designStates([], [{ ...first!, code: '' }]);
+  assert.equal(entries.size, 0);
+  assert.equal(designSortValue(entries.get('')), '');
+});
+
+test('the Not needed tooltip says the story needs no design and names jois-story-plan', () => {
+  const entry = designStates([], markNoDesign()).get('H1-H-0001');
+  assert.ok(entry);
+  const tip = designTooltip(entry);
+  assert.match(tip.summary, /needing no design/);
+  assert.equal(tip.sections.length, 1);
+  assert.match(tip.sections[0].heading, /design skills skip it/);
+  assert.equal(tip.next, 'Next: plan the story with jois-story-plan.');
 });
 
 test('the designed tooltip says the design is complete and names jois-story-plan', () => {

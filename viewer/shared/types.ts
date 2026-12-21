@@ -34,6 +34,7 @@ export interface Story {
   notes: string;
   benched: boolean; // proposed stories only
   frozen: boolean;
+  noDesign: boolean; // the story needs no design
   criteria: Criterion[];
   rawUserStory: string | null; // original cell text when it did not follow the syntax
   rawCriteria: string | null;

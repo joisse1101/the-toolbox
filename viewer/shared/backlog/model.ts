@@ -8,7 +8,7 @@ import { renumber } from './ids.ts';
 import { composeStory, parseStory, roleIsBlank, composeCriteria, parseCriteria, composeClarifications, parseClarifications } from './story-text.ts';
 
 export const COLUMNS = [
-  'ID', 'Epic', 'Feature', 'Title', 'User Story', 'Sprint points', 'Depends On', 'User Acceptance Criteria', 'Notes', 'Frozen', 'Clarifications',
+  'ID', 'Epic', 'Feature', 'Title', 'User Story', 'Sprint points', 'Depends On', 'User Acceptance Criteria', 'Notes', 'Frozen', 'Clarifications', 'No design',
 ];
 // Columns that used to exist. `locked` held the lock (never read as frozen); `priority` held an unused rating.
 // Both are dropped on load, so they are not written back.
@@ -52,6 +52,7 @@ export function newStory(headers: readonly unknown[]): Story {
     points: '', notes: '',
     benched: false, // proposed stories only: parked, hidden from the explore and propose skills
     frozen: false, // reference only: read-only, keeps its ID, is not moved, deleted or reviewed (valid only with a code)
+    noDesign: false, // the story needs no design: the Design state shows Not needed (kept when the story is frozen)
     criteria: [emptyCriterion()],
     rawUserStory: null, // original cell text when it did not follow the syntax
     rawCriteria: null,
@@ -74,6 +75,7 @@ function storyFromCells(cells: string[], idx: ColumnIndex): Story {
   story.notes = get('Notes');
   story.benched = get(BENCHED_COLUMN).trim().toLowerCase() === 'yes';
   story.frozen = get('Frozen').trim().toLowerCase() === 'yes' && !!story.code;
+  story.noDesign = get('No design').trim().toLowerCase() === 'yes';
 
   const us = parseStory(get('User Story'));
   if (us.ok) {
@@ -161,6 +163,7 @@ export function serializeBacklog(backlog: Backlog): string {
     cells[idx['Notes']] = s.notes;
     cells[idx['Frozen']] = s.frozen && s.code ? 'Yes' : '';
     cells[idx['Clarifications']] = clarificationsCellText(s);
+    cells[idx['No design']] = s.noDesign ? 'Yes' : '';
     if (BENCHED_COLUMN in idx) cells[idx[BENCHED_COLUMN]] = s.benched ? 'Yes' : '';
     return cells;
   });
