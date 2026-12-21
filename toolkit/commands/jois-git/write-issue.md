@@ -2,10 +2,10 @@
 name: "JOIS: Write Issue"
 description: Draft a bug, feature or task issue from the team templates and create it on GitHub (gh) or GitLab (glab). Manual only; creates issues and nothing else.
 disable-model-invocation: true
-allowed-tools: Read, Glob, Grep, Bash(git remote get-url:*), Bash(git rev-parse:*), Bash(gh repo view:*), Bash(gh issue list:*), Bash(gh issue create:*), Bash(glab repo view:*), Bash(glab issue list:*), Bash(glab issue create:*), Artifact, Write, Bash(git check-ignore:*), Bash(node *jois-story-plan*bundle-artboard.mjs*), Bash(powershell -NoProfile -Command Compress-Archive*), Bash(zip -j:*), Bash(powershell -NoProfile -Command Expand-Archive*), Bash(unzip *)
+allowed-tools: Read, Glob, Grep, Bash(git remote get-url:*), Bash(git rev-parse:*), Bash(gh repo view:*), Bash(gh issue list:*), Bash(gh issue create:*), Bash(glab repo view:*), Bash(glab issue list:*), Bash(glab issue create:*), Artifact, mcp__claude-artifacts__read_file, Write, Bash(git check-ignore:*), Bash(node *jois-story-plan*bundle-artboard.mjs*), Bash(powershell -NoProfile -Command Compress-Archive*), Bash(zip -j:*), Bash(powershell -NoProfile -Command Expand-Archive*), Bash(unzip *)
 metadata:
-  version: "1.5.0"
-  last_updated: "2026-12-17"
+  version: "1.5.1"
+  last_updated: "2026-12-21"
 ---
 
 # Write an issue
@@ -98,8 +98,8 @@ Turn what the user says, or what this conversation established, into one issue a
      - **Export the artboards** before you write the block, so that the files exist when you scan and present:
        1. Run `git check-ignore .scratch/`. When git does not ignore it, write no file, say `.scratch/` must be git-ignored first, and end the turn.
        2. Look for `bundle-artboard.mjs` in `~/.claude/skills/jois-story-plan/` and in this project's `.claude/skills/jois-story-plan/`. When it is in neither, say the plan skill is not installed, name `Install-Toolkit.ps1`, write no file and end the turn.
-       3. Let `<name>` be a lowercase slug of the issue's scope or subject. With the Artifact tool, read each named artboard of the canvas (`action: read`, `path: project/<stem>.dc.html`) with an `out_dir` of `.scratch/<name>-design/raw/`.
-       4. Read the canvas's `project/canvas.json` the same way, take the `artifact` link of the first entry under `designSystems`, and read that design system's `project/components/bundle.css` into `.scratch/<name>-design/raw/` too.
+       3. Let `<name>` be a lowercase slug of the issue's scope or subject. With the Artifact tool, read each named artboard of the canvas (`action: read`, `path: project/<stem>.dc.html`) with an `out_dir` of `.scratch/<name>-design/raw/`. In a session with no tool of that name, use `mcp__claude-artifacts__read_file` with the canvas link (without any `#artboard-...` part) as `slug` and the same `path`; it returns the text and saves nothing, so save each board with `Write` as `.scratch/<name>-design/raw/<stem>.dc.html`. When the session has neither tool, name the artboards, say the session cannot open a canvas link, present no draft and end the turn.
+       4. Read the canvas's `project/canvas.json` the same way (with `read_file`, save it with `Write` under `raw/`), take the `artifact` link of the first entry under `designSystems`, and read that design system's `project/components/bundle.css` into `.scratch/<name>-design/raw/` too (with `read_file`, save it with `Write`).
        5. Run `node <skill folder>/bundle-artboard.mjs <board files> --css <bundle.css> --out .scratch/<name>-design/`. Each `<stem>.html` then opens in a browser on its own, linked to `design-system.css`. Report any hole the script could not fill and any board whose scripted behaviour it dropped. Read the exit code:
           - On 0, the export is clean. Go on to the zip.
           - On 3, the script found a reference that only claude.ai can serve, such as a second `/_blob/` stylesheet or a script other than the canvas's own. It still wrote the files. Name each board and reference from its lines, present no draft, and ask the user to export the canvas with Share > Export in claude.ai and to give the zip's path. Then end the turn. Never claim that you can run that export yourself.
