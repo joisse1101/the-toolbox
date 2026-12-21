@@ -259,6 +259,19 @@ test('a Design line on the task of a marked story is refused when the scope has 
   assert.match(r.errors.join('\n'), /Design link .*streaks-best-error-desktop.*not an artboard/);
 });
 
+test('a scope whose stories are all marked has no design: it is written with no Design line and no rows, and a stray Design line is not checked', async () => {
+  const root = setup();
+  markNoDesign(root, 'H1-HT-0001');
+  markNoDesign(root, 'H1-HT-0002');
+  editIndex(root, () => '');
+  for (const run of [writeDiagram, checkDiagram]) {
+    const r = await run(input(root));
+    assert.equal(r.ok, true, messageOf(r));
+  }
+  const stray = await checkDiagram(input(root, { files: withDesignLine(LINK) }));
+  assert.equal(stray.ok, true, messageOf(stray));
+});
+
 test('an unmarked story of the same scope with no rows is still refused when another story is marked', async () => {
   const root = setup();
   markNoDesign(root, 'H1-HT-0002');
