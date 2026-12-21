@@ -26,3 +26,11 @@ See proposal.md for the motivation. `Frozen` is the model for a flag column: a r
 
 - A column added to every backlog file changes the file on the next save → the same additive behaviour as `Frozen`; tests cover older files.
 - The checkbox tooltip says the design skills skip a marked story, which change B delivers → the wording follows the design file; reported as an open decision.
+
+## Deviations from the design files
+
+- **Theme.** The boards draw the dark theme. The app has a dark theme through `prefers-color-scheme: dark` in `viewer/frontend/src/shared/style.css`, with the same tokens, so reviews compare in dark and the app is not restyled.
+- **Bulk bar prefill (backlog-stories-selected-desktop).** The board shows "Set feature" prefilled with the feature the two ticked rows share. The app's bulk bar has always started empty; prefilling it is existing behaviour outside this change, so the app keeps it empty.
+- **Checkbox label title.** The boards keep a native `title` on the label beside the tooltip. The app drops it so the custom tooltip is the only one, and a keyboard user gets it on focus.
+- **Tooltip next-step gap.** The board's own rule `.design-tip-demo p { margin: 0 }` outranks `.tip-next { margin-top }`, so its gap would render as 0 px. The app follows the stated intent, 12 px above the "Next:" line, for every Design tooltip.
+- **Phone breakpoint.** Both phone rules (header wrap, table minimum width of 1072 px) apply at 600 px wide and below, the breakpoint the stories search already uses.
