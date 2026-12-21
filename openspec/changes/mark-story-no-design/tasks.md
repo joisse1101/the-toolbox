@@ -2,9 +2,9 @@
 
 ## 1. Story model and storage
 
-- [ ] 1.1 Add `noDesign: boolean` to `Story` (viewer/shared/types.ts) and the `No design` column to `COLUMNS`, read and write it in viewer/shared/backlog/model.ts (`Yes` only for a marked story, an older file gains the column, proposals files load). Verify with new tests in viewer/test/shared/model.test.ts for round trip, older file, unknown columns kept and proposals, run with `node --test viewer/test/shared/model.test.ts`.
-- [ ] 1.2 Regenerate the skill copies with `viewer/scripts/sync-skill-logic.ts` and update any test or sample data that lists the backlog headers. Verify the sync leaves a second run with no diff (`git status`) and `npm test` in viewer/ has no header failures.
-- [ ] 1.3 Docs task: modified wiki/contributing/viewer/architecture/Logic-Layer.md (the `No design` column next to `Frozen`, and `design-status.ts`). Verify with `python scripts/check_docs.py`.
+- [x] 1.1 Add `noDesign: boolean` to `Story` (viewer/shared/types.ts) and the `No design` column to `COLUMNS`, read and write it in viewer/shared/backlog/model.ts (`Yes` only for a marked story, an older file gains the column, proposals files load). Verify with new tests in viewer/test/shared/model.test.ts for round trip, older file, unknown columns kept and proposals, run with `node --test viewer/test/shared/model.test.ts`.
+- [x] 1.2 Regenerate the skill copies with `viewer/scripts/sync-skill-logic.ts` and update any test or sample data that lists the backlog headers. Verify the sync leaves a second run with no diff (`git status`) and `npm test` in viewer/ has no header failures.
+- [x] 1.3 Docs task: modified wiki/contributing/viewer/architecture/Logic-Layer.md (the `No design` column next to `Frozen`, and `design-status.ts`). Verify with `python scripts/check_docs.py`.
 
 ## 2. Design state
 

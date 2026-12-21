@@ -176,7 +176,7 @@ test('panBy: moves the view without changing the zoom', () => {
 let nextStoryId = 1000;
 const full = (code: string, title: string, dependsOn: string[] = []): Story => ({
   id: ++nextStoryId, cells: [], code, dependsOn, ambiguous: [], epic: 'E', codedEpic: 'E', feature: '', title,
-  asA: '', iWant: '', soThat: '', points: '', notes: '', benched: false, frozen: false, criteria: [],
+  asA: '', iWant: '', soThat: '', points: '', notes: '', benched: false, frozen: false, noDesign: false, criteria: [],
   rawUserStory: null, rawCriteria: null, clarifications: [], rawClarifications: null,
 });
 const backlog = (name: string, stories: Story[]) => ({ name, stories });
