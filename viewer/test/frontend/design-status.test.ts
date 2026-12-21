@@ -119,6 +119,13 @@ test('a marked story has an entry when the row list is empty', () => {
   assert.equal(entries.get('H1-H-0001')?.state, 'notNeeded');
 });
 
+test('a marked story with no ID has no entry, so its Design cell stays blank', () => {
+  const [first] = markNoDesign();
+  const entries = designStates([], [{ ...first!, code: '' }]);
+  assert.equal(entries.size, 0);
+  assert.equal(designSortValue(entries.get('')), '');
+});
+
 test('the Not needed tooltip says the story needs no design and names jois-story-plan', () => {
   const entry = designStates([], markNoDesign()).get('H1-H-0001');
   assert.ok(entry);
