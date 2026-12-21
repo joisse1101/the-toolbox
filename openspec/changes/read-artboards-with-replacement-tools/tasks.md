@@ -8,10 +8,10 @@
 
 ## 2. jois-code commands
 
-- [ ] 2.1 In `toolkit/commands/jois-code/run.md` step 4, check for either `Artifact` or `mcp__claude-artifacts__read_file` and stop only when the session has neither. Bump `version` and `last_updated`. Verify: `git diff` shows only step 4 and the version lines.
-- [ ] 2.2 In `toolkit/commands/jois-code/validate.md`, make the sentence for an artboard with no copy name both read ways, as `toolkit/agents/code-validator.md` does. Bump `version` and `last_updated`. Verify: the sentence names `Artifact` and `mcp__claude-artifacts__read_file` and the neither-tool report.
-- [ ] 2.3 In `toolkit/tests/test_run_command.py`, add asserts that step 4 names both read ways and the neither-tool stop. Verify: `cd toolkit; python -m pytest tests/test_run_command.py` passes.
-- [ ] 2.4 Docs task: modify `wiki/contributing/toolkit/Command-Details.md` (the run command's Artifact tool check) and `wiki/user-guide/Story-To-Code.md` (the Artifact tool wording for an artboard with no copy and for a headless session). Verify: `python scripts/check_docs.py` passes.
+- [x] 2.1 In `toolkit/commands/jois-code/run.md` step 4, check for either `Artifact` or `mcp__claude-artifacts__read_file` and stop only when the session has neither. Bump `version` and `last_updated`. Verify: `git diff` shows only step 4 and the version lines.
+- [x] 2.2 In `toolkit/commands/jois-code/validate.md`, make the sentence for an artboard with no copy name both read ways, as `toolkit/agents/code-validator.md` does. Bump `version` and `last_updated`. Verify: the sentence names `Artifact` and `mcp__claude-artifacts__read_file` and the neither-tool report.
+- [x] 2.3 In `toolkit/tests/test_run_command.py`, add asserts that step 4 names both read ways and the neither-tool stop. Verify: `cd toolkit; python -m pytest tests/test_run_command.py` passes.
+- [x] 2.4 Docs task: modify `wiki/contributing/toolkit/Command-Details.md` (the run command's Artifact tool check) and `wiki/user-guide/Story-To-Code.md` (the Artifact tool wording for an artboard with no copy and for a headless session). Verify: `python scripts/check_docs.py` passes.
 
 ## 3. jois-git write-issue
 

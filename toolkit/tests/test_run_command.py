@@ -126,6 +126,14 @@ def test_artifact_tool_is_checked_only_for_artboards_with_no_copy():
     assert "or whose artboards all have a copy, needs no such tool" in before
 
 
+def test_artifact_check_names_both_read_ways_and_stops_only_with_neither():
+    before = _section("Before the first stage")
+    step = before.split("4. **Artifact tool.**", 1)[1].split("\n5. ", 1)[0]
+    assert "`Artifact` tool or `mcp__claude-artifacts__read_file`" in step
+    assert "When it has neither, run no stage" in step
+    assert "A session with only `mcp__claude-artifacts__read_file` does not stop" in step
+
+
 # Fix rounds
 
 def test_fix_rounds_are_capped_at_two():
