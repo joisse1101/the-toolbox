@@ -41,11 +41,25 @@ After you have proposed a change, one command can carry it to a branch that is r
 
 1. Turn on the verify workflow once: add verify in `openspec config profile`, then run `openspec update` from a folder that holds `openspec/`. The run starts the stages as the OpenSpec 2 skills (`openspec-apply-change`, `openspec-verify-change`, `openspec-archive-change`), falls back to the OpenSpec 1 `opsx:*` commands, and refuses to start without a verify stage.
 2. Install the run command, the commit rule and the archive guidance together: `Install-Toolkit.ps1`, then `/jois-init:opsx` in a project that uses the archive block.
-3. Start a Sonnet session with Opus as the advisor (the built-in `/advisor`), on a branch other than `main` or `master`.
+3. Start an Opus session, on a branch other than `main` or `master`.
 4. `/jois-code:run change <name>` applies the tasks, verifies the code, fixes each critical issue in up to two rounds, then archives and commits without the confirmation word.
 5. Read the branch summary it prints, review the commits, then run `/jois-git:write-pr`. The run never opens the pull request.
 
 When it stops, fix what it names and run the same command again. It reads the change folder, so it resumes where it stopped.
+
+### Run several changes at once
+
+When you have proposed several changes, one command can carry each of them to its own branch. Do steps 1 and 2 of the recipe above first.
+
+1. In the `proposal.md` of a change that needs another one, add a line such as `Depends on: add-a`. Separate several names with commas, and leave the line out or write `none` when there is no dependency.
+2. Start an Opus session with a clean working tree. Only the folders under `openspec/changes/` may hold uncommitted files, and you may start on `main`.
+3. `/jois-code:run changes <a> <b> ...` checks the changes, shows the run order and the branch of each, and asks once before it starts.
+4. Read the summary it prints for each branch and review the commits.
+5. Open the pull requests in the order it gives, dependencies first, with `/jois-git:write-pr`. The run never pushes and opens no pull request.
+
+Each change runs on `feat/<name>`. A change that gets blocked does not end the run: the changes that depend on it are skipped and the others still run. Its uncommitted edits are committed on its own branch as `chore(<name>): wip, run stopped at <stage>`, so they cannot reach another branch. Reword or squash that commit before you open a pull request.
+
+To resume, fix what the summary names and run the same command again. A finished change is passed over and a blocked one is tried again. A change that was blocked after its archive needs a commit of your own on its branch before it counts as done.
 
 ## Build a feature from user stories
 

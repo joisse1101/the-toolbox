@@ -161,3 +161,9 @@ The run SHALL stop and name the entry when `review-comments.md` holds an entry o
 - **WHEN** the file holds a story-change entry with the status `proposed` and an `open` bug entry
 - **THEN** the run starts no stage, names the story-change entry and says to plan again
 
+### Requirement: Changes word is not a slice
+An argument of `/jois-code:run` that starts with the word `changes` SHALL NOT be read as a slice: the run SHALL follow the `code-multi-change-run` spec.
+
+#### Scenario: Changes word hands over
+- **WHEN** the user runs `/jois-code:run changes add-a add-b`
+- **THEN** the run looks for no slice and follows the several-changes form
