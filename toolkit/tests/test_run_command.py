@@ -597,6 +597,13 @@ def test_branch_is_created_or_reused_and_the_folder_restored():
     assert "git restore --source=<starting branch> --worktree -- openspec/changes/<name>" in part
 
 
+def test_folder_is_restored_only_when_missing_from_the_working_tree():
+    part = _changes_part("Preparing a branch")
+    assert "is in the working tree after the switch" in part
+    assert "An untracked folder that is already there is left as it is" in part
+    assert "is on the branch" not in part
+
+
 def test_change_form_rules_name_the_exception_of_the_changes_form():
     rules = _change_part("Rules of the change form")
     assert "The one exception to \"commit\" is the work-in-progress commit of a blocked change in \"The changes form\"" in rules

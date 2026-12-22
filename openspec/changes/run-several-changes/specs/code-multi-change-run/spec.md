@@ -82,7 +82,7 @@ Each change SHALL run on `feat/<name>`. The branch SHALL start from `main` (or `
 - **THEN** `feat/add-b` starts from the end of `feat/add-a`
 
 ### Requirement: Run brings each change's state to its branch
-When the change's folder is not on the new branch, the run SHALL restore it from the branch the run started on. An existing `feat/<name>` that holds the change SHALL be reused, and the change SHALL continue from what that branch shows.
+When the change's folder is not in the working tree after the switch, the run SHALL restore it from the branch the run started on. An existing `feat/<name>` that holds the change SHALL be reused, and the change SHALL continue from what that branch shows.
 
 #### Scenario: Proposal committed on the starting branch
 - **WHEN** the change folders are committed only on the branch the run started on

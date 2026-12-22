@@ -340,7 +340,7 @@ Do this for each change that runs, just before its first stage. A resumed change
 
 1. When `feat/<name>` does not exist, run `git switch -c feat/<name> <starting point>`.
 2. When it exists, run `git switch feat/<name>` and reuse it. For each unmerged dependency, run `git merge-base --is-ancestor feat/<dependency> feat/<name>`. When one fails, the change is blocked: say to rebase `feat/<name>` onto that dependency branch.
-3. When neither `openspec/changes/<name>/` nor its archived folder is on the branch, run `git restore --source=<starting branch> --worktree -- openspec/changes/<name>`. This brings the change folder and none of the starting branch's commits.
+3. When neither `openspec/changes/<name>/` nor its archived folder is in the working tree after the switch, run `git restore --source=<starting branch> --worktree -- openspec/changes/<name>`. This brings the change folder and none of the starting branch's commits. An untracked folder that is already there is left as it is.
 
 When git refuses a switch or a restore, the change is blocked. Show the output and make no commit for it, because no stage ran.
 
