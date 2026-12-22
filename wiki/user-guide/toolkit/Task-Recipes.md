@@ -62,7 +62,7 @@ Plan the stories into a slice with the story skills first. Then build, test and 
 
 Use these when work is done and sits in the working tree or in local commits.
 
-1. `/jois-git:stage` turns uncommitted changes into one commit per concern. Each commit waits for a confirmation word, and the command repeats until the tree is clean. Skip this step when the commits already exist, for example after `/jois-code:apply`.
+1. `/jois-git:stage` turns uncommitted changes into one commit per concern. It commits each checked concern without a confirmation word, on a feature branch it creates when you are on `main` or `master`, and repeats until the tree is clean. Skip this step when the commits already exist, for example after `/jois-code:apply`.
 2. `/jois-git:write-pr` opens pull requests for the commits since the default branch, grouped by concern. It waits for a confirmation word before it pushes or creates anything. It lists the merge commands in order and never merges.
 3. `/jois-git:update-pr` is for later. When the branch gains commits, or the pull request it was stacked on has merged, it pushes, restacks and refreshes the body.
 

@@ -1,14 +1,14 @@
 ---
 name: "JOIS: Stage"
-description: "Clear a messy working tree one concern at a time: stage, propose a message, wait for a confirmation word, commit, repeat until clean"
-allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git restore --staged:*), Bash(git apply --cached:*), Bash(git commit:*)
+description: "Clear a messy working tree one concern at a time: stage, check, commit without a confirmation word, repeat until clean"
+allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(git add:*), Bash(git restore --staged:*), Bash(git apply --cached:*), Bash(git commit:*), Bash(git switch -c:*), Bash(git branch --show-current:*)
 disable-model-invocation: true
 metadata:
-  version: "1.1.1"
-  last_updated: "2026-10-29"
+  version: "2.0.0"
+  last_updated: "2026-12-22"
 ---
 
-Clear a messy working tree in clean single-concern commits, each confirmed by the user.
+Clear a messy working tree in clean single-concern commits, each committed once its checks pass.
 
 - This does not need an OpenSpec change.
 - Follow the jois-git-commit-hygiene rule throughout.
@@ -17,10 +17,11 @@ Clear a messy working tree in clean single-concern commits, each confirmed by th
 
 ### Commits
 
-- Never commit without the user typing the word from your most recent prompt.
-- "Yes", "looks good" and "continue" are not the word.
+- Commit each checked concern without asking for a confirmation word.
 - Never use `--amend`.
 - Never push, reset, rebase, stash or clean.
+- Never commit on `main`, `master` or a detached HEAD: create a feature branch first (see "Branch").
+- Add no `Co-Authored-By` or other attribution line to the message.
 
 ### Staging
 
@@ -31,8 +32,16 @@ Clear a messy working tree in clean single-concern commits, each confirmed by th
 
 - Never commit while the build, type-check or tests fail, unless the commit is the fix.
 - Find the check commands in `CLAUDE.md` or the project config.
-- Run them before presenting a concern.
-- If none can be found, say so and present anyway, noting that the changes are unchecked.
+- Run them before committing a concern.
+- If none can be found, say so and commit anyway, noting that the changes are unchecked.
+
+## Branch
+
+Before the first commit, run `git branch --show-current`. On `main`, `master`, an empty result (detached HEAD) or a failed read, create a branch first, as the jois-git-commit-hygiene rule says.
+
+- Run `git switch -c <type>/<kebab-subject>`, named after the first concern, such as `fix/login-timeout`.
+- Add a number when the name exists, such as `fix/login-timeout-2`, and never switch to the existing branch.
+- Print the branch name.
 
 ## Each turn (the loop)
 
@@ -55,35 +64,15 @@ Clear a messy working tree in clean single-concern commits, each confirmed by th
 4. **Stage it by explicit path** with `git add <path>`.
    - If one file holds two concerns, split it as described under "Splitting a file that holds two concerns".
 5. **Verify** with the checks from the Limits section.
-   - If they fail and this concern is not the fix, do not present it.
+   - If they fail and this concern is not the fix, do not commit it.
    - Report the failure and stop.
-6. **Present and end the turn.**
+6. **Commit.**
    - Run `git diff --staged --stat`.
-   - Print the following as plain text, not in a question tool:
-     - The staged file summary.
-     - The proposed message, as `type(scope): subject`.
-       - The type is feat, fix, refactor, perf, style, docs, test, build, ci, chore or revert.
-       - The subject is lowercase and imperative, with no trailing period.
-     - The list of concerns still waiting.
-     - The skipped files.
-   - Name a common confirmation word that differs from the word in your previous prompt.
-   - Say: "Staged. Reply with <word> to commit, or tell me what to change."
-   - **Then end the turn. Do not call AskUserQuestion or any other tool, and do not run `git commit`.**
-
-## When the user replies
-
-- **The current word:**
-  - Run `git commit` with exactly the proposed message.
-  - Record the short hash.
-  - Go back to step 1 in the same turn for the next concern.
-- **A request for changes:**
-  - Edit and restage.
-  - Present again with a new word.
-  - End the turn.
-- **Anything else:**
-  - This includes "yes", approval of the work, or an earlier word.
-  - Do not commit.
-  - Restate the current word.
+   - Run `git commit` with a `type(scope): subject` message and no attribution line.
+     - The type is feat, fix, refactor, perf, style, docs, test, build, ci, chore or revert.
+     - The subject is lowercase and imperative, with no trailing period.
+   - Print the short hash and the message.
+   - Go back to step 1 in the same turn for the next concern.
 
 ## Splitting a file that holds two concerns
 
@@ -104,6 +93,7 @@ If a clean patch cannot be built, do not guess.
 ## Done
 
 - Done means `git status` shows no changes except skipped files.
-- Print the commits made, as short hash and message.
+- List the commits made, as short hash and message.
+- Name the branch when you created one.
 - Name the skipped files.
 - Then stop.

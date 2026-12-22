@@ -10,7 +10,7 @@ Every command declares `disable-model-invocation: true`, so its description is n
 
 ### /jois-git:stage
 
-It clears a messy working tree, with or without an OpenSpec change. It stages one concern at a time, shows the message and a confirmation word, and waits. Typing the word commits that concern and moves on, until the tree is clean. Secret files and build output are skipped and named. It has no commit authority of its own: the commit rule's confirmation word is what allows each commit.
+It clears a messy working tree, with or without an OpenSpec change. It stages one concern at a time, runs the project's checks and commits the concern without a confirmation word, printing its short hash and message, then moves on until the tree is clean and lists the commits. It adds no attribution line to a message. On `main`, `master` or a detached HEAD it first creates a `<type>/<kebab-subject>` branch named after the first concern, as the commit rule says, and prints it. A failing check on a concern that is not the fix stops it with nothing committed. It never uses `--amend` and never pushes. Secret files and build output are skipped and named.
 
 ### /jois-git:write-pr
 
