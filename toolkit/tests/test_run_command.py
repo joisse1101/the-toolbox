@@ -22,6 +22,7 @@ ALLOWED_TOOLS = [
     "Bash(git rev-parse:*)",
     "Bash(git branch --show-current:*)",
     "Bash(git log:*)",
+    "Bash(git diff:*)",
     "Bash(git switch:*)",
     "Bash(git restore --source=*)",
     "Bash(git add:*)",
@@ -111,7 +112,7 @@ def test_each_stage_is_picked_from_the_folder():
     assert "A task in `tasks.md` is not ticked" in loop
     assert "| apply |" in loop and "| validate |" in loop and "| archive |" in loop and "| write-pr, or update-pr when" in loop
     assert "`Validated: no`" in loop and "`Tested commit:`" in loop
-    assert "`Validated: yes` at the current commit" in loop
+    assert "`Validated: yes` at a current commit" in loop
 
 
 def test_stages_start_with_the_skill_tool_and_run_or_fix_words():

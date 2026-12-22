@@ -99,11 +99,13 @@ Every command can be run again, and it picks up where it stopped. When you come 
 | `review-comments.md` with a story-change entry that is `open` or `proposed` | `jois-story-plan` for the slice once the superseding story is accepted, then `/jois-code:triage` again |
 | A task in `tasks.md` not ticked | `/jois-code:apply slice <backlog>/<slice>` |
 | No `validation.md`, or `Validated: no` | `/jois-code:validate slice <backlog>/<slice>` |
-| `validation.md` with a `Tested commit:` older than the code | `/jois-code:validate slice <backlog>/<slice>` |
-| `Validated: yes` at the current code, and no `ARCHIVED.md` written since the latest code commit | `/jois-code:archive slice <backlog>/<slice>` |
+| `validation.md` with a `Tested commit:` that is no longer current (see below the table) | `/jois-code:validate slice <backlog>/<slice>` |
+| `Validated: yes` at a current commit, and no `ARCHIVED.md` written since the latest code commit | `/jois-code:archive slice <backlog>/<slice>` |
 | `ARCHIVED.md` is on the remote default branch (the PR merged) and the working files (`tasks.md`, `UC-<slice>.md`) remain | `/jois-code:archive cleanup <backlog>/<slice>` |
 | `ARCHIVED.md` written since the latest code commit, and its wiki commit made | `/jois-git:write-pr`, or `/jois-git:update-pr` when `review-comments.md` exists |
 | Only `ARCHIVED.md` and `source.json` (a reduced slice, which exists only after the PR merged) | Nothing for this slice: archive and validate say it is archived and do nothing. Plan the next slice with `jois-story-plan` |
+
+`validation.md` and `review.md` each record the commit they were made at. That record stays **current** after later commits that change no code: commits that change only pages under `wiki/`, the root `CLAUDE.md`, or the slice's own `ARCHIVED.md`, `source.json` or `tasks.md`, such as a commit that only ticks tasks. A change to anything else makes the record out of date, including a `CLAUDE.md` in a subfolder and the `tasks.md` of another slice or of an OpenSpec change. A record whose commit is not in the history of the newest commit is out of date too. Apply, run, archive, write-pr and update-pr all use this rule.
 
 A `validation.partial.md` alone never counts as validated, because it tested one story only. An `ARCHIVED.md` from an earlier commit records an earlier archive, so after new code the slice is archived again, and the rerun replaces its block in the wiki in place.
 

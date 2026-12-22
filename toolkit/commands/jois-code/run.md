@@ -2,10 +2,10 @@
 name: "JOIS: Run"
 description: "Three forms. `slice <backlog>/<slice>` takes one planned slice from build to an open-ready PR: start apply, validate, archive and write-pr (or update-pr when review comments exist) in turn, fix failed claims and open review comments for at most two rounds together, and stop where a person is needed, ending at the confirmation word of write-pr or update-pr. `change <name>` takes one OpenSpec change through apply, verify and archive (the OpenSpec 2 skills, or the OpenSpec 1 `opsx:*` commands), fixes critical verify issues for at most two rounds, archives without the confirmation word and ends with a summary of the branch. `changes <name> ...` takes several OpenSpec changes through the same stages in the order of their `Depends on:` lines, each on its own `feat/<name>` branch, keeps a blocked change's edits in a work-in-progress commit on its branch and ends with one summary per branch. Never pushes, opens a PR or merges"
 disable-model-invocation: true
-allowed-tools: Skill, Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Write(**/openspec/changes/*/tasks.md), Edit(**/openspec/changes/*/tasks.md), Write(**/openspec/changes/*/decisions.md), Edit(**/openspec/changes/*/decisions.md), Write(**/openspec/changes/archive/*/decisions.md), Edit(**/openspec/changes/archive/*/decisions.md), Bash(git status:*), Bash(git rev-parse:*), Bash(git branch --show-current:*), Bash(git log:*), Bash(git switch:*), Bash(git restore --source=*), Bash(git add:*), Bash(git commit:*), Bash(git merge-base:*), Bash(git ls-tree:*), Bash(git worktree list:*), Bash(openspec validate:*), Bash(openspec list:*), Bash(node *jois-story-plan*read-diagrams.mjs*), AskUserQuestion
+allowed-tools: Skill, Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Write(**/openspec/changes/*/tasks.md), Edit(**/openspec/changes/*/tasks.md), Write(**/openspec/changes/*/decisions.md), Edit(**/openspec/changes/*/decisions.md), Write(**/openspec/changes/archive/*/decisions.md), Edit(**/openspec/changes/archive/*/decisions.md), Bash(git status:*), Bash(git rev-parse:*), Bash(git branch --show-current:*), Bash(git log:*), Bash(git diff:*), Bash(git switch:*), Bash(git restore --source=*), Bash(git add:*), Bash(git commit:*), Bash(git merge-base:*), Bash(git ls-tree:*), Bash(git worktree list:*), Bash(openspec validate:*), Bash(openspec list:*), Bash(node *jois-story-plan*read-diagrams.mjs*), AskUserQuestion
 metadata:
-  version: "1.6.0"
-  last_updated: "2026-12-22"
+  version: "1.7.0"
+  last_updated: "2026-12-23"
 ---
 
 Run the stages after plan for one slice written by `jois-story-plan`, so the user types one command instead of one per stage.
@@ -66,12 +66,14 @@ Repeat these steps. Count the fix rounds of this run as you go, and start at zer
    | `review-comments.md` holds a bug or quality entry with the status `open`, and fewer than two fix rounds are done this run | apply in fix mode |
    | A task in `tasks.md` is not ticked (`- [ ]`) | apply |
    | `validation.md` says `Validated: yes` and `ARCHIVED.md` records the same tested commit as `validation.md` | write-pr, or update-pr when the folder holds `review-comments.md` |
-   | No `validation.md`, or `Validated: no`, or a `Tested commit:` that is not `git rev-parse HEAD` | validate |
-   | `Validated: yes` at the current commit, and no `ARCHIVED.md` that records that tested commit | archive |
+   | No `validation.md`, or `Validated: no`, or a `Tested commit:` that is not current | validate |
+   | `Validated: yes` at a current commit, and no `ARCHIVED.md` that records that tested commit | archive |
 
    The review row comes first because a comment from a reviewer is newer than every record in the folder. The file may be missing, and then the row never holds. Before you use the table, check `review-comments.md` for a story-change entry with the status `open` or `proposed`. When there is one, stop as the Stops section says and start no stage, because a fix would be built for stories that are about to change. A new-scope entry starts no fix and stops nothing.
 
-   The write-pr row comes before the stale-validation row on purpose. Archive's own commit moves `HEAD`, so after archive the tested commit is no longer `HEAD`. Without that row the run would validate and archive again and never reach write-pr.
+   A record's commit is current when it equals `git rev-parse HEAD`, or when `git merge-base --is-ancestor <commit> HEAD` succeeds and `git diff --name-only <commit> HEAD` lists only paths under `wiki/`, the root `CLAUDE.md`, or this slice's own `ARCHIVED.md`, `source.json` or `tasks.md`. A `CLAUDE.md` in a subfolder counts as a change.
+
+   The write-pr row comes before the stale-validation row on purpose: once `ARCHIVED.md` records the tested commit, the run goes on to the PR. Archive's own commit moves `HEAD` but changes no code, so it does not make the validation out of date.
 
    When you cannot tell whether a record is newer than the code, start the earlier stage. Validate and archive refuse an unready slice, so an extra pass changes nothing.
 3. **Start it** with the Skill tool, in this session:

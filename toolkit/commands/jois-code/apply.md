@@ -1,9 +1,9 @@
 ---
 name: "JOIS: Apply"
 description: "Start only when the user asks or from /jois-code:run. Apply a slice one group of tasks at a time: hand each group to task-applier, record its results in tasks.md, then commit it by itself without a confirmation word (on main, master or a detached HEAD it first creates a feature branch named after the slice; never a push), or stop with nothing committed in a doubtful case. The last group's code is reviewed with /jois-code:review and its findings fixed before the tests, which run once, as the task in the last group"
-allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git add:*), Bash(git commit:*), Bash(git switch -c:*), Bash(git branch --show-current:*), Bash(git rev-parse:*), Bash(git ls-files:*), Bash(node *jois-story-plan*read-diagrams.mjs*), Skill, Read, Edit, Write(**/slices/*/review.md), Write(**/slices/*/decisions.md), Glob, Agent, Monitor, AskUserQuestion
+allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git add:*), Bash(git commit:*), Bash(git switch -c:*), Bash(git branch --show-current:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(git ls-files:*), Bash(node *jois-story-plan*read-diagrams.mjs*), Skill, Read, Edit, Write(**/slices/*/review.md), Write(**/slices/*/decisions.md), Glob, Agent, Monitor, AskUserQuestion
 metadata:
-  version: "2.10.0"
+  version: "2.11.0"
   last_updated: "2026-12-22"
 ---
 
@@ -259,8 +259,12 @@ A slice is the folder `<backlog>/slices/<slice>/` of the data folder the plan sk
 11. **Take the next group.**
     - Repeat from step 6 until no group has a pending task.
     - The review of step 10a runs once before the test task, and the test task in the last group runs as step 7 says. Its failures run the fix loop of step 9, and the loop asks the user if a failure stays unexplained.
-    - Then read the slice's `tasks.md` again. If no group has an unticked task, say the slice is built and name the next stage, and stop. Print only the one line of the next stage, with the real names, as the last line of this final reply, and not this command's own line. The next stage is `/jois-code:archive slice <backlog>/<slice>` when the slice's `validation.md` says `Validated: yes` at the current commit, and `/jois-code:validate slice <backlog>/<slice>` first otherwise (a fix commit after the review makes the earlier validation out of date). Name `jois-story-plan` only for the next slice, after archive. Never suggest `/opsx:archive`.
+    - Then read the slice's `tasks.md` again. If no group has an unticked task, say the slice is built and name the next stage, and stop. Print only the one line of the next stage, with the real names, as the last line of this final reply, and not this command's own line. The next stage is `/jois-code:archive slice <backlog>/<slice>` when the slice's `validation.md` says `Validated: yes` with a `Tested commit:` that is current (see Current commit), and `/jois-code:validate slice <backlog>/<slice>` first otherwise (a fix commit after the review makes the earlier validation out of date). Name `jois-story-plan` only for the next slice, after archive. Never suggest `/opsx:archive`.
     - **Run mode:** do not print the next stage's line and do not stop the session. End with one line, `apply done: back to /jois-code:run`, so the run rereads the folder and starts the next stage in the same turn.
+
+## Current commit
+
+A record's commit is current when it equals `git rev-parse HEAD`, or when `git merge-base --is-ancestor <commit> HEAD` succeeds and `git diff --name-only <commit> HEAD` lists only paths under `wiki/`, the root `CLAUDE.md`, or this slice's own `ARCHIVED.md`, `source.json` or `tasks.md`. A `CLAUDE.md` in a subfolder counts as a change.
 
 ## Fix mode
 
@@ -270,7 +274,7 @@ Fix mode repairs the claims that `validation.md` reports as `not met` and the op
 2. **Read the two inputs.** Fix mode takes the `not met` claims of a current `validation.md` and the open bug and quality entries of `review-comments.md`.
    - Read `review-comments.md` from the slice folder when it exists. An entry is a bullet `- <comment id> | <own or teammate> | <class> | <status> | <evidence> | <file:line and a short quote>`. Take the entries whose class is `bug` or `quality` and whose status is `open`, whoever wrote the comment, whatever the state of `validation.md`. Entries of class `story change` or `new scope` are never fixed here: dispatch nothing for them and say in one line that they are ignored and why (they go through a story, not a fix).
    - Read `validation.md` from the slice folder. When it is missing and no entry is open, dispatch nothing, say to run `/jois-code:validate slice <backlog>/<slice>` first and stop. When it is missing and an entry is open, take no claims and go on with the entries.
-   - Compare its `Tested commit:` with `git rev-parse HEAD`. When they differ and no entry is open, dispatch nothing, say the validation is out of date, say to validate first and stop. When they differ and an entry is open, say the validation is out of date, leave its claims out and go on with the entries.
+   - Check its `Tested commit:` as the Current commit section says. When it is not current and no entry is open, dispatch nothing, say the validation is out of date, say to validate first and stop. When it is not current and an entry is open, say the validation is out of date, leave its claims out and go on with the entries.
    - When `validation.md` is current, take the rows whose verdict is `not met`. A `could not test` row is not a claim to fix.
    - When there is no claim and no open entry, dispatch nothing, say "nothing to fix" and stop.
 3. **Dispatch one fix group** to `task-applier` as step 7 says, announced as step 6 says. The brief carries the slice name, the path of `UC-<slice>.md`, and for each `not met` claim its claim ID, its source task (the verbatim task text with its `Satisfies:` and `Verify:` lines, found by the task ID in the claim's source) and its evidence from `validation.md`. A claim whose source is a story criterion names the story, and the brief carries that criterion. The brief also carries each open entry with its comment id, its comment (the quote), its evidence and its location (the file and line). The brief says the claim or entry is the task, that the agent must not edit `tasks.md` or `review-comments.md`, and that it must report as its own instructions say. Watch the agent as step 8 says.
