@@ -2,7 +2,7 @@
 
 ## 1. Commit rule exception
 
-- [ ] 1.1 In `toolkit/rules/jois-git-commit-hygiene.md`, add the exception for the work-in-progress commit of a blocked change in `/jois-code:run changes` under "Checks and message", and bump `version` to 2.1.0 (spec `toolkit-coding-standards`). Add a test to `toolkit/tests/test_commit_rule.py` that the section names the command, the change's own branch and `wip`. Verify: the new test fails without the rule text and passes with it.
+- [x] 1.1 In `toolkit/rules/jois-git-commit-hygiene.md`, add the exception for the work-in-progress commit of a blocked change in `/jois-code:run changes` under "Checks and message", and bump `version` to 2.1.0 (spec `toolkit-coding-standards`). Add a test to `toolkit/tests/test_commit_rule.py` that the section names the command, the change's own branch and `wip`. Verify: the new test fails without the rule text and passes with it.
 
 ## 2. The changes form
 

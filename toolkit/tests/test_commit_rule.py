@@ -74,6 +74,13 @@ def test_push_section_still_needs_the_word_for_every_push():
     assert "Every other push needs the word" in push
 
 
+def test_checks_section_allows_the_wip_commit_of_a_blocked_change():
+    section = _section(RULE.read_text(encoding="utf-8"), "Checks and message")
+    assert "`/jois-code:run changes`" in section
+    assert "change's own branch, `feat/<change>`" in section
+    assert "`chore(<change>): wip, run stopped at <stage>`" in section
+
+
 def test_apply_guidance_commits_and_does_not_stop():
     apply_block = APPLY_BLOCK.read_text(encoding="utf-8")
     assert "Commit a finished concern without asking for a confirmation word" in apply_block
