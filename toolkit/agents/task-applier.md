@@ -17,8 +17,8 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '\x22file_path\x22\s*:\s*\x22[^\x22]*(openspec[\x5c/]+changes|slices[\x5c/]+[^\x22\x5c/]+)[\x5c/]+[^\x22]*tasks\.md\x22') { [Console]::Error.WriteLine('task-applier never edits tasks.md: put the result: clause in your report and the main session records it'); exit 2 }"
 metadata:
-  version: "2.3.1"
-  last_updated: "2026-12-17"
+  version: "2.3.2"
+  last_updated: "2026-12-22"
 ---
 
 # Task applier
@@ -74,7 +74,7 @@ A task in the brief may carry a `Design` line of artboard links, such as `<canva
 
 - Never run `git commit`, `git push` or `gh`, in any form.
 - A hook (a check that runs before a tool call and can refuse it) blocks them.
-- The main session stages and commits, when the apply clause of the commit rule allows it.
+- The main session stages and commits, as the commit rule's "Commit without asking" section says.
 - Never edit a change's `tasks.md` or a slice's `tasks.md`.
 - Put each task's outcome in your report as its `result:` clause.
 - The main session records the clause.
