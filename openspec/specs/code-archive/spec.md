@@ -199,8 +199,8 @@ After writing, archive SHALL run `python scripts/check_docs.py` and report its r
 - **WHEN** the docs check reports a broken link in a written page
 - **THEN** archive reports it, leaves the slice unmarked and names the page
 
-### Requirement: Archive commits only through the commit rule
-Archive SHALL stage by explicit path, and archiving a slice is one concern: the wiki pages, the root `CLAUDE.md` when archive added a routing row to it, and the slice's `ARCHIVED.md` and `source.json` SHALL be staged together for one commit. On a named branch other than `main` or `master`, after the docs check passes, archive SHALL commit them without a confirmation word with the message `docs(wiki): archive <backlog>/<slice>`. On `main`, `master` or a detached HEAD it SHALL stop at the commit rule's confirmation word. It SHALL NOT push, SHALL NOT stage a file the project's `.gitignore` ignores, and SHALL end with one line that counts the pages added, replaced, unchanged and skipped.
+### Requirement: Archive commits its pages by itself
+Archive SHALL stage by explicit path the wiki pages, the root `CLAUDE.md` when it added a routing row, and the slice's `ARCHIVED.md` and `source.json`, as one concern. After the docs check passes it SHALL commit them without a confirmation word as `docs(wiki): archive <backlog>/<slice>`, creating a feature branch first on a protected branch. It SHALL NOT push or stage an ignored file, and SHALL end with a count of pages added, replaced, unchanged and skipped.
 
 #### Scenario: Commits on a feature branch
 - **WHEN** the pages are written and checked on branch `feat/streaks`
@@ -210,9 +210,9 @@ Archive SHALL stage by explicit path, and archiving a slice is one concern: the 
 - **WHEN** archive added a routing row to the root `CLAUDE.md`
 - **THEN** `CLAUDE.md` is staged by explicit path in the same commit as the wiki pages
 
-#### Scenario: Ends at the word
+#### Scenario: Archive on main
 - **WHEN** the pages are written and checked on `main`
-- **THEN** archive stages the same paths, prints the staged summary and the proposed message, names one confirmation word and ends its turn
+- **THEN** archive creates a feature branch named after the slice, commits the same paths there without a confirmation word, prints the branch, the short hash and the message, and pushes nothing
 
 #### Scenario: Slice record ignored by git
 - **WHEN** the project's `.gitignore` ignores `ARCHIVED.md`
@@ -288,7 +288,7 @@ Archive's cleanup mode SHALL reduce a slice only when its PR has merged, which i
 
 #### Scenario: Cleanup on main
 - **WHEN** cleanup deletes tracked files while on `main`
-- **THEN** it stages the deletions, names a confirmation word and ends its turn
+- **THEN** it creates a feature branch named after the slice, commits the deletions there without a confirmation word, and prints the branch, the short hash and the message
 
 #### Scenario: User keeps the files
 - **WHEN** the user picks "Keep them"

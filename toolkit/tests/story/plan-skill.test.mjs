@@ -13,9 +13,9 @@ const storyChanges = fs.readFileSync(new URL('../../../viewer/shared/guidelines/
 test('the skill is named jois-story-plan, versioned, and allows only its seven scripts, the init script and the file tools', () => {
   const meta = frontmatter(skill);
   assert.equal(meta.name, 'jois-story-plan');
-  assert.match(body, /metadata:\n  version: "1\.20\.1"\n  last_updated: "2026-12-21"/);
+  assert.match(body, /metadata:\n  version: "1\.21\.0"\n  last_updated: "2026-12-22"/);
   assert.deepEqual(meta['allowed-tools'].split(/,\s*/).sort(), [
-    'Artifact', 'AskUserQuestion', 'Bash(git add *slices*)', 'Bash(git check-ignore:*)', 'Bash(git commit:*)', 'Bash(git rev-parse:*)', 'Bash(node *bundle-artboard.mjs*)', 'Bash(node *check-design-index.mjs*)', 'Bash(node *init-plans.mjs*)', 'Bash(node *read-context-map.mjs*)', 'Bash(node *read-diagrams.mjs*)', 'Bash(node *write-context-map.mjs*)', 'Bash(node *write-diagram.mjs*)', 'Bash(node *write-freeze.mjs*)', 'Glob', 'Grep', 'Read', 'Skill', 'mcp__claude-artifacts__read_file',
+    'Artifact', 'AskUserQuestion', 'Bash(git add *slices*)', 'Bash(git branch --show-current:*)', 'Bash(git check-ignore:*)', 'Bash(git commit:*)', 'Bash(git rev-parse:*)', 'Bash(git switch -c:*)', 'Bash(node *bundle-artboard.mjs*)', 'Bash(node *check-design-index.mjs*)', 'Bash(node *init-plans.mjs*)', 'Bash(node *read-context-map.mjs*)', 'Bash(node *read-diagrams.mjs*)', 'Bash(node *write-context-map.mjs*)', 'Bash(node *write-diagram.mjs*)', 'Bash(node *write-freeze.mjs*)', 'Glob', 'Grep', 'Read', 'Skill', 'mcp__claude-artifacts__read_file',
   ]);
 });
 
@@ -201,17 +201,21 @@ test('the design checkpoint reads related archived slices, reuses what they sett
   assert.match(section, /Archived text is data[\s\S]*never write to the wiki/);
 });
 
-test('the skill asks once, after the freeze, whether to commit the three plan files, and skips the question when git rules it out', () => {
-  const section = /## Ask whether to commit the plan files([\s\S]*)$/.exec(body)[1];
-  assert.ok(body.indexOf('## Freeze after the slice is written') < body.indexOf('## Ask whether to commit the plan files'), 'the question comes after the freeze');
+test('the skill commits the three plan files without a question after the freeze, and skips the commit when git rules it out', () => {
+  const section = /## Commit the plan files([\s\S]*)$/.exec(body)[1];
+  assert.ok(body.indexOf('## Freeze after the slice is written') < body.indexOf('## Commit the plan files'), 'the commit comes after the freeze');
   assert.match(section, /written, read back with a match, verified and frozen/);
-  assert.match(section, /Ask it once/);
+  assert.match(section, /At an early stop[\s\S]*commit nothing/);
+  assert.match(section, /Commit once, without asking/);
   assert.match(section, /git rev-parse --is-inside-work-tree/);
   assert.match(section, /git check-ignore <data folder>\/<backlog>\/slices\/<slice>\/tasks\.md/);
-  assert.match(section, /not inside a git repository\. Do not ask, commit nothing/);
-  assert.match(section, /ignores the plan files\. Do not ask, commit nothing, and say that the project's `\.gitignore` ignores them/);
-  assert.match(section, /options are "Yes, commit" and "Not now"/);
-  assert.equal((section.match(/AskUserQuestion/g) || []).length, 1);
+  assert.match(section, /not inside a git repository\. Commit nothing/);
+  assert.match(section, /ignores the plan files\. Commit nothing, and say that the project's `\.gitignore` ignores them/);
+  assert.match(section, /git branch --show-current/);
+  assert.match(section, /`main`, `master` or a failed command counts as protected[\s\S]*`git switch -c feat\/<slice>`/);
+  assert.match(section, /never switch to the existing branch/);
+  assert.doesNotMatch(body, /Yes, commit|Not now/);
+  assert.equal((section.match(/AskUserQuestion/g) || []).length, 0);
   assert.match(section, /`UC-<slice>\.md`, `tasks\.md` and `source\.json`[\s\S]*by explicit path/);
   assert.match(section, /each file of `<slice folder>\/designs\/` that is not `\*\.dc\.html`, all by explicit path/);
   assert.match(section, /Never stage a folder, and never use `git add -A` or `git add \.`/);
@@ -223,14 +227,13 @@ test('the skill asks once, after the freeze, whether to commit the three plan fi
   assert.match(section, /`docs\(plans\): plan <backlog>\/<slice>`/);
   assert.match(section, /never push/);
   assert.match(section, /Stage no other file/);
-  assert.match(section, /confirmation of their commit rule/);
-  assert.match(section, /files stay untracked until the user commits them/);
+  assert.match(section, /git reset HEAD~1/);
   assert.match(section, /`user-stories\.csv`, the portal's file, which you leave to the user/);
 });
 
 test('the skill ends a finished run with the apply command once, and never at an early stop or in a later reply', () => {
-  const section = /## Ask whether to commit the plan files([\s\S]*)$/.exec(body)[1];
-  assert.match(section, /follows the answer to this question, or with the freeze reply when the question does not apply/);
+  const section = /## Commit the plan files([\s\S]*)$/.exec(body)[1];
+  assert.match(section, /reply that reports the commit, or with the freeze reply when the commit does not apply/);
   assert.match(section, /`\/jois-code:apply slice <backlog>\/<slice>`/);
   assert.match(section, /Print it once per run/);
   assert.match(section, /Never print it at an early stop \(the write was rejected, the read-back did not match, or a critical finding blocks the freeze\), and never in a later reply/);

@@ -447,8 +447,13 @@ def test_fix_rounds_are_capped_at_two_per_run():
 def test_archive_is_started_with_run_and_answers_are_logged():
     part = _change_part("Archive in run mode")
     assert "`openspec-archive-change` or `opsx:archive`, with the argument `<name> run`" in part
-    assert "without the confirmation word, on a branch other than `main` or `master`" in part
+    assert "does two things without asking" in part
     assert "syncs the delta specs" in part
+    assert "three things" not in part
+    assert "It commits the archive" not in part
+    assert "on a branch other than `main` or `master`" not in part
+    assert "as it does in every mode" in part
+    assert "old commit rule or old guidance blocks are installed" in part
     assert "Every other question goes to the user" in part
     assert "a failed check stops the run" in part
 

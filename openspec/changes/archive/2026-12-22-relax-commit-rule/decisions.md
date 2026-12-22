@@ -1,0 +1,3 @@
+- run: opsx:verify reported a warning | fix or archive as is | fix round 1 | the user chose to fix the stale "present the first concern" wording of the commit rule at commit dc317a6
+- archive: which change to archive | the active changes | relax-commit-rule | the name came from the run's argument
+- archive: sync the delta specs into the main specs | sync now, archive without syncing, cancel | sync now | run mode syncs without asking; five capabilities had requirements to add, change or remove

@@ -33,12 +33,43 @@ def test_description_says_who_starts_it():
 
 
 def test_metadata_is_raised():
-    assert 'version: "2.9.0"' in _frontmatter()
+    assert 'version: "2.10.0"' in _frontmatter()
 
 
 def test_git_push_is_still_absent():
     assert not any("git push" in tool for tool in _allowed_tools())
     assert "Never run `git push`, on any branch" in _text()
+
+
+def test_allowed_tools_hold_git_switch_create():
+    assert "Bash(git switch -c:*)" in _allowed_tools()
+
+
+def _commit_step():
+    return _text().split("\n10. **Commit the group.**", 1)[1].split("\n10a. ", 1)[0]
+
+
+def test_protected_branch_creates_a_feature_branch_instead_of_stopping():
+    step = _commit_step()
+    assert "git switch -c feat/<slice>" in step
+    assert "Print the branch name when you create it" in step
+    assert "Never commit on `main` or `master`" in step
+    assert "stop and say the branch is protected" not in step
+
+
+def test_commit_step_points_at_the_rule_sections_not_apply_flows():
+    text = _text()
+    assert "Apply flows" not in text
+    assert '"Commit without asking" and "Branch" sections' in _commit_step()
+
+
+def test_doubtful_cases_still_stop_with_nothing_committed():
+    step = _commit_step()
+    assert "**A stop with nothing committed**" in step
+    assert "Commit nothing and stage nothing." in step
+    assert "Name no confirmation word and do not ask for one." in step
+    assert "stop and name the file" in step
+    assert "stop and name it" in step
 
 
 def test_decisions_file_is_writable_and_listed():
