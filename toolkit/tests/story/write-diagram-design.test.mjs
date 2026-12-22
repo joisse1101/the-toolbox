@@ -5,6 +5,7 @@ import path from 'node:path';
 import { sampleTree, slicesPath, backlogPath, SAMPLE_SLICE } from './helpers/backlog-tree.mjs';
 import { tempProject } from './helpers/temp-project.mjs';
 import { planSkillCopy } from './helpers/plan-skill.mjs';
+import { loadBacklog, serializeBacklog } from '../../skills/jois-story-plan/lib/backlog/model.mjs';
 
 // write-diagram.mjs reads design-index.csv and designs.json itself: a designed scope needs rows for every story, the Design lines are
 // built from the rows' Canvas and stems, and the old `design` input field is refused. The mock design files are the fixtures' (a made-up canvas).
@@ -218,4 +219,64 @@ test('a write with no designs folder does nothing about it, and --check deletes 
   const checked = await checkDiagram(input(root, { files: withDesignLine(LINK) }));
   assert.equal(checked.ok, true, checked.errors?.join('\n'));
   assert.equal(fs.existsSync(path.join(DESIGNS_DIR(root), 'removed-screen.dc.html')), true);
+});
+
+// Marks the story as needing no design in the sample backlog, through the model that reads and writes the `No design` column.
+const markNoDesign = (root, id) => {
+  const file = path.join(backlogPath(root, 'sample'), 'user-stories.csv');
+  const backlog = loadBacklog(fs.readFileSync(file, 'utf8'), { initials: 'H1' });
+  backlog.stories.find((story) => story.code === id).noDesign = true;
+  fs.writeFileSync(file, serializeBacklog(backlog));
+};
+// The files of a slice whose best-streak task carries no Design line: only the current-streak task has one.
+const currentOnly = () => fixtureFiles().map((f) => (f.name === 'tasks.md'
+  ? { ...f, content: f.content.replace(/\r\n/g, '\n').replace(/(Satisfies: AC-streaks-current .*\n)/, `$1  Design: ${LINK}\n`) }
+  : f));
+
+test('a marked story of a designed scope needs no rows and no Design line', async () => {
+  const root = setup();
+  markNoDesign(root, 'H1-HT-0002');
+  editIndex(root, (text) => text.split(/\r?\n/).filter((line) => !line.startsWith('H1-HT-0002')).join('\r\n'));
+  for (const run of [writeDiagram, checkDiagram]) {
+    const r = await run(input(root, { files: currentOnly() }));
+    assert.equal(r.ok, true, messageOf(r));
+  }
+});
+
+test('a marked story whose rows no longer match is not refused as stale, and its rows are ignored', async () => {
+  const root = setup();
+  markNoDesign(root, 'H1-HT-0002');
+  editIndex(root, (text) => text.replace('then it shows a best streak of 5.', 'then it shows a best streak of 6.'));
+  const r = await checkDiagram(input(root, { files: currentOnly() }));
+  assert.equal(r.ok, true, messageOf(r));
+});
+
+test('a Design line on the task of a marked story is refused when the scope has a design', async () => {
+  const root = setup();
+  markNoDesign(root, 'H1-HT-0002');
+  const r = await checkDiagram(input(root, { files: withDesignLine(LINK) }));
+  assert.equal(r.ok, false);
+  assert.match(r.errors.join('\n'), /Design link .*streaks-best-error-desktop.*not an artboard/);
+});
+
+test('a scope whose stories are all marked has no design: it is written with no Design line and no rows, and a stray Design line is not checked', async () => {
+  const root = setup();
+  markNoDesign(root, 'H1-HT-0001');
+  markNoDesign(root, 'H1-HT-0002');
+  editIndex(root, () => '');
+  for (const run of [writeDiagram, checkDiagram]) {
+    const r = await run(input(root));
+    assert.equal(r.ok, true, messageOf(r));
+  }
+  const stray = await checkDiagram(input(root, { files: withDesignLine(LINK) }));
+  assert.equal(stray.ok, true, messageOf(stray));
+});
+
+test('an unmarked story of the same scope with no rows is still refused when another story is marked', async () => {
+  const root = setup();
+  markNoDesign(root, 'H1-HT-0002');
+  editIndex(root, (text) => text.split(/\r?\n/).filter((line) => !line.startsWith('H1-HT-0001')).join('\r\n'));
+  const r = await checkDiagram(input(root, { files: currentOnly() }));
+  assert.equal(r.ok, false);
+  assert.match(r.errors.join('\n'), /"See the current streak" \(H1-HT-0001\).*has no row for it/);
 });

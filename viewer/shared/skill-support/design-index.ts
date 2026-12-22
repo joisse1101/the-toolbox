@@ -2,7 +2,8 @@
 // (see ../design/design-index-csv.ts), compares it with the backlog's stories by story ID and exact criterion text, and checks
 // that every criterion has an artboard. Pure: no file is read or written, so jois-story-design and jois-story-plan each run it
 // from their own script. The comparison uses the categories of read-diagrams.mjs (changed, missing, new); a story with an open
-// clarification is left out of a design on purpose, so it is never reported as new.
+// clarification is left out of a design on purpose, so it is never reported as new. A story marked `noDesign` is left out too:
+// its rows are ignored, so it is never new, changed or a coverage gap.
 
 import type { Story } from '../types.ts';
 import { clarificationsCellText } from '../backlog/model.ts';
@@ -232,7 +233,7 @@ export interface StoryName {
 export interface IndexComparison {
   changed: ChangedStory[];
   missing: StoryName[]; // story IDs in the rows and not in the backlog (Title as the rows hold it)
-  new: StoryName[]; // stories in a designed scope with no rows, leaving out stories with an open clarification
+  new: StoryName[]; // stories in a designed scope with no rows, leaving out stories with an open clarification or marked No design
   stale: boolean;
 }
 
@@ -240,7 +241,8 @@ const sameTexts = (a: readonly string[], b: readonly string[]): boolean => a.len
 
 // The rows' index against the stories of the backlog (loadBacklog's stories). A story is matched by its ID. It is `missing`
 // when its ID is not in the backlog, and `changed` when its criteria texts or its Title differ from the rows. A story is `new`
-// when it is in the scope of a `designs.json` entry, has no rows and has no open clarification. Only the scopes of `designs`
+// when it is in the scope of a `designs.json` entry, has no rows and has no open clarification. A story marked `noDesign` is
+// never `changed` or `new`, whatever rows it holds (an ID the backlog lacks is still `missing`). Only the scopes of `designs`
 // are searched, so a row whose Canvas has no entry (a migrated story) is checked for changed and missing and never makes its
 // backlog report `new` stories.
 export function compareIndex(index: DesignIndex, backlogStories: readonly Story[], designs: readonly DesignEntry[]): IndexComparison {
@@ -253,6 +255,7 @@ export function compareIndex(index: DesignIndex, backlogStories: readonly Story[
       missing.push({ storyId: entry.storyId, title: entry.title });
       continue;
     }
+    if (story.noDesign) continue;
     const indexedTexts = entry.criteria.map((c) => c.text);
     const current = criterionTexts(story);
     const retitled = !sameTitle(story.title, entry.title);
@@ -267,7 +270,7 @@ export function compareIndex(index: DesignIndex, backlogStories: readonly Story[
   }
   const fresh = new Map<string, StoryName>();
   for (const story of storiesInDesigns(backlogStories, designs)) {
-    if (indexed.has(story.code) || fresh.has(story.code) || hasOpenClarification(story)) continue;
+    if (indexed.has(story.code) || fresh.has(story.code) || story.noDesign || hasOpenClarification(story)) continue;
     fresh.set(story.code, { storyId: story.code, title: story.title.trim() });
   }
   return { changed, missing, new: [...fresh.values()], stale: changed.length > 0 || missing.length > 0 || fresh.size > 0 };
@@ -286,11 +289,14 @@ export interface IndexCoverage {
 }
 
 // What the index itself can prove. Whether each flow clicks through needs the artboards' links, which only a read of the
-// canvas shows, so it is not checked here.
-export function checkCoverage(index: DesignIndex): IndexCoverage {
+// canvas shows, so it is not checked here. With `backlogStories`, a story the backlog marks `noDesign` is skipped, so its rows
+// never count as gaps.
+export function checkCoverage(index: DesignIndex, backlogStories: readonly Story[] = []): IndexCoverage {
   const noArtboard: CoverageProblem[] = [];
   const noErrorArtboard: CoverageProblem[] = [];
+  const marked = new Set(backlogStories.filter((s) => s.noDesign).map((s) => s.code));
   for (const story of index.stories) {
+    if (marked.has(story.storyId)) continue;
     for (const criterion of story.criteria) {
       const problem = { storyId: story.storyId, story: story.title, criterion: criterion.text };
       if (criterion.artboards.length === 0) noArtboard.push(problem);

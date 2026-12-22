@@ -73,7 +73,10 @@ function readDesignFile({ dataDir, dir, file, parse, fallback }) {
 // -> { design: { rows, stories } | null } | { errors }. There is a design when the file holds rows for a story of the slice or when a
 // designs.json entry covers the scope (its own, or the Epic or Feature that holds it). A covered story with no rows, and a story whose
 // rows no longer match its criteria, are refused. A row's own Canvas is used, so a migrated row needs no designs.json entry.
-function resolveDesign({ dataDir, dir, inScope }) {
+// A story marked No design (noDesign) is left out whole: it needs no rows, its rows are ignored and never refused as stale, and it
+// gets no Design line (a Design line on its task is refused, as no row backs it).
+function resolveDesign({ dataDir, dir, inScope: allInScope }) {
+  const inScope = allInScope.filter((s) => !s.noDesign);
   const rowsRead = readDesignFile({ dataDir, dir, file: INDEX_FILE, parse: parseDesignIndexCsv, fallback: [] });
   if (rowsRead.error) return { errors: [rowsRead.error] };
   const designsRead = readDesignFile({ dataDir, dir, file: DESIGNS_FILE, parse: parseDesignsText, fallback: [] });

@@ -50,6 +50,8 @@ Before drafting, settle with the user whether the design covers one **Epic**, on
 
 Apply `references/story-changes.md` section 1 before any screen is drawn: **leave out of the design every story in scope that has an open clarification**. List each one by Title with its open questions in one reply, and name `jois-story-propose` as the way to resolve them. Carry on with the ready stories and add nothing for a left-out story to the story index. When none remains, publish nothing and say what resolves the questions.
 
+**Also leave out every story in scope whose `No design` column holds `Yes`** (the user marked it as needing no design, in the portal's Editor; `check-design-index.mjs` lists such stories in its `skipped` line). Name each by Title in the same reply, say that unticking "No design needed" in the portal's Editor is the way to design it, draw nothing for it, never add it to the story index, and ignore any rows it already has. There is no flag that overrides the mark. When only marked stories remain, publish nothing and say so.
+
 Ask the scope question per story as section 2 of that page says: list each story's acceptance criteria and ask whether the canvas covers all of them.
 
 ## Changes to stories go through propose
@@ -146,7 +148,7 @@ Ask no publish question: the user's request to design is the consent for every a
 
 Build the brief of `ui-designer` from the scope and name in it:
 
-- each story in scope with its ID, Title and acceptance criteria, each criterion keyed `<story ID> AC<n>` (the `<n>` is the criterion's position in the story, starting at 1), and the stories left out for an open clarification, which the designer draws nothing for
+- each story in scope with its ID, Title and acceptance criteria, each criterion keyed `<story ID> AC<n>` (the `<n>` is the criterion's position in the story, starting at 1), and the stories left out for an open clarification or a No design mark, which the designer draws nothing for
 - the lexicon terms to use, and the `Avoid` words to keep out
 - the design system link, or "none, use the project's tokens", and the pages canvas link, or "new"
 - the viewports (both unless the user asked for one) and the canvas pages for the scope's flows, one per flow
@@ -211,7 +213,7 @@ When a design exists for the backlog (or the user asks whether a design is curre
 - **A new story, or a criterion that needs a screen**: a full design run, which draws it.
 - **A missing story**: name it, and say that its rows are for a story that was deleted, split or moved. The **update-index mode** below drops them. A story that was moved took its rows with it through the portal, so a missing story with rows left is a deleted or split one.
 
-Redesign only when the user asks: a redesign changes the existing canvas and keeps what still holds. A story left out for an open clarification is never reported as new. When the script cannot read a file, say which row and column it names and stop: never guess an index.
+Redesign only when the user asks: a redesign changes the existing canvas and keeps what still holds. A story left out for an open clarification or marked No design is never reported as new or changed, and its rows are not checked for coverage; the script's `skipped` line names such stories, and you report them by Title. When the script cannot read a file, say which row and column it names and stop: never guess an index.
 
 ## Update-index mode
 
