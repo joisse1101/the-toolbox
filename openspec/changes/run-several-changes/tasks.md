@@ -14,7 +14,7 @@
 ## 3. Checks
 
 - [x] 3.1 Try the form in a mock repo under `.scratch/` with three small OpenSpec changes, one depending on another and one made to block, with the command and the rule installed at project scope only. Ask the user before this test: it costs model tokens, and a global commit rule without the exception also loads and may refuse the wip commit, and changing it writes to `~/.claude`. Verify: the branches, the wip commit and the skipped dependent match the spec, or the report says which step was not tried.
-- [ ] 3.2 Run the project's test commands and fix any failure. Verify: `python toolkit/check_toolkit.py`, `python -m pytest` in `toolkit/`, `node --test` on `toolkit/tests/story/*.test.mjs`, and `python scripts/check_docs.py` all exit 0.
+- [x] 3.2 Run the project's test commands and fix any failure. Verify: `python toolkit/check_toolkit.py`, `python -m pytest` in `toolkit/`, `node --test` on `toolkit/tests/story/*.test.mjs`, and `python scripts/check_docs.py` all exit 0.
 
 ## Workflow follow-up
 
