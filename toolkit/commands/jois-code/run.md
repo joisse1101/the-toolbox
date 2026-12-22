@@ -1,16 +1,16 @@
 ---
 name: "JOIS: Run"
-description: "Two forms. `slice <backlog>/<slice>` takes one planned slice from build to an open-ready PR: start apply, validate, archive and write-pr (or update-pr when review comments exist) in turn, fix failed claims and open review comments for at most two rounds together, and stop where a person is needed, ending at the confirmation word of write-pr or update-pr. `change <name>` takes one OpenSpec change through apply, verify and archive (the OpenSpec 2 skills, or the OpenSpec 1 `opsx:*` commands), fixes critical verify issues for at most two rounds, archives without the confirmation word and ends with a summary of the branch. Never pushes, opens a PR or merges"
+description: "Three forms. `slice <backlog>/<slice>` takes one planned slice from build to an open-ready PR: start apply, validate, archive and write-pr (or update-pr when review comments exist) in turn, fix failed claims and open review comments for at most two rounds together, and stop where a person is needed, ending at the confirmation word of write-pr or update-pr. `change <name>` takes one OpenSpec change through apply, verify and archive (the OpenSpec 2 skills, or the OpenSpec 1 `opsx:*` commands), fixes critical verify issues for at most two rounds, archives without the confirmation word and ends with a summary of the branch. `changes <name> ...` takes several OpenSpec changes through the same stages in the order of their `Depends on:` lines, each on its own `feat/<name>` branch, keeps a blocked change's edits in a work-in-progress commit on its branch and ends with one summary per branch. Never pushes, opens a PR or merges"
 disable-model-invocation: true
-allowed-tools: Skill, Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Write(**/openspec/changes/*/tasks.md), Edit(**/openspec/changes/*/tasks.md), Write(**/openspec/changes/*/decisions.md), Edit(**/openspec/changes/*/decisions.md), Bash(git status:*), Bash(git rev-parse:*), Bash(git branch --show-current:*), Bash(git log:*), Bash(openspec validate:*), Bash(openspec list:*), Bash(node *jois-story-plan*read-diagrams.mjs*), AskUserQuestion
+allowed-tools: Skill, Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Write(**/openspec/changes/*/tasks.md), Edit(**/openspec/changes/*/tasks.md), Write(**/openspec/changes/*/decisions.md), Edit(**/openspec/changes/*/decisions.md), Bash(git status:*), Bash(git rev-parse:*), Bash(git branch --show-current:*), Bash(git log:*), Bash(git switch:*), Bash(git restore --source=*), Bash(git add:*), Bash(git commit:*), Bash(git merge-base:*), Bash(git ls-tree:*), Bash(git worktree list:*), Bash(openspec validate:*), Bash(openspec list:*), Bash(node *jois-story-plan*read-diagrams.mjs*), AskUserQuestion
 metadata:
-  version: "1.4.0"
+  version: "1.5.0"
   last_updated: "2026-12-22"
 ---
 
 Run the stages after plan for one slice written by `jois-story-plan`, so the user types one command instead of one per stage.
 
-The command has two forms. The slice form, `/jois-code:run slice <backlog>/<slice>`, is described in every section down to "Resuming". The change form, `/jois-code:run change <name>`, takes one OpenSpec change through apply, verify and archive, and has its own sections under "The change form". An argument that starts with the word `change` is always the change form.
+The command has three forms. The slice form, `/jois-code:run slice <backlog>/<slice>`, is described in every section down to "Resuming". The change form, `/jois-code:run change <name>`, takes one OpenSpec change through apply, verify and archive, and has its own sections under "The change form". The changes form, `/jois-code:run changes <name> ...`, does the same for several changes, each on its own branch, and has its own sections under "The changes form". An argument that starts with the word `change` is always the change form, and one that starts with the word `changes` is always the changes form.
 
 ## Files this command writes
 
@@ -26,7 +26,7 @@ This command writes one file in the slice folder: `decisions.md`, one bullet app
 
 ## Finding the slice
 
-When the argument starts with the word `change`, this is not a slice. Look for no slice, run none of the slice sections, and follow "The change form" below instead.
+When the argument starts with the word `change` or `changes`, this is not a slice. Look for no slice and run none of the slice sections. For `change`, follow "The change form" below instead. For `changes`, follow "The changes form" below instead.
 
 Take the argument in the same forms as `/jois-code:apply`: `slice <backlog>/<slice>`, `<backlog>/<slice>`, `<backlog> <slice>` (with or without the word `slice`), a slice name alone, a backlog name alone, and no argument. Drop a leading `slice`, then split on `/` or a space.
 
@@ -146,17 +146,17 @@ The word `change` is required, so a bare word stays a slice name. Take the name 
 
 ### Rules of the change form
 
-- You drive the stages. You never implement a task, write a wiki page or commit.
+- You drive the stages. You never implement a task, write a wiki page or commit. The one exception to "commit" is the work-in-progress commit of a blocked change in "The changes form".
 - Start every stage with the Skill tool in this session. Never hand a stage to a subagent, because the stages start subagents of their own.
 - Never run `git push`, open a PR or merge one. The change form never starts write-pr or update-pr, and makes no host call.
-- Write only two things: the fix groups you append to the change's `tasks.md`, and `decisions.md` in the change folder.
+- Write only two things: the fix groups you append to the change's `tasks.md`, and `decisions.md` in the change folder. The one exception is "The changes form", which also restores a change folder onto its branch and makes that work-in-progress commit.
 - Run neither `openspec config profile` nor `openspec update`, and change none of the user's OpenSpec settings.
 - Answer a question yourself only for the two answers archive's run mode defines (see "Archive in run mode"). Every other question goes to the user.
 - Keep nothing only in the conversation. The change folder is the state, so a stopped run resumes by being run again.
 
-### Model pair
+### Opus session
 
-Say once, before the checks, that a Sonnet session with Opus as the advisor, set with the built-in `/advisor`, suits one change, and that this command cannot set the session model or the advisor. Then go on. Do not stop or ask because of the model, because the run has no way to act on the answer.
+Say once, before the checks, that an Opus session suits this run, and that this command cannot set the session model. Then go on. Do not stop or ask because of the model, because the run has no way to act on the answer.
 
 ### Before the first stage of a change
 
@@ -261,4 +261,143 @@ The format is the same four fields as the slice form, with the stage `run`:
 
 A fix round is logged as `- run: opsx:verify reported critical issues | fix or stop | fix round <n> | issues <short names> at commit <short hash>`.
 
-Create the file only for the first bullet. When the run made no choice, write no file. The run writes no other file besides the fix groups of `tasks.md`.
+Create the file only for the first bullet. When the run made no choice, write no file. The run writes no other file besides the fix groups of `tasks.md`, apart from what "The changes form" adds.
+
+## The changes form
+
+`/jois-code:run changes <name> ...` takes several OpenSpec changes through apply, verify and archive, one `feat/<name>` branch each, so the user reviews and opens the PRs after the run. The base is `main`, or `master` when there is no `main`. Each change follows "The change form" above, with its stages, fix rounds, archive in run mode and decision log, except where this section says otherwise. Say the advice of "Opus session" once for the whole run. The changes form pushes nothing and opens no PR.
+
+### Rules of the changes form
+
+- The rules of the change form apply.
+- The only commit this command makes itself is the work-in-progress commit of "A blocked change". Never use `git commit` for anything else.
+- The only branches it creates are `feat/<name>` of the named changes.
+- Never merge, rebase, reset or delete a branch.
+
+### Finding the names
+
+The word `changes` is required. Take every name after it, and use a name typed twice once. When there is none, list the active changes with `openspec list` (or Glob `openspec/changes/*/tasks.md`, ignoring the `archive` folder), ask which ones to run with AskUserQuestion, and start nothing until the user answers.
+
+Note the starting branch with `git branch --show-current`. When it is empty (detached HEAD), note the commit from `git rev-parse HEAD` instead. A start on `main`, `master` or a detached HEAD is accepted, because every commit of the run goes to a `feat/<name>` branch.
+
+### Where each change stands
+
+For each name, look at `feat/<name>` first, then the working tree, then the base. List a branch's folders with `git ls-tree --name-only <branch> openspec/changes/ openspec/changes/archive/`. An archived folder is `openspec/changes/archive/<date>-<name>/`. Take the first state that holds:
+
+| What holds | State |
+| --- | --- |
+| The change is archived on the base | merged: done, with nothing to do and no branch |
+| The change is archived on `feat/<name>` and the subject of its last commit (`git log -1 --format=%s feat/<name>`) does not say `wip` | done: no stage runs, and its dependents build on that branch |
+| The change is archived on `feat/<name>` and its last commit is a `wip` commit | blocked: a `wip` commit never counts as done, so run no stage and say the user finishes the work on that branch with a commit of their own |
+| `feat/<name>` holds the change folder | unfinished: continue from what that branch shows |
+| There is no `feat/<name>` and `openspec/changes/<name>/` is in the working tree | new |
+
+To read or validate an unfinished change whose branch is not the current one, run `git switch feat/<name>`, read, and switch back. This changes no file and no branch. When git refuses the switch, stop and show its output.
+
+### Depends on lines
+
+A line of a change's `proposal.md` that starts with `Depends on:` names, separated by commas, the changes it needs. A missing line or the value `none` means no dependency. A merged or done change is not ordered by its own line, so do not read it.
+
+A dependency that is not among the named changes counts as met only when it is archived on the base. A named dependency is met once it is merged or done.
+
+### Checks before the first stage
+
+Run every check before the run changes anything. Stop, name the reason, create no branch and start no stage when any of these holds:
+
+- A needed stage is not installed, as "Stages installed" of the change form says.
+- A named change does not exist: no state of "Where each change stands" holds for it.
+- A new or unfinished change fails `openspec validate <name> --strict`: show its output.
+- A change depends on a change that is neither named nor archived on the base: name both.
+- The `Depends on:` lines form a cycle: name the cycle.
+- A change's unmerged dependencies cannot share one starting branch (see "Where a branch starts"): name them and say to add a `Depends on:` line between them.
+- A branch `feat/<name>` exists and holds neither the change folder nor its archived folder.
+- `git worktree list` shows `feat/<name>` checked out in another worktree.
+- `git status --porcelain --untracked-files=all` shows an edit or an untracked file outside `openspec/changes/`: name each file.
+
+A resumed run is the exception to the last check. When the current branch is `feat/<name>` of a named change, every uncommitted edit counts as that change's own and does not stop the run, and that change runs first. When a change it depends on is neither merged nor done, stop and name both.
+
+### Run order
+
+Run every change after the changes it depends on. Otherwise keep the order the user typed: take, again and again, the first typed name whose dependencies are all placed.
+
+### Where a branch starts
+
+- A change with no unmerged dependency starts from the base.
+- A change with one unmerged dependency starts from `feat/<dependency>`.
+- A change with several starts from the dependency branch that contains every other one.
+
+A dependency branch contains another when its change depends on the other, directly or through another change. When both branches exist, it also contains the other when `git merge-base --is-ancestor feat/<other> feat/<dependency>` succeeds. Never stack a change on a change it does not depend on, and never merge dependency branches.
+
+### The order question
+
+Show the run order, then the branch and the starting point of each change. Show each pair of changes that have no dependency between them and hold delta specs for the same capability (`openspec/changes/<name>/specs/<capability>/spec.md`), and name the capability as a likely merge conflict.
+
+Ask one yes-or-no question with AskUserQuestion, and create no branch until the user says yes. When the user says no, change nothing and stop. Do not ask about the order again in this run.
+
+### Preparing a branch
+
+Do this for each change that runs, just before its first stage. A resumed change is already on its branch.
+
+1. When `feat/<name>` does not exist, run `git switch -c feat/<name> <starting point>`.
+2. When it exists, run `git switch feat/<name>` and reuse it. For each unmerged dependency, run `git merge-base --is-ancestor feat/<dependency> feat/<name>`. When one fails, the change is blocked: say to rebase `feat/<name>` onto that dependency branch.
+3. When neither `openspec/changes/<name>/` nor its archived folder is on the branch, run `git restore --source=<starting branch> --worktree -- openspec/changes/<name>`. This brings the change folder and none of the starting branch's commits.
+
+When git refuses a switch or a restore, the change is blocked. Show the output and make no commit for it, because no stage ran.
+
+### The loop over the changes
+
+Take the changes in the run order. For each one:
+
+1. When a change it depends on, directly or through another, is blocked or skipped, mark it skipped, name that change and go to the next.
+2. When it is merged, done or blocked, start no stage and go to the next.
+3. Prepare its branch.
+4. Follow "The change loop" of the change form, from its step 1.
+5. When it is archived, check `git status --porcelain --untracked-files=all`. Uncommitted edits, other than other changes' folders, mean the change is blocked at archive. Otherwise it is done.
+6. Before you leave its branch, note what the summary needs, and read its `decisions.md`.
+
+Inside the change loop, these differ from the change form:
+
+- The fix rounds are counted for each change separately, so each change starts at zero.
+- A verify result counts only for the change it checked.
+- The base in the stage table and in `git log` is the starting point of the change's branch.
+- "The final summary" is not printed for one change. The change is done, subject to step 5.
+- A stop of the change form blocks this change and does not end the run, apart from "Stops that end the whole run".
+
+A question a stage asks goes to the user, and it does not by itself block the change. Wait for the answer and let the stage go on.
+
+### A blocked change
+
+A change is blocked when a stop of the change form holds for it, or when uncommitted edits are left after its archive. Isolate it, so that none of its edits reach another branch. This is done even while checks fail.
+
+1. List its uncommitted files with `git status --porcelain --untracked-files=all`. Its own are every file listed apart from other changes' folders, both active and archived. Its own change folder is one of them.
+2. When there is none, make no commit and log nothing.
+3. Append the choice to the change's `decisions.md`, in its archived folder when it is archived: `- run: <name> stopped at <stage> with uncommitted edits | wip commit or leave them | wip commit | the edits must not reach the next branch`.
+4. Stage each file by explicit path with `git add -- <path> ...`. Never stage another change's folder, and never use `git add .` or `git add -A`.
+5. Run `git commit -m "chore(<name>): wip, run stopped at <stage>"` on `feat/<name>`. The stage is `apply`, `verify` or `archive`.
+
+Never push the commit. Then go on with the next change.
+
+### Stops that end the whole run
+
+No change could continue after one of these, so start no other change:
+
+- Verify's output has no CRITICAL, WARNING or SUGGESTION labels that you can read. Isolate the current change first, then end the run.
+- Archive asks for a confirmation word. Isolate the current change first, then say to reinstall with `Install-Toolkit.ps1` and run `/jois-init:opsx`, and end the run.
+- The work-in-progress commit fails, for example because a hook refuses it. Show the output and end the run. Stay on `feat/<name>` and say so, because switching would carry the edits to another branch.
+
+After any of these, print the summary, and list the changes that never started as not started.
+
+### The summary
+
+When no change is left, run `git switch <starting branch>`, or `git switch --detach <commit>` when the run started on a detached HEAD. Then print, for each named change:
+
+- Its state: done, blocked (with the reason) or skipped (because of which change).
+- Its branch and the starting point of the branch.
+- Its commits, from `git log --oneline <starting point>..feat/<name>`. Point out a `wip` commit, so the user rewords or squashes it before a PR.
+- The warnings and suggestions of its last verify in this run. When the run has none, for example after a rerun or a compaction, say verify output was not recorded.
+- Its fix rounds, with their issues.
+- Its logged decisions, the bullets of `decisions.md`.
+
+Then give the order to open the PRs, dependencies first. The next steps are the user's: review each branch, then `/jois-git:write-pr`, run on the top branch of a stack. The run pushes nothing and opens no PR. Say in one line that the run command and the commit rule must be installed together, with `Install-Toolkit.ps1`, because an old copy of the commit rule refuses the work-in-progress commit.
+
+To resume, run the same command again. The branches hold the state, so a done change is passed over and a blocked one is tried again.
