@@ -43,8 +43,8 @@ Applies when you are about to commit or push.
 - A concern is what the change does, not a file count.
 - Each of these is one concern however many files it touches: deletions, a rename or move, a regenerated or binary asset, a lockfile, and a format-only change.
 - None of them shares a commit with a behavior change.
-- Split a hand-written change before presenting it if it is over about 200 lines or 5 files, or spans more than one layer.
-- Present the first concern and offer the rest as following commits.
+- Split a hand-written change before committing it if it is over about 200 lines or 5 files, or spans more than one layer.
+- Commit the first concern, then the rest as following commits.
 - Tests, specs and docs ship in the commit of the change they describe.
 
 ## Staging

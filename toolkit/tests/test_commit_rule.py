@@ -47,6 +47,13 @@ def test_rule_commits_without_a_word():
     assert "\"commit this\"" in section
 
 
+def test_one_concern_section_commits_the_split_and_presents_nothing():
+    section = _section(RULE.read_text(encoding="utf-8"), "One concern per commit")
+    assert "Present" not in section
+    assert "presenting" not in section
+    assert "Commit the first concern" in section
+
+
 def test_rule_creates_a_feature_branch_on_a_protected_branch():
     section = _section(RULE.read_text(encoding="utf-8"), "Branch")
     assert "`main`, `master`, a detached HEAD or an unreadable branch name" in section
