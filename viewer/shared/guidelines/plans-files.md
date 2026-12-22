@@ -21,7 +21,7 @@ This page lists every file the story skills, the `jois-code` commands and the pl
 | `slices/<slice>/source.json` | jois-story-plan | committed |
 | `slices/<slice>/UC-<slice>.md` | jois-story-plan | user decides, removed by archive |
 | `slices/<slice>/tasks.md` | jois-story-plan, /jois-code:apply (ticks) | user decides, removed by archive |
-| `slices/<slice>/review.md` | /jois-code:apply | local, removed by archive |
+| `slices/<slice>/review.md` | /jois-code:apply, /jois-code:review | local, removed by archive |
 | `slices/<slice>/validation.md` | /jois-code:validate | local, removed by archive |
 | `slices/<slice>/validation.partial.md` | /jois-code:validate | local, removed by archive |
 | `slices/<slice>/decisions.md` | /jois-code:run, /jois-code:apply and /jois-code:archive (run mode) | local, removed by archive |
