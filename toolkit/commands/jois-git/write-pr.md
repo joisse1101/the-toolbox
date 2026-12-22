@@ -1,7 +1,7 @@
 ---
 name: "JOIS: Write PR"
 description: Open GitHub pull requests for the commits on the current branch, grouped by concern, from the team template. Start it only when the user asks for a PR or as the PR stage of /jois-code:run; it waits for the user's confirmation word before any push and never merges.
-allowed-tools: Bash(git status:*), Bash(git branch:*), Bash(git log:*), Bash(git diff:*), Bash(git fetch:*), Bash(git ls-remote:*), Bash(git merge-base:*), Bash(git rev-parse:*), Bash(git switch:*), Bash(git cherry-pick:*), Bash(git push:*), Bash(gh repo view:*), Bash(gh pr list:*), Bash(gh pr create:*), Bash(git remote get-url:*), Bash(gh auth status:*), Bash(glab auth status:*), Bash(glab repo view:*), Bash(glab mr list:*), Bash(glab mr create:*)
+allowed-tools: Bash(git status:*), Bash(git branch:*), Bash(git log:*), Bash(git diff:*), Bash(git fetch:*), Bash(git ls-remote:*), Bash(git merge-base:*), Bash(git rev-parse:*), Bash(git switch:*), Bash(git cherry-pick:*), Bash(git push:*), Bash(gh repo view:*), Bash(gh pr list:*), Bash(gh pr create:*), Bash(git remote get-url:*), Bash(gh auth status:*), Bash(glab auth status:*), Bash(glab repo view:*), Bash(glab mr list:*), Bash(glab mr create:*), Skill, AskUserQuestion
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -10,8 +10,8 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\\\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*merge)') { [Console]::Error.WriteLine('write-pr never merges: the user runs gh pr merge or glab mr merge'); exit 2 }"
 metadata:
-  version: "2.11.0"
-  last_updated: "2026-12-14"
+  version: "2.12.0"
+  last_updated: "2026-12-22"
 ---
 
 # Write PRs
@@ -36,6 +36,59 @@ Turn the commits on this branch into one or more PRs.
 - Never run a command the user has not agreed to.
 - Never edit code to make a run pass.
 - Never put a PR body inline in a shell command. Pass it from a file (step 8).
+
+## Unarchived work
+
+Look for built work on this branch that is not archived, so the PR does not merge without what the archive stage writes. The steps say when to run this section. Read `<base>` here as the base whose commits the calling step listed.
+
+### Finding it
+
+For OpenSpec changes:
+
+- Run `git diff --name-only origin/<base>...HEAD`.
+- Take each `openspec/changes/<name>/` it lists that still exists and is not under `openspec/changes/archive/`.
+
+For story slices:
+
+- Find the slices of the branch as the Sources of a bullet section says, by a result file whose commit is on this branch.
+- A slice is unarchived when it has no `ARCHIVED.md`.
+- A slice is also unarchived when the tested or reviewed commit that its `ARCHIVED.md` records differs from the one in its `validation.md` or `review.md`.
+- A `review.md` that says `Review: not run` is not compared.
+
+Then read the `tasks.md` of each unarchived change and slice:
+
+- When every task is ticked, the work is built and pending.
+- When a task is unticked, or there is no `tasks.md`, show one warning line that names the work, such as `Not built, so not archived: openspec/changes/<name>`, and ask no question about it.
+
+When nothing is pending, go on with no question.
+
+### Asking
+
+When work is pending, ask once with AskUserQuestion, naming all of it in that one question. Offer two answers:
+
+- "Archive first (Recommended)"
+- "Go on without archiving"
+
+Never refuse the PR because of pending work. Never archive, and never skip archiving, without an answer: with no answer, push and create nothing and stop.
+
+### Going on without archiving
+
+Go on with the steps, and show one warning line in the presentation that names all the work left unarchived, such as `Left unarchived: <names>`.
+
+### Archiving first
+
+Start one archive stage for each pending work, one at a time, with the Skill tool in this session:
+
+- For a slice, start `jois-code:archive` with the argument `slice <backlog>/<slice>`.
+- For an OpenSpec change, start `openspec-archive-change`, or `opsx:archive` when only that is listed, with the argument `<name>`.
+
+Never add the word `run` to an argument, so the stage asks its own questions and the user sees its diffs. A question a stage asks is the user's: pass it on and wait. A stage's summary, or the next command it names, ends that stage and not this command.
+
+After each stage, run `git status --short`. It must list none of the paths the stage wrote, because an uncommitted file would be left out of the PR. When a stage refuses, fails, is not installed or leaves its files uncommitted, say which work and why, push and create nothing, and stop.
+
+When every stage has succeeded and committed, start this command again from step 1, so the archive commit is among the commits it presents. When that new pass finds the same work still pending, say which, push and create nothing, and stop instead of asking again. When a stage ran on `main` or `master`, say that the commits already there stay on that local branch as well as on the new branch, and reset nothing.
+
+Archiving is not the confirmation word: this command still waits for its confirmation word before any push.
 
 ## Host
 
@@ -108,6 +161,7 @@ The two merge rows are for the user to run. The command never runs them.
      - The local one may be behind and would count merged commits as part of this branch.
    - If `origin/<base>` does not exist, say so and stop.
    - If there are no commits, say so and stop.
+   - Then run the Unarchived work section, before step 3.
 3. **Group by concern.**
    - Make one group per logical unit of work.
    - Refactors never share a group with features.
@@ -165,6 +219,7 @@ The two merge rows are for the user to run. The command never runs them.
      - The body.
      - The size.
      - Any warning or block, including any run reported as failed, timed out or out of date.
+   - Show the warning lines of the Unarchived work section.
    - On the base branch, also state: "After the PRs are pushed, local `<base>` is set to `origin/<base>`; your commits stay on the new branches."
    - For each group say whether it needs tests and why, in one line, so the author can reply that it does.
    - Tag each verification bullet and reviewer step with its source (Author Verification, Sources).

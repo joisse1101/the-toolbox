@@ -66,6 +66,8 @@ Use these when work is done and sits in the working tree or in local commits.
 2. `/jois-git:write-pr` opens pull requests for the commits since the default branch, grouped by concern. It waits for a confirmation word before it pushes or creates anything. It lists the merge commands in order and never merges.
 3. `/jois-git:update-pr` is for later. When the branch gains commits, or the pull request it was stacked on has merged, it pushes, restacks and refreshes the body.
 
+Both `/jois-git:write-pr` and `/jois-git:update-pr` offer to archive pending work first. Pending work is an OpenSpec change or a story slice of the branch whose tasks are all ticked and that is not archived; a slice archived before its latest validation or review counts too. Answer "Archive first" and the command runs the archive stage and starts over, so the archive commit is in the pull request. You can also go on without archiving. Work with unticked tasks only gets a warning line.
+
 For the Author Verification list, `/jois-git:write-pr` reads the `validation.md` and `review.md` of each slice the branch built, and the test runs it can see in the chat. So for work that is not a slice, run your tests in the same chat before the command.
 
 ## Write an issue
