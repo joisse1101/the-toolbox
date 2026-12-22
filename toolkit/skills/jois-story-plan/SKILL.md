@@ -1,10 +1,10 @@
 ---
 name: jois-story-plan
 description: Draw the context map of a backlog with the user (bounded contexts, the Epics each holds, the owner and the links between them), and turn the shaped stories of one Epic, one Feature or one story of a backlog (a folder of the data folder that holds `user-stories.csv`) into a slice in `<backlog>/slices/<slice>/`: one markdown document holding the use-case specification, a class diagram and sequence diagrams as fenced Mermaid blocks, drawn to references/diagram-conventions.md, and a `tasks.md` of build tasks, one or more per acceptance criterion, written with it. Decides the scope (Epic, Feature or story) with the user first, holds a design checkpoint (an outline and the open design decisions, asked of the user) before drafting at design level, grounded in the existing code when the current folder holds the code of the flow and in the design that `jois-story-design` made for the scope, when there is one (its story index is the file `design-index.csv`, its artboards are a source, and each task that satisfies a criterion with artboards gets a `Design` line), shows the complete document, asks one yes/no and writes only after the user confirms, then saves a bundled copy of each design artboard the tasks name in the slice's `designs/` folder, so later stages build from the copies and not from the live canvas. Draws the slice's relational tables as a data model (an ER diagram and a constraints table). Reports slices and a context map that are stale because stories or Epics changed, and slices that predate the data model section. Never changes the backlog, the proposals, the reviews, the lexicon or the repo. Use when the user wants to plan, draw, diagram or specify stories, or to redraw a slice.
-allowed-tools: Bash(node *read-diagrams.mjs*), Bash(node *read-context-map.mjs*), Bash(node *write-diagram.mjs*), Bash(node *write-context-map.mjs*), Bash(node *write-freeze.mjs*), Bash(node *check-design-index.mjs*), Bash(node *bundle-artboard.mjs*), Bash(node *init-plans.mjs*), Bash(git rev-parse:*), Bash(git check-ignore:*), Bash(git add *slices*), Bash(git commit:*), AskUserQuestion, Skill, Artifact, mcp__claude-artifacts__read_file, Read, Grep, Glob
+allowed-tools: Bash(node *read-diagrams.mjs*), Bash(node *read-context-map.mjs*), Bash(node *write-diagram.mjs*), Bash(node *write-context-map.mjs*), Bash(node *write-freeze.mjs*), Bash(node *check-design-index.mjs*), Bash(node *bundle-artboard.mjs*), Bash(node *init-plans.mjs*), Bash(git rev-parse:*), Bash(git check-ignore:*), Bash(git add *slices*), Bash(git commit:*), Bash(git switch -c:*), Bash(git branch --show-current:*), AskUserQuestion, Skill, Artifact, mcp__claude-artifacts__read_file, Read, Grep, Glob
 metadata:
-  version: "1.20.1"
-  last_updated: "2026-12-21"
+  version: "1.21.0"
+  last_updated: "2026-12-22"
 ---
 
 # Plan stories into diagrams
@@ -248,21 +248,20 @@ node <skill folder>/write-freeze.mjs data-portal <<'JSON'
 JSON
 ```
 
-## Ask whether to commit the plan files
+## Commit the plan files
 
-The freeze is the last write of a plan, so ask this question after it and never before: the slice must be written, read back with a match, verified and frozen. Ask it once.
+The freeze is the last write of a plan, so commit after it and never before: the slice must be written, read back with a match, verified and frozen. At an early stop (the write was rejected, the read-back did not match, or a critical finding blocks the freeze) commit nothing. Commit once, without asking.
 
-First check whether the question applies, with two commands run from the current folder:
+First check whether the commit applies, with two commands run from the current folder:
 
-- `git rev-parse --is-inside-work-tree`: when it fails or does not print `true`, the folder is not inside a git repository. Do not ask, commit nothing and say nothing more about git.
-- `git check-ignore <data folder>/<backlog>/slices/<slice>/tasks.md`: when it prints the path, git ignores the plan files. Do not ask, commit nothing, and say that the project's `.gitignore` ignores them.
+- `git rev-parse --is-inside-work-tree`: when it fails or does not print `true`, the folder is not inside a git repository. Commit nothing and say nothing more about git.
+- `git check-ignore <data folder>/<backlog>/slices/<slice>/tasks.md`: when it prints the path, git ignores the plan files. Commit nothing, and say that the project's `.gitignore` ignores them.
 
-Otherwise end the reply with one `AskUserQuestion` ("Commit the plan files?") whose options are "Yes, commit" and "Not now", and **stop**. Before the question, name the three plan files by path, name each file of `<slice folder>/designs/` that is not a `.dc.html` copy (list the folder), and say that the freeze also changed `user-stories.csv`, the portal's file, which you leave to the user to commit.
+Otherwise read the branch with `git branch --show-current`. An empty result (detached HEAD), `main`, `master` or a failed command counts as protected: create a feature branch first with `git switch -c feat/<slice>`, named after the slice. When that name exists, add a number (`feat/<slice>-2`) and never switch to the existing branch. Print the branch name when you create it. Never commit on `main` or `master`.
 
-- **"Yes, commit"**: stage `UC-<slice>.md`, `tasks.md` and `source.json` of the slice, and each file of `<slice folder>/designs/` that is not `*.dc.html`, all by explicit path (`git add <path> <path> ...`). Never stage a folder, and never use `git add -A` or `git add .`. For a copy that a re-plan pruned from `designs/` and that git still tracks, stage its deletion with `git add -u -- <that path>`. Never stage a `.dc.html` copy, raw or flagged (exit code 3): say that it stays local. Then commit with `docs(plans): plan <backlog>/<slice>`. Stage no other file and never push. This pick is the user's confirmation of their commit rule, so you do not ask for a confirmation word. Say the commit's short hash and the files.
+Then commit the plan files, without a question:
+
+- **The commit**: stage `UC-<slice>.md`, `tasks.md` and `source.json` of the slice, and each file of `<slice folder>/designs/` that is not `*.dc.html`, all by explicit path (`git add <path> <path> ...`). Never stage a folder, and never use `git add -A` or `git add .`. For a copy that a re-plan pruned from `designs/` and that git still tracks, stage its deletion with `git add -u -- <that path>`. Never stage a `.dc.html` copy, raw or flagged (exit code 3): say that it stays local. Then commit with `docs(plans): plan <backlog>/<slice>`. Stage no other file and never push. Say the commit's short hash and the files, and say that the freeze also changed `user-stories.csv`, the portal's file, which you leave to the user to commit. A user who did not want the commit can undo it with `git reset HEAD~1` before pushing.
 - **An older `.gitignore` block**: before staging any copy, run `git check-ignore --no-index <slice folder>/designs/<a file>`, with a file of the folder. `--no-index` makes git test the pattern even for a file it already tracks, which plain `git check-ignore` skips. When it prints the path, the project's `.gitignore` block is older than this skill and still ignores `designs/`. Commit only the three plan files, as before, say that the block is older, and print the two lines to add: `!<data folder>/*/slices/*/designs/` and then `<data folder>/*/slices/*/designs/*.dc.html` (or tell the user to run `print-gitignore.mjs` again). Never edit `.gitignore`.
-- **"Not now"**: commit nothing, and say that the files stay untracked until the user commits them.
 
-A typed "yes" is not a pick of "Yes, commit": ask the question again.
-
-**Close the run.** The run ends with the reply that follows the answer to this question, or with the freeze reply when the question does not apply. End that final reply with one line, with the real names: `/jois-code:apply slice <backlog>/<slice>`. Print it once per run. Never print it at an early stop (the write was rejected, the read-back did not match, or a critical finding blocks the freeze), and never in a later reply.
+**Close the run.** The run ends with the reply that reports the commit, or with the freeze reply when the commit does not apply. End that final reply with one line, with the real names: `/jois-code:apply slice <backlog>/<slice>`. Print it once per run. Never print it at an early stop (the write was rejected, the read-back did not match, or a critical finding blocks the freeze), and never in a later reply.
