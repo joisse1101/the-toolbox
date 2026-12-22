@@ -331,24 +331,28 @@ After the read-back of a written slice matches, `jois-story-plan` SHALL load `jo
 - **WHEN** `jois-story-verify` is not installed
 - **THEN** plan says verify was not run, freezes nothing, and asks whether to freeze without it
 
-### Requirement: Plan asks whether to commit the plan files
-After a slice is written, read back, verified and its stories frozen, `jois-story-plan` SHALL ask once with AskUserQuestion whether to commit the slice's plan files, with the options "Yes, commit" and "Not now". It SHALL commit only on "Yes, commit", staged by explicit path, with the message `docs(plans): plan <backlog>/<slice>`, and SHALL NOT push or stage any other file.
+### Requirement: Plan commits the plan files after the freeze
+After a slice is written, read back, verified and its stories frozen, `jois-story-plan` SHALL commit the slice's plan files without asking, staged by explicit path, with the message `docs(plans): plan <backlog>/<slice>`. It SHALL print the short hash and the files, SHALL say it leaves `user-stories.csv` to the user, and SHALL NOT push or stage any other file. On `main`, `master` or a detached HEAD it SHALL first create a feature branch as the `jois-git-commit-hygiene` rule says.
 
-#### Scenario: User commits
-- **WHEN** the user picks "Yes, commit" for a slice with two clean copies and `design-system.css`
-- **THEN** plan stages `UC-<slice>.md`, `tasks.md`, `source.json` and the three `designs/` files by path, commits them with `docs(plans): plan <backlog>/<slice>`, and names no other file
+#### Scenario: Plan commits
+- **WHEN** a slice with two clean copies and `design-system.css` is frozen on branch `feat/streaks`
+- **THEN** plan stages `UC-<slice>.md`, `tasks.md`, `source.json` and the three `designs/` files by path, commits them with `docs(plans): plan <backlog>/<slice>` without asking, and names no other file
 
-#### Scenario: User declines
-- **WHEN** the user picks "Not now"
-- **THEN** plan commits nothing and says the files stay untracked until the user commits them
+#### Scenario: Plan on main
+- **WHEN** the slice is frozen while the branch is `main`
+- **THEN** plan creates a feature branch named after the slice, commits the plan files there, and names the branch
 
 #### Scenario: Files ignored by git
 - **WHEN** `git check-ignore` reports the slice's `tasks.md` as ignored
-- **THEN** plan does not ask, says the files are ignored by the project's `.gitignore`, and commits nothing
+- **THEN** plan says the files are ignored by the project's `.gitignore`, and commits nothing
 
 #### Scenario: No git repository
 - **WHEN** the current folder is not inside a git repository
-- **THEN** plan does not ask and commits nothing
+- **THEN** plan commits nothing and says nothing more about git
+
+#### Scenario: Early stop commits nothing
+- **WHEN** the write is rejected, the read-back does not match, or a critical finding blocks the freeze
+- **THEN** plan commits nothing
 
 ### Requirement: Plan commits only clean design copies
 When plan commits, it SHALL stage the slice's clean bundled design copies and the deletion of a copy that a re-plan pruned and git tracks. It SHALL NOT stage a `.dc.html` copy, a raw copy, or a copy that the bundle script flagged. When git still ignores `designs/` because the project's `.gitignore` block is older, it SHALL stage no copy, and SHALL say the block is older and print the line that re-includes the folder.

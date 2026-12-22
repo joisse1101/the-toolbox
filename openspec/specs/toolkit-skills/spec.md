@@ -994,27 +994,43 @@ After each report the `jois-code:apply` command SHALL say in one line whether th
 - **WHEN** the report says a task failed
 - **THEN** the command SHALL tick only the tasks with a `result:` clause, stop, and report what failed
 
-### Requirement: Apply orchestrator stops for a commit after each group
-After each completed group the `jois-code:apply` command SHALL follow the `jois-git-commit-hygiene` rule, without restating that rule's steps, before it dispatches the next group. On a protected branch, or when any condition of the auto-commit requirements fails, it SHALL stop for the confirmation word as the rule says. It SHALL treat `main`, `master`, a detached HEAD and an unreadable branch name as protected.
+### Requirement: Archive guidance commits the archive without asking
+The archive guidance that `/jois-init:opsx` writes SHALL tell the session to commit the archived change by explicit path without a confirmation word, as the `jois-git-commit-hygiene` rule says, and never to push. When the argument ends with the word `run`, which `/jois-code:run` adds, the session SHALL drop that word, answer which change with the name, and sync the delta specs without asking. This repo's `openspec/config.yaml` SHALL hold the same block as the template.
 
-#### Scenario: Commit stop after a group
-- **WHEN** a group's tasks are all reported done on a protected branch
-- **THEN** the command SHALL stop and follow the `jois-git-commit-hygiene` rule, and the agent SHALL have committed nothing
+#### Scenario: Manual archive
+- **WHEN** the user runs `/opsx:archive add-login` on branch `feat/add-login`
+- **THEN** the guidance tells the session to stage by explicit path and commit the archive without a confirmation word, and not to push
 
-#### Scenario: Detached HEAD counts as protected
-- **WHEN** `git branch --show-current` prints nothing
-- **THEN** the command SHALL stop for the confirmation word instead of committing
+#### Scenario: Manual archive still asks its own questions
+- **WHEN** the user runs `/opsx:archive add-login` without the word `run`
+- **THEN** the guidance leaves archive's question about syncing the specs to the user
 
-#### Scenario: Branch name cannot be read
-- **WHEN** the command that reads the branch name fails
-- **THEN** the command SHALL treat the branch as protected and stop for the confirmation word
+#### Scenario: Archive started by the run
+- **WHEN** `/jois-code:run` starts `opsx:archive` with the argument `add-login run` on branch `feat/add-login`
+- **THEN** the guidance tells the session to archive the change `add-login`, sync its specs without asking, commit without a confirmation word, and not to push
+
+#### Scenario: Archive on main
+- **WHEN** `opsx:archive` is about to commit on `main`
+- **THEN** the guidance sends the session to the commit rule, which creates a feature branch before the commit
+
+#### Scenario: Repo block matches the template
+- **WHEN** the template block changes
+- **THEN** the `jois-init:opsx` block of `operations.archive.guidance` in this repo's `openspec/config.yaml` is the same text
 
 ### Requirement: Apply orchestrator commits a checked group on an unprotected branch
-On a named branch other than `main` or `master`, the `jois-code:apply` command SHALL commit a finished group without a confirmation word only when all of these hold: the group's tasks are all done, the group is one concern, and nothing other than the group's own files is staged or edited. It SHALL NOT run any test between groups. Otherwise it SHALL follow the stop-for-confirmation path and SHALL say which condition failed.
+The `jois-code:apply` command SHALL commit a finished group without a confirmation word when its tasks are all done, it is one concern, and nothing but its own files is staged or edited, creating a feature branch first on a protected branch as the `jois-git-commit-hygiene` rule says. It SHALL NOT run any test between groups. Otherwise it SHALL stop with nothing committed and say which condition failed.
 
 #### Scenario: Passing group on a feature branch
 - **WHEN** a group's tasks are all done on branch `feat/x` and only the group's files changed
 - **THEN** the command SHALL stage those files by explicit path, commit them once, print the short hash and message, and take the next group without dispatching `test-runner`
+
+#### Scenario: Group finished on main
+- **WHEN** a group's tasks are all done while the branch is `main`
+- **THEN** the command SHALL create a feature branch named after the slice or change, commit the group there and go on, and SHALL NOT commit on `main`
+
+#### Scenario: Branch name cannot be read
+- **WHEN** the command that reads the branch name fails
+- **THEN** the command SHALL treat the branch as protected and create a feature branch before it commits
 
 #### Scenario: Failing test run
 - **WHEN** a test command in the final test task exits non-zero
@@ -1022,15 +1038,15 @@ On a named branch other than `main` or `master`, the `jois-code:apply` command S
 
 #### Scenario: A tracked file changes during the test run
 - **WHEN** a tracked file outside the group's reported files differs from what the group reported
-- **THEN** the command SHALL stop for the confirmation word and SHALL NOT stage that file
+- **THEN** the command SHALL stop with nothing committed and SHALL NOT stage that file
 
 #### Scenario: Group is more than one concern
 - **WHEN** the group's diff is over about 200 lines or 5 files, or spans more than one layer
-- **THEN** the command SHALL cut it into one commit per concern, and SHALL stop for the confirmation word when one changed file holds two concerns
+- **THEN** the command SHALL cut it into one commit per concern, and SHALL stop with nothing committed when one changed file holds two concerns
 
 #### Scenario: Foreign changes present
 - **WHEN** a file outside the group's reported files is staged or edited
-- **THEN** the command SHALL NOT stage it and SHALL stop for the confirmation word
+- **THEN** the command SHALL NOT stage it and SHALL stop with nothing committed
 
 ### Requirement: Apply orchestrator commits within hygiene limits and never pushes
 An automatic commit by the `jois-code:apply` command SHALL stage by explicit path, SHALL use a `type(scope): subject` message, and SHALL NOT use `git add .`, `-A`, `-a`, `--amend` or `--no-verify`. The command SHALL NOT run `git push` on any branch, and its `allowed-tools` SHALL NOT include `git push`.
@@ -1052,11 +1068,11 @@ An automatic commit by the `jois-code:apply` command SHALL stage by explicit pat
 - **THEN** the command SHALL stop and report the error instead of asking for a word
 
 ### Requirement: Apply front matter matches the commit behavior
-The `allowed-tools` of `jois-code:apply` SHALL include `Bash(git commit:*)` and `Bash(git branch --show-current:*)`. Its `description` SHALL say that the command commits a finished group by itself on an unprotected branch, and its `metadata.version` and `metadata.last_updated` SHALL be raised.
+The `allowed-tools` of `jois-code:apply` SHALL include `Bash(git commit:*)`, `Bash(git branch --show-current:*)` and `Bash(git switch -c:*)`. Its `description` SHALL say that the command commits a finished group by itself, creating a feature branch first on a protected branch, and its `metadata.version` and `metadata.last_updated` SHALL be raised.
 
 #### Scenario: Front matter updated
 - **WHEN** the command file is read
-- **THEN** `allowed-tools` SHALL list both git entries, `git push` SHALL be absent, and the description SHALL mention the automatic commit
+- **THEN** `allowed-tools` SHALL list the three git entries, `git push` SHALL be absent, and the description SHALL mention the automatic commit
 
 ### Requirement: Test runner agent reports test results
 The toolkit SHALL include an agent `test-runner`, the single file `toolkit/agents/test-runner.md`, on the `haiku` model with the tools `Read, Grep, Glob, Bash` and no `Edit` or `Write`. Its own text SHALL NOT name a specific orchestrating command. It SHALL run only test commands that the project's own instructions name, choosing the suites that cover the files it is given, and SHALL install nothing. It SHALL report, per command, the exact command line, the exit code and the counts line as printed, and SHALL list the suites it did not run.
@@ -1337,7 +1353,7 @@ The guidance that `jois-init:opsx` writes under `operations.apply.guidance` of `
 - **THEN** it SHALL replace the block in place and SHALL NOT add a second copy
 
 ### Requirement: Apply guidance states when a concern is committed without asking
-The apply guidance SHALL state in full when the session commits a finished concern without asking for a confirmation word: on a branch other than `main` or `master`, with the concern's tasks done and nothing foreign staged or edited, with the test task as the only check that gates a commit and no test required between groups, and never pushing. It SHALL NOT restate the steps of the `jois-git-commit-hygiene` rule beyond those conditions.
+The apply guidance SHALL state when the session commits a finished concern without a confirmation word: its tasks are done, nothing foreign is staged or edited, no test runs between groups because the test task is the only gate, a protected branch gets a feature branch first, and nothing is pushed. It SHALL NOT restate the rest of the `jois-git-commit-hygiene` rule.
 
 #### Scenario: Commit without a word
 - **WHEN** a group of a change is done on branch `feat/x` and only its own files changed
@@ -1345,7 +1361,11 @@ The apply guidance SHALL state in full when the session commits a finished conce
 
 #### Scenario: Protected branch
 - **WHEN** the branch is `main`, `master` or a detached HEAD
-- **THEN** the guidance SHALL send the session back to the confirmation-word path of the commit rule
+- **THEN** the guidance SHALL send the session to the commit rule, which creates a feature branch before the commit, and SHALL NOT ask for a word
+
+#### Scenario: Foreign changes present
+- **WHEN** a file outside the concern's own files is staged or edited
+- **THEN** the guidance SHALL tell the session to commit nothing and say which file
 
 #### Scenario: No push
 - **WHEN** the last group is committed
@@ -1590,22 +1610,3 @@ The toolkit SHALL include a command `jois-code:triage`, the single file `toolkit
 #### Scenario: One source for the text
 - **WHEN** the toolkit's checks run
 - **THEN** no fenced block in `opsx.md` SHALL hold a `jois-init:opsx begin` marker line
-
-### Requirement: Archive guidance states when a run's archive commits without asking
-The archive guidance that `/jois-init:opsx` writes SHALL keep the confirmation-word path of the `jois-git-commit-hygiene` rule, except when the archive's argument ends with the word `run`, which `/jois-code:run` adds. Then the session drops that word, syncs the delta specs without asking, and commits by explicit path without a word, only on a branch other than `main` or `master`, and never pushes. This repo's `openspec/config.yaml` SHALL hold the same block as the template.
-
-#### Scenario: Manual archive
-- **WHEN** the user runs `/opsx:archive add-login` on branch `feat/add-login`
-- **THEN** the guidance tells the session to stage by explicit path, show the summary and message, name a confirmation word and end the turn
-
-#### Scenario: Archive started by the run
-- **WHEN** `/jois-code:run` starts `opsx:archive` with the argument `add-login run` on branch `feat/add-login`
-- **THEN** the guidance tells the session to archive the change `add-login`, sync its specs without asking and commit without a confirmation word, and not to push
-
-#### Scenario: Run on a protected branch
-- **WHEN** `opsx:archive` is started with the word `run` on `main`
-- **THEN** the guidance sends the session to the confirmation-word path
-
-#### Scenario: Repo block matches the template
-- **WHEN** the template block changes
-- **THEN** the `jois-init:opsx` block of `operations.archive.guidance` in this repo's `openspec/config.yaml` is the same text

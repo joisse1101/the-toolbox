@@ -21,38 +21,24 @@ lines or 5 files, or spanning more than one layer, SHALL be split before it is p
 - **WHEN** no OpenSpec change exists
 - **THEN** the command SHALL still run
 
-### Requirement: Presentation ends the turn with a confirmation word
-After staging a concern, `/jois-git:stage` SHALL print as plain text the staged file summary and the
-proposed commit message, name a common confirmation word that differs from the word in its previous
-prompt, state "reply with <word> to commit", and end its turn. It SHALL NOT call a question tool
-and SHALL NOT run `git commit` in that turn.
-
-#### Scenario: Turn ends after staging
-- **WHEN** a concern has been staged
-- **THEN** the command SHALL print the summary, the message and the word, and make no further tool call
-
-#### Scenario: Wrong reply does not commit
-- **WHEN** the user replies "looks good"
-- **THEN** the command SHALL NOT commit and SHALL restate the current word
-
-### Requirement: The typed word commits and the loop continues
-When the user's next message is the word from the most recent prompt, `/jois-git:stage` SHALL commit
-exactly the staged change, with no attribution line added to the message, and SHALL then stage
-and present the next concern. It SHALL repeat until `git status` shows a clean working tree, and
-then report the commits made. If the user asks for changes instead, it SHALL restage, present again
-and name a new word.
+### Requirement: Stage commits each checked concern and loops until clean
+After staging a concern and passing the project's checks, `/jois-git:stage` SHALL commit it without a confirmation word, with no attribution line added to the message, and SHALL print the short hash and the message. It SHALL then stage the next concern, until `git status` shows a clean tree apart from skipped files, and SHALL end by listing the commits made. On `main`, `master` or a detached HEAD it SHALL first create a feature branch as the `jois-git-commit-hygiene` rule says.
 
 #### Scenario: Loop reaches a clean tree
-- **WHEN** the user confirms the last of three concerns
-- **THEN** the command SHALL commit it, find the tree clean and report the three commits
-
-#### Scenario: Changes requested
-- **WHEN** the user answers a prompt with a request to change the message
-- **THEN** the command SHALL revise, restage, present again with a different word and end its turn
+- **WHEN** the tree holds three concerns and each passes the checks
+- **THEN** the command SHALL commit them one after the other without asking, find the tree clean and list the three commits
 
 #### Scenario: Commit carries no attribution line
-- **WHEN** the user confirms a concern with the word from the most recent prompt
-- **THEN** the commit message SHALL be the proposed `type(scope): subject` message and its body, with no `Co-Authored-By` or other attribution line added
+- **WHEN** the command commits a concern
+- **THEN** the commit message SHALL be the `type(scope): subject` message and its body, with no `Co-Authored-By` or other attribution line added
+
+#### Scenario: Checks fail
+- **WHEN** the checks fail and the staged concern is not the fix
+- **THEN** the command SHALL NOT commit it, SHALL report the failure and stop
+
+#### Scenario: Stage on main
+- **WHEN** the command is about to commit its first concern on `main`
+- **THEN** it SHALL create a feature branch named after the work and commit there
 
 ### Requirement: Unsafe and partial content is handled explicitly
 `/jois-git:stage` SHALL NOT stage untracked or modified files that look unsafe (secret files such as
