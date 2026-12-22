@@ -74,7 +74,7 @@ Re-install the rule and the test runner for the commit exception to take effect.
 
 The purpose is to commit a finished group without a stop, and to stop with nothing committed when something is doubtful. The command commits by itself only when all of these hold:
 
-- The branch is a named branch other than `main` or `master`.
+- The branch is readable. On `main`, `master` or a detached HEAD, the command first creates a `feat/<slice>` branch (with a number added when the name exists) and prints its name, as the rule's "Branch" section says, and then commits there.
 - Nothing foreign is staged or edited. The slice folder is ignored in this check. Only its `tasks.md` is staged, with each group's commit and only when `git ls-files` lists it. `review.md` is never staged.
 - The group's tasks are all done. No test runs between groups.
 - No single file holds two concerns.
@@ -82,7 +82,7 @@ The purpose is to commit a finished group without a stop, and to stop with nothi
 
 A group of several concerns is split, not stopped on. It is cut by the hygiene rule's one-concern list and by task. Each concern is staged by explicit path and committed in turn with its own message, and each hash is printed. If a later commit fails, the command stops and reports which commits were made. A commit-stop line in the project's `operationGuidance` does not govern these commits.
 
-Otherwise the command commits nothing, says which condition failed and what you can do about it (switch branch, move the foreign change), and stops, as the "Commit without asking" section of the `jois-git-commit-hygiene` rule says of a doubtful case. It names no confirmation word and asks for none. Work already done stays in the tree and in `tasks.md`, and a rerun resumes from the pending tasks. A protected branch, a detached HEAD, an unreadable branch name, a foreign change and a file that holds two concerns each cause this stop. It stages by explicit path and never uses `--amend` or `--no-verify`. It never pushes, on any branch, and a rejected commit stops the command and is reported.
+Otherwise the command commits nothing, says which condition failed and what you can do about it (for example move the foreign change), and stops, as the "Commit without asking" section of the `jois-git-commit-hygiene` rule says of a doubtful case. It names no confirmation word and asks for none. Work already done stays in the tree and in `tasks.md`, and a rerun resumes from the pending tasks. A foreign change and a file that holds two concerns each cause this stop. A protected branch does not: the command creates a feature branch and goes on. It stages by explicit path and never uses `--amend` or `--no-verify`. It never pushes, on any branch, and a rejected commit stops the command and is reported.
 
 ## What the agent does
 
