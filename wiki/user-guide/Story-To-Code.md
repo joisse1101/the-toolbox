@@ -107,6 +107,8 @@ Every command can be run again, and it picks up where it stopped. When you come 
 
 `validation.md` and `review.md` each record the commit they were made at. That record stays **current** after later commits that change no code: commits that change only pages under `wiki/`, the root `CLAUDE.md`, or the slice's own `ARCHIVED.md`, `source.json` or `tasks.md`, such as a commit that only ticks tasks. A change to anything else makes the record out of date, including a `CLAUDE.md` in a subfolder and the `tasks.md` of another slice or of an OpenSpec change. A record whose commit is not in the history of the newest commit is out of date too. Apply, run, archive, write-pr and update-pr all use this rule.
 
+Apply writes `review.md` when its review step ends, and `/jois-code:review slice <backlog>/<slice>` writes it too, so run that command to refresh an out-of-date review. It records the newest commit with 0 fix rounds and lists every open finding as not fixed. It writes nothing, and says why, when the static check did not run or a tracked file outside the data folder has an uncommitted edit.
+
 A `validation.partial.md` alone never counts as validated, because it tested one story only. An `ARCHIVED.md` from an earlier commit records an earlier archive, so after new code the slice is archived again, and the rerun replaces its block in the wiki in place.
 
 When a story changes after the slice was planned, apply, validate and archive report the slice as stale and stop. Redraw it with `jois-story-plan` and run the stage again. A slice planned before the `## Data model` section existed is also stale, with the reason `format`, and is redrawn the same way.
