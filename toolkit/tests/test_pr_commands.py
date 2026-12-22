@@ -398,6 +398,42 @@ def _step(name, number, next_number):
     return steps.split(f"\n{number}. **", 1)[1].split(f"\n{next_number}. **", 1)[0]
 
 
+def _unarchived_section(name):
+    return _text(name).split("\n## Unarchived work\n", 1)[1].split("\n## Host\n", 1)[0]
+
+
+def test_both_commands_share_the_same_unarchived_work_section():
+    assert _unarchived_section("write-pr.md") == _unarchived_section("update-pr.md")
+
+
+@pytest.mark.parametrize("name,step", [("write-pr.md", 2), ("update-pr.md", 4)])
+def test_each_command_checks_for_unarchived_work_after_reading_the_commits(name, step):
+    assert "run the Unarchived work section" in _step(name, step, step + 1)
+
+
+@pytest.mark.parametrize("name,step", [("write-pr.md", 7), ("update-pr.md", 8)])
+def test_each_presentation_shows_the_unarchived_warning_lines(name, step):
+    assert "warning lines of the Unarchived work section" in _step(name, step, step + 1)
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_each_command_may_start_a_stage_and_ask_about_it(name):
+    line = next(l for l in _frontmatter(name).splitlines() if l.startswith("allowed-tools:"))
+    tools = [t.strip() for t in line.split(":", 1)[1].split(", ")]
+
+    assert "Skill" in tools
+    assert "AskUserQuestion" in tools
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_unarchived_work_offers_both_answers_and_keeps_the_confirmation_word(name):
+    section = _unarchived_section(name)
+
+    assert '"Archive first (Recommended)"' in section
+    assert '"Go on without archiving"' in section
+    assert "this command still waits for its confirmation word before any push" in section
+
+
 def test_update_pr_points_to_land_and_restacks_one_branch():
     text = _text("update-pr.md")
 

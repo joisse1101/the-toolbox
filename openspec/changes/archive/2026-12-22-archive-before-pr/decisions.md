@@ -1,0 +1,2 @@
+- archive: which change to archive | archive-before-pr or another | archive-before-pr | the run command named it
+- archive: sync the delta specs into the main specs | sync or archive without syncing | sync | run mode syncs without asking
