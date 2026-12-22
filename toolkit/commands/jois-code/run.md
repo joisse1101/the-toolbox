@@ -4,8 +4,8 @@ description: "Two forms. `slice <backlog>/<slice>` takes one planned slice from 
 disable-model-invocation: true
 allowed-tools: Skill, Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Write(**/openspec/changes/*/tasks.md), Edit(**/openspec/changes/*/tasks.md), Write(**/openspec/changes/*/decisions.md), Edit(**/openspec/changes/*/decisions.md), Bash(git status:*), Bash(git rev-parse:*), Bash(git branch --show-current:*), Bash(git log:*), Bash(openspec validate:*), Bash(openspec list:*), Bash(node *jois-story-plan*read-diagrams.mjs*), AskUserQuestion
 metadata:
-  version: "1.3.2"
-  last_updated: "2026-12-21"
+  version: "1.4.0"
+  last_updated: "2026-12-22"
 ---
 
 Run the stages after plan for one slice written by `jois-story-plan`, so the user types one command instead of one per stage.
@@ -52,7 +52,7 @@ Once the slice is settled, announce its backlog and name. A slice is the folder 
 2. **Plan skill.** Look for `read-diagrams.mjs` in `~/.claude/skills/jois-story-plan/` and in this project's `.claude/skills/jois-story-plan/`. When it is in neither, say the plan skill is not installed, name `Install-Toolkit.ps1` and stop.
 3. **Stale check.** Run `node <that folder>/read-diagrams.mjs <backlog> --slice <slice>` and read the whole output. When it says `STALE`, has a `changed:`, `missing:`, `new:`, `ambiguous:` or `format:` line, or fails, run no stage, name each story by its Title, say the slice must be redrawn with `jois-story-plan` and stop. For a `format:` line there is no story to name: say the slice has no `## Data model` section because it predates it, and must be redrawn with `jois-story-plan`. A `healed:` line alone does not stop the run.
 4. **Artifact tool.** Read the `copies:` section of the step 3 output. Check that this session has the `Artifact` tool or `mcp__claude-artifacts__read_file` only when that section reports a `no copy` artboard. When it has neither, run no stage and name each artboard with `no copy`, and say that apply and validate need one of the two tools to open those artboards, so the run needs an interactive session. A session with only `mcp__claude-artifacts__read_file` does not stop. A slice with no `copies:` section, or whose artboards all have a copy, needs no such tool.
-5. **Branch.** Read the branch with `git branch --show-current`. When it is empty (detached HEAD), `main` or `master`, say apply and archive commit only on another named branch, run no stage and stop.
+5. **Branch.** Read the branch with `git branch --show-current`. When it is empty (detached HEAD), `main` or `master`, say a run's commits belong on a feature branch, so create one first (for example `git switch -c feat/<name>`) and run again, run no stage and stop.
 
 ## The loop
 
@@ -112,7 +112,7 @@ Stop and name the reason when any of these holds. A stop changes nothing in the 
 - write-pr or update-pr shows its result and names its confirmation word. This is the final stop: end the turn there and push nothing.
 - update-pr reports that the PR is up to date and names no confirmation word. This is the final stop too: the run ends there, and nothing is pushed.
 
-At the final stop, say in one line that the code, fix and archive commits are on the branch, and that the changed commands and the commit rule must be installed together with `Install-Toolkit.ps1`, because an older commit rule may make archive ask for the word. Say that after the PR merges, `/jois-code:archive cleanup <backlog>/<slice>` removes the working files.
+At the final stop, say in one line that the code, fix and archive commits are on the branch, and that the changed commands and the commit rule must be installed together with `Install-Toolkit.ps1`, because an old copy of the commit rule or of the archive guidance may make archive ask for the word. Say that after the PR merges, `/jois-code:archive cleanup <backlog>/<slice>` removes the working files.
 
 ## Decision log
 
@@ -151,7 +151,7 @@ The word `change` is required, so a bare word stays a slice name. Take the name 
 - Never run `git push`, open a PR or merge one. The change form never starts write-pr or update-pr, and makes no host call.
 - Write only two things: the fix groups you append to the change's `tasks.md`, and `decisions.md` in the change folder.
 - Run neither `openspec config profile` nor `openspec update`, and change none of the user's OpenSpec settings.
-- Answer a question yourself only for the three answers archive's run mode defines (see "Archive in run mode"). Every other question goes to the user.
+- Answer a question yourself only for the two answers archive's run mode defines (see "Archive in run mode"). Every other question goes to the user.
 - Keep nothing only in the conversation. The change folder is the state, so a stopped run resumes by being run again.
 
 ### Model pair
@@ -162,7 +162,7 @@ Say once, before the checks, that a Sonnet session with Opus as the advisor, set
 
 Stop with nothing changed, and name the reason, when any of these holds:
 
-1. **Branch.** Read the branch with `git branch --show-current`. When it is empty (detached HEAD), `main` or `master`, say apply and archive commit only on another named branch, run no stage and stop.
+1. **Branch.** Read the branch with `git branch --show-current`. When it is empty (detached HEAD), `main` or `master`, say a run's commits belong on a feature branch, so create one first (for example `git switch -c feat/<name>`) and run again, run no stage and stop.
 2. **The change exists.** When `openspec/changes/<name>/` does not exist, look for `openspec/changes/archive/*-<name>/`. When it is there, go to the final summary below, because a change that is archived needs no stage. When neither exists, say so and stop.
 3. **Valid change.** Run `openspec validate <name> --strict`. When it fails, show its output, run no stage and stop. An archived change skips this check.
 4. **Stages installed.** For each of apply, verify and archive, look in the session's list of available skills (the skills and commands Claude Code shows this session, which the Skill tool can start). A stage counts as installed when that list names `openspec-<stage>-change` (OpenSpec 2) or `opsx:<stage>` (OpenSpec 1), where `<stage>` is `apply`, `verify` or `archive`. Use no Glob and read no file for this, because Glob does not follow the links that OpenSpec 2 puts in `~/.claude/skills/`, and a user's settings may block reads outside the project. Remember for each stage whether the skill (OpenSpec 2) or the command (OpenSpec 1) was found, and take the skill when the list names both. When the list names neither for a stage, say which stage is missing, name the two names you looked for, run no stage and stop. For a missing verify, say that verify is an optional OpenSpec workflow that the user turns on by adding verify in `openspec config profile` and then running `openspec update` from a folder that holds `openspec/`, and that the run runs neither command. Check this before the first stage, because apply would commit work before the run found out that verify is missing.
@@ -192,7 +192,7 @@ Repeat these steps. Count the fix rounds of this run and start at zero. Remember
 4. **Read the result** and decide as the next section says. After apply or archive, go back to step 1. After verify, read its issues first.
    - A stage ends with its own summary, and often with a line that names the next command. That ends the stage, not the run. Do not end the turn and do not print that line as your answer: go straight back to step 1 and start the next stage yourself. Only the stops end the run.
 
-A question a stage asks the user is the user's. Pass it on, wait for the answer and let the stage go on. Do not answer it, apart from the three answers in "Archive in run mode".
+A question a stage asks the user is the user's. Pass it on, wait for the answer and let the stage go on. Do not answer it, apart from the two answers in "Archive in run mode".
 
 ### Reading verify and fixing it
 
@@ -215,13 +215,14 @@ The fix group stays in the archived change as a record. The cap of two rounds re
 
 ### Archive in run mode
 
-Start archive by the name found in "Stages installed", `openspec-archive-change` or `opsx:archive`, with the argument `<name> run`. The word `run` lives in that one call's argument and never in a file, so a later manual `/opsx:archive` is never put into run mode by mistake. In run mode archive does three things without asking, and each is a `decisions.md` bullet:
+Start archive by the name found in "Stages installed", `openspec-archive-change` or `opsx:archive`, with the argument `<name> run`. The word `run` lives in that one call's argument and never in a file, so a later manual `/opsx:archive` is never put into run mode by mistake. In run mode archive does two things without asking, and each is a `decisions.md` bullet:
 
 - It names the change when archive asks which one: answer with `<name>`.
 - It syncs the delta specs into the main specs: answer yes.
-- It commits the archive without the confirmation word, on a branch other than `main` or `master`.
 
-Every other question goes to the user, including a warning about incomplete artifacts. Archive's own checks still apply, such as the docs check, and a failed check stops the run: name the missing page, task or check. When archive still asks for the confirmation word, an older commit rule or an old archive block is installed. That is a stop, not a failure: say the run command, the commit rule and the archive guidance must be installed together.
+Archive commits the archive without the confirmation word, as it does in every mode. That commit is not a run-mode choice, so it is not logged.
+
+Every other question goes to the user, including a warning about incomplete artifacts. Archive's own checks still apply, such as the docs check, and a failed check stops the run: name the missing page, task or check. When archive still asks for the confirmation word, an old commit rule or old guidance blocks are installed. That is a stop, not a failure: say to reinstall with `Install-Toolkit.ps1` and run `/jois-init:opsx`.
 
 ### Stops of the change form
 
@@ -246,7 +247,7 @@ When the change is archived on this branch, start no stage and print the summary
 - The fix rounds of this run, with their issues.
 - The bullets of `decisions.md`, read from the archived folder.
 
-Then say the next steps are the user's: review the branch, then `/jois-git:write-pr`. The change form never starts write-pr or update-pr, pushes nothing and opens no PR. Say in one line that the run command, the commit rule and the archive guidance must be installed together, with `Install-Toolkit.ps1` and then `/jois-init:opsx` in projects that use the archive block, because an older copy may make archive ask for the word.
+Then say the next steps are the user's: review the branch, then `/jois-git:write-pr`. The change form never starts write-pr or update-pr, pushes nothing and opens no PR. Say in one line that the run command, the commit rule and the archive guidance must be installed together, with `Install-Toolkit.ps1` and then `/jois-init:opsx` in projects that use the archive block, because an old copy of the commit rule or of the archive block may make archive ask for the word.
 
 ### Decision log of the change form
 
