@@ -81,9 +81,9 @@ The slice folder lives in the data folder. Plan offers to commit `UC-<slice>.md`
 | Plan | `<backlog>/slices/<slice>/` (`UC-<slice>.md`, `tasks.md`, `source.json`) and `<backlog>/slices/<slice>/designs/` (bundled artboard copies: `<stem>.html` and `design-system.css`) | the three files and the clean copies in `designs/` only when you answer "Yes, commit"; `.dc.html` copies stay local; cleanup deletes the folder after the PR merges, and the copies stay in git history |
 | Build | the code, ticks in `tasks.md`, `review.md`, and in run mode `decisions.md` | the code, one commit per group, with a tracked `tasks.md` |
 | Validate | `validation.md`, or `validation.partial.md` for one story | no |
-| Archive | `wiki/<topic>/` pages, `Glossary.md` in the wiki (entries added from the lexicon, never rewritten), `ARCHIVED.md`; it keeps the working files | one commit by itself, with no word, on a named branch: the wiki pages, `ARCHIVED.md` and `source.json`; on `main` it stops at a confirmation word |
+| Archive | `wiki/<topic>/` pages, `Glossary.md` in the wiki (entries added from the lexicon, never rewritten), `ARCHIVED.md`; it keeps the working files | one commit by itself, with no word, on any branch: the wiki pages, `ARCHIVED.md` and `source.json`; on `main` it first creates a feature branch named after the slice |
 | Triage | `review-comments.md` in the slice folder, and replies on the PR after your word | the file is local and never committed; replies are posted only after the confirmation word |
-| Cleanup | removes the working files after the PR merges | tracked deletions in one commit, `chore(plans): reduce archived slice <backlog>/<slice>`, on a branch other than `main` |
+| Cleanup | removes the working files after the PR merges | tracked deletions in one commit, `chore(plans): reduce archived slice <backlog>/<slice>`, on any branch (on `main` it first creates a feature branch) |
 
 ## Which command is next
 

@@ -95,8 +95,8 @@ def test_command_is_model_startable_and_versioned():
     assert "disable-model-invocation" not in frontmatter
     description = frontmatter.split("description:", 1)[1].split("\nallowed-tools:", 1)[0]
     assert "Start only when the user asks or from /jois-code:run" in description
-    assert 'version: "2.10.0"' in frontmatter
-    assert 'last_updated: "2026-12-18"' in frontmatter
+    assert 'version: "2.11.0"' in frontmatter
+    assert 'last_updated: "2026-12-22"' in frontmatter
 
 
 def test_command_treats_text_read_as_data_and_deletes_only_through_the_script():
@@ -481,14 +481,16 @@ def test_archive_stages_by_explicit_path_skips_ignored_files_and_commits_once():
     assert "Push nothing" in step
 
 
-def test_command_counts_pages_and_commits_only_on_a_named_branch():
+def test_command_counts_pages_and_commits_without_a_word_on_a_feature_branch_when_protected():
     step = _last_step(8)
     assert "counts the pages added, replaced, unchanged and skipped" in step
-    assert "On a named branch other than `main` or `master`, commit without a confirmation word" in step
-    assert "then print the short hash" in step
-    assert "On `main`, `master` or a detached HEAD" in step
-    assert "name one confirmation word" in step
-    assert "end your turn" in step
+    assert "Commit without a confirmation word, on any branch" in step
+    assert "prints `main` or `master`, prints nothing (a detached HEAD) or fails" in step
+    assert "`git switch -c feat/<slice>`, named after the slice" in step
+    assert "add a number (`feat/<slice>-2`) and never switch to the existing branch" in step
+    assert "print the branch, the short hash" in step
+    assert "name one confirmation word" not in step
+    assert "reply with <word> to commit" not in step
     assert "The docs check of the first bullet has passed by now" in step
     assert step.index("check_docs.py") < step.index("**8c.")
 
@@ -721,7 +723,7 @@ def test_unchanged_rerun_needs_four_conditions_and_skips_8b_and_8c():
     assert "`ARCHIVED.md` already names the `Tested commit:` of `validation.md` and the `Reviewed commit:` of `review.md`" in part
     assert "`git status --porcelain -- <each mapped page> <slice folder>/ARCHIVED.md <slice folder>/source.json` prints nothing" in part
     assert "skip 8b and 8c" in part
-    assert "name no confirmation word" in part
+    assert "stage and commit nothing" in part
     assert "(when `review.md` is missing or says `Review: not run`, `ARCHIVED.md` saying `not run` is enough)" in part
 
 
@@ -758,10 +760,10 @@ def test_resuming_states_the_unchanged_rerun_and_what_the_commit_cell_records():
     assert "so the row's `Commit` names the last archive that changed the wiki" in resuming
 
 
-def test_the_turn_ends_at_the_word_even_for_a_skipped_row_and_without_one_when_nothing_was_staged():
+def test_nothing_staged_ends_without_a_commit_and_the_turn_never_waits_for_a_word():
     step = _last_step(8)
-    assert "even when the only change is a skipped row" in step
-    assert "When nothing was staged, say so and end without a commit and without a word" in step
+    assert "When nothing was staged, say so and end without a commit" in step
+    assert "end your turn" not in step
 
 
 def test_diagram_check_takes_the_section_that_holds_the_diagrams():
@@ -888,12 +890,11 @@ def test_commit_rule_pieces_are_in_the_rules_and_resuming_sections():
     assert "commits only when something changed" in resuming
 
 
-def test_archive_commit_is_one_concern_and_the_stop_on_main_names_a_word():
+def test_archive_commit_is_one_concern_and_a_protected_branch_gets_a_feature_branch():
     step = _last_step(8)
     assert "Archiving a slice is one concern" in step
-    assert "(`git branch --show-current` prints nothing)" in step
-    assert "commit nothing: print the staged summary and the proposed message, name one confirmation word" in step
-    assert "reply with <word> to commit" in step
+    assert "On a protected branch, create a feature branch first" in step
+    assert "`git switch -c feat/<slice>`" in step
 
 
 # Task 3.4: cleanup mode
@@ -933,12 +934,15 @@ def test_cleanup_commits_tracked_deletions_and_never_untracked_ones():
     assert "and never an untracked one" in cleanup
     assert "`chore(plans): reduce archived slice <backlog>/<slice>`" in cleanup
     assert "without a confirmation word" in cleanup
-    assert "say nothing was staged and stop without a commit and without a word" in cleanup
+    assert "say nothing was staged and stop without a commit" in cleanup
 
 
-def test_cleanup_stops_at_the_word_on_main_and_on_a_hook_rejection_and_never_pushes():
+def test_cleanup_branches_off_a_protected_branch_stops_on_a_hook_rejection_and_never_pushes():
     cleanup = _cleanup()
-    assert "On `main`, `master` or a detached HEAD, commit nothing: print the staged summary and the proposed message, name one confirmation word and end your turn" in cleanup
+    assert "On a protected branch, create a feature branch first with `git switch -c feat/<slice>`" in cleanup
+    assert "add a number (`feat/<slice>-2`) and never switch to the existing branch" in cleanup
+    assert "on any branch. Then print the branch, the short hash and the message" in cleanup
+    assert "name one confirmation word" not in cleanup
     assert "do not retry or use `--no-verify`" in cleanup
     assert "Push nothing" in cleanup
 
@@ -965,8 +969,7 @@ def test_per_page_decision_bullet_has_four_fields():
 def test_next_step_is_not_always_the_confirmation_word():
     rules = _text().split("\n## Rules\n", 1)[1].split("\n## Steps", 1)[0]
     assert "next step is the commit rule's confirmation word" not in rules
-    assert "on a named branch other than `main` or `master` it commits by itself" in rules
-    assert "only on `main`, `master` or a detached HEAD" in rules
+    assert "it commits by itself on any branch, on a new feature branch when the current one is protected, and it asks for no confirmation word" in rules
 
 
 def test_cleanup_strips_the_origin_prefix_from_the_default_branch():
