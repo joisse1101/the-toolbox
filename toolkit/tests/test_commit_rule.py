@@ -73,12 +73,23 @@ def test_apply_guidance_commits_and_does_not_stop():
     assert "Never push" in apply_block
     assert "end the turn" not in apply_block
     assert "name a confirmation word" not in apply_block
+    assert "confirmation-word path" not in apply_block
+    assert "commit nothing and say which file" in apply_block
+    assert "creates a feature branch" in apply_block
 
 
-def test_archive_guidance_stops_by_hand_and_commits_in_run_mode():
+def test_archive_guidance_commits_without_a_word_in_every_mode():
     archive_block = ARCHIVE_BLOCK.read_text(encoding="utf-8")
-    assert "name a confirmation word, and end the turn" in archive_block
-    assert "ends with the word run" in archive_block
-    assert "without a confirmation word, only on a branch other than main or master" in archive_block
+    assert "commit without asking for a confirmation word" in archive_block
+    assert "name a confirmation word" not in archive_block
+    assert "end the turn" not in archive_block
+    assert "confirmation-word path" not in archive_block
+    assert "creates a feature branch" in archive_block
     assert "Never push" in archive_block
-    assert "main, master or a detached HEAD follow the confirmation-word path" in archive_block
+
+
+def test_archive_guidance_run_mode_only_answers_and_syncs():
+    archive_block = ARCHIVE_BLOCK.read_text(encoding="utf-8")
+    assert "ends with the word run" in archive_block
+    assert "answer which change with the name from the argument and sync the delta specs without asking" in archive_block
+    assert "leave the question about syncing the specs to the user" in archive_block

@@ -35,7 +35,8 @@ def test_block_is_one_line_per_entry():
 def test_block_names_both_agents_and_the_commit_conditions():
     block = "\n".join(_apply_entries(APPLY_TEMPLATE.read_text(encoding="utf-8")))
     assert "task-applier" in block and "test-runner" in block
-    assert "a branch other than main or master" in block
+    assert "main, master or a detached HEAD" in block
+    assert "confirmation word" in block and "name a confirmation word" not in block
     assert "Never push" in block
     assert "exit code 0" in block
     assert "Install-Toolkit.ps1" in block
