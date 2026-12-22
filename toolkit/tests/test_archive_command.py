@@ -95,7 +95,7 @@ def test_command_is_model_startable_and_versioned():
     assert "disable-model-invocation" not in frontmatter
     description = frontmatter.split("description:", 1)[1].split("\nallowed-tools:", 1)[0]
     assert "Start only when the user asks or from /jois-code:run" in description
-    assert 'version: "2.11.0"' in frontmatter
+    assert 'version: "2.12.0"' in frontmatter
     assert 'last_updated: "2026-12-22"' in frontmatter
 
 
@@ -164,10 +164,10 @@ def test_the_root_claude_md_counts_as_current_but_a_subfolder_one_is_a_change():
     assert "and neither does the root `CLAUDE.md`" in step3
     assert "the root `CLAUDE.md`, which holds instructions and no code" in step3
     step4 = _step(4, 5)
-    assert "the root `CLAUDE.md` and the slice's own `ARCHIVED.md` and `source.json` changed since" in step4
-    assert "the root `CLAUDE.md` and the slice's `ARCHIVED.md` and `source.json` that changed since" in step4
+    assert "the root `CLAUDE.md` and the slice's own `ARCHIVED.md`, `source.json` and `tasks.md` changed since" in step4
+    assert "the root `CLAUDE.md` and the slice's `ARCHIVED.md`, `source.json` and `tasks.md` that changed since" in step4
     resuming = _text().split("## Resuming", 1)[1]
-    assert "the root `CLAUDE.md` and the slice's `ARCHIVED.md` and `source.json` changed since" in resuming
+    assert "the root `CLAUDE.md` and the slice's `ARCHIVED.md`, `source.json` and `tasks.md` changed since" in resuming
 
 
 def test_a_partial_run_does_not_count_as_validated():
@@ -955,9 +955,9 @@ def test_cleanup_refuses_a_slice_that_is_not_archived_and_never_edits_a_story():
 
 
 def test_validation_and_review_stay_current_after_archives_own_commit():
-    assert "the slice's own `ARCHIVED.md` and `source.json` do not count" in _step(3, 4)
-    assert "the slice's own `ARCHIVED.md` and `source.json` changed since" in _step(4, 5)
-    assert "lists only paths that start with `wiki/` or are this slice's own `ARCHIVED.md` and `source.json`" in _step(3, 4)
+    assert "the slice's own `ARCHIVED.md`, `source.json` and `tasks.md` do not count" in _step(3, 4)
+    assert "the slice's own `ARCHIVED.md`, `source.json` and `tasks.md` changed since" in _step(4, 5)
+    assert "lists only paths that start with `wiki/` or are this slice's own `ARCHIVED.md`, `source.json` and `tasks.md`" in _step(3, 4)
 
 
 def test_per_page_decision_bullet_has_four_fields():

@@ -376,13 +376,13 @@ def test_both_commands_share_the_same_body_template_section():
 
 @pytest.mark.parametrize("name", PR_COMMANDS)
 def test_currency_rule_allows_the_slices_own_archive_files(name):
-    assert "lists only paths under `wiki/` or the slice's own `ARCHIVED.md` and `source.json`" in _text(name)
+    assert "lists only paths under `wiki/` or the slice's own `ARCHIVED.md`, `source.json` and `tasks.md`" in _text(name)
 
 
 @pytest.mark.parametrize("name", PR_COMMANDS)
 def test_currency_rule_also_allows_the_root_claude_md_only(name):
     text = _text(name)
-    assert "or the root `CLAUDE.md` (a `CLAUDE.md` in a subfolder is a change), because the archive commit changes only those" in text
+    assert "or the root `CLAUDE.md` (a `CLAUDE.md` in a subfolder is a change), because none of these changes the code" in text
 
 
 @pytest.mark.parametrize("name", PR_COMMANDS)
