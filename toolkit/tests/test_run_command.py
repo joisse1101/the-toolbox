@@ -16,6 +16,8 @@ ALLOWED_TOOLS = [
     "Edit(**/openspec/changes/*/tasks.md)",
     "Write(**/openspec/changes/*/decisions.md)",
     "Edit(**/openspec/changes/*/decisions.md)",
+    "Write(**/openspec/changes/archive/*/decisions.md)",
+    "Edit(**/openspec/changes/archive/*/decisions.md)",
     "Bash(git status:*)",
     "Bash(git rev-parse:*)",
     "Bash(git branch --show-current:*)",
@@ -70,12 +72,13 @@ def test_metadata_is_present():
     assert "last_updated:" in _frontmatter()
 
 
-def test_no_push_tool_and_commit_only_for_the_wip_commit():
+def test_no_push_tool_and_commit_only_for_the_two_listed_kinds():
     for tool in _allowed_tools():
         assert "git push" not in tool
     assert "Never run `git push`, open a PR or merge one" in _text()
     rules = _changes_part("Rules of the changes form")
-    assert "only commit this command makes itself is the work-in-progress commit" in rules
+    assert "two kinds of commit itself" in rules
+    assert "\"Committing what a stage leaves uncommitted\" and the work-in-progress commit" in rules
     assert "Never use `git commit` for anything else" in rules
 
 
@@ -398,6 +401,62 @@ def test_change_checks_run_before_the_first_stage():
     assert "run no stage and stop" in part
 
 
+def test_dirty_tree_stops_the_change_unless_resumed_or_archived():
+    part = _change_part("Before the first stage of a change")
+    check = part.split("5. **Clean tree.**", 1)[1]
+    assert "an edit or an untracked file lies outside `openspec/changes/`" in check
+    assert "name each such file, run no stage and stop" in check
+    assert "When the branch is not `feat/<name>`" in check
+    assert "On `feat/<name>` these files do not stop the run" in check
+    assert "An archived change skips this check" in check
+
+
+def _commit_part():
+    return _change_part("Committing what a stage leaves uncommitted")
+
+
+def test_change_loop_commits_before_the_archived_rows():
+    loop = _change_part("The change loop")
+    pointer = loop.index("first do \"Committing what a stage leaves uncommitted\"")
+    assert pointer < loop.index("| The folder shows | Stage |")
+
+
+def test_leftovers_are_committed_without_any_commit_guidance():
+    part = _commit_part()
+    assert "with or without the apply guidance, the archive guidance and the commit rule" in part
+    assert "before you start verify" in part
+    assert "Commit on the current branch" in part
+    assert "Stage by explicit path" in part and "never push" in part
+    assert "Never do it after a stage that reported `blocked:` or failed" in part
+
+
+def test_no_commit_when_the_stage_committed_already():
+    assert "because the stage committed already, make no commit" in _commit_part()
+
+
+def test_resumed_run_with_every_task_ticked_commits_before_verify():
+    assert "a rerun that finds every task ticked and the change's edits uncommitted" in _commit_part()
+
+
+def test_uncommitted_archive_commits_the_folder_and_synced_specs():
+    part = _commit_part()
+    assert "after archive moved the change in this run" in part
+    assert "its archived folder `openspec/changes/archive/<date>-<name>/`" in part
+    assert "`openspec/specs/<capability>/spec.md` for each capability" in part
+
+
+def test_run_commit_holds_no_other_change_folder():
+    part = _commit_part()
+    assert "every uncommitted file except other change folders, active and archived" in part
+    assert "`git commit -m \"<type>(<scope>): <subject>\" -- <path> ...`" in part
+    assert "keeps another change's folder out, even when its files are already staged" in part
+
+
+def test_refused_commit_stops_the_run():
+    assert "When a hook or git refuses the commit, stop and show its output" in _commit_part()
+    assert "A hook or git refuses a commit" in _change_part("Stops of the change form")
+
+
 def test_verify_not_installed_names_both_openspec_commands_and_runs_neither():
     part = _change_part("Before the first stage of a change")
     check = part.split("4. **Stages installed.**", 1)[1]
@@ -488,6 +547,7 @@ def test_final_summary_names_write_pr_and_starts_no_pr_stage():
     part = _change_part("The final summary")
     assert "`git log --oneline <base>..HEAD`" in part
     assert "verify output was not recorded" in part
+    assert "Each file left uncommitted" in part
     assert "`/jois-git:write-pr`" in part
     assert "never starts write-pr or update-pr" in part
     assert "`Install-Toolkit.ps1`" in part and "`/jois-init:opsx`" in part
@@ -606,7 +666,7 @@ def test_folder_is_restored_only_when_missing_from_the_working_tree():
 
 def test_change_form_rules_name_the_exception_of_the_changes_form():
     rules = _change_part("Rules of the change form")
-    assert "The one exception to \"commit\" is the work-in-progress commit of a blocked change in \"The changes form\"" in rules
+    assert "You commit only what \"Committing what a stage leaves uncommitted\" says, and the work-in-progress commit of a blocked change in \"The changes form\"" in rules
     assert "which also restores a change folder onto its branch and makes that work-in-progress commit" in rules
 
 
@@ -627,7 +687,7 @@ def test_dependents_of_a_blocked_change_are_skipped_and_the_rest_run():
 
 def test_blocked_change_is_committed_as_wip_without_other_change_folders():
     part = _changes_part("A blocked change")
-    assert "uncommitted edits are left after its archive" in part
+    assert "files that are not archive's own are left uncommitted after its archive" in part
     assert "even while checks fail" in part
     assert "chore(<name>): wip, run stopped at <stage>" in part
     assert "apart from other changes' folders, both active and archived" in part

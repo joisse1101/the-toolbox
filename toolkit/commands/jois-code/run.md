@@ -2,9 +2,9 @@
 name: "JOIS: Run"
 description: "Three forms. `slice <backlog>/<slice>` takes one planned slice from build to an open-ready PR: start apply, validate, archive and write-pr (or update-pr when review comments exist) in turn, fix failed claims and open review comments for at most two rounds together, and stop where a person is needed, ending at the confirmation word of write-pr or update-pr. `change <name>` takes one OpenSpec change through apply, verify and archive (the OpenSpec 2 skills, or the OpenSpec 1 `opsx:*` commands), fixes critical verify issues for at most two rounds, archives without the confirmation word and ends with a summary of the branch. `changes <name> ...` takes several OpenSpec changes through the same stages in the order of their `Depends on:` lines, each on its own `feat/<name>` branch, keeps a blocked change's edits in a work-in-progress commit on its branch and ends with one summary per branch. Never pushes, opens a PR or merges"
 disable-model-invocation: true
-allowed-tools: Skill, Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Write(**/openspec/changes/*/tasks.md), Edit(**/openspec/changes/*/tasks.md), Write(**/openspec/changes/*/decisions.md), Edit(**/openspec/changes/*/decisions.md), Bash(git status:*), Bash(git rev-parse:*), Bash(git branch --show-current:*), Bash(git log:*), Bash(git switch:*), Bash(git restore --source=*), Bash(git add:*), Bash(git commit:*), Bash(git merge-base:*), Bash(git ls-tree:*), Bash(git worktree list:*), Bash(openspec validate:*), Bash(openspec list:*), Bash(node *jois-story-plan*read-diagrams.mjs*), AskUserQuestion
+allowed-tools: Skill, Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Write(**/openspec/changes/*/tasks.md), Edit(**/openspec/changes/*/tasks.md), Write(**/openspec/changes/*/decisions.md), Edit(**/openspec/changes/*/decisions.md), Write(**/openspec/changes/archive/*/decisions.md), Edit(**/openspec/changes/archive/*/decisions.md), Bash(git status:*), Bash(git rev-parse:*), Bash(git branch --show-current:*), Bash(git log:*), Bash(git switch:*), Bash(git restore --source=*), Bash(git add:*), Bash(git commit:*), Bash(git merge-base:*), Bash(git ls-tree:*), Bash(git worktree list:*), Bash(openspec validate:*), Bash(openspec list:*), Bash(node *jois-story-plan*read-diagrams.mjs*), AskUserQuestion
 metadata:
-  version: "1.5.0"
+  version: "1.6.0"
   last_updated: "2026-12-22"
 ---
 
@@ -146,7 +146,7 @@ The word `change` is required, so a bare word stays a slice name. Take the name 
 
 ### Rules of the change form
 
-- You drive the stages. You never implement a task, write a wiki page or commit. The one exception to "commit" is the work-in-progress commit of a blocked change in "The changes form".
+- You drive the stages. You never implement a task or write a wiki page. You commit only what "Committing what a stage leaves uncommitted" says, and the work-in-progress commit of a blocked change in "The changes form".
 - Start every stage with the Skill tool in this session. Never hand a stage to a subagent, because the stages start subagents of their own.
 - Never run `git push`, open a PR or merge one. The change form never starts write-pr or update-pr, and makes no host call.
 - Write only two things: the fix groups you append to the change's `tasks.md`, and `decisions.md` in the change folder. The one exception is "The changes form", which also restores a change folder onto its branch and makes that work-in-progress commit.
@@ -166,13 +166,14 @@ Stop with nothing changed, and name the reason, when any of these holds:
 2. **The change exists.** When `openspec/changes/<name>/` does not exist, look for `openspec/changes/archive/*-<name>/`. When it is there, go to the final summary below, because a change that is archived needs no stage. When neither exists, say so and stop.
 3. **Valid change.** Run `openspec validate <name> --strict`. When it fails, show its output, run no stage and stop. An archived change skips this check.
 4. **Stages installed.** For each of apply, verify and archive, look in the session's list of available skills (the skills and commands Claude Code shows this session, which the Skill tool can start). A stage counts as installed when that list names `openspec-<stage>-change` (OpenSpec 2) or `opsx:<stage>` (OpenSpec 1), where `<stage>` is `apply`, `verify` or `archive`. Use no Glob and read no file for this, because Glob does not follow the links that OpenSpec 2 puts in `~/.claude/skills/`, and a user's settings may block reads outside the project. Remember for each stage whether the skill (OpenSpec 2) or the command (OpenSpec 1) was found, and take the skill when the list names both. When the list names neither for a stage, say which stage is missing, name the two names you looked for, run no stage and stop. For a missing verify, say that verify is an optional OpenSpec workflow that the user turns on by adding verify in `openspec config profile` and then running `openspec update` from a folder that holds `openspec/`, and that the run runs neither command. Check this before the first stage, because apply would commit work before the run found out that verify is missing.
+5. **Clean tree.** Run `git status --porcelain --untracked-files=all`. When the branch is not `feat/<name>` and an edit or an untracked file lies outside `openspec/changes/`, name each such file, run no stage and stop, because the run would commit it as the change's own. On `feat/<name>` these files do not stop the run, because a stopped run of this change left them there. An archived change skips this check.
 
 ### The change loop
 
 Repeat these steps. Count the fix rounds of this run and start at zero. Remember whether this run has seen a verify result with no CRITICAL issue.
 
 1. **Reread the folder.** Read `openspec/changes/<name>/tasks.md` (or find `openspec/changes/archive/*-<name>/`) and run `git rev-parse HEAD`. Never rely on what you remember of the earlier pass, because the context may have been compacted.
-2. **Pick the stage.** Take the first row that holds:
+2. **Pick the stage.** When this run's archive has moved the change, or when the stage about to start is verify, first do "Committing what a stage leaves uncommitted". Do this before you read the two archived rows of the table, so that an uncommitted archive is not read as "archived elsewhere". Then take the first row that holds:
 
    | The folder shows | Stage |
    | --- | --- |
@@ -193,6 +194,21 @@ Repeat these steps. Count the fix rounds of this run and start at zero. Remember
    - A stage ends with its own summary, and often with a line that names the next command. That ends the stage, not the run. Do not end the turn and do not print that line as your answer: go straight back to step 1 and start the next stage yourself. Only the stops end the run.
 
 A question a stage asks the user is the user's. Pass it on, wait for the answer and let the stage go on. Do not answer it, apart from the two answers in "Archive in run mode".
+
+### Committing what a stage leaves uncommitted
+
+A stage may commit its own work or leave it uncommitted, depending on the guidance and rules that are installed. The run commits what is left, with or without the apply guidance, the archive guidance and the commit rule, so that the result is the same in every project.
+
+Do this at two points: before you start verify, and after archive moved the change in this run. The first point also covers a rerun that finds every task ticked and the change's edits uncommitted. Never do it after a stage that reported `blocked:` or failed.
+
+List the uncommitted files with `git status --porcelain --untracked-files=all`. When it lists none of the stage's own files, because the stage committed already, make no commit.
+
+- Before verify, the change's own files are every uncommitted file except other change folders, active and archived.
+- After archive, archive's own files are `openspec/changes/<name>/`, its archived folder `openspec/changes/archive/<date>-<name>/`, and `openspec/specs/<capability>/spec.md` for each capability in the change's delta specs. Leave every other file uncommitted.
+
+Commit on the current branch, one commit per concern, with the message `type(scope): subject`. No subject says `wip`, because a `wip` subject means a blocked change. Stage by explicit path with `git add -- <path> ...`, leaving out a path that is already staged as removed or renamed away. Then run `git commit -m "<type>(<scope>): <subject>" -- <path> ...` and name every path of that commit, the old path of a removed or renamed file included. Naming the paths on `git commit` keeps another change's folder out, even when its files are already staged. Never use `git add .` or `git add -A`, and never push. These commits are not choices, so log no `decisions.md` bullet for them.
+
+When a hook or git refuses the commit, stop and show its output.
 
 ### Reading verify and fixing it
 
@@ -220,7 +236,7 @@ Start archive by the name found in "Stages installed", `openspec-archive-change`
 - It names the change when archive asks which one: answer with `<name>`.
 - It syncs the delta specs into the main specs: answer yes.
 
-Archive commits the archive without the confirmation word, as it does in every mode. That commit is not a run-mode choice, so it is not logged.
+With the archive guidance installed, archive commits the archive without the confirmation word, as it does in every mode. What archive leaves uncommitted, the run commits, as "Committing what a stage leaves uncommitted" says. Neither commit is a run-mode choice, so neither is logged.
 
 Every other question goes to the user, including a warning about incomplete artifacts. Archive's own checks still apply, such as the docs check, and a failed check stops the run: name the missing page, task or check. When archive still asks for the confirmation word, an old commit rule or old guidance blocks are installed. That is a stop, not a failure: say to reinstall with `Install-Toolkit.ps1` and run `/jois-init:opsx`.
 
@@ -235,6 +251,7 @@ Stop and name the reason when any of these holds. A stop changes nothing in the 
 - Two fix rounds are done and a CRITICAL issue is still reported.
 - The change is archived, but this branch did not add it: say it was archived elsewhere and start no stage.
 - Archive's check fails, or archive asks for the confirmation word.
+- A hook or git refuses a commit of "Committing what a stage leaves uncommitted": show its output.
 - The final summary is printed. This is the final stop: end the turn there and push nothing.
 
 ### The final summary
@@ -246,6 +263,7 @@ When the change is archived on this branch, start no stage and print the summary
 - The warnings and suggestions of the last verify of this run. When the run resumed after archive, say verify output was not recorded.
 - The fix rounds of this run, with their issues.
 - The bullets of `decisions.md`, read from the archived folder.
+- Each file left uncommitted, from `git status --porcelain --untracked-files=all`. Say none when there is none.
 
 Then say the next steps are the user's: review the branch, then `/jois-git:write-pr`. The change form never starts write-pr or update-pr, pushes nothing and opens no PR. Say in one line that the run command, the commit rule and the archive guidance must be installed together, with `Install-Toolkit.ps1` and then `/jois-init:opsx` in projects that use the archive block, because an old copy of the commit rule or of the archive block may make archive ask for the word.
 
@@ -270,7 +288,7 @@ Create the file only for the first bullet. When the run made no choice, write no
 ### Rules of the changes form
 
 - The rules of the change form apply.
-- The only commit this command makes itself is the work-in-progress commit of "A blocked change". Never use `git commit` for anything else.
+- This command makes two kinds of commit itself: those of "Committing what a stage leaves uncommitted" and the work-in-progress commit of "A blocked change". Never use `git commit` for anything else.
 - The only branches it creates are `feat/<name>` of the named changes.
 - Never merge, rebase, reset or delete a branch.
 
@@ -352,7 +370,7 @@ Take the changes in the run order. For each one:
 2. When it is merged, done or blocked, start no stage and go to the next.
 3. Prepare its branch.
 4. Follow "The change loop" of the change form, from its step 1.
-5. When it is archived, check `git status --porcelain --untracked-files=all`. Uncommitted edits, other than other changes' folders, mean the change is blocked at archive. Otherwise it is done.
+5. When it is archived, and archive's own files are committed, check `git status --porcelain --untracked-files=all`. A file that is not archive's own, other than other changes' folders, means the change is blocked at archive. Otherwise it is done.
 6. Before you leave its branch, note what the summary needs, and read its `decisions.md`.
 
 Inside the change loop, these differ from the change form:
@@ -367,7 +385,7 @@ A question a stage asks goes to the user, and it does not by itself block the ch
 
 ### A blocked change
 
-A change is blocked when a stop of the change form holds for it, or when uncommitted edits are left after its archive. Isolate it, so that none of its edits reach another branch. This is done even while checks fail.
+A change is blocked when a stop of the change form holds for it, or when files that are not archive's own are left uncommitted after its archive. Isolate it, so that none of its edits reach another branch. This is done even while checks fail.
 
 1. List its uncommitted files with `git status --porcelain --untracked-files=all`. Its own are every file listed apart from other changes' folders, both active and archived. Its own change folder is one of them.
 2. When there is none, make no commit and log nothing.
