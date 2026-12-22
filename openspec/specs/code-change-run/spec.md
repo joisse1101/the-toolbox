@@ -38,13 +38,6 @@ Before the first stage, the change form SHALL stop when the apply, verify or arc
 - **WHEN** the session's skill list names neither `openspec-verify-change` nor `opsx:verify`
 - **THEN** the run names `openspec config profile` and `openspec update`, starts no stage, and runs neither command
 
-### Requirement: Run names the model pair once
-At the start of the change form, the run SHALL say once that a Sonnet session with Opus as the advisor, set with the built-in `/advisor`, suits one change, and that the command cannot set the session model or the advisor. It SHALL NOT stop or ask because of the model.
-
-#### Scenario: Reminder shown
-- **WHEN** the change form starts
-- **THEN** its first message names the Sonnet session and the Opus advisor, says the user sets them, and the run goes on to its checks
-
 ### Requirement: Run picks the next stage from the change folder
 Before each stage, the change form SHALL read the change folder again and pick the stage from it: `opsx:apply` for an unticked task, `opsx:verify` when every task is ticked, `opsx:archive` after a verify of this run with no CRITICAL issue, and the final summary once the change is under `openspec/changes/archive/`.
 
@@ -139,3 +132,10 @@ A stage SHALL count as installed when the session's list of available skills nam
 #### Scenario: OpenSpec 1 only
 - **WHEN** the skill list names `opsx:archive` and no `openspec-archive-change`
 - **THEN** the run starts `opsx:archive` with the argument `<name> run`
+
+### Requirement: Run suggests an Opus session once
+At the start of the change form, the run SHALL say once that an Opus session suits it and that the command cannot set the session model. It SHALL NOT name `/advisor`, and it SHALL NOT stop or ask because of the model.
+
+#### Scenario: Reminder shown
+- **WHEN** the change form starts
+- **THEN** its first message suggests an Opus session, and the run goes on to its checks

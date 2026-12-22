@@ -1,0 +1,1 @@
+- archive: sync the delta specs into the main specs? | sync or skip | sync | run mode syncs without asking
