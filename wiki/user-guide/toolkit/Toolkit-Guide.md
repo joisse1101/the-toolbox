@@ -98,7 +98,7 @@ The toolkit holds seventeen rules, in `toolkit/rules/`. The [Rules](Rules.md) pa
 | `jois-env-protect-sensitive` | Nothing sensitive goes into a file git tracks: no work links, real names, brand names, home paths or credentials. Claude writes `mock` ids, `example.com`, `C:\Users\<you>\` or a fake name instead. A hook and the `jois-protect` command back it up (see [Install](Install.md#the-sensitive-info-guard)). | Every session |
 | `jois-env-stay-in-repo` | Every file Claude creates for its own work goes under `.scratch/` in the project, and nothing is read or written outside it. | Every session |
 | `jois-env-subagents` | Subagents and headless sessions run on Sonnet, or Haiku for pure search, and ordinary delegated work goes to `jois-worker`. | Every session |
-| `jois-git-commit-hygiene` | One concern per commit. A commit needs the user's confirmation word, except in an apply flow, which commits a checked concern by itself on a branch other than `main` or `master`. A push always needs the word. | Every session |
+| `jois-git-commit-hygiene` | One concern per commit. A finished, checked concern is committed without a confirmation word, on a feature branch that Claude creates when the branch is `main` or `master`. A commit a remote branch holds is never rewritten. A push always needs the word. | Every session |
 | `jois-test-mock-data` | Test and verify with mock data and mock systems by default. | Every session |
 
 ## Agents

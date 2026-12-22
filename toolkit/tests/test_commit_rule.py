@@ -36,22 +36,35 @@ def test_push_section_says_every_other_push_needs_the_word():
     assert "Every other push needs the word" in push
 
 
-def test_rule_apply_clause_is_general_and_never_pushes():
+def test_rule_commits_without_a_word():
     text = RULE.read_text(encoding="utf-8")
-    assert "## One exception" not in text
-    clause = _section(text, "Apply flows")
-    assert "never pushes" in clause
-    assert "opsx:apply" not in clause
+    assert "## Apply flows" not in text
+    assert "reply with <word> to commit" not in text
+    section = _section(text, "Commit without asking")
+    assert "without asking for a confirmation word" in section
+    assert "Stage by explicit path" in section
+    assert "Print the short hash and the message after each commit" in section
+    assert "\"commit this\"" in section
 
 
-def test_rule_names_three_cases_and_no_other_command():
-    clause = _section(RULE.read_text(encoding="utf-8"), "Apply flows")
-    assert "`/jois-code:apply`" in clause
-    assert "`/jois-code:archive`" in clause
-    assert "`opsx:archive` started by `/jois-code:run`" in clause
-    assert "A manual `/opsx:archive` still needs the word" in clause
-    assert "No other command and no direct request shares this" in clause
-    assert "never pushes" in clause
+def test_rule_creates_a_feature_branch_on_a_protected_branch():
+    section = _section(RULE.read_text(encoding="utf-8"), "Branch")
+    assert "`main`, `master`, a detached HEAD or an unreadable branch name" in section
+    assert "`git switch -c <type>/<kebab-subject>`" in section
+    assert "Add a number when the name exists" in section
+
+
+def test_rule_never_rewrites_a_commit_a_remote_branch_holds():
+    section = _section(RULE.read_text(encoding="utf-8"), "Pushed history")
+    assert "Never amend, rebase or reset" in section
+    assert "`git branch -r --contains <commit>`" in section
+
+
+def test_push_section_still_needs_the_word_for_every_push():
+    push = _section(RULE.read_text(encoding="utf-8"), "Push")
+    assert "as for a commit" not in push
+    assert "confirmation word" in push
+    assert "Every other push needs the word" in push
 
 
 def test_apply_guidance_commits_and_does_not_stop():
