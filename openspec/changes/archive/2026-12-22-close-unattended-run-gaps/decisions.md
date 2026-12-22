@@ -1,0 +1,1 @@
+- run: openspec-archive-change asks whether to sync the delta specs | sync now, archive without syncing or cancel | sync now | run mode answers yes to the sync
