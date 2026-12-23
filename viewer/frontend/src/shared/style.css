@@ -71,6 +71,15 @@
   --ph-text: #1c2330;
   --ph-border: #8a4b00;
 
+  /* Commented text of a report. Light blue with dark text in both themes, as for the placeholder; only the line around
+     the current comment differs, so that it shows against the page. */
+  --mark-bg: #dbe6ff;
+  --mark-draft-bg: #adc6ff;
+  --mark-text: #1c2330;
+  --mark-line: var(--accent-700);
+  --mark-number: var(--accent-900);
+  --mark-current-line: var(--accent-700);
+
   --focus-ring: 2px solid var(--accent);
   --focus-offset: 2px;
   --page-max: 1600px;
@@ -98,6 +107,7 @@
     --bad: #ff8a80;
     --bad-bg: #3d1a18;
     --bad-border: #c4574d;
+    --mark-current-line: var(--accent-300);
   }
 }
 
@@ -207,5 +217,27 @@ button:disabled, input:disabled, select:disabled, textarea:disabled {
 .tool-list a { display: block; text-decoration: none; color: inherit; }
 .tool-list a:hover .card { border-color: var(--accent); }
 .tool-list strong { display: block; color: var(--accent); }
+
+/* Confirmation dialog: one native modal <dialog> for every delete, clear and discard. Only its final button is bold and red. */
+.confirm-dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: var(--space-4);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-4);
+}
+.confirm-dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+.confirm-dialog h2 { margin: 0 0 var(--space-3); font-size: var(--text-lg); }
+.confirm-dialog p { margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
+.confirm-dialog .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-3); }
+.confirm-dialog button.confirm-danger { font-weight: 700; color: var(--accent-text); background: var(--bad); border-color: var(--bad); }
+.confirm-dialog button.confirm-danger:hover:not(:disabled) { background: var(--bad); border-color: var(--text); }
+
+/* A text with the words that changed marked in it. */
+.suggestion-value { margin: var(--space-2) 0 0; white-space: pre-wrap; font: inherit; }
+.suggestion-value mark { background: color-mix(in srgb, var(--ok) 28%, transparent); color: inherit; border-radius: 2px; }
+.suggestion-value del { background: var(--bad-bg); color: var(--bad); }
 
 [hidden] { display: none !important; }
