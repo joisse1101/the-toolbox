@@ -133,8 +133,8 @@ def test_reduced_slice_with_a_current_record_goes_to_update_pr_then_write_pr():
 
 def test_a_reduced_slice_is_found_through_archived_md():
     finding = _section("Finding the slice")
-    for glob in ("`**/<backlog>/slices/<slice>/ARCHIVED.md`", "`**/<word>/slices/*/ARCHIVED.md`",
-                 "`**/slices/<word>/ARCHIVED.md`", "`**/slices/*/ARCHIVED.md`"):
+    for glob in ("`**/<backlog>/slices/**/<slice>/ARCHIVED.md`", "`**/<word>/slices/**/ARCHIVED.md`",
+                 "`**/slices/**/<word>/ARCHIVED.md`", "`**/slices/**/ARCHIVED.md`"):
         assert glob in finding
 
 

@@ -106,7 +106,7 @@ def test_command_is_model_startable_and_versioned():
     assert "disable-model-invocation" not in frontmatter
     description = frontmatter.split("description:", 1)[1].split("\nallowed-tools:", 1)[0]
     assert "Start only when the user asks or from /jois-code:run" in description
-    assert 'version: "3.1.0"' in frontmatter
+    assert 'version: "3.2.0"' in frontmatter
     assert 'last_updated: "2026-12-23"' in frontmatter
 
 

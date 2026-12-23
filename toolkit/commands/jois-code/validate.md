@@ -3,7 +3,7 @@ name: "JOIS: Validate"
 description: "Test whether code does what its plan or its PR says: turn a slice, an OpenSpec change (or a PR and its linked issue) into a list of claims, test each claim in a throwaway checkout under .scratch/ with the code-validator agent, and report each as met, not met or could not test, with evidence. A slice run or a change run writes a result file into the slice or change folder; a PR run only prints. Never edits the code, commits, pushes or writes to GitHub"
 allowed-tools: Bash(node *jois-story-plan*read-diagrams.mjs*), Bash(openspec validate:*), Bash(openspec list:*), Bash(git status:*), Bash(git branch --show-current:*), Bash(git config user.name:*), Bash(git rev-parse:*), Bash(git fetch:*), Bash(git check-ignore:*), Bash(git diff:*), Bash(git worktree:*), Bash(npm ci:*), Bash(python -m venv:*), Bash(gh pr view:*), Bash(gh issue view:*), Read, Write, Glob, Agent, Monitor, AskUserQuestion
 metadata:
-  version: "1.6.2"
+  version: "1.7.0"
   last_updated: "2026-12-23"
 ---
 
@@ -58,8 +58,8 @@ The argument alone picks the form. Never guess between them.
      - When the run stops before testing and the change's folder already holds a `validation.md`, say that the file is left from an earlier run and is not a result of this one.
    - Run `git status --porcelain` and name every tracked file with an uncommitted edit, and every untracked file that git does not ignore, outside `openspec/changes/<name>/`. Say that these edits and new files are not part of the test: the run tests the last commit without them. Then go on. Repeat the names in the report of step 7.
    - Read every `openspec/changes/<name>/specs/**/spec.md` with `Read`. The strict check guarantees that the headers are well formed.
-   - Slice check. Find the slice with Glob: `**/<backlog>/slices/<slice>/source.json`, so a slice that archive reduced to its record is found too.
-   - If Glob finds more than one match (for example a copy under `.trees/`), list them and ask which one. Test nothing until the user answers.
+   - Slice check. Find the slice with Glob: `**/<backlog>/slices/**/<slice>/source.json`, which covers `slices/<slice>/` and `slices/archived/<slice>/`, so a slice that archive reduced to its record is found too.
+   - If Glob finds more than one match (for example a copy under `.trees/`, or a folder in both places), list them and ask which one. Test nothing until the user answers.
    - If the folder holds `ARCHIVED.md` and no `tasks.md`, the slice has been reduced by archive: say the slice is archived on the date `ARCHIVED.md` names and its tasks are gone, test nothing and stop.
    - Otherwise read `tasks.md` and `UC-<slice>.md` from that folder. If the folder or `tasks.md` is missing, say what is missing, point to `jois-story-plan` and stop.
    - Look for `read-diagrams.mjs` in this project's `.claude/skills/jois-story-plan/` first, then in `~/.claude/skills/jois-story-plan/`. If it is in neither, say the plan skill is not installed, name `Install-Toolkit.ps1` and stop.

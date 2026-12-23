@@ -10,7 +10,7 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\\\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*merge)') { [Console]::Error.WriteLine('update-pr never merges: the user runs gh pr merge or glab mr merge'); exit 2 }"
 metadata:
-  version: "1.13.0"
+  version: "1.14.0"
   last_updated: "2026-12-23"
 ---
 
@@ -200,7 +200,7 @@ The two merge rows are for the user to run. The command never runs them.
      - Slices: find them as Sources of a bullet says (a reduced slice holding only `ARCHIVED.md` and `source.json` counts). Read each one's `source.json` and take the full issue URLs in the `issues` of its stories. Read files only; make no tracker call for this.
      - An issue URL on this repository (same host and path as `origin`) gets `Closes #<n>` only when every story whose Notes hold the exact line `Source issue: <url>` is built. Otherwise it gets `Refs #<n>`. GitHub and GitLab use the same keywords.
      - Find those stories by plain-text search of `user-stories.csv` and `user-stories/proposals.csv` in every backlog under `.plans`. Make no tracker call.
-     - A story is built when its Title is in the `source.json` of a slice on the branch or of an archived slice (a slice folder holding `ARCHIVED.md`).
+     - A story is built when its Title is in the `source.json` of a slice on the branch or of an archived slice (a slice folder holding `ARCHIVED.md`, in `slices/<slice>/` or in `slices/archived/<slice>/`).
      - An issue URL on another repository gets `Refs <url>`, never `Closes`.
      - A commit message's own `Closes #<n>` stays in the body. When the slice rule would give `Refs #<n>` for it, warn in the presentation.
      - For every `Refs` that comes from the slice rule, and for every such warning, the presentation names the stories of that issue that are not built yet, by Title. The body does not name them.
@@ -401,18 +401,18 @@ The presentation says which groups need no tests and why.
 
 ### Sources of a bullet
 
-Read the result files of the slices this branch built first. A slice is the folder `<backlog>/slices/<slice>/` that `jois-story-plan` writes into the planner's data folder. `/jois-code:apply` writes `review.md` into it, and `/jois-code:validate` writes `validation.md` (or `validation.partial.md` for one story). The data folder is not tracked by git, so these files are read from the working tree and never staged.
+Read the result files of the slices this branch built first. A slice is the folder `<backlog>/slices/<slice>/` that `jois-story-plan` writes into the planner's data folder, or `<backlog>/slices/archived/<slice>/` once archive has moved it. `/jois-code:apply` writes `review.md` into it, and `/jois-code:validate` writes `validation.md` (or `validation.partial.md` for one story). The data folder is not tracked by git, so these files are read from the working tree and never staged.
 
 Find the slices of the branch:
 
-- Glob `**/slices/*/validation.md`, `**/slices/*/validation.partial.md` and `**/slices/*/review.md` from the project root.
-- Also glob `**/slices/*/ARCHIVED.md` for a slice whose folder holds none of those three files.
+- Glob `**/slices/**/validation.md`, `**/slices/**/validation.partial.md` and `**/slices/**/review.md` from the project root. `**` also matches no folder, so each pattern finds a slice in `slices/<slice>/` and in `slices/archived/<slice>/`. The slice name is the folder that directly holds the file, never `archived`.
+- Also glob `**/slices/**/ARCHIVED.md` for a slice whose folder holds none of those three files.
 - Read the header of each file: `Tested commit:` in a validation file, `Reviewed commit:` in `review.md`.
 - Keep a file when its commit is on this branch: `git merge-base --is-ancestor <commit> HEAD` succeeds and `git merge-base --is-ancestor <commit> origin/<base>` fails.
-- If two folders name the same slice (for example a copy under `.trees/`), keep only the one whose commit is on this branch. If both are, list them and ask which one in the step 5 question.
+- If two folders name the same slice (for example a copy under `.trees/`, or folders in both places), keep only the one whose commit is on this branch. If both are, list them and ask which one in the step 5 question.
 - The slice's bullets go to the group that holds that commit.
 
-A file is current when its commit equals `git rev-parse HEAD`, or when `git diff --name-only <commit> HEAD` lists only paths under `wiki/` or the slice's own `ARCHIVED.md`, `source.json` and `tasks.md`, deletions of the slice's own working files and `designs/` copies, as `git diff --name-only --diff-filter=D <commit> HEAD` lists them, or the root `CLAUDE.md` (a `CLAUDE.md` in a subfolder is a change), because none of these changes the code. An edit to a `designs/` copy or to a working file other than `tasks.md` is a change. Otherwise tell the user the file is out of date, name the first path outside them that changed since, and write no bullet from it.
+A file is current when its commit equals `git rev-parse HEAD`, or when `git diff --name-only <commit> HEAD` lists only paths under `wiki/` or the slice's own `ARCHIVED.md`, `source.json` and `tasks.md`, deletions of the slice's own working files and `designs/` copies, as `git diff --name-only --diff-filter=D <commit> HEAD` lists them, or the root `CLAUDE.md` (a `CLAUDE.md` in a subfolder is a change), because none of these changes the code; the slice's own files are those in `slices/<slice>/` and in `slices/archived/<slice>/`, and a file that only moved between the two counts too, such as the user's own `notes.md`. An edit to a `designs/` copy or to a working file other than `tasks.md` is a change. Otherwise tell the user the file is out of date, name the first path outside them that changed since, and write no bullet from it.
 
 Sort each current file by its header:
 

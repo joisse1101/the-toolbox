@@ -11,7 +11,7 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if (([Console]::In.ReadToEnd() | ConvertFrom-Json).tool_input.command -match '(gh|glab)(\.exe)?[\x22\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*(merge(?!_requests)|resolveReviewThread|resolved=true|(-X|--method)[\s=]*(DELETE|PATCH|PUT)\b))') { [Console]::Error.WriteLine('triage never merges, resolves a thread or deletes'); exit 2 }"
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
   last_updated: "2026-12-23"
 ---
 

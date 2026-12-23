@@ -3,7 +3,7 @@ name: "JOIS: Apply"
 description: "Start only when the user asks or from /jois-code:run. Apply a slice one group of tasks at a time: hand each group to task-applier, record its results in tasks.md, then commit it by itself without a confirmation word (on main, master or a detached HEAD it first creates a feature branch named after the slice; never a push), or stop with nothing committed in a doubtful case. The last group's code is reviewed with /jois-code:review and its findings fixed before the tests, which run once, as the task in the last group"
 allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git add:*), Bash(git commit:*), Bash(git switch -c:*), Bash(git branch --show-current:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(git ls-files:*), Bash(node *jois-story-plan*read-diagrams.mjs*), Skill, Read, Edit, Write(**/slices/*/review.md), Write(**/slices/*/decisions.md), Glob, Agent, Monitor, AskUserQuestion
 metadata:
-  version: "2.11.1"
+  version: "2.12.0"
   last_updated: "2026-12-23"
 ---
 
@@ -39,9 +39,11 @@ Find the slices with Glob, narrowed by the words you have:
 
 | Words | Glob | Result |
 |---|---|---|
-| backlog and slice | `**/<backlog>/slices/<slice>/tasks.md` | one match is the slice; none: say the slice was not found and ask |
-| one word | `**/<word>/slices/*/tasks.md` and `**/slices/<word>/tasks.md` | a backlog match: list its slices and ask; one slice match: say which backlog it is in and use it; several slice matches: ask which backlog; both kinds of match: ask; none: say nothing matched and ask |
-| none | `**/slices/*/tasks.md` | list the slices and ask |
+| backlog and slice | `**/<backlog>/slices/**/<slice>/tasks.md` | one match is the slice; none: say the slice was not found and ask |
+| one word | `**/<word>/slices/**/tasks.md` and `**/slices/**/<word>/tasks.md` | a backlog match: list its slices and ask; one slice match: say which backlog it is in and use it; several slice matches: ask which backlog; both kinds of match: ask; none: say nothing matched and ask |
+| none | `**/slices/**/tasks.md` | list the slices and ask |
+
+`**` also matches no folder, so each pattern finds a slice in `slices/<slice>/` and in `slices/archived/<slice>/`. The slice name is the folder that directly holds the file, never `archived`.
 
 Drop first every match whose path holds `.trees/`, `.scratch/`, `node_modules/`, `test/`, `tests/` or `sample/`. Use them only when nothing else is left, and then list their paths and ask which one.
 
@@ -53,7 +55,7 @@ A slice outside that list can still be typed in the free-text answer. The list i
 
 AskUserQuestion shows at most four options plus free text. When more than four slices qualify, print them all as plain text first, ordered by backlog name and then slice name, and offer the first three by name plus the free-text answer.
 
-When the same `<backlog>/slices/<slice>` matches in more than one place, list the paths and ask which one. Write nothing until the user answers.
+When the same slice of one backlog matches in more than one place, such as in both `slices/<slice>/` and `slices/archived/<slice>/`, list the paths and ask which one. Write nothing until the user answers.
 
 Once the slice is settled, announce its backlog and name. Print no command line during the run, and never print this command's own line. Print the next stage's line once, as the last line of the final reply of a finished run, and never in a later reply.
 
@@ -65,7 +67,7 @@ Once the slice is settled, announce its backlog and name. Print no command line 
 
 ## Steps
 
-A slice is the folder `<backlog>/slices/<slice>/` of the data folder the plan skill reads. It holds `tasks.md` and `UC-<slice>.md`. "The change" in the steps below means the slice.
+A slice is the folder `<backlog>/slices/<slice>/` of the data folder the plan skill reads, or `<backlog>/slices/archived/<slice>/` once archive has moved it. It holds `tasks.md` and `UC-<slice>.md`. "The change" in the steps below means the slice.
 
 1. **Pick the slice.**
    - Follow the Finding the slice section, and never guess.
@@ -206,7 +208,8 @@ A slice is the folder `<backlog>/slices/<slice>/` of the data folder the plan sk
    - Run no test here. Tests run only through the test task in the last group of `tasks.md` (step 7). The behavioural check of step 10a runs the project's own checks in a throwaway copy; it is not the test task.
    - Run `git status` and `git diff --stat`.
      - Run `git ls-files <the slice's tasks.md>`. When it lists the file, `tasks.md` is tracked: stage it by explicit path with each group's commit, so the ticks travel with the code. When it lists nothing, never stage it. Never stage `review.md` or any other file under `<backlog>/slices/`.
-     - Ignore the slice's folder in the checks below, apart from the tracked `tasks.md` of this step. Read the index before any `git add`, and leave what was staged as it is. If a file under that folder is already staged, stop and name it.
+     - The slice's folder is both `<backlog>/slices/<slice>/` and `<backlog>/slices/archived/<slice>/`. A restore moves the slice between them, and git shows the move as uncommitted: these changes are the slice's own, not unrelated work. Never stage the move.
+     - Ignore the slice's folder, in both places, in the checks below, apart from the tracked `tasks.md` of this step. Read the index before any `git add`, and leave what was staged as it is. If a file under that folder is already staged, stop and name it.
      - A tracked file outside the group's reported files and outside that folder changed: stop and name the file.
      - Something unrelated outside that folder already staged or edited: stop and name it.
    - **Split the group** when it is more than one concern (over about 200 lines or 5 files, or more than one layer).
@@ -264,7 +267,7 @@ A slice is the folder `<backlog>/slices/<slice>/` of the data folder the plan sk
 
 ## Current commit
 
-A record's commit is current when it equals `git rev-parse HEAD`, or when `git merge-base --is-ancestor <commit> HEAD` succeeds and `git diff --name-only <commit> HEAD` lists only paths under `wiki/`, the root `CLAUDE.md`, this slice's own `ARCHIVED.md`, `source.json` or `tasks.md`, or deletions of the slice's own working files and `designs/` copies, as `git diff --name-only --diff-filter=D <commit> HEAD` lists them. A `CLAUDE.md` in a subfolder counts as a change. An edit to a `designs/` copy or to a working file other than `tasks.md` counts as a change.
+A record's commit is current when it equals `git rev-parse HEAD`, or when `git merge-base --is-ancestor <commit> HEAD` succeeds and `git diff --name-only <commit> HEAD` lists only paths under `wiki/`, the root `CLAUDE.md`, this slice's own `ARCHIVED.md`, `source.json` or `tasks.md`, or deletions of the slice's own working files and `designs/` copies, as `git diff --name-only --diff-filter=D <commit> HEAD` lists them; the slice's own files are those in `slices/<slice>/` and in `slices/archived/<slice>/`, and a file that only moved between the two counts too, such as the user's own `notes.md`. A `CLAUDE.md` in a subfolder counts as a change. An edit to a `designs/` copy or to a working file other than `tasks.md` counts as a change.
 
 ## Fix mode
 
@@ -279,7 +282,7 @@ Fix mode repairs the claims that `validation.md` reports as `not met` and the op
    - When there is no claim and no open entry, dispatch nothing, say "nothing to fix" and stop.
 3. **Dispatch one fix group** to `task-applier` as step 7 says, announced as step 6 says. The brief carries the slice name, the path of `UC-<slice>.md`, and for each `not met` claim its claim ID, its source task (the verbatim task text with its `Satisfies:` and `Verify:` lines, found by the task ID in the claim's source) and its evidence from `validation.md`. A claim whose source is a story criterion names the story, and the brief carries that criterion. The brief also carries each open entry with its comment id, its comment (the quote), its evidence and its location (the file and line). The brief says the claim or entry is the task, that the agent must not edit `tasks.md` or `review-comments.md`, and that it must report as its own instructions say. Watch the agent as step 8 says.
 4. **Record the outcome** as step 9 says, with these changes. The fix loop of step 9 applies. Copy no `result:` clause and tick nothing in `tasks.md`.
-5. **Commit the fix** by step 10's conditions: the branch step 10 reads or creates, nothing foreign staged or edited, and the same stops with nothing committed. Stage by explicit path and never stage `tasks.md`, `review-comments.md` or anything else under the slice folder. Use one message `fix(<scope>): <subject>`, built from the claims and entries fixed. A fix that changes no file is not committed. The commit comes before the review, so the review tests the code with the fix. After the commit, set each entry the fix covered to `fixed` with `Edit`, changing only the status field of that bullet. A fix that changed no file marks nothing.
+5. **Commit the fix** by step 10's conditions: the branch step 10 reads or creates, nothing foreign staged or edited, and the same stops with nothing committed. Stage by explicit path and never stage `tasks.md`, `review-comments.md` or anything else under the slice folder, in `slices/<slice>/` or in `slices/archived/<slice>/`, so the move a restore made stays unstaged. Use one message `fix(<scope>): <subject>`, built from the claims and entries fixed. A fix that changes no file is not committed. The commit comes before the review, so the review tests the code with the fix. After the commit, set each entry the fix covered to `fixed` with `Edit`, changing only the status field of that bullet. A fix that changed no file marks nothing.
 6. **Review once** as step 10a says, on the new commit, with the same fix rounds. `review.md` then records the fix commit as its `Reviewed commit:`, so archive finds it current. Then run the test task once as step 7 says. The test task is the last task of `tasks.md`: dispatch `test-runner` for it, judge it by exit codes only, and leave its line unticked and unedited.
 7. End with one line: run `/jois-code:validate slice <backlog>/<slice>` again, because the fix commit makes the earlier validation out of date. In run mode, `/jois-code:run` decides what comes next.
 

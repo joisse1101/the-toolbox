@@ -33,7 +33,7 @@ def test_description_says_who_starts_it():
 
 
 def test_metadata_is_raised():
-    assert 'version: "2.11.1"' in _frontmatter()
+    assert 'version: "2.12.0"' in _frontmatter()
 
 
 def test_allowed_tools_can_judge_a_current_commit():
@@ -51,6 +51,14 @@ def test_allowed_tools_hold_git_switch_create():
 
 def _commit_step():
     return _text().split("\n10. **Commit the group.**", 1)[1].split("\n10a. ", 1)[0]
+
+
+def test_the_move_between_the_two_folders_of_the_slice_is_its_own_and_is_never_staged():
+    step = _commit_step()
+    assert "is both `<backlog>/slices/<slice>/` and `<backlog>/slices/archived/<slice>/`" in step
+    assert "these changes are the slice's own, not unrelated work. Never stage the move." in step
+    assert "Ignore the slice's folder, in both places, in the checks below" in step
+    assert "so the move a restore made stays unstaged" in _section("Fix mode")
 
 
 def test_protected_branch_creates_a_feature_branch_instead_of_stopping():

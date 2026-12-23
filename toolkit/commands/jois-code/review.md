@@ -3,7 +3,7 @@ name: "JOIS: Review"
 description: "Review a PR, or the current branch against main, in one step: run the built-in code-review skill (the static check against CLAUDE.md, the rules and the wiki), then /jois-code:validate (the behavioural check against what the PR, slice or OpenSpec change claims), then, when the diff changes a database schema, the data-model-reviewer agent, and print one report with up to three parts. For a slice, it also records the result in the slice's review.md. Passes the effort level and --comment through, never --fix. Never edits the code, commits or pushes"
 allowed-tools: Skill, Bash(git branch --show-current:*), Bash(git rev-parse:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(gh pr view:*), Agent, Read, Write(**/slices/*/review.md), Glob, AskUserQuestion
 metadata:
-  version: "1.4.0"
+  version: "1.5.0"
   last_updated: "2026-12-22"
 ---
 
@@ -88,7 +88,7 @@ This command writes one file itself: `review.md` in the slice folder, for a slic
    - Do this once every check has ended and the findings of the report are settled, and before the report is printed, because a caller acts on the report as soon as it is printed.
    - Write `review.md` only for a slice, named as `slice <backlog>/<slice>` in the argument or given in step 1. For a PR number, `change <name>` or a branch with no slice, write no `review.md`.
    - Write it only when the static check ran, so a failed run never replaces a good record.
-   - Find the slice folder with Glob `**/<backlog>/slices/<slice>/tasks.md`. Drop every match whose path from the project root holds `.trees/`, `.scratch/`, `node_modules/`, `test/`, `tests/` or `sample/`.
+   - Find the slice folder with Glob `**/<backlog>/slices/**/<slice>/tasks.md`, which covers `slices/<slice>/` and `slices/archived/<slice>/`. Drop every match whose path from the project root holds `.trees/`, `.scratch/`, `node_modules/`, `test/`, `tests/` or `sample/`.
      - Write nothing when no match is left (no such slice, or a reduced slice, which has no `tasks.md`) or when more than one is left. Never guess a folder and never ask which one.
    - The data folder is the part of that path before `<backlog>/slices/`, normally `.plans/`.
    - Run `git status --porcelain --untracked-files=all`. Write nothing when a tracked file outside the data folder has an uncommitted edit, staged or not (a line that does not start with `??`), because the recorded commit would not be what was reviewed.

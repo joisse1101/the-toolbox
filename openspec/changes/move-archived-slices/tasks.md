@@ -31,11 +31,11 @@ Tests use mock repos and mock slices in temp folders, never a real data folder.
 
 ## 5. The other commands and guidelines
 
-- [ ] 5.1 Change the slice searches of apply, review, run, run-slices and validate in `toolkit/commands/jois-code/`, and of `toolkit/commands/jois-git/write-pr.md` and `update-pr.md`, to cover both places. In `run-slices.md` this includes the `git ls-tree` path of a build branch. Verify: a new `toolkit/tests/test_slice_locations.py` fails on any slice search pattern in a command or guideline that misses `slices/archived/`
-- [ ] 5.2 Change the "still current" rule in apply, run, archive, write-pr and update-pr so that both folders of the slice, and the move between them, count as its own files. Verify: `toolkit/tests/test_current_commit_rule.py` also requires both folders in each sentence
-- [ ] 5.3 Make `apply.md` treat changes in both folders of its slice as the slice's own, and never stage the move. Verify: an assertion in `toolkit/tests/test_apply_command.py`
-- [ ] 5.4 Update `viewer/shared/guidelines/reading-sources.md` and `diagram-conventions.md` for the two places and the reserved name, then run `node viewer/scripts/sync-skill-logic.ts`. Verify: `git status` shows only the sources and their copies changed
-- [ ] 5.5 Docs task: modified `wiki/contributing/toolkit/Command-Details.md`: finding a slice, the current rule, the move step of archive, the restore and triage. Verify: `python scripts/check_docs.py`
+- [x] 5.1 Change the slice searches of apply, review, run, run-slices and validate in `toolkit/commands/jois-code/`, and of `toolkit/commands/jois-git/write-pr.md` and `update-pr.md`, to cover both places. In `run-slices.md` this includes the `git ls-tree` path of a build branch. Verify: a new `toolkit/tests/test_slice_locations.py` fails on any slice search pattern in a command or guideline that misses `slices/archived/`
+- [x] 5.2 Change the "still current" rule in apply, run, archive, write-pr and update-pr so that both folders of the slice, and the move between them, count as its own files. Verify: `toolkit/tests/test_current_commit_rule.py` also requires both folders in each sentence
+- [x] 5.3 Make `apply.md` treat changes in both folders of its slice as the slice's own, and never stage the move. Verify: an assertion in `toolkit/tests/test_apply_command.py`
+- [x] 5.4 Update `viewer/shared/guidelines/reading-sources.md` and `diagram-conventions.md` for the two places and the reserved name, then run `node viewer/scripts/sync-skill-logic.ts`. Verify: `git status` shows only the sources and their copies changed
+- [x] 5.5 Docs task: modified `wiki/contributing/toolkit/Command-Details.md`: finding a slice, the current rule, the move step of archive, the restore and triage. Verify: `python scripts/check_docs.py`
 
 ## 6. Integration
 
