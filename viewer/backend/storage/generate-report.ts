@@ -21,9 +21,15 @@ import type { GenerateCode, GenerateFailure, GenerateFormat } from '#shared/type
 //   where the reader starts them.
 // - `+autolink_bare_uris -smart -implicit_figures` turn bare addresses into links, keep quotes and `--` as typed, and stop
 //   Pandoc from writing the description of a lone image twice.
+// - The rest switches off marks that only Pandoc knows. The reader shows them as text, and Pandoc would change or drop the
+//   text: a first line with `%`, `\begin{x}`, `[TBC]{.mark}` or `x^[TBC]^`. Lists such as `a)` stay on, because without
+//   them `1)` is no list either.
 export const PANDOC_READER = 'markdown-raw_html-native_divs-native_spans-tex_math_dollars-yaml_metadata_block'
   + '+lists_without_preceding_blankline-blank_before_header-blank_before_blockquote'
-  + '+autolink_bare_uris-smart-implicit_figures';
+  + '+autolink_bare_uris-smart-implicit_figures'
+  + '-pandoc_title_block-raw_tex-latex_macros-raw_attribute-definition_lists-example_lists-line_blocks-fenced_divs-bracketed_spans'
+  + '-superscript-subscript-inline_notes-citations-header_attributes-inline_code_attributes-fenced_code_attributes-link_attributes'
+  + '-grid_tables-multiline_tables-simple_tables-table_captions';
 
 const MAX_MESSAGES = 4000;
 const RUN_LIMIT_MS = 2 * 60 * 1000;
