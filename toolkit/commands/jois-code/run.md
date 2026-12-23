@@ -1,9 +1,9 @@
 ---
 name: "JOIS: Run"
-description: "Start only when the user asks or from /jois-code:take-it-away. Carry planned work to committed branches: `slice <backlog>/<slice>` (build to PR), `change <name>` or `changes <name> ...` (OpenSpec apply, verify, archive). Never pushes, opens a PR or merges without the user's word"
+description: "Start only when the user asks or from /jois-code:take-it-away. Carry planned work to committed branches: `slice <backlog>/<slice>` (build to PR; `--no-pr` stops after archive), `change <name>` or `changes <name> ...` (OpenSpec apply, verify, archive). Never pushes, opens a PR or merges without the user's word"
 allowed-tools: Skill, Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Write(**/openspec/changes/*/tasks.md), Edit(**/openspec/changes/*/tasks.md), Write(**/openspec/changes/*/decisions.md), Edit(**/openspec/changes/*/decisions.md), Write(**/openspec/changes/archive/*/decisions.md), Edit(**/openspec/changes/archive/*/decisions.md), Bash(git status:*), Bash(git rev-parse:*), Bash(git branch --show-current:*), Bash(git log:*), Bash(git diff:*), Bash(git switch:*), Bash(git restore --source=*), Bash(git add:*), Bash(git commit:*), Bash(git merge-base:*), Bash(git ls-tree:*), Bash(git worktree list:*), Bash(openspec validate:*), Bash(openspec list:*), Bash(node *jois-story-plan*read-diagrams.mjs*), AskUserQuestion
 metadata:
-  version: "1.8.0"
+  version: "1.9.0"
   last_updated: "2026-12-23"
 ---
 
@@ -20,14 +20,27 @@ This command writes one file in the slice folder: `decisions.md`, one bullet app
 - You drive the stages. You never implement a task, write a wiki page or commit.
 - Start every stage with the Skill tool in this session. Never hand a stage to a subagent, because the stages start subagents of their own.
 - Never run `git push`, open a PR or merge one. Pushing and opening or refreshing the PR happen only inside write-pr or update-pr, after the user types that command's confirmation word. The run makes no host call itself.
-- Answer a question yourself only for the defaults the stages define for run mode: apply keeps earlier edits after a stopped run, and archive approves its own map and diffs and keeps the known limits in `ARCHIVED.md`. Every other question goes to the user.
+- Answer a question yourself only for the defaults the stages define for run mode: apply keeps earlier edits after a stopped run, and archive approves its own map and diffs and keeps the known limits in `ARCHIVED.md`. Every other question goes to the user, except with `--no-pr`.
 - Keep nothing only in the conversation. The slice folder is the state, so a stopped run resumes by being run again.
+
+## Running with --no-pr
+
+`/jois-code:run slice <backlog>/<slice> --no-pr` runs unattended and ends before the PR stage. The flag comes after the slice, and only the slice form takes it. With it, this section overrides the other slice sections and the stages' own text.
+
+**No questions.** Never call AskUserQuestion or wait for an answer in any other way, neither in the run nor in a stage it started, because nobody is there and the session would hang. Read `decisions.md` in the slice folder once the slice is settled, and again before you treat any question as a stop. When a line `- take-it-away: <question> | <options> | <choice> | answered by the user before the run` answers the question, use its `<choice>` and log nothing new. The defaults in the Rules still apply. Every other question is a stop.
+
+**The end.** Start neither write-pr nor update-pr, also for a reduced slice and when `review-comments.md` exists. Where the run would start one, end with `Ready:` instead, once the slice is archived, its tested commit is current and `git status --porcelain --untracked-files=all` shows nothing of it uncommitted. An uncommitted file of the slice is a stop that names it. The write-pr row of the table holds only when the recorded commit is current, so otherwise a later row applies.
+
+**The last line.** Wait for or stop every background agent a stage started. Then make the last line of your answer one of these, with nothing after it, not even the line about installing under "Stops":
+
+- `Ready: <backlog>/<slice>`
+- `Blocked at <stage>: <reason or question>`, at every stop, those before the first stage included. `<stage>` is the last stage this run started (`apply`, fix mode included, `validate` or `archive`), or `checks` when it started none. A question keeps its options in the line.
 
 ## Finding the slice
 
 When the argument starts with the word `change` or `changes`, this is not a slice. Look for no slice and run none of the slice sections. For `change`, follow "The change form" below instead. For `changes`, follow "The changes form" below instead.
 
-Take the argument in the same forms as `/jois-code:apply`: `slice <backlog>/<slice>`, `<backlog>/<slice>`, `<backlog> <slice>` (with or without the word `slice`), a slice name alone, a backlog name alone, and no argument. Drop a leading `slice`, then split on `/` or a space.
+Set a trailing `--no-pr` aside (see "Running with --no-pr"). Take the rest of the argument in the same forms as `/jois-code:apply`: `slice <backlog>/<slice>`, `<backlog>/<slice>`, `<backlog> <slice>` (with or without the word `slice`), a slice name alone, a backlog name alone, and no argument. Drop a leading `slice`, then split on `/` or a space.
 
 Never guess. When the argument does not name exactly one slice, ask the user with AskUserQuestion, and run no stage until the user answers.
 
@@ -88,7 +101,7 @@ Repeat these steps. Count the fix rounds of this run as you go, and start at zer
 4. **Read the result** and decide as the next section says. After apply or archive, go back to step 1. After validate, read `validation.md` first.
    - A stage ends with its own summary, and often with a line that names the next command or says it stops. That ends the stage, not the run. Do not end the turn and do not print that line as your answer: go straight back to step 1 and start the next stage yourself. Only the Stops section ends the run.
 
-A question a stage asks the user is the user's. Pass it on, wait for the answer and let the stage go on. Do not answer it, apart from the defaults listed in the Rules.
+A question a stage asks the user is the user's. Pass it on, wait for the answer and let the stage go on. Do not answer it, apart from the defaults listed in the Rules. With `--no-pr`, follow "Running with --no-pr" instead.
 
 ## Fixing failed claims and review comments
 
@@ -115,7 +128,7 @@ Stop and name the reason when any of these holds. A stop changes nothing in the 
 - write-pr or update-pr shows its result and names its confirmation word. This is the final stop: end the turn there and push nothing.
 - update-pr reports that the PR is up to date and names no confirmation word. This is the final stop too: the run ends there, and nothing is pushed.
 
-At the final stop, say in one line that the code, fix and archive commits are on the branch, and that the changed commands and the commit rule must be installed together with `Install-Toolkit.ps1`, because an old copy of the commit rule or of the archive guidance may make archive ask for the word.
+At the final stop, unless the run has `--no-pr`, say in one line that the code, fix and archive commits are on the branch, and that the changed commands and the commit rule must be installed together with `Install-Toolkit.ps1`, because an old copy of the commit rule or of the archive guidance may make archive ask for the word.
 
 ## Decision log
 

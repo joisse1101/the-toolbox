@@ -410,6 +410,51 @@ def test_run_adds_no_host_call_to_allowed_tools():
         assert not tool.startswith(("Bash(gh", "Bash(glab"))
 
 
+# Ending before the PR stage
+
+def _no_pr():
+    return _section("Running with --no-pr")
+
+
+def test_no_pr_run_prints_ready_after_archive_and_starts_no_pr_stage():
+    part = _no_pr()
+    assert "Start neither write-pr nor update-pr" in part
+    assert "once the slice is archived, its tested commit is current" in part
+    assert "shows nothing of it uncommitted" in part
+    assert "- `Ready: <backlog>/<slice>`" in part
+
+
+def test_no_pr_run_on_a_current_reduced_slice_prints_ready_without_a_stage():
+    part = _no_pr()
+    assert "also for a reduced slice and when `review-comments.md` exists" in part
+    assert "Where the run would start one, end with `Ready:` instead" in part
+
+
+def test_run_without_no_pr_goes_on_to_the_pr_stage():
+    loop = _section("The loop")
+    assert "`jois-git:write-pr`. It shows the PRs" in loop
+    assert "`jois-git:update-pr`, when the slice folder holds `review-comments.md`" in loop
+    assert "`/jois-code:run slice <backlog>/<slice> --no-pr`" in _no_pr()
+    assert "With it, this section overrides" in _no_pr()
+
+
+def test_no_pr_question_without_a_default_ends_the_run_blocked():
+    part = _no_pr()
+    assert "Never call AskUserQuestion or wait for an answer" in part
+    assert "nor in a stage it started" in part
+    assert "Every other question is a stop" in part
+    assert "`Blocked at <stage>: <reason or question>`, at every stop, those before the first stage included" in part
+    assert "`apply`, fix mode included, `validate` or `archive`), or `checks`" in part
+    assert "Wait for or stop every background agent" in part
+
+
+def test_no_pr_run_uses_an_answer_from_decisions_md():
+    part = _no_pr()
+    assert "once the slice is settled, and again before you treat any question as a stop" in part
+    assert "- take-it-away: <question> | <options> | <choice> | answered by the user before the run" in part
+    assert "use its `<choice>` and log nothing new" in part
+
+
 # Change form
 
 def _change_form():
