@@ -46,4 +46,6 @@ While the page is visible, it reads the open report again every few seconds, so 
 
 Checked by the automated tests: which files the server lists and serves, which folders it refuses, how a report's Markdown is turned into the page's elements, and what stays on screen after a failed read. The type check and the linter pass on the page's code.
 
-Unchecked: the screens have not been clicked through in a browser.
+Checked in a browser: the screens were compared with the design files at widths of 1440 and 390 pixels, in light and dark. A reload after an edit, a failed read, HTML shown as text, the Back button and refused folders were also tried there.
+
+Unchecked: linking a real folder through the browser, and a file link that leads outside the folder, because the Windows user who ran the checks may not create one.

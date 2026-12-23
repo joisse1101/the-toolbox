@@ -83,7 +83,7 @@ test('placeholders in code, in link text and in a link definition are not highli
 test('a table renders with highlighted cells', () => {
   const html = render('| Item | Owner |\n| --- | --- |\n| Import | <DEV1> |');
 
-  assert.match(html, /<table>/);
+  assert.match(html, /<div class="report-table" tabindex="0" role="region" aria-label="Table: Item, Owner"><table>/);
   assert.match(html, /<th>Owner<\/th>/);
   assert.deepEqual(highlighted(html), ['&lt;DEV1&gt;']);
 });
@@ -112,7 +112,7 @@ test('the one top-level heading that opens a report is left out of the outline',
   const outline = buildOutline(content);
 
   assert.deepEqual(outline, [{ id: 'report-heading-2', level: 2, text: 'Status of <TEAM> and npm test' }]);
-  assert.match(render(content), /<h2 id="report-heading-2">/);
+  assert.match(render(content), /<h3 id="report-heading-2">/);
 });
 
 test('top-level headings stay when there are several or one does not open the report', () => {
@@ -121,4 +121,16 @@ test('top-level headings stay when there are several or one does not open the re
 
   assert.deepEqual(several.map((e) => e.text), ['One', 'Two']);
   assert.deepEqual(later.map((e) => e.text), ['Title']);
+});
+
+test('report headings sit one level down, so the page keeps its one level 1 heading', () => {
+  const html = render('# A\n\n## B\n\n### C\n\n#### D\n\n##### E\n\n###### F');
+
+  assert.deepEqual([...html.matchAll(/<(h\d) id=/g)].map((m) => m[1]), ['h2', 'h3', 'h4', 'h5', 'h6', 'h6']);
+});
+
+test('a code block can be reached with the keyboard', () => {
+  const html = render('```\nlong line\n```');
+
+  assert.match(html, /<pre tabindex="0" role="region" aria-label="Code block"><code>/);
 });

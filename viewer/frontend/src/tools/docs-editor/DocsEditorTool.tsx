@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import type { DocsReply } from '#shared/types.ts';
-import DocsTabs, { panelId, tabId } from './DocsTabs.tsx';
+import DocsTabs, { changeFolderId, panelId, tabId } from './DocsTabs.tsx';
 import type { DocsTab } from './DocsTabs.tsx';
 import DocumentsTab from './DocumentsTab.tsx';
 import { ChangeFolderScreen, UnlinkedScreen, UnreadableScreen } from './FolderScreens.tsx';
@@ -27,10 +27,20 @@ export default function DocsEditorTool() {
     return () => { document.title = 'Toolbox'; }; // the title of the home page
   }, []);
 
+  // The control to focus once it is on screen, after a screen change took away the one that had the focus.
+  const focusNext = useRef<string | null>(null);
+  useEffect(() => {
+    const target = focusNext.current === null ? null : document.getElementById(focusNext.current);
+    if (!target) return;
+    focusNext.current = null;
+    target.focus();
+  });
+
   // A newly linked folder opens on its documents, without the report named for the earlier one.
   const linkFolder = async (dir: string) => {
     const reason = await link(dir);
     if (reason !== null) return reason;
+    focusNext.current = tabId('documents');
     setIsChanging(false);
     setTab('documents');
     setParams({}, { replace: true });
@@ -38,11 +48,15 @@ export default function DocsEditorTool() {
   };
 
   const folder = docs?.folder ?? null;
+  const cancelChange = () => {
+    focusNext.current = changeFolderId(tab);
+    setIsChanging(false);
+  };
 
   const renderScreen = () => {
     if (!docs) return error === null && <p className="muted" role="status">Loading…</p>;
     if (docs.folder === null) return <UnlinkedScreen onLink={linkFolder} />;
-    if (isChanging) return <ChangeFolderScreen folder={docs.folder} onLink={linkFolder} onCancel={() => setIsChanging(false)} />;
+    if (isChanging) return <ChangeFolderScreen folder={docs.folder} onLink={linkFolder} onCancel={cancelChange} />;
     if (docs.status === 'unreadable') return <UnreadableScreen folder={docs.folder} onLink={linkFolder} onRefresh={refresh} />;
     const onChangeFolder = () => setIsChanging(true);
     return (

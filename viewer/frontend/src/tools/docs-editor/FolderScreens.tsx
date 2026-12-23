@@ -41,7 +41,7 @@ export function ChangeFolderScreen({ folder, onLink, onCancel }: { folder: strin
         <div className={styles.quote}>Current folder</div>
         <div className={styles.mono}>{folder}</div>
       </div>
-      <FolderForm label="New folder path" placeholder={OTHER_PATH} onLink={onLink} onCancel={onCancel} />
+      <FolderForm label="New folder path" placeholder={OTHER_PATH} onLink={onLink} onCancel={onCancel} focusOnOpen />
     </section>
   );
 }
