@@ -48,3 +48,5 @@ export function openCounts(reply: CommentsReply | null): ReadonlyMap<string, num
   }
   return counts;
 }
+
+export const openCountText = (count: number): string => `${count} open ${count === 1 ? 'comment' : 'comments'}`;

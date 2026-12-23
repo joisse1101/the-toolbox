@@ -1,6 +1,6 @@
 # Viewer Guide
 
-The viewer is a local web page, titled Toolbox, with two tools: the backlog portal, for editing the user-story backlogs of a project, and the [Document editor](Document-Editor.md), for reading a folder of Markdown reports. The portal saves every edit to plain CSV files that Excel can open, and the story skills (see [Story Skills](Story-Skills.md)) write their suggestions into the same files, so the portal and the skills never talk to each other directly. This page says how to start the viewer and what each tab of the portal shows and edits. The step-by-step routines are on [User Flows](User-Flows.md).
+The viewer is a local web page, titled Toolbox, with two tools: the backlog portal, for editing the user-story backlogs of a project, and the [Document editor](Document-Editor.md), for reading a folder of Markdown reports, commenting on them and handing the comments to Claude. The portal saves every edit to plain CSV files that Excel can open, and the story skills (see [Story Skills](Story-Skills.md)) write their suggestions into the same files, so the portal and the skills never talk to each other directly. This page says how to start the viewer and what each tab of the portal shows and edits. The step-by-step routines are on [User Flows](User-Flows.md).
 
 ## Words used on this page
 

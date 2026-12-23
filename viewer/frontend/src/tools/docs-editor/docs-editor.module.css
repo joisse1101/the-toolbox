@@ -13,9 +13,17 @@ main.narrow { max-width: 1100px; }
 .field input[aria-invalid="true"] { border-color: var(--bad-border); }
 .fieldError { margin-top: var(--space-1); }
 
-.reader { display: grid; grid-template-columns: var(--list-width, 260px) minmax(0, 1fr); gap: var(--space-3); align-items: start; }
+.reader { display: grid; grid-template-columns: var(--list-width, 260px) minmax(0, 1fr) 340px; gap: var(--space-3); align-items: start; }
 .reportColumn { min-width: 0; }
-@media (max-width: 800px) { .reader { grid-template-columns: minmax(0, 1fr); } }
+.panel { min-width: 0; }
+@media (max-width: 1200px) {
+  .reader { grid-template-columns: var(--list-width, 260px) minmax(0, 1fr); }
+  .panel { grid-column: 2; }
+}
+@media (max-width: 800px) {
+  .reader { grid-template-columns: minmax(0, 1fr); }
+  .panel { grid-column: 1; }
+}
 
 .sideList, .outline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-xs); }
 .sideList a { display: block; padding: var(--space-1) var(--space-2); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); text-decoration: none; }
@@ -59,3 +67,23 @@ main.narrow { max-width: 1100px; }
 .sheet :global(.ph-empty .report-mark) { background: transparent; }
 .sheet :global(.report-mark-number) { margin-left: 2px; padding: 0 var(--space-1); vertical-align: super; font-size: var(--text-xs); font-weight: 700; line-height: 1.2; background: var(--mark-bg); color: var(--mark-number); border: 1px solid var(--mark-line); border-radius: var(--radius-sm); user-select: none; }
 .sheet :global(.report-mark-number):hover:not(:disabled) { background: var(--mark-draft-bg); }
+
+/* Comments: the cards of the side panel and the comment box. */
+.cbox { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.cbox.current { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.cbox p { margin: 0; }
+.cardPart { display: flex; flex-direction: column; gap: var(--space-2); }
+.body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.small { font-size: var(--text-xs); }
+.count { display: block; color: var(--muted); }
+.measure { max-width: 75ch; }
+.end { justify-content: flex-end; }
+
+/* The comment box shows inside the report, so the report's own text rules must not reach it. */
+.commentBox { width: 100%; max-width: 520px; margin: var(--space-2) auto; box-shadow: var(--shadow-3); color: var(--text); font-size: var(--text-sm); line-height: 1.45; }
+.sheet .commentBox p { margin: 0; }
+
+.sheetArea { position: relative; min-width: 0; }
+.selectionButton { position: absolute; z-index: 1; margin-top: var(--space-1); max-width: 100%; box-shadow: var(--shadow-2); user-select: none; }
+
+.command { margin: 0 0 var(--space-2); padding: var(--space-2); white-space: pre-wrap; overflow-wrap: anywhere; font: var(--text-sm)/1.5 ui-monospace, Consolas, monospace; background: var(--bg); border: 1px dashed var(--border); border-radius: var(--radius); user-select: all; }

@@ -14,6 +14,7 @@ export function UnlinkedScreen({ onLink }: { onLink: Link }) {
     <section className="card">
       <EmptyState title="No folder linked yet" help="Link the folder that holds your Markdown reports. The viewer reads them and never edits their text.">
         <FolderForm label="Folder path" placeholder={EXAMPLE_PATH} onLink={onLink} />
+        <p className={`${styles.quote} ${styles.flush}`}>Your comments are saved to .doc-comments.json in that folder. Keep it out of git; the viewer adds it to .gitignore.</p>
       </EmptyState>
     </section>
   );

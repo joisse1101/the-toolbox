@@ -21,6 +21,9 @@ export function placeComments(report: ReportText, comments: readonly Comment[]):
   return { marks, lost };
 }
 
+/** The heading and the quoted text, as a card and the comment box show them. */
+export const quoteLine = ({ heading, quote }: Pick<Comment, 'heading' | 'quote'>): string => (heading ? `${heading} · “${quote}”` : `“${quote}”`);
+
 /** What a comment on `range` stores about its place. */
 export function quoteOf(report: ReportText, { start, end }: TextRange): Pick<NewCommentRequest, 'quote' | 'heading' | 'before' | 'after'> {
   return {

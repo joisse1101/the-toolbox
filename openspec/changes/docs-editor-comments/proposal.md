@@ -46,3 +46,4 @@ Wiki pages:
 - modified wiki/user-guide/toolkit/Toolkit-Guide.md
 - modified wiki/contributing/viewer/architecture/Portal.md
 - modified wiki/contributing/viewer/architecture/Logic-Layer.md
+- modified wiki/Home.md
