@@ -8,7 +8,7 @@
 ## 2. The three plan agents
 
 - [ ] 2.1 Find out which artifact read tools reach an agent: in a session with only the `mcp__claude-artifacts__*` tools, dispatch an agent whose tool list names them and read one mock artboard. Verify: the result is written in `design.md` under "Artboards", and the reader's tool list follows it.
-- [ ] 2.2 Move the reading rules of `jois-story-plan/SKILL.md` to `references/reading-sources.md` and the drafting rules to `references/drafting.md`, keeping their wording. Verify: `plan-skill.test.mjs` finds each moved rule in its new file and not in `SKILL.md`.
+- [x] 2.2 Move the reading rules of `jois-story-plan/SKILL.md` to `references/reading-sources.md` and the drafting rules to `references/drafting.md`, keeping their wording. Verify: `plan-skill.test.mjs` finds each moved rule in its new file and not in `SKILL.md`.
 - [ ] 2.3 Write `toolkit/agents/slice-reader.md`: brief contents with sources, story hashes and commit, artboards kept in `.scratch/artifacts/`, the report format and the 800-word limit. Verify: a new `toolkit/tests/test_plan_agents.py` checks its tools, preloaded data-model skill, limits and report parts.
 - [ ] 2.4 Write `toolkit/agents/slice-drafter.md`: draft files, `--check --draft` until it passes, no filled decision, every note accounted for. Verify: the same test file checks these rules.
 - [ ] 2.5 Write `toolkit/agents/slice-verifier.md`: every check of `jois-story-verify`, the comparison with the notes, findings only. Verify: the same test file checks these rules and that the agent has no edit tool.
