@@ -10,7 +10,7 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\\\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*merge)') { [Console]::Error.WriteLine('update-pr never merges: the user runs gh pr merge or glab mr merge'); exit 2 }"
 metadata:
-  version: "1.11.0"
+  version: "1.12.0"
   last_updated: "2026-12-22"
 ---
 
@@ -411,7 +411,7 @@ Find the slices of the branch:
 - If two folders name the same slice (for example a copy under `.trees/`), keep only the one whose commit is on this branch. If both are, list them and ask which one in the step 5 question.
 - The slice's bullets go to the group that holds that commit.
 
-A file is current when its commit equals `git rev-parse HEAD`, or when `git diff --name-only <commit> HEAD` lists only paths under `wiki/` or the slice's own `ARCHIVED.md` and `source.json`, or the root `CLAUDE.md` (a `CLAUDE.md` in a subfolder is a change), because the archive commit changes only those. Otherwise tell the user the file is out of date, name the first path outside them that changed since, and write no bullet from it.
+A file is current when its commit equals `git rev-parse HEAD`, or when `git diff --name-only <commit> HEAD` lists only paths under `wiki/` or the slice's own `ARCHIVED.md`, `source.json` and `tasks.md`, or the root `CLAUDE.md` (a `CLAUDE.md` in a subfolder is a change), because none of these changes the code. Otherwise tell the user the file is out of date, name the first path outside them that changed since, and write no bullet from it.
 
 Sort each current file by its header:
 

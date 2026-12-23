@@ -33,7 +33,11 @@ def test_description_says_who_starts_it():
 
 
 def test_metadata_is_raised():
-    assert 'version: "2.10.0"' in _frontmatter()
+    assert 'version: "2.11.0"' in _frontmatter()
+
+
+def test_allowed_tools_can_judge_a_current_commit():
+    assert {"Bash(git rev-parse:*)", "Bash(git merge-base:*)", "Bash(git diff:*)"} <= set(_allowed_tools())
 
 
 def test_git_push_is_still_absent():
@@ -116,7 +120,8 @@ def test_fix_mode_refuses_when_validation_is_missing():
 
 def test_fix_mode_refuses_when_validation_is_out_of_date():
     fix = _section("Fix mode")
-    assert "`Tested commit:`" in fix and "git rev-parse HEAD" in fix
+    assert "`Tested commit:`" in fix and "Current commit section" in fix
+    assert "git rev-parse HEAD" in _section("Current commit")
     assert "out of date" in fix
 
 
@@ -177,13 +182,13 @@ def test_fix_mode_takes_open_bug_and_quality_entries_whoever_wrote_them():
 def test_fix_mode_goes_on_with_entries_when_validation_is_stale_or_missing():
     fix = _section("Fix mode")
     assert "When it is missing and an entry is open, take no claims and go on with the entries" in fix
-    assert "When they differ and an entry is open" in fix
+    assert "When it is not current and an entry is open" in fix
     assert "leave its claims out and go on with the entries" in fix
 
 
 def test_fix_mode_stops_on_stale_validation_only_when_no_entry_is_open():
     fix = _section("Fix mode")
-    assert "When they differ and no entry is open, dispatch nothing" in fix
+    assert "When it is not current and no entry is open, dispatch nothing" in fix
 
 
 def test_fix_mode_has_nothing_to_fix_without_claim_or_entry():

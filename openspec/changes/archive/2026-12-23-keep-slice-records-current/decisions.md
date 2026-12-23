@@ -1,0 +1,2 @@
+- archive: which change to archive | ask or use the argument | keep-slice-records-current | the run command named it
+- archive: sync the delta specs into the main specs | sync or skip | sync | run mode syncs without asking

@@ -46,14 +46,14 @@ The command `/jois-code:archive` SHALL work on one slice. It SHALL accept the sl
 - **THEN** archive prints no slash command line, neither its own nor another stage's, and a reply after the run has ended prints none either
 
 ### Requirement: Archive refuses a slice that is not ready
-Archive SHALL write nothing and name each reason when any of these holds: the slice is stale, missing or ambiguous; a task is not ticked; a design decision is `TBC`; a story in scope has an open clarification question; or the latest full result file is not `Validated: yes` at a current commit (see the scenarios). It SHALL NOT archive a slice that is only planned. A tested or reviewed commit behind the current commit SHALL still count as current when every path changed since it is under `wiki/`, is the slice's own `ARCHIVED.md` or `source.json`, or is the root `CLAUDE.md`, because an earlier archive commit holds only those files. A `CLAUDE.md` in a subfolder SHALL count as a change.
+Archive SHALL write nothing and name each reason when any of these holds: the slice is stale, missing or ambiguous; a task is not ticked; a design decision is `TBC`; a story in scope has an open clarification question; or the latest full result file is not `Validated: yes` at a current commit (see the scenarios). It SHALL NOT archive a slice that is only planned. A tested or reviewed commit behind the current commit SHALL still count as current when every path changed since it is under `wiki/`, is the slice's own `ARCHIVED.md`, `source.json` or `tasks.md`, or is the root `CLAUDE.md`, because none of these changes the code. A `CLAUDE.md` in a subfolder SHALL count as a change.
 
 #### Scenario: Unticked task
 - **WHEN** one task of the slice is not ticked
 - **THEN** archive names the task, points to `/jois-code:apply`, and writes nothing
 
 #### Scenario: Code changed after validation
-- **WHEN** the tested commit in the result file is not the current commit and a path outside `wiki/`, the slice's own `ARCHIVED.md` and `source.json` and the root `CLAUDE.md` changed since it
+- **WHEN** the tested commit in the result file is not the current commit and a path outside `wiki/`, the slice's own `ARCHIVED.md`, `source.json` and `tasks.md` and the root `CLAUDE.md` changed since it
 - **THEN** archive says the validation is out of date, names that path, points to `/jois-code:validate`, and writes nothing
 
 #### Scenario: Only the wiki changed after validation
@@ -71,6 +71,10 @@ Archive SHALL write nothing and name each reason when any of these holds: the sl
 #### Scenario: Only a partial run exists
 - **WHEN** the slice folder has `validation.partial.md` and no `validation.md`
 - **THEN** archive treats the slice as not validated and writes nothing
+
+#### Scenario: Only the ticks changed after validation
+- **WHEN** the only path changed since the tested and reviewed commit is the slice's `tasks.md`
+- **THEN** archive treats the validation and the review as current and goes on
 
 ### Requirement: Review is recorded by the user's answer
 Archive SHALL take the review status from a current `review.md` that says `Review: run`. When `review.md` does not settle it, archive SHALL ask the user whether `jois-code review` was run, in run mode as well, and SHALL record the answer in the source row. It SHALL NOT claim a review happened that neither `review.md` nor the user stated.

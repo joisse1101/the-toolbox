@@ -39,6 +39,10 @@ Before each stage, the run SHALL read the slice folder and pick the stage by the
 - **WHEN** the slice is archived and validated and `review-comments.md` holds an open quality entry
 - **THEN** the run runs apply in fix mode first, because that row comes before every other
 
+#### Scenario: Only the ticks were committed after validation
+- **WHEN** every task is ticked, `validation.md` says `Validated: yes`, and the only commit after its tested commit changes the slice's `tasks.md`
+- **THEN** the run does not validate again and runs archive
+
 ### Requirement: Run drives the stages from the main session
 The run SHALL start each stage with the Skill tool in the main session, passing the run mode to apply and archive. It SHALL NOT hand a stage to a subagent, because the stages start subagents of their own. It SHALL NOT implement a task, write a wiki page or commit by itself.
 

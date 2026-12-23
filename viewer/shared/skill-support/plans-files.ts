@@ -42,7 +42,7 @@ export const PLANS_FILES: PlansFile[] = [
   { path: 'slices/<slice>/source.json', writer: 'jois-story-plan', lifecycle: ['committed'] },
   { path: 'slices/<slice>/UC-<slice>.md', writer: 'jois-story-plan', lifecycle: ['user decides', 'removed by archive'] },
   { path: 'slices/<slice>/tasks.md', writer: 'jois-story-plan, /jois-code:apply (ticks)', lifecycle: ['user decides', 'removed by archive'] },
-  { path: 'slices/<slice>/review.md', writer: '/jois-code:apply', lifecycle: ['local', 'removed by archive'] },
+  { path: 'slices/<slice>/review.md', writer: '/jois-code:apply, /jois-code:review', lifecycle: ['local', 'removed by archive'] },
   { path: 'slices/<slice>/validation.md', writer: '/jois-code:validate', lifecycle: ['local', 'removed by archive'] },
   { path: 'slices/<slice>/validation.partial.md', writer: '/jois-code:validate', lifecycle: ['local', 'removed by archive'] },
   { path: 'slices/<slice>/decisions.md', writer: '/jois-code:run, /jois-code:apply and /jois-code:archive (run mode)', lifecycle: ['local', 'removed by archive'] },
