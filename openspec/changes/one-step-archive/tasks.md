@@ -22,7 +22,7 @@
 
 ## 4. Whole-change check
 
-- [ ] 4.1 Run the project's tests and fix any failure. Verify: `cd toolkit; python check_toolkit.py; python -m pytest`, `node --test <abs>/toolkit/tests/story/*.test.mjs`, `node --test toolkit/tests/protect/*.test.mjs`, and in `viewer/` `npm run lint`, `npm run typecheck` and `npm test` all exit 0.
+- [x] 4.1 Run the project's tests and fix any failure. Verify: `cd toolkit; python check_toolkit.py; python -m pytest`, `node --test <abs>/toolkit/tests/story/*.test.mjs`, `node --test toolkit/tests/protect/*.test.mjs`, and in `viewer/` `npm run lint`, `npm run typecheck` and `npm test` all exit 0.
 
 ## Workflow follow-up
 
