@@ -1,1 +1,0 @@
-- run: opsx:verify reported critical issues | fix or stop | fix round 1 | issues plan-commit-leaves-two-copies at commit b35d26a2

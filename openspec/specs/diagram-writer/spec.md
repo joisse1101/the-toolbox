@@ -83,7 +83,11 @@ The slice writer SHALL write each file atomically and re-read the slice afterwar
 - **THEN** it reports what it would write and no file changes
 
 ### Requirement: Diagram scripts change only their own targets
-A plan script SHALL change nothing except the slice writer, the map writer and the repair that the slice read script makes to a slice's `source.json` and generated story list (see Healing shifted IDs). The slice writer SHALL write only under `<backlog>/slices/<slice>/` and the map writer only under `<backlog>/`. The read scripts and `--check` SHALL never change a diagram, or a specification outside its generated story list. `slices` SHALL NOT be a kind of the file API.
+A plan script SHALL change nothing except the slice, map and archived-slice writers and the repair that the slice read script makes to a slice's `source.json` and generated story list (see Healing shifted IDs). The slice writer SHALL write only under `<backlog>/slices/<slice>/` and the map writer only under `<backlog>/`. The read scripts and `--check` SHALL never change a diagram, or a specification outside its generated story list. `slices` SHALL NOT be a kind of the file API.
+
+#### Scenario: Archived slice written again
+- **WHEN** the slice writer writes a slice that is in `<backlog>/slices/archived/<slice>/`
+- **THEN** it moves that folder to `<backlog>/slices/<slice>/` first and writes only there
 
 #### Scenario: Path outside the diagrams folder
 - **WHEN** the slice writer is given a slice name that would resolve outside the backlog's slices folder

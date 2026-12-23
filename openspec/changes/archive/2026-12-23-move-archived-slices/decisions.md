@@ -1,0 +1,3 @@
+- run: opsx:verify reported critical issues | fix or stop | fix round 1 | issues plan-commit-leaves-two-copies at commit b35d26a2
+- archive: which change to archive | the active changes | move-archived-slices | named by the run
+- archive: sync the delta specs into the main specs | sync now, archive without syncing or cancel | sync now | run mode syncs without asking
