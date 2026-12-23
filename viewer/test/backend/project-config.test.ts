@@ -151,3 +151,49 @@ test('the example config file parses with loadConfig', () => {
   assert.equal(cfg.projectName, 'My project');
   assert.equal(cfg.dataDir, path.join(path.dirname(example), 'data'));
 });
+
+test('a config without docsFolder loads with no linked folder', () => {
+  assert.equal(loadConfig({ file: write(tmp(), 'projectName: P\n') }).docsFolder, null);
+  assert.equal(loadConfig({ file: path.join(tmp(), 'missing.yaml') }).docsFolder, null);
+});
+
+test('docsFolder is read as an absolute path', () => {
+  const abs = path.join(tmp(), 'reports');
+  assert.equal(loadConfig({ file: write(tmp(), `docsFolder: '${abs}'\n`) }).docsFolder, abs);
+});
+
+test('a bad docsFolder fails naming the key', () => {
+  for (const value of ['5', "''", './reports', 'reports']) {
+    assert.throws(() => loadConfig({ file: write(tmp(), `docsFolder: ${value}\n`) }), /docsFolder/, value);
+  }
+});
+
+test('saveConfig of a docsFolder keeps comments and every other key', () => {
+  const dir = tmp();
+  const reports = tmp();
+  const file = write(dir, `# my note
+projectName: P # name
+dataDir: ./d
+projects:
+  - dataDir: ./d # the first
+`);
+  const cfg = saveConfig({ docsFolder: reports }, { file });
+  const text = fs.readFileSync(file, 'utf8');
+  assert.match(text, /# my note/);
+  assert.match(text, /# name/);
+  assert.match(text, /# the first/);
+  assert.match(text, /^dataDir: \.\/d$/m);
+  assert.equal(cfg.docsFolder, reports);
+  assert.equal(cfg.dataDir, path.join(dir, 'd'));
+  assert.equal(cfg.projects.length, 1);
+});
+
+test('saveConfig refuses an unusable docsFolder and writes nothing', () => {
+  const dir = tmp();
+  const file = write(dir, 'projectName: P\n');
+  assert.throws(() => saveConfig({ docsFolder: 'relative' }, { file }), /docsFolder.*absolute/);
+  assert.throws(() => saveConfig({ docsFolder: path.join(dir, 'missing') }, { file }), /cannot be opened/);
+  assert.throws(() => saveConfig({ docsFolder: file }, { file }), /is a file/);
+  assert.throws(() => saveConfig({ docsFolder: path.parse(dir).root }, { file }), /drive root cannot be the reports folder/);
+  assert.equal(fs.readFileSync(file, 'utf8'), 'projectName: P\n');
+});

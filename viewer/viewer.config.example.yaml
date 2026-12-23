@@ -24,3 +24,8 @@ dataDir: ./data
 #     codeBase: C:\code\payments
 #   - name: Local notes
 #     dataDir: C:\planner-data\notes
+
+# Folder of Markdown reports the Document editor reads. Optional; the viewer writes it when you link a folder there.
+# An absolute path (not relative to this file). The viewer only reads the folder.
+# Rolling back: code from before this key existed refuses it as an unknown key. Delete the docsFolder line to go back.
+# docsFolder: C:\reports
