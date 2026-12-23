@@ -1,7 +1,7 @@
 ---
 metadata:
-  version: "1.1.0"
-  last_updated: "2026-12-08"
+  version: "1.2.0"
+  last_updated: "2026-12-23"
 ---
 # Subagents run on Sonnet or Haiku
 
@@ -30,3 +30,4 @@ The chosen model of each toolkit agent is in `toolkit/benchmark/model-choices.md
 - Start `claude -p` with `--model sonnet`, `--disable-slash-commands` and `--strict-mcp-config`.
 - Name the tools it needs with `--allowedTools`.
 - Do not use `--bare`: it reads no login and needs an API key.
+- The one exception is a slice session that `/jois-code:run-slices` starts: it keeps its skills and uses the model that command names.

@@ -63,6 +63,14 @@ def test_nothing_is_written_without_a_plan():
     assert "say to agree a plan first, write nothing and stop" in part
 
 
+def test_the_word_slices_hands_over_to_the_queue_and_writes_nothing():
+    part = _section("The word `slices`")
+    assert "Write nothing" in part
+    assert "Start `jois-code:run-slices` with the Skill tool" in part
+    assert "the rest of the text as its argument" in part
+    assert _text().index("## The word `slices`") < _text().index("## The plan")
+
+
 def test_project_checks_run_before_any_write():
     part = _section("Project checks")
     assert "before you write anything" in part

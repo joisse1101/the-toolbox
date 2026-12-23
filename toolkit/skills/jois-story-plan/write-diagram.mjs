@@ -23,11 +23,12 @@ import { parseLimits } from './diagrams/limits.js';
 import { buildSource, scopeStories, applyStoriesBlock } from './diagrams/source.js';
 import { checkSlice, formatProblems } from './diagrams/checks.js';
 import { checkTasks, carryTicks } from './diagrams/tasks.js';
+import { readDependsOn } from './diagrams/document.js';
 import { describeParseError, writeAtomic } from './lib/skill-support/write-atomic.mjs';
-import { loadStories, slicePath, readSliceFolder, readDraft, readConventions, scopeText, designStems, SOURCE_FILE, DESIGNS_DIR } from './read-diagrams.mjs';
+import { loadStories, slicePath, readSliceFolder, readDraft, readConventions, scopeText, designStems, listSlices, SOURCE_FILE, DESIGNS_DIR } from './read-diagrams.mjs';
 import { parseMermaid, mermaidMissing } from './parse-mermaid.mjs';
 import { dataDirOrThrow } from './lib/skill-support/resolve-data-dir.mjs';
-import { backlogDir } from './lib/storage/backlog-paths.mjs';
+import { backlogDir, listBacklogs, slicesDir } from './lib/storage/backlog-paths.mjs';
 import { shown } from './lib/skill-support/paths.mjs';
 import { parseDesignIndexCsv } from './lib/design/design-index-csv.mjs';
 import { buildDesignIndex, compareIndex, parseDesignsText, storiesInDesigns } from './lib/skill-support/design-index.mjs';
@@ -60,6 +61,22 @@ function cleanScope(scope) {
 const DESIGN_CSS = 'design-system.css'; // the one stylesheet every bundled copy links to; never pruned
 const DESIGNS_FILE = 'designs.json';
 const INDEX_FILE = 'design-index.csv';
+const ARCHIVED_FILE = 'ARCHIVED.md'; // what marks a slice as built once archive removed its document
+
+// Every slice of the data folder, for the check of the `Depends on:` line: `<backlog>/<slice>` -> the names on its line.
+// An archived slice counts too; with its document gone it needs nothing.
+function readSliceNeeds(dataDir) {
+  const needs = new Map();
+  for (const backlog of listBacklogs(dataDir)) {
+    const root = slicesDir(dataDir, backlog);
+    for (const slice of listSlices(root)) {
+      const document = path.join(root, slice, `UC-${slice}.md`);
+      if (fs.existsSync(document)) needs.set(`${backlog}/${slice}`, readDependsOn(fs.readFileSync(document, 'utf8')) ?? []);
+      else if (fs.existsSync(path.join(root, slice, ARCHIVED_FILE))) needs.set(`${backlog}/${slice}`, []);
+    }
+  }
+  return needs;
+}
 
 // Reads one design file of the backlog and parses it. -> { value } | { error } (the error names the file). A missing file is
 // { value: fallback }.
@@ -163,7 +180,7 @@ async function prepare({ dataDir = dataDirOrThrow(), guidelinesDir = GUIDELINES_
   const specName = `UC-${slice}.md`;
   // tasks.md is checked by checkTasks against the document; checkSlice only knows the document.
   const { [TASKS_FILE]: tasksText, ...documentFiles } = files;
-  const checked = checkSlice({ slice, files: documentFiles, stories: inScope, limits, repo });
+  const checked = checkSlice({ slice, files: documentFiles, stories: inScope, limits, repo, backlog: loaded.base, slices: readSliceNeeds(dataDir) });
   const taskProblems = [];
   if (tasksText === undefined) taskProblems.push({ file: TASKS_FILE, message: `is missing: a slice is written with its ${TASKS_FILE} (conventions, section 10)` });
   else if (specName in documentFiles) taskProblems.push(...checkTasks({ tasksText, document: documentFiles[specName], slice, design: resolved.design ?? undefined }));

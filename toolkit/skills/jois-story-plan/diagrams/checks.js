@@ -4,7 +4,7 @@
 import { sameTitle } from '../lib/backlog/story-ref.mjs';
 import { criteriaOf } from './source.js';
 import { layerForStereotype } from './limits.js';
-import { readDocument } from './document.js';
+import { readDocument, dependsOnLines } from './document.js';
 import { readEr, columnOf, isStubTable, isJoinTable, nullability, pluralize, singulars, snakeCase } from './er.js';
 
 const SLUG = '[a-z0-9]+(?:-[a-z0-9]+)*';
@@ -52,6 +52,7 @@ const QUERY_TABLES = [/\bUPDATE\s+(\w+)/g, /\bDELETE\s+FROM\s+(\w+)/g, /\bDELETE
 const COLUMN_REFERENCE = /`([a-z][a-z0-9_]*)\.([A-Za-z_]\w*)`/g;
 
 const problem = (file, message, line) => ({ file, ...(line ? { line } : {}), message });
+const sliceKey = (name, backlog) => (name.includes('/') ? name : `${backlog}/${name}`);
 const squash = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -595,15 +596,50 @@ function checkDataModel({ diagram, er, section, classes, limits }) {
   return { problems, constraintLines };
 }
 
+// The path of needs that leads from `from` back to `target` -> ['<backlog>/<slice>', ..., target], or null.
+function pathBack(from, target, slices, seen = new Set()) {
+  if (from === target) return [target];
+  if (seen.has(from)) return null;
+  seen.add(from);
+  const backlog = from.slice(0, from.indexOf('/'));
+  for (const name of slices.get(from) ?? []) {
+    const rest = pathBack(sliceKey(name, backlog), target, slices, seen);
+    if (rest) return [from, ...rest];
+  }
+  return null;
+}
+
+// The `Depends on:` line, when the document has one: each name is another slice of the data folder, and no cycle comes back.
+function checkDependsOn({ file, text, slice, backlog, slices }) {
+  const [first, ...more] = dependsOnLines(text);
+  if (!first) return [];
+  const self = `${backlog}/${slice}`;
+  const shownName = (key) => (key.startsWith(`${backlog}/`) ? key.slice(backlog.length + 1) : key);
+  const problems = more.map((other) => problem(file, 'the header has a second "Depends on:" line; keep one', other.line));
+  const at = (message) => problems.push(problem(file, message, first.line));
+  for (const name of first.names) {
+    const key = sliceKey(name, backlog);
+    if (name === '') at('"Depends on:" has an empty name; write "none" or the slices, separated by commas');
+    else if (key === self) at(`"Depends on:" names the slice itself, "${name}"`);
+    else if (!slices.has(key)) at(`"Depends on:" names "${name}", which is not a slice of the data folder (write <slice>, or <backlog>/<slice> for another backlog)`);
+    else {
+      const back = pathBack(key, self, slices);
+      if (back) at(`"Depends on:" makes a cycle: ${[self, ...back].map(shownName).join(' needs ')}`);
+    }
+  }
+  return problems;
+}
+
 // The whole slice. Input:
 //   backlog      backlog file name without .csv          slice   the slice name
 //   files        { 'UC-<slice>.md': text }: a slice is one document plus source.json
 //   stories      the backlog stories in the slice's scope (loadBacklog stories)
 //   limits       parseLimits(...)
 //   repo         null (no repo read) or any object (the skill read the repo, so the no-repo limits are lifted)
+//   slices       every slice of the data folder, `<backlog>/<slice>` -> the names on its `Depends on:` line ([] when it has none)
 // -> { ok, problems: [{ file, line?, message }], diagrams: [{ heading, line, text }] }; `diagrams` are the document's mermaid
 // blocks, for the caller's parser step.
-export function checkSlice({ slice, files, stories, limits, repo = null }) {
+export function checkSlice({ slice, files, stories, limits, repo = null, backlog = '', slices = new Map() }) {
   const problems = [];
   const specName = `UC-${slice}.md`;
   if (!new RegExp(`^${SLUG}$`).test(slice)) problems.push(problem('', `the slice name "${slice}" must be a lowercase slug`));
@@ -630,6 +666,7 @@ export function checkSlice({ slice, files, stories, limits, repo = null }) {
   problems.push(...dataModel.problems.map((p) => problem(specName, p.message, p.line)));
   if (tables) problems.push(...columnReferenceProblems({ file: specName, text: files[specName], tables, skip: dataModel.constraintLines }));
   problems.push(...checkSpec({ file: specName, text: files[specName], slice, stories, flows, repo }));
+  problems.push(...checkDependsOn({ file: specName, text: files[specName], slice, backlog, slices }));
   return { ok: problems.length === 0, problems, diagrams: document.diagrams.map(({ heading, line, text }) => ({ heading, line, text })) };
 }
 

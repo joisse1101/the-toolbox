@@ -3,7 +3,7 @@ name: jois-story-plan
 description: Plan the shaped stories of one Epic, Feature or story of a backlog (a folder of the data folder that holds `user-stories.csv`) into a slice in `<backlog>/slices/<slice>/`, which is one markdown document (use-case specification, class diagram, sequence diagrams and data model in Mermaid) and a `tasks.md` of build tasks, or draw the backlog's context map. The session talks to the user while three agents read the sources, draft the files and check the written slice. Holds a design checkpoint, gives the draft files to open, writes only after one yes/no, then freezes the stories. Saves each decision to notes so a run can be resumed. Never changes story text, proposals, reviews, the lexicon or the repo. Use when the user wants to plan, draw, diagram or specify stories, or to redraw a slice.
 allowed-tools: Agent, SendMessage, Bash(node *read-diagrams.mjs*), Bash(node *read-context-map.mjs*), Bash(node *write-diagram.mjs*), Bash(node *write-context-map.mjs*), Bash(node *write-freeze.mjs*), Bash(node *check-design-index.mjs*), Bash(node *bundle-artboard.mjs*), Bash(node *init-plans.mjs*), Bash(git rev-parse:*), Bash(git check-ignore:*), Bash(git add *slices*), Bash(git commit:*), Bash(git switch -c:*), Bash(git branch --show-current:*), Bash(cp *.scratch/artifacts/*), Bash(cp *designs/*), Bash(mkdir -p *.scratch/artifacts*), Bash(mkdir -p *designs*), AskUserQuestion, Skill, Artifact, mcp__claude-artifacts__list_files, mcp__claude-artifacts__read_file, Read, Write, Edit, Grep, Glob
 metadata:
-  version: "2.0.0"
+  version: "2.1.0"
   last_updated: "2026-12-23"
 ---
 
@@ -200,11 +200,14 @@ Every slice is design-level, with or without a repo (section 8 of the convention
 - the failure branches that will be drawn, one per distinct failure;
 - each design decision that the stories, the lexicon or the code do not ground (how a session is kept and for how long, the store, the response of each failure, the rule a root entity protects, security behaviour);
 - each wiki page that a story in scope contradicts and that no `Changes existing spec` Notes line records, as the question whether the page changes, so the user answers before the draft is written;
+- the `Depends on:` line: each slice that must be built first, with the precondition or table behind it, or `none`;
 - the scope question: for each story in scope, its acceptance criteria listed, and the question whether the slice builds all of them, so the user sees what a stub would leave out.
 
 Put each difference the reader found to the user too, such as an artboard behaviour that its criterion does not describe or an archived decision the slice would change. In greenfield mode, ask the project layout and the stack.
 
 **Stored data.** Show the tables (the diagram and the constraints table) at the checkpoint, so the user answers each open point before the draft is written. When the stories do not say which kind of store a new table belongs to, ask it at the checkpoint for each new table, and never default it.
+
+**Needed slices.** Ask the user to confirm the `Depends on:` line (section 4 of the conventions holds the rule), and save it to the notes, also when it is `none`.
 
 Ask those decisions, grouped by flow, with `AskUserQuestion` where the choice is real, naming a recommended option when one is defensible. **Never fill a decision with a default.** Save each answer to the notes. An answer becomes a `user-confirmed` row of `## Design decisions`; "decide later" is drawn `TBC` and listed under `## Open questions`. Ask the rule of each aggregate once per root.
 

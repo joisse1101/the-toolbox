@@ -19,7 +19,7 @@ hooks:
           command: >-
             powershell -NoProfile -Command "try { Set-Variable J (([Console]::In.ReadToEnd()) | ConvertFrom-Json -ErrorAction Stop); Set-Variable R ((Get-Variable J -ValueOnly).cwd); if (-not (Get-Variable R -ValueOnly)) { Set-Variable R ((Get-Location).Path) }; Set-Variable P ([IO.Path]::GetFullPath([IO.Path]::Combine((Get-Variable R -ValueOnly), (Get-Variable J -ValueOnly).tool_input.file_path))); Set-Variable S ([IO.Path]::GetFullPath([IO.Path]::Combine((Get-Variable R -ValueOnly), '.scratch')) + [IO.Path]::DirectorySeparatorChar); if ((Get-Variable P -ValueOnly).StartsWith((Get-Variable S -ValueOnly), [StringComparison]::OrdinalIgnoreCase)) { exit 0 } } catch { }; [Console]::Error.WriteLine('slice-drafter writes only under the .scratch folder of the project'); exit 2"
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   last_updated: "2026-12-23"
 ---
 
@@ -46,7 +46,7 @@ The preloaded skill `jois-data-model-principles` holds the rules for `## Data mo
 
 Write three files in the working folder:
 
-- `UC-<slice>.md`, the document
+- `UC-<slice>.md`, the document, with its `Depends on:` line
 - `tasks.md`, the build tasks, every task unticked
 - `slice.json`, `{ "slice", "scope", "stories": [{ "id", "title" }] }`, with every story of the scope and no other
 

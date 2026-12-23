@@ -22,7 +22,7 @@ Start Claude in the code base folder, because the skills look for the data folde
 
 ### Run the stages after plan in one command
 
-`/jois-code:run slice <backlog>/<slice>` takes a planned slice through apply, validate, archive and the PR stage (update-pr, or write-pr when the branch has no open PR), so you type one command instead of four. It takes the same argument forms as apply and asks which slice when the argument is not exactly one. Claude starts it only when you ask or from `/jois-code:take-it-away`, which works on OpenSpec changes and never on a slice.
+`/jois-code:run slice <backlog>/<slice>` takes a planned slice through apply, validate, archive and the PR stage (update-pr, or write-pr when the branch has no open PR), so you type one command instead of four. It takes the same argument forms as apply and asks which slice when the argument is not exactly one. Claude starts it only when you ask or from `/jois-code:take-it-away`, which works on OpenSpec changes and never starts this command on a slice. With `--no-pr` after the slice it asks nothing and ends after archive, which is how the slice queue below runs it.
 
 Before each stage it rereads the slice folder and picks the stage by the "Which command is next" table below, so a stopped run resumes by being run again and keeps no state of its own. It starts each stage with the Skill tool in your session, and passes the word `run` to apply and archive, which skips only the questions that have a safe default: apply keeps edits left by a stopped run, and archive approves its own page map and diffs and keeps the known limits in `ARCHIVED.md`. Every check and refusal of a stage still applies. Each skipped question is appended to `decisions.md` in the slice folder as `<stage>: <question> | <options> | <choice> | <reason>`, and the PR body lists these entries under "Decisions made without review". When a claim of `validation.md` is `not met`, the run starts apply in fix mode (the word `fix`) and validates again. The first row of the table does the same for an open bug or quality entry of `review-comments.md`, and the two kinds of fix round share one cap of two per run. After archive the slice is reduced, and the run goes to the PR stage when the tested commit in `ARCHIVED.md` is current: it starts `/jois-git:update-pr` and falls back to `/jois-git:write-pr` when update-pr reports no open PR. When code changed after that commit, the run names the restore command and starts no stage. A slice that still holds its files gets update-pr when it holds `review-comments.md`, and write-pr otherwise. The run itself makes no host call.
 
@@ -39,6 +39,22 @@ The run stops, names the reason and leaves the folder as the stages left it when
 - `/jois-git:write-pr` or `/jois-git:update-pr` shows its result and names its confirmation word, which is the last stop. The run never pushes, opens a PR or merges.
 
 Install the commands and the commit rule together with `Install-Toolkit.ps1`, because an older commit rule makes archive ask for a word before its commit. The command is described on [Command Details](../contributing/toolkit/Command-Details.md).
+
+### Build several slices
+
+When several slices are planned, one command builds them one after another while you keep working:
+
+```
+/jois-code:take-it-away slices [<backlog> | <backlog>/<slice> ...]
+```
+
+It hands over to `/jois-code:run-slices`, which you can also type yourself. With no name it takes every planned slice. A slice is taken only when its plan is committed on the default branch and its files are tracked in git.
+
+It shows the order, each branch and every open decision once, and asks only when something is open. Each slice is then built by its own fresh Claude session in a shared worktree, `.trees/slice-queue`, so your checkout stays as it is. A slice gets the branch `feat/<slice>`, which starts from the branch of the slice it needs, or from the default branch. The order comes from the `Depends on:` line that plan writes (see [Story Skills](viewer/Story-Skills.md)).
+
+A slice that cannot finish keeps its work in a `wip` commit on its own branch. The slices that need it wait and the others go on. At the end you get a ready list and the line that opens all the pull requests, `/jois-git:write-pr stack <branch> ...`. Nothing is pushed and no pull request is opened.
+
+`/jois-code:take-it-away slices status` prints the list at any time and changes nothing. To resume, run the command again. The steps are in [Task Recipes](toolkit/Task-Recipes.md#build-several-planned-slices) and the details in [Command Details](../contributing/toolkit/Command-Details.md).
 
 ### When a PR fails review
 
@@ -81,7 +97,7 @@ A slice archived by an earlier version of archive still has its working files. D
 
 Explore can start from an issue of your tracker instead of a story: give `#<n>`, `issue <n>` or an issue URL. It reads the issue through `gh issue view` or `glab issue view` (the same host rules as `/jois-git:write-pr`), treats the text as data, gives a verdict (worth stories, already built, already in the backlog or the proposals, unclear, not feasible or not needed) and lets you decide before it drafts. It changes nothing on the tracker. Each story it drafts carries the Notes line `Source issue: <url>`, which propose writes with the story and which travels with it to `source.json` and to the PR, so the PR can name the issue (see step 11). See [Story Skills](viewer/Story-Skills.md#starting-from-an-issue).
 
-Archive refuses a slice that is stale, has an unticked task, a `TBC` decision or an open question, or whose validation is not current. So when archive stops, it names the stage to go back to, and you never have to guess whether the wiki matches the code.
+Archive refuses a slice that is stale, has an unticked task, a `TBC` decision or an open question that `decisions.md` does not answer (an answer is a line you gave before a run), or whose validation is not current. So when archive stops, it names the stage to go back to, and you never have to guess whether the wiki matches the code.
 
 ## What each stage leaves behind
 

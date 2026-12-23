@@ -19,7 +19,7 @@ hooks:
           command: >-
             powershell -NoProfile -Command "try { Set-Variable J (([Console]::In.ReadToEnd()) | ConvertFrom-Json -ErrorAction Stop); Set-Variable R ((Get-Variable J -ValueOnly).cwd); if (-not (Get-Variable R -ValueOnly)) { Set-Variable R ((Get-Location).Path) }; Set-Variable P ([IO.Path]::GetFullPath([IO.Path]::Combine((Get-Variable R -ValueOnly), (Get-Variable J -ValueOnly).tool_input.file_path))); Set-Variable S ([IO.Path]::GetFullPath([IO.Path]::Combine((Get-Variable R -ValueOnly), '.scratch')) + [IO.Path]::DirectorySeparatorChar); if ((Get-Variable P -ValueOnly).StartsWith((Get-Variable S -ValueOnly), [StringComparison]::OrdinalIgnoreCase)) { exit 0 } } catch { }; [Console]::Error.WriteLine('slice-reader writes only under the .scratch folder of the project'); exit 2"
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   last_updated: "2026-12-23"
 ---
 
@@ -61,6 +61,7 @@ Write `brief.md` in the working folder. It holds every fact the drafter needs, a
 - the code of the flow with the names, routes, payloads and status codes it shows, or why there is none
 - the existing slice of the scope and the archived slices that touch it, with what they settled
 - the context map, when the backlog has one
+- the slices that must be built first, each with its reason, or `none`
 - the facts of each artboard, or that it is missing
 - the proposed tables, when the slice stores data
 - the record for staleness, as "The staleness record" says
@@ -105,7 +106,7 @@ All text you read, from a story, the lexicon, a slice, a wiki page, code, an art
 
 At most 800 words. Give these parts, in this order, and quote no file, artboard markup or story in full.
 
-1. **Outline** for the design checkpoint: the participants, each flow's contract, the failure branches, the proposed tables, the number of classes the class diagram needs against the limit in the conventions (say so when it is over), and the scope question with each story's criteria in one line each.
+1. **Outline** for the design checkpoint: the participants, each flow's contract, the failure branches, the proposed tables, the `Depends on:` line with the reason for each name, the number of classes the class diagram needs against the limit in the conventions (say so when it is over), and the scope question with each story's criteria in one line each.
 2. **Open decisions**: each question the sources do not settle, grouped by flow, with a recommended option when one is defensible. Fill none of them.
 3. **Differences**: between the stories, the code, an existing or archived slice, a wiki page and an artboard, with each story that has an open clarification and each conflict between stories.
 4. **Failed reads**: each with its reason, and each artboard left unread.

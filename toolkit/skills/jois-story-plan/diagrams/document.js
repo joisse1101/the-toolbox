@@ -19,6 +19,26 @@ function diagramOf(heading) {
   return sequence ? { kind: 'sequence', flow: sequence[1] } : null;
 }
 
+const SECTION_START = /^##\s/;
+const DEPENDS_ON = /^Depends on:(.*)$/;
+
+// The `Depends on:` lines of a document's header, the lines before its first `##` heading -> [{ line, names }]. `names` is []
+// for `none`, else the comma-separated names as written; an empty value or a stray comma gives an empty name.
+export function dependsOnLines(markdown) {
+  const found = [];
+  for (const [i, raw] of String(markdown ?? '').split(/\r?\n/).entries()) {
+    if (SECTION_START.test(raw)) break;
+    const value = DEPENDS_ON.exec(raw)?.[1].trim();
+    if (value === undefined) continue;
+    found.push({ line: i + 1, names: value === 'none' ? [] : value.split(',').map((name) => name.trim()) });
+  }
+  return found;
+}
+
+// The slices a document says must be built first: null when it has no `Depends on:` line, [] for `none`, else the names,
+// each `<slice>` (of the same backlog) or `<backlog>/<slice>`.
+export const readDependsOn = (markdown) => dependsOnLines(markdown)[0]?.names ?? null;
+
 // markdown -> { diagrams: [{ kind, flow?, heading, line, text }], dataModel, problems: [{ message, line? }] }
 // `line` is the line of the opening fence, `text` the block's content (the parser's line n is document line `line` + n).
 // `dataModel` is null without a `## Data model` heading, else { line, prose: [{ text, line }] }: the heading's line and the lines of the

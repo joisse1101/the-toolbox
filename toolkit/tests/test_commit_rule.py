@@ -81,6 +81,14 @@ def test_checks_section_allows_the_wip_commit_of_a_blocked_change():
     assert "`chore(<change>): wip, run stopped at <stage>`" in section
 
 
+def test_checks_section_allows_the_wip_commit_of_a_blocked_slice():
+    section = _section(RULE.read_text(encoding="utf-8"), "Checks and message")
+    assert "`/jois-code:run-slices` for a blocked slice" in section
+    assert "slice's own branch, `feat/<slice>`" in section
+    assert "with the slice's name for a slice" in section
+    assert "Never push it from the run" in section
+
+
 def test_apply_guidance_commits_and_does_not_stop():
     apply_block = APPLY_BLOCK.read_text(encoding="utf-8")
     assert "Commit a finished concern without asking for a confirmation word" in apply_block
