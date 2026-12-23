@@ -32,7 +32,7 @@ The command `/jois-code:triage` SHALL take an optional PR number, and without on
 ## ADDED Requirements
 
 ### Requirement: Triage restores a reduced slice
-For a reduced slice (only `ARCHIVED.md` and `source.json`) triage SHALL restore the working files from the backup before it sorts any comment. When there is no backup it SHALL say the working files are gone, write nothing and stop.
+For a reduced slice (`ARCHIVED.md` and no `tasks.md`) triage SHALL restore the working files from the backup before it sorts any comment. When there is no backup it SHALL say the working files are gone, write nothing and stop.
 
 #### Scenario: Earlier answers come back
 - **WHEN** the backup holds `review-comments.md` from an earlier round

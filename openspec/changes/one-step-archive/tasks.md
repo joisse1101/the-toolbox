@@ -14,11 +14,11 @@
 
 ## 3. PR commands, run, triage and land
 
-- [ ] 3.1 In `write-pr.md` and `update-pr.md`, read scope, decisions and test commands from `ARCHIVED.md` when the working files are gone; keep the shared sections equal. Verify that `toolkit/tests/test_pr_commands.py` passes with new cases for both.
-- [ ] 3.2 In `run.md`, send a reduced slice with a current tested commit to update-pr (write-pr when there is no open PR), stop otherwise with the restore command, and drop the cleanup reminder. Verify that `toolkit/tests/test_run_command.py` passes.
-- [ ] 3.3 In `triage.md`, restore a reduced slice before reading `review-comments.md`, stop when there is no backup, and remove the files again when no entry is `open` or `proposed` and no reply waits. Add the script to `allowed-tools`. Verify that `toolkit/tests/test_triage_command.py` passes.
-- [ ] 3.4 Remove the slice cleanup step and its mentions from `toolkit/commands/jois-git/land.md`. Verify that `toolkit/tests/test_land_command.py` passes.
-- [ ] 3.5 Docs task: modified `wiki/user-guide/Story-To-Code.md`, `wiki/user-guide/toolkit/Toolkit-Guide.md` and `wiki/contributing/toolkit/Command-Details.md`, including the restore command and the one-time delete for slices archived earlier. Verify with `python scripts/check_docs.py`.
+- [x] 3.1 In `write-pr.md` and `update-pr.md`, read scope, decisions and test commands from `ARCHIVED.md` when the working files are gone; keep the shared sections equal. Verify that `toolkit/tests/test_pr_commands.py` passes with new cases for both.
+- [x] 3.2 In `run.md`, send a reduced slice with a current tested commit to update-pr (write-pr when there is no open PR), stop otherwise with the restore command, and drop the cleanup reminder. Verify that `toolkit/tests/test_run_command.py` passes.
+- [x] 3.3 In `triage.md`, restore a reduced slice before reading `review-comments.md`, stop when there is no backup, and remove the files again when no entry is `open` or `proposed` and no reply waits. Add the script to `allowed-tools`. Verify that `toolkit/tests/test_triage_command.py` passes.
+- [x] 3.4 Remove the slice cleanup step and its mentions from `toolkit/commands/jois-git/land.md`. Verify that `toolkit/tests/test_land_command.py` passes.
+- [x] 3.5 Docs task: modified `wiki/user-guide/Story-To-Code.md`, `wiki/user-guide/toolkit/Toolkit-Guide.md` and `wiki/contributing/toolkit/Command-Details.md`, including the restore command and the one-time delete for slices archived earlier. Verify with `python scripts/check_docs.py`.
 
 ## 4. Whole-change check
 
