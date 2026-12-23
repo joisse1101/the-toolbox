@@ -64,6 +64,35 @@ The rendering is in `viewer/frontend/src/tools/docs-editor/`. `report-markdown.t
 
 HTML parsing is switched off, by disabling the parser's `htmlFlow` and `htmlText` rules. To a Markdown parser `<DEV1>` is an HTML tag, so a renderer that skips HTML would drop it, and a tag alone on a line starts an HTML block that swallows the Markdown below it. With the rules off, all HTML arrives as ordinary text, which also means that no HTML from a report reaches the page. HTML comments and tags such as `<br>` therefore show as text.
 
+### Comments on a report
+
+`viewer/shared/docs/comments.ts` holds the format of the comments file and one function for each action on it. It is pure: the caller passes every id and time. `viewer/shared/skill-support/comments-file.ts` does the file access. `readComments(folder)` reads the file, and `updateComments(folder, action)` reads it, applies one action and writes the result in one synchronous step, so a change that another program made is kept. It writes nothing for a refused action or one that changes nothing. It does not check git, so a caller that must keep the file out of git calls `ensureIgnored` with `inFileFolder` first.
+
+The file is `.doc-comments.json` in the linked folder, one for all its reports, written with indentation as `{ "version": 1, "comments": [...] }`. A missing file means no comments. A file of another version, with a missing field or a wrong type, or that is a link leading outside the folder, is refused as a whole with the code `comments-unreadable` and is never overwritten. The other refusals are `not-open`, `not-yours` and `not-found`.
+
+| Field of a comment | Meaning |
+| --- | --- |
+| `id` | Random, made by the caller |
+| `report` | File name of the report |
+| `number` | Highest number in that report plus one. Never renumbered |
+| `quote`, `heading` | The selected text as rendered, and the heading above it (`""` when there is none) |
+| `before`, `after` | Up to 40 characters of report text on each side of the quote |
+| `text` | The comment |
+| `status` | `open`, `addressed` or `resolved` |
+| `revision` | Goes up by one with every change by the user |
+| `createdAt`, `updatedAt` | UTC time |
+| `replies` | Each `{ id, author, text, at }`, with `author` `user` or `claude` |
+
+A reply from Claude may also hold `question: true`, or `change: { before, after }`, where `after` is empty when Claude removed the text.
+
+Only an open comment can be edited or deleted. A user's reply opens the comment again, and Claude's replies cannot be changed. Claude's answer makes a comment `addressed` only when it is open and its `revision` is the one Claude read. Otherwise the answer is stored and the status stays, because the user added something that Claude has not read. A question never changes the status, and no answer raises the revision.
+
+### Finding the commented text
+
+`viewer/shared/docs/find-quote.ts` has `findQuote(report, comment)`, which returns where the commented text is now, or `null` when the comment has lost its place. A `ReportText` is the rendered text as one string, with white space between blocks and table cells, and the headings in order, each with the offset in that string where its words start. The returned offsets are in the string as given. `headingAt(report, index)` gives the heading that a new comment stores.
+
+Runs of white space count as one space. The search looks for Claude's last `change.after`, else for `quote`, and an empty `after` means the place is lost. A place counts when the 12 characters before it or after it equal the stored ones. A text of five words or more that occurs exactly once counts without that. Of several places, the one with the most matching neighbor characters wins, then one under the same heading, then the first. The neighbor check keeps a short word from jumping to a look-alike, at the cost that a short quote is lost when the words on both sides of it change.
+
 ## Storage modules
 
 The storage code is described on [Data Folder](Data-Folder.md): `viewer/shared/storage/file-name.ts`, `viewer/shared/storage/backlog-paths.ts`, `viewer/backend/storage/paths.ts`, `viewer/backend/storage/project-config.ts` and `viewer/backend/storage/project-folders.ts`.
