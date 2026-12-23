@@ -18,18 +18,18 @@
 
 ## 3. Plan runs through the agents
 
-- [ ] 3.1 Rewrite the start of `jois-story-plan/SKILL.md`: the agent check, scope and mode, the working folder with its ignore check, the notes format, saving each answer in the same turn, and resuming from notes, brief or draft. Verify: `plan-skill.test.mjs` checks each rule and their order.
-- [ ] 3.2 Rewrite the checkpoint and draft steps to dispatch the reader and the drafter, name what each brief holds, ask returned questions, and list the files the main session never opens. Verify: tests check the dispatches and that list.
-- [ ] 3.3 Rewrite "Check, show, confirm" and "Write and read back": paths, summary, decisions, left-out list and freeze lists in chat, `--check --draft` before each question, write with `--draft`, read back with `--compare`, and changes named by file and section. Verify: tests check the order and that no step prints the document.
-- [ ] 3.4 Rewrite the copies and verify steps: bundle the boards the reader kept, dispatch a fresh `slice-verifier`, send corrections to the drafter for at most 2 rounds, then freeze, commit and mark the notes finished. Verify: tests check the order and the 2-round limit.
-- [ ] 3.5 Update the skill's description, `allowed-tools` (`Agent`, `SendMessage`, `Edit` added) and version. Verify: `allowed-tools.test.mjs` and `python check_toolkit.py` pass.
-- [ ] 3.6 Docs task: modified `wiki/user-guide/viewer/Story-Skills.md` (reviewing the draft files, notes, resuming) and modified `wiki/contributing/viewer/architecture/Story-Skills-Internals.md` (agents, working files, script options). Verify: `python scripts/check_docs.py` passes.
+- [x] 3.1 Rewrite the start of `jois-story-plan/SKILL.md`: the agent check, scope and mode, the working folder with its ignore check, the notes format, saving each answer in the same turn, and resuming from notes, brief or draft. Verify: `plan-skill.test.mjs` checks each rule and their order.
+- [x] 3.2 Rewrite the checkpoint and draft steps to dispatch the reader and the drafter, name what each brief holds, ask returned questions, and list the files the main session never opens. Verify: tests check the dispatches and that list.
+- [x] 3.3 Rewrite "Check, show, confirm" and "Write and read back": paths, summary, decisions, left-out list and freeze lists in chat, `--check --draft` before each question, write with `--draft`, read back with `--compare`, and changes named by file and section. Verify: tests check the order and that no step prints the document.
+- [x] 3.4 Rewrite the copies and verify steps: bundle the boards the reader kept, dispatch a fresh `slice-verifier`, send corrections to the drafter for at most 2 rounds, then freeze, commit and mark the notes finished. Verify: tests check the order and the 2-round limit.
+- [x] 3.5 Update the skill's description, `allowed-tools` (`Agent`, `SendMessage`, `Edit` added) and version. Verify: `allowed-tools.test.mjs` and `python check_toolkit.py` pass.
+- [x] 3.6 Docs task: modified `wiki/user-guide/viewer/Story-Skills.md` (reviewing the draft files, notes, resuming) and modified `wiki/contributing/viewer/architecture/Story-Skills-Internals.md` (agents, working files, script options). Verify: `python scripts/check_docs.py` passes.
 
 ## 4. Design saves decisions and hands off
 
-- [ ] 4.1 Add the notes step to `jois-story-design/SKILL.md`: save each decision, correction, deferral and accepted designer rule, with no artifact link, before the designer is resumed. Add `Write` and `Edit` to `allowed-tools`. Verify: `design-skill.test.mjs` checks the rule and the format, and `allowed-tools.test.mjs` passes.
-- [ ] 4.2 Replace the closing line with the handoff: notes path, "start a new session in this folder", then the exact `/jois-story-plan` command last, and nothing at an early stop. Update the version. Verify: `design-skill.test.mjs` checks the order and the early stop.
-- [ ] 4.3 Docs task: modified `wiki/user-guide/Story-To-Code.md` with the new session between design and plan, and the review by opening files. Verify: `python scripts/check_docs.py` passes.
+- [x] 4.1 Add the notes step to `jois-story-design/SKILL.md`: save each decision, correction, deferral and accepted designer rule, with no artifact link, before the designer is resumed. Add `Write` and `Edit` to `allowed-tools`. Verify: `design-skill.test.mjs` checks the rule and the format, and `allowed-tools.test.mjs` passes.
+- [x] 4.2 Replace the closing line with the handoff: notes path, "start a new session in this folder", then the exact `/jois-story-plan` command last, and nothing at an early stop. Update the version. Verify: `design-skill.test.mjs` checks the order and the early stop.
+- [x] 4.3 Docs task: modified `wiki/user-guide/Story-To-Code.md` with the new session between design and plan, and the review by opening files. Verify: `python scripts/check_docs.py` passes.
 
 ## 5. Live check in the mock repo
 
