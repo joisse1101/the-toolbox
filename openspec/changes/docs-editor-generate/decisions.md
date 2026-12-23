@@ -1,0 +1,7 @@
+- take-it-away: images in the Word file | embed them, or show their description | description, with Pandoc in its sandbox | without the sandbox a report could read any file or call an address
+- take-it-away: more reader options than the ones that keep placeholders | only those, or also the ones that match the reader | also those, and implicit_figures off | lists without a blank line above were lost, and a lone image's description was written twice
+- take-it-away: how the browser knows the text that was converted | the page sends it, or the server returns it | the server returns it | the server should convert only what is in the linked folder
+- take-it-away: where the program paths are set | in Settings, or by hand in the config file | by hand | a request that can name a program to run is a risk
+- take-it-away: zip library | fflate, or own code on DecompressionStream | fflate | one small library without dependencies is less code to keep right
+- take-it-away: opening another report during a run | keep running, or cancel | cancel | the result would show under the wrong report
+- take-it-away: time limit of a run | none, 1 or 2 minutes | 2 minutes | LibreOffice's first start on a new profile is slow
