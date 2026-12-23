@@ -25,11 +25,11 @@
 
 ## 5. The queue command
 
-- [ ] 5.1 Write `toolkit/commands/jois-code/run-slices.md`: project checks, the check message, the build worktree, the start and wait of a session, blocked slices, new plans, the ready list, `status` and resuming. Give it only the tools it needs, with no push and no `gh` or `glab`. Verify by reading it against every requirement of `code-slice-queue`.
-- [ ] 5.2 Add the hand-over for the word `slices` to `take-it-away.md`, add the new command to `MODEL_STARTABLE_COMMANDS` in `toolkit/check_toolkit.py`, and bump the version. Verify that the allowed tools of `take-it-away.md` are unchanged.
+- [x] 5.1 Write `toolkit/commands/jois-code/run-slices.md`: project checks, the check message, the build worktree, the start and wait of a session, blocked slices, new plans, the ready list, `status` and resuming. Give it only the tools it needs, with no push and no `gh` or `glab`. Verify by reading it against every requirement of `code-slice-queue`.
+- [x] 5.2 Add the hand-over for the word `slices` to `take-it-away.md`, add the new command to `MODEL_STARTABLE_COMMANDS` in `toolkit/check_toolkit.py`, and bump the version. Verify that the allowed tools of `take-it-away.md` are unchanged.
 - [x] 5.3 Add the exceptions to `toolkit/rules/jois-env-subagents.md` and `toolkit/rules/jois-git-commit-hygiene.md`, and bump both versions. Verify by reading them against the two rule deltas.
-- [ ] 5.4 Add `toolkit/tests/test_run_slices_command.py` with one test per requirement, and extend `test_take_it_away_command.py`, `test_check_toolkit.py` and `test_commit_rule.py`. Verify that each changed requirement has a test.
-- [ ] 5.5 Docs task: modified wiki/user-guide/Story-To-Code.md (building several slices), modified wiki/user-guide/toolkit/Task-Recipes.md (from planned slices to a cleared stack), modified wiki/user-guide/toolkit/Toolkit-Guide.md (rows for the command and `--no-pr`) and modified wiki/contributing/toolkit/Command-Details.md (what the queue does and refuses, and the result of the trial). Verify: `python scripts/check_docs.py` passes.
+- [x] 5.4 Add `toolkit/tests/test_run_slices_command.py` with one test per requirement, and extend `test_take_it_away_command.py`, `test_check_toolkit.py` and `test_commit_rule.py`. Verify that each changed requirement has a test.
+- [x] 5.5 Docs task: modified wiki/user-guide/Story-To-Code.md (building several slices), modified wiki/user-guide/toolkit/Task-Recipes.md (from planned slices to a cleared stack), modified wiki/user-guide/toolkit/Toolkit-Guide.md (rows for the command and `--no-pr`) and modified wiki/contributing/toolkit/Command-Details.md (what the queue does and refuses, and the result of the trial). Verify: `python scripts/check_docs.py` passes.
 
 ## 6. Integration check
 

@@ -1,14 +1,18 @@
 ---
 name: "JOIS: Take It Away"
-description: "Turn the plan agreed in the conversation into OpenSpec changes and run them to committed branches: list the changes and open decisions once, write every change's artifacts with the openspec tool, then start /jois-code:run changes. Never pushes or opens a PR"
+description: "Turn the plan agreed in the conversation into OpenSpec changes and run them to committed branches: list the changes and open decisions once, write every change's artifacts with the openspec tool, then start /jois-code:run changes. With the first word `slices`, hand planned slices to /jois-code:run-slices instead. Never pushes or opens a PR"
 disable-model-invocation: true
 allowed-tools: Skill, Read, Glob, Grep, Write(**/openspec/changes/**), Edit(**/openspec/changes/**), Bash(openspec new change:*), Bash(openspec status:*), Bash(openspec instructions:*), Bash(openspec validate:*), Bash(openspec list:*), Bash(git status:*), Bash(git branch --show-current:*), Bash(git branch --list:*), Bash(git worktree list:*), AskUserQuestion
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   last_updated: "2026-12-23"
 ---
 
 Hand an agreed plan over: propose each change of the plan and run them all, so the user types this once after exploring the work with you.
+
+## The word `slices`
+
+When the first word after the command is `slices`, the text is no plan: it names planned slices to build. Write nothing, and run no other section of this command. Start `jois-code:run-slices` with the Skill tool, in this session, with the rest of the text as its argument, which may be empty. When the session's list of available skills does not name it, say to reinstall with `Install-Toolkit.ps1 -Command jois-code` and stop.
 
 ## The plan
 

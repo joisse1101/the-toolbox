@@ -87,6 +87,21 @@ Plan the stories into a slice with the story skills first. Then build, test and 
 3. `/jois-code:archive slice <backlog>/<slice>` (or `<backlog>/<slice>`, a slice name, a backlog name or nothing, which makes it ask which slice) writes the slice into `wiki/`, one folder per topic, once apply and validate both succeeded at the current commit. It shows every page before it writes, then commits the wiki edits itself without a confirmation word (on a feature branch it creates when you are on main or master), so they travel with the code. A redrawn slice is archived again by running the command again, which replaces the slice's block in place.
 4. `/jois-git:write-pr` opens the pull request.
 
+### Build several planned slices
+
+This takes you from planned slices to a cleared stack of pull requests.
+
+1. Plan each slice with `jois-story-plan` and merge its plan into the default branch. Keep the slices tracked in git, and keep `.trees/` and `.scratch/` git-ignored.
+2. Install the commands, the plan skill and the two rules `jois-env-subagents` and `jois-git-commit-hygiene` together with `Install-Toolkit.ps1`.
+3. Run `claude` once in the project folder and accept the trust prompt, when you have not before.
+4. `/jois-code:take-it-away slices` shows the order and the open decisions. Answer them, and it goes on alone. Keep this session open, because it starts each next slice.
+5. Read the ready list. `/jois-code:take-it-away slices status` prints it again at any time.
+6. Review the branches from the bottom of the stack up.
+7. Type the `/jois-git:write-pr stack` line that the list printed (see [Open the pull requests of a stack](#open-the-pull-requests-of-a-stack)).
+8. Merge from the bottom, and run `/jois-git:land` after each merge (see [Command Details](../../contributing/toolkit/Command-Details.md#jois-gitland)).
+
+For a blocked slice, run step 4 again. It asks the question that blocked it and goes on from the `wip` commit.
+
 `/jois-code:apply` needs the agent `task-applier` installed and stops without it. It commits each finished group without testing, reviews the slice with `/jois-code:review` and fixes its findings, and then runs the tests once, as the task in the last group. That task needs `test-runner`: without it the command names the missing agent and stops before the last group. If the session ends, run the command again: it resumes from the tasks not yet ticked. It never pushes.
 
 ## Commit and open a pull request
