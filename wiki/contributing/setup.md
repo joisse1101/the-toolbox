@@ -20,6 +20,19 @@ cd viewer && npm start       # found in viewer/package.json
 2. Install the toolkit test requirements: `pip install -r toolkit/requirements.txt` (found in `.github/workflows/ci.yml`). Assumed: a Python virtual environment in the project keeps this install local; no file says so.
 3. Optional: copy `viewer/viewer.config.example.yaml` to `viewer/viewer.config.yaml` to name the project or point the viewer at another data folder (found in README.md). Without it the data folder is `viewer/data/`, which git ignores (found in .gitignore).
 
+## Optional programs
+
+The Document editor uses two programs that are not npm packages: Pandoc makes a Word file, and LibreOffice makes a PDF from that file. Neither is needed to build, run or test the viewer. The viewer looks for each on `PATH` and in its usual install folders, and the config keys `pandocPath` and `libreOfficePath` name one elsewhere (see [Portal](viewer/architecture/Portal.md#making-a-file-from-a-report)).
+
+To try the feature without installing Pandoc on the machine, put it in a virtual environment inside the project. These commands are for Windows:
+
+```
+python -m venv .scratch/pandoc/.venv
+.scratch\pandoc\.venv\Scripts\python.exe -m pip install pypandoc_binary
+```
+
+Then set `pandocPath` in the viewer config to the absolute path of `.scratch/pandoc/.venv/Lib/site-packages/pypandoc/files/pandoc.exe`. <!-- docs-check: ignore -->
+
 ## Build and run
 
 Run these from the `viewer/` folder (found in `viewer/package.json`):

@@ -197,3 +197,40 @@ test('saveConfig refuses an unusable docsFolder and writes nothing', () => {
   assert.throws(() => saveConfig({ docsFolder: path.parse(dir).root }, { file }), /drive root cannot be the reports folder/);
   assert.equal(fs.readFileSync(file, 'utf8'), 'projectName: P\n');
 });
+
+const PROGRAM_KEYS = ['pandocPath', 'libreOfficePath'] as const;
+
+test('a config without the program paths loads with none', () => {
+  const cfg = loadConfig({ file: write(tmp(), 'projectName: P\n') });
+  assert.equal(cfg.pandocPath, null);
+  assert.equal(cfg.libreOfficePath, null);
+});
+
+test('each program path is read as an absolute path, also when no file is there', () => {
+  for (const key of PROGRAM_KEYS) {
+    const abs = path.join(tmp(), 'tools', 'no-such-program.exe');
+    assert.equal(loadConfig({ file: write(tmp(), `${key}: '${abs}'\n`) })[key], abs, key);
+  }
+});
+
+test('a program path that is empty, not text or not absolute fails naming the key', () => {
+  for (const key of PROGRAM_KEYS) {
+    const bad: [string, RegExp][] = [["''", /must not be empty/], ['5', /must be text/], ['pandoc', /must be an absolute path/], ['./bin/pandoc', /must be an absolute path/]];
+    for (const [value, why] of bad) {
+      assert.throws(() => loadConfig({ file: write(tmp(), `${key}: ${value}\n`) }), (err: Error) => err.message.includes(key) && why.test(err.message), `${key}: ${value}`);
+    }
+  }
+});
+
+test('saving another key keeps the program paths, and a save cannot set them', () => {
+  const dir = tmp();
+  const pandoc = path.join(dir, 'pandoc.exe');
+  const office = path.join(dir, 'soffice.exe');
+  const file = write(dir, `projectName: P\npandocPath: '${pandoc}' # mine\nlibreOfficePath: '${office}'\n`);
+
+  const cfg = saveConfig({ projectName: 'Q', pandocPath: path.join(dir, 'other.exe') } as Parameters<typeof saveConfig>[0], { file });
+
+  assert.equal(cfg.pandocPath, pandoc);
+  assert.equal(cfg.libreOfficePath, office);
+  assert.match(fs.readFileSync(file, 'utf8'), /# mine/);
+});

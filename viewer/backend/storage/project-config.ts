@@ -1,5 +1,5 @@
 // The project config: a YAML file with `projectName`, one folder key, `codeBase` or `dataDir`, and the Document editor's
-// optional `docsFolder`. Load, validate and default rules only; pure Node. The file is viewer/viewer.config.yaml unless VIEWER_CONFIG names another one. A
+// optional `docsFolder`, `pandocPath` and `libreOfficePath`. Load, validate and default rules only; pure Node. The file is viewer/viewer.config.yaml unless VIEWER_CONFIG names another one. A
 // relative dataDir or codeBase is resolved against the folder that holds the config file. A codeBase's data folder is
 // `<codeBase>/.plans`.
 
@@ -17,15 +17,18 @@ export {
 
 // What a config file may hold once validateConfig has accepted it: every key is optional.
 type RawEntry = { name?: string; codeBase?: string; dataDir?: string };
-type RawConfig = { projectName?: string; codeBase?: string; dataDir?: string; projects?: RawEntry[]; docsFolder?: string };
+type RawConfig = { projectName?: string; codeBase?: string; dataDir?: string; projects?: RawEntry[]; docsFolder?: string; pandocPath?: string; libreOfficePath?: string };
 // What saveConfig takes; the values come from the browser, so they are checked before use.
 export type ConfigChanges = { projectName?: unknown; dataDir?: unknown; codeBase?: unknown; addProject?: unknown; replaceActive?: unknown; docsFolder?: unknown };
 
 export const ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 export const DEFAULT_CONFIG_PATH = path.join(ROOT, 'viewer', 'viewer.config.yaml');
 export const DEFAULT_DATA_DIR = path.join(ROOT, 'viewer', 'data');
-export const KEYS = ['projectName', 'codeBase', 'dataDir', 'projects', 'docsFolder'];
+export const KEYS = ['projectName', 'codeBase', 'dataDir', 'projects', 'docsFolder', 'pandocPath', 'libreOfficePath'];
 const ENTRY_KEYS = ['name', 'codeBase', 'dataDir'];
+// Keys that hold one absolute path. The two program paths need not exist: a wrong one makes the program count as missing
+// (programs.ts), and no request can change them.
+const ABSOLUTE_KEYS = ['docsFolder', 'pandocPath', 'libreOfficePath'];
 
 // The config file to read: VIEWER_CONFIG (relative to the working folder) or the default place.
 export function configPath(env: NodeJS.ProcessEnv = process.env): string {
@@ -51,10 +54,12 @@ export function validateConfig(raw: unknown, file = 'config'): RawConfig {
   }
   if ('codeBase' in obj && 'dataDir' in obj) throw new Error(`${file}: set only one of "codeBase" and "dataDir", found both`);
   if ('projects' in obj) validateProjects(obj.projects, file);
-  if ('docsFolder' in obj) {
-    if (typeof obj.docsFolder !== 'string') throw new Error(`${file}: "docsFolder" must be text`);
-    if (!obj.docsFolder.trim()) throw new Error(`${file}: "docsFolder" must not be empty`);
-    if (!path.isAbsolute(obj.docsFolder.trim())) throw new Error(`${file}: "docsFolder" must be an absolute path`);
+  for (const key of ABSOLUTE_KEYS) {
+    if (!(key in obj)) continue;
+    const value = obj[key];
+    if (typeof value !== 'string') throw new Error(`${file}: "${key}" must be text`);
+    if (!value.trim()) throw new Error(`${file}: "${key}" must not be empty`);
+    if (!path.isAbsolute(value.trim())) throw new Error(`${file}: "${key}" must be an absolute path`);
   }
   return obj as RawConfig; // every key was checked above
 }
@@ -82,7 +87,7 @@ function validateProjects(list: unknown, file: string): void {
 }
 
 // Reads the config. A missing file gives the defaults; a bad one throws naming the key or the file.
-// Returns { projectName, codeBase (absolute, or null), dataDir (absolute), docsFolder (absolute, or null), configPath, exists }.
+// Returns { projectName, codeBase (absolute, or null), dataDir (absolute), docsFolder, pandocPath, libreOfficePath (each absolute, or null), configPath, exists }.
 export function loadConfig({ file = configPath() }: { file?: string } = {}): ProjectConfig {
   const abs = path.resolve(file);
   let text: string | null = null;
@@ -112,8 +117,11 @@ export function loadConfig({ file = configPath() }: { file?: string } = {}): Pro
     projects.push({ name: '', codeBase, dataDir, synthetic: true });
     activeProject = projects.length - 1;
   }
-  const docsFolder = raw.docsFolder === undefined ? null : path.resolve(raw.docsFolder.trim());
-  return { projectName: raw.projectName ?? '', codeBase, dataDir, docsFolder, projects, activeProject, configPath: abs, exists: text !== null };
+  const absolute = (value: string | undefined) => (value === undefined ? null : path.resolve(value.trim()));
+  const docsFolder = absolute(raw.docsFolder);
+  const pandocPath = absolute(raw.pandocPath);
+  const libreOfficePath = absolute(raw.libreOfficePath);
+  return { projectName: raw.projectName ?? '', codeBase, dataDir, docsFolder, pandocPath, libreOfficePath, projects, activeProject, configPath: abs, exists: text !== null };
 }
 
 // A saved entry as absolute paths: { name, codeBase (absolute or null), dataDir (the data folder: <codeBase>/.plans for a code base) }.
