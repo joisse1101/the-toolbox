@@ -17,10 +17,10 @@
 
 ## 3. The skill
 
-- [ ] 3.1 Add `jois-doc-comments` to `SKILLS` in viewer/scripts/sync-skill-logic.ts, create toolkit/skills/jois-doc-comments/ and generate its `lib/`. Adapt the expected files in viewer/test/skill-sync.test.ts, because this skill has no backlog logic. Verify by running that test file.
-- [ ] 3.2 Add read-comments.mjs and write-answers.mjs. Verify with a new test file toolkit/tests/story/doc-comments-scripts.test.mjs on temp folders: a name with and without `.md` and with spaces, a name with a path, a missing report or comments file, a broken file, a question that waits, a changed `revision`, a deleted comment, and one bad answer among good ones that writes nothing.
-- [ ] 3.3 Write SKILL.md from "The skill" in design.md and specs/doc-comments-skill/spec.md, with `metadata.version` 1.0.0. Verify with `python check_toolkit.py` from toolkit/, and by adding the skill to toolkit/tests/story/allowed-tools.test.mjs and running it.
-- [ ] 3.4 Docs task: modified wiki/user-guide/toolkit/Toolkit-Guide.md (the skill's row and the number of skills). Verify with `python scripts/check_docs.py`.
+- [x] 3.1 Add `jois-doc-comments` to `SKILLS` in viewer/scripts/sync-skill-logic.ts, create toolkit/skills/jois-doc-comments/ and generate its `lib/`. Adapt the expected files in viewer/test/skill-sync.test.ts, because this skill has no backlog logic. Verify by running that test file.
+- [x] 3.2 Add read-comments.mjs and write-answers.mjs. Verify with a new test file toolkit/tests/story/doc-comments-scripts.test.mjs on temp folders: a name with and without `.md` and with spaces, a name with a path, a missing report or comments file, a broken file, a question that waits, a changed `revision`, a deleted comment, and one bad answer among good ones that writes nothing.
+- [x] 3.3 Write SKILL.md from "The skill" in design.md and specs/doc-comments-skill/spec.md, with `metadata.version` 1.0.0. Verify with `python check_toolkit.py` from toolkit/, and by adding the skill to toolkit/tests/story/allowed-tools.test.mjs and running it.
+- [x] 3.4 Docs task: modified wiki/user-guide/toolkit/Toolkit-Guide.md (the skill's row and the number of skills). Verify with `python scripts/check_docs.py`.
 
 ## 4. Highlights and data in the page
 
