@@ -6,3 +6,5 @@
 - take-it-away: label of a table cell | the artboard's wording or a rule | row, and column when there are more than two | no rule can build "milestone 3 date"
 - take-it-away: unfilled counts for reports not opened | read them in the browser, or count on the server | in the browser, once for each change of a file | the server knows neither the values nor the Markdown
 - take-it-away: values of a renamed or deleted report | list them somewhere, or leave them | leave them and describe it in the wiki | a manager for them is outside the agreed scope
+- archive: which change to archive | docs-editor-placeholders | docs-editor-placeholders | the run named it
+- archive: sync the delta specs into the main specs | sync or skip | sync | run mode syncs without asking

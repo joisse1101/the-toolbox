@@ -121,7 +121,7 @@ The Document editor SHALL show an image in a report as its description and addre
 - **THEN** its description and address are shown, and the browser sends no request to that address
 
 ### Requirement: Placeholders are visible and highlighted
-The Document editor SHALL show and highlight each `[TBC]` and each named placeholder: a capital letter followed by capitals, digits, `_` or `-`, inside angle brackets. Text inside code, and `[TBC]` used as the text of a link, SHALL NOT count as a placeholder.
+The Document editor SHALL show and highlight each `[TBC]` and each named placeholder: a capital letter followed by capitals, digits, `_` or `-`, inside angle brackets. A filled placeholder MAY show its private value instead, highlighted in another way. Text inside code, and `[TBC]` used as the text of a link, SHALL NOT count as a placeholder.
 
 #### Scenario: Named placeholder in a sentence
 - **WHEN** a report contains `<DEV1> finished the import`
