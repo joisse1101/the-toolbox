@@ -39,4 +39,4 @@
 
 ## 6. Tests
 
-- [ ] 6.1 Run the project's own test commands for the whole change and fix what fails: in `toolkit/`, `python check_toolkit.py` and `python -m pytest`, `node --test` over `toolkit/tests/story/*.test.mjs`, and in `viewer/`, `npm run lint`, `npm run typecheck` and `npm test`. Verify: each of these commands exits with code 0.
+- [x] 6.1 Run the project's own test commands for the whole change and fix what fails: in `toolkit/`, `python check_toolkit.py` and `python -m pytest`, `node --test` over `toolkit/tests/story/*.test.mjs`, and in `viewer/`, `npm run lint`, `npm run typecheck` and `npm test`. Verify: each of these commands exits with code 0.
