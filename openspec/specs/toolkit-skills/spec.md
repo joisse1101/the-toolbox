@@ -1508,26 +1508,30 @@ A full install at global scope SHALL end with a message that gives the path of t
 - **THEN** the output SHALL hold no PATH message
 
 ### Requirement: PR body carries the run's decisions
-When a slice of the branch holds `decisions.md`, `/jois-git:write-pr` and `/jois-git:update-pr` SHALL add a "Decisions made without review" subsection to the PR body, with one bullet per entry naming the stage, the choice and the reason. A branch whose slices hold no `decisions.md` SHALL get no such subsection.
+When a slice of the branch has decisions, read from `decisions.md` or, for a reduced slice, from `ARCHIVED.md`, `/jois-git:write-pr` and `/jois-git:update-pr` SHALL add a "Decisions made without review" subsection to the PR body, with one bullet per entry naming the stage, the choice and the reason. A branch whose slices have none SHALL get no such subsection.
 
 #### Scenario: Run made choices
-- **WHEN** the branch's slice holds a `decisions.md` with two entries from archive
+- **WHEN** the branch's reduced slice has two decisions from archive in `ARCHIVED.md`
 - **THEN** the PR body has the subsection with those two entries
 
 #### Scenario: No decisions
-- **WHEN** no slice of the branch holds `decisions.md`
+- **WHEN** no slice of the branch has any
 - **THEN** the PR body has no "Decisions made without review" subsection
 
 ### Requirement: PR body states the slice's scope
-For each slice of the branch that still holds `UC-<slice>.md`, the PR body SHALL have a "Scope" subsection listing each story by Title with its acceptance criteria ids as in scope. It SHALL list as out of scope the slice's open questions and the non-functional and security rules that no task's `Verify:` line names.
+For each slice of the branch, the PR body SHALL have a "Scope" subsection listing each story by Title with its acceptance criteria ids as in scope, and as out of scope the open questions and the non-functional and security rules that no task's `Verify:` line names. It SHALL read them from `UC-<slice>.md` when present and from `ARCHIVED.md` otherwise.
 
 #### Scenario: Slice with an uncovered rule
 - **WHEN** the slice has two stories and one security rule that no `Verify:` line names
 - **THEN** the Scope subsection lists both stories with their AC ids as in scope and that rule as out of scope
 
 #### Scenario: Reduced slice
-- **WHEN** the slice folder holds only `ARCHIVED.md` and `source.json`
-- **THEN** the Scope subsection lists the story Titles from `ARCHIVED.md` and no out-of-scope list
+- **WHEN** the slice folder is reduced and `ARCHIVED.md` holds a scope
+- **THEN** the Scope subsection lists the same in and out of scope from it
+
+#### Scenario: Slice reduced before the record held a scope
+- **WHEN** `ARCHIVED.md` holds no scope
+- **THEN** the subsection lists the story Titles and no out-of-scope list
 
 ### Requirement: Apply has a run mode
 When `/jois-code:run` starts `/jois-code:apply`, apply SHALL keep uncommitted edits from a stopped run as the starting point without asking, and SHALL record that choice in the slice's `decisions.md`. Every other question and every stop of apply SHALL stay as when the user starts it.
@@ -1587,7 +1591,7 @@ The toolkit SHALL include a command `jois-code:triage`, the single file `toolkit
 
 #### Scenario: Names its file
 - **WHEN** a reader opens the command file
-- **THEN** it names `review-comments.md`, says archive's cleanup mode removes it, and links to the table
+- **THEN** it names `review-comments.md`, says archive removes it, and links to the table
 
 #### Scenario: Complete when copied by hand
 - **WHEN** only `triage.md` is copied to another machine
@@ -1655,7 +1659,7 @@ When work is pending, `jois-git:write-pr` and `jois-git:update-pr` SHALL name it
 - **THEN** the command still waits for its confirmation word before any push
 
 ### Requirement: A result file stays current through commits that change no code
-`jois-code` apply, run and archive, and `jois-git` write-pr and update-pr, SHALL count a slice's `validation.md` or `review.md` as current when its commit is the newest one, or an ancestor of it with later changes only under `wiki/`, in the root `CLAUDE.md`, or in that slice's own `ARCHIVED.md`, `source.json` or `tasks.md`.
+`jois-code` apply, run and archive, and `jois-git` write-pr and update-pr, SHALL count a slice's `validation.md` or `review.md` as current when its commit is the newest one, or an ancestor of it with later changes only under `wiki/`, in the root `CLAUDE.md`, in that slice's own `ARCHIVED.md`, `source.json` or `tasks.md`, or deletions of its working files and `designs/` copies.
 
 #### Scenario: Only the ticks were committed
 - **WHEN** the only commit after the tested and reviewed commit changes the slice's tracked `tasks.md`
@@ -1668,3 +1672,7 @@ When work is pending, `jois-git:write-pr` and `jois-git:update-pr` SHALL name it
 #### Scenario: Another task list changed
 - **WHEN** a later commit changes the `tasks.md` of another slice or of an OpenSpec change
 - **THEN** the records are out of date
+
+#### Scenario: Archive deleted tracked plan files
+- **WHEN** archive's commit deletes the slice's tracked `UC-<slice>.md` and `designs/` copies
+- **THEN** the tested commit in `ARCHIVED.md` is still current

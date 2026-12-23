@@ -19,6 +19,8 @@ ALLOWED_TOOLS = [
     "Skill",
     "Read",
     "Glob",
+    "Grep",
+    "Bash(node *jois-story-plan*remove-working-files.mjs*)",
     "Write(**/slices/*/review-comments.md)",
     "Edit(**/slices/*/review-comments.md)",
     "Write(.scratch/**)",
@@ -192,10 +194,11 @@ def test_never_section_names_every_forbidden_act():
 
 # Files
 
-def test_files_section_names_the_file_archive_cleanup_and_the_table():
+def test_files_section_names_the_file_archive_removal_and_the_table():
     files = _section("Files this command writes")
     assert "`review-comments.md`" in files
-    assert "Archive's cleanup mode removes it" in files
+    assert "`/jois-code:archive` removes it" in files
+    assert "cleanup" not in _text()
     assert "[the file table](../../skills/jois-story-plan/references/plans-files.md)" in files
     assert "no other file in the slice folder" in files
     assert "never stages" in files
@@ -259,10 +262,32 @@ def test_slice_two_matches_ask_and_read_no_comment_before_the_answer():
     assert "read no comment until the user answers" in finding
 
 
-def test_slice_reduced_slice_stops_with_the_working_files_gone():
+def test_slice_reduced_slice_is_restored_before_review_comments_are_read():
     finding = _section("Finding the slice")
-    assert "holds only `ARCHIVED.md` and `source.json`" in finding
-    assert "working files are gone" in finding and "write nothing" in finding
+    assert "holds `ARCHIVED.md` and no `tasks.md`" in finding
+    assert "Restore the working files before you read a comment or `review-comments.md`" in finding
+    assert "remove-working-files.mjs <backlog> <slice> --restore" in finding
+
+
+def test_slice_reduced_slice_with_no_backup_stops_with_the_working_files_gone():
+    finding = _section("Finding the slice")
+    no_backup = next(line for line in finding.splitlines() if "`Nothing was restored:`" in line)
+    assert "working files are gone" in no_backup and "write nothing and stop" in no_backup
+
+
+def test_slice_an_older_script_without_a_backup_is_not_run():
+    finding = _section("Finding the slice")
+    assert "`jois-slice-backups`" in finding and "do not run it" in finding
+    assert "`Install-Toolkit.ps1`" in finding
+
+
+def test_restored_files_are_removed_when_no_work_is_left():
+    removing = _section("Removing the restored files")
+    assert "only when this run restored a reduced slice" in removing
+    assert "`open` or `proposed`, or a reply still waits for the confirmation word, keep the files" in removing
+    assert "the next archive removes them" in removing
+    assert "remove-working-files.mjs <backlog> <slice>`, with no flag" in removing
+    assert "Removing the restored files" in _section("Reading the comments")
 
 
 # Login and authorship

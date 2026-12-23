@@ -10,7 +10,7 @@
 // any other folder row is never re-included (the contents of `slices/<slice>/` are already ignored, which covers the folder).
 //
 // Lifecycles: `committed` (belongs in git), `local` (stays on the machine, ignored), `user decides` (re-included so a plain
-// `git add` works, untracked until the user commits it or declines), `removed by archive` (/jois-code:archive's cleanup mode deletes it after the PR merges).
+// `git add` works, untracked until the user commits it or declines), `removed by archive` (deleted when /jois-code:archive runs, after a local backup).
 //
 // gitignoreBlock({ dataDir, root }) answers the block as text for a data folder inside the project, or null when the folder
 // is outside the project (or is the project itself), where no .gitignore of the project applies.

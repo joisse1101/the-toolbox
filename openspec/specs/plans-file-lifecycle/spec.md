@@ -7,7 +7,7 @@ Says, in one place, which files the story skills and the `jois-code` commands wr
 ## Requirements
 
 ### Requirement: One table lists every file under the data folder
-The toolkit SHALL keep one table of the files written under the data folder: those directly inside the data folder (written `<data folder>/<file>`) and those under `<data folder>/<backlog>/`. Each row SHALL give the path pattern, the skill, command or portal that writes it, and one lifecycle: `committed`, `local`, `user decides`, or `removed by archive`. `removed by archive` SHALL mean removed by archive's cleanup mode after the slice's PR merges. No skill or command SHALL hold its own copy of the table. The `.gitignore` block printed from the table SHALL re-include the committed files of both levels.
+The toolkit SHALL keep one table of the files written under the data folder: those directly inside the data folder (written `<data folder>/<file>`) and those under `<data folder>/<backlog>/`. Each row SHALL give the path pattern, the skill, command or portal that writes it, and one lifecycle: `committed`, `local`, `user decides`, or `removed by archive`. `removed by archive` SHALL mean deleted when archive runs, after a local backup. No skill or command SHALL hold its own copy of the table. The `.gitignore` block printed from the table SHALL re-include the committed files of both levels.
 
 #### Scenario: Rows of the table
 - **WHEN** the table is read
@@ -26,7 +26,7 @@ The toolkit SHALL keep one table of the files written under the data folder: tho
 
 #### Scenario: Working files outlive the archive
 - **WHEN** the table is read for a file marked `removed by archive`
-- **THEN** it says the file stays after archive and is removed by archive's cleanup mode once the PR has merged
+- **THEN** it says the archive run deletes the file, and a local backup outlives it
 
 #### Scenario: Gitignore block
 - **WHEN** the printed `.gitignore` block is built from the table
@@ -49,11 +49,11 @@ The `SKILL.md` of `jois-story-explore`, `jois-story-propose`, `jois-story-review
 
 #### Scenario: Run command names its log
 - **WHEN** a reader opens the `jois-code:run` command file
-- **THEN** it names `decisions.md`, says archive's cleanup mode removes it, and links to the table
+- **THEN** it names `decisions.md`, says archive removes it, and links to the table
 
 #### Scenario: Triage command names its file
 - **WHEN** a reader opens the `jois-code:triage` command file
-- **THEN** it names `review-comments.md`, says archive's cleanup mode removes it, and links to the table
+- **THEN** it names `review-comments.md`, says archive removes it, and links to the table
 
 ### Requirement: A gitignore block is printed from the table
 The plan skill SHALL include a script that prints a `.gitignore` block built from the table. The block SHALL ignore the contents of each folder rather than the folder, and SHALL re-include each `committed` file. It SHALL ignore each `local` file and SHALL re-include each `user decides` file, so it stays untracked until the user commits it. The script SHALL print only and SHALL NOT write any file.

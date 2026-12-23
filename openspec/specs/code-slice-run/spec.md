@@ -21,7 +21,7 @@ The command `/jois-code:run` SHALL work on one slice and SHALL accept the same a
 - **THEN** the run looks for no slice and follows the change form for the OpenSpec change `add-login`
 
 ### Requirement: Run picks the next stage from the slice folder
-Before each stage, the run SHALL read the slice folder and pick the stage by the same rules as the "Which command is next" table of the Story to Code page: fix for an open bug or quality entry of `review-comments.md`, apply for an unticked task, validate for a missing, failed or out-of-date `validation.md`, archive for a validated slice with no `ARCHIVED.md` since the latest code commit, and write-pr (or update-pr, as the run refreshes the open PR requirement says) after that.
+Before each stage, the run SHALL read the slice folder and pick the stage by the same rules as the "Which command is next" table of the Story to Code page: fix for an open bug or quality entry of `review-comments.md`, apply for an unticked task, validate for a missing, failed or out-of-date `validation.md`, then archive for a validated slice with no `ARCHIVED.md` since the latest code commit, then the PR stage.
 
 #### Scenario: Fresh slice
 - **WHEN** the run starts on a slice whose tasks are all unticked
@@ -31,12 +31,16 @@ Before each stage, the run SHALL read the slice folder and pick the stage by the
 - **WHEN** the run starts on a slice whose tasks are all ticked and whose `validation.md` is current with `Validated: yes`
 - **THEN** it skips apply and validate and runs archive first
 
+#### Scenario: Reduced slice ready for the PR
+- **WHEN** the slice folder is reduced and the tested commit in `ARCHIVED.md` is current
+- **THEN** the run goes to the PR stage
+
 #### Scenario: Reduced slice
-- **WHEN** the slice folder holds only `ARCHIVED.md` and `source.json`
-- **THEN** the run says the slice is archived and runs no stage
+- **WHEN** the slice folder is reduced and code changed after the tested commit
+- **THEN** the run says the slice is archived, names the restore command and runs no stage
 
 #### Scenario: Fix before the rest
-- **WHEN** the slice is archived and validated and `review-comments.md` holds an open quality entry
+- **WHEN** triage restored the slice and `review-comments.md` holds an open quality entry
 - **THEN** the run runs apply in fix mode first, because that row comes before every other
 
 #### Scenario: Only the ticks were committed after validation
@@ -171,3 +175,10 @@ An argument of `/jois-code:run` that starts with the word `changes` SHALL NOT be
 #### Scenario: Changes word hands over
 - **WHEN** the user runs `/jois-code:run changes add-a add-b`
 - **THEN** the run looks for no slice and follows the several-changes form
+
+### Requirement: Run goes to the PR stage from a reduced slice
+For a reduced slice whose `ARCHIVED.md` names a current tested commit, the run SHALL start the PR stage: update-pr, or write-pr when the branch has no open PR. With an older tested commit it SHALL run no stage.
+
+#### Scenario: No open PR yet
+- **WHEN** the slice is reduced, its tested commit is current and the branch has no open PR
+- **THEN** the run starts write-pr

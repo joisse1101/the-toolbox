@@ -367,7 +367,34 @@ def test_the_body_template_lists_decisions_made_without_review(name):
     assert "### Decisions made without review\n" in body
     assert "`<stage>: <question> | <options> | <choice> | <reason>`" in body
     assert "one bullet per entry" in body
-    assert "Omit the subsection when no slice holds the file or the file has no entries" in body
+    assert "Omit the subsection when no slice has an entry in either place" in body
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_a_reduced_slice_gives_its_scope_and_decisions_from_archived_md(name):
+    body = _body_section(name)
+
+    assert "copy the **In scope** and **Out of scope** lists of the `## Scope` section of `ARCHIVED.md`" in body
+    assert "for a folder that holds `ARCHIVED.md` and no `decisions.md`" in body
+    assert "`## Decisions made without review` heading of `ARCHIVED.md`" in body
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_a_reduced_slice_gives_its_test_commands_from_archived_md(name):
+    steps = _text(name).split("\n### How to Test This PR\n", 1)[1].split("\n### Sources\n", 1)[0]
+
+    assert "When the slice folder holds no `validation.md`, the `### Commands and pages` list" in steps
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_currency_rule_ignores_deleted_working_files_but_not_edited_ones(name):
+    sources = _sources_section(name)
+
+    assert (
+        "deletions of the slice's own working files and `designs/` copies, "
+        "as `git diff --name-only --diff-filter=D <commit> HEAD` lists them"
+    ) in sources
+    assert "An edit to a `designs/` copy or to a working file other than `tasks.md` is a change." in sources
 
 
 def test_both_commands_share_the_same_body_template_section():
@@ -386,10 +413,11 @@ def test_currency_rule_also_allows_the_root_claude_md_only(name):
 
 
 @pytest.mark.parametrize("name", PR_COMMANDS)
-def test_cleanup_mode_removes_the_working_files_and_the_pr_bullet_keeps_the_question(name):
+def test_archive_removes_the_working_files_and_the_pr_bullet_keeps_the_question(name):
     text = _text(name)
-    assert "the cleanup mode of `/jois-code:archive` removes with the other working files after the PR merges" in text
-    assert "Its cleanup mode removes the result files after the PR merges" in text
+    assert "`/jois-code:archive` removes this local file when it runs" in text
+    assert "Archive removes the result files when it runs" in text
+    assert "cleanup mode" not in text
     assert "with the stage, the question, the choice and the reason" in text
 
 

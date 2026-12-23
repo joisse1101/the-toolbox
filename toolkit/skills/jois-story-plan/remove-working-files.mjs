@@ -1,6 +1,10 @@
 #!/usr/bin/env node
 // Removes the working files of an archived slice, so the folder keeps only ARCHIVED.md and source.json. Usage:
-//   node <skill folder>/remove-working-files.mjs <backlog> <slice> [--check]
+//   node <skill folder>/remove-working-files.mjs <backlog> <slice> [--check | --restore]
+// Before it deletes, it copies the files to <git common dir>/jois-slice-backups/<backlog>/<slice>/, which git never tracks or
+// pushes and which every worktree shares. It deletes nothing when the copy fails or the slice folder is in no git repository.
+// The copy writes over what is there and never removes an older file from the backup. --restore writes the backed-up files that
+// are missing from the slice folder, leaves the ones that are there, and fails when there is no backup.
 // It refuses unless the slice folder holds ARCHIVED.md, deletes only UC-<slice>.md, tasks.md, review.md, validation.md, validation.partial.md, decisions.md and
 // review-comments.md (written by /jois-code:triage) and the designs/ folder (the artboard copies saved by jois-story-plan, removed
 // recursively), and prints each file with `tracked` or `untracked` (from `git ls-files`, so the reader knows which a delete can be undone from git)
@@ -16,6 +20,7 @@ import { dataDirOrThrow } from './lib/skill-support/resolve-data-dir.mjs';
 
 const ARCHIVED_FILE = 'ARCHIVED.md';
 const DESIGNS_DIR = 'designs';
+const BACKUPS_DIR = 'jois-slice-backups';
 const workingFiles = (slice) => [`UC-${slice}.md`, 'tasks.md', 'review.md', 'validation.md', 'validation.partial.md', 'decisions.md', 'review-comments.md'];
 
 // Whether git tracks the file. A folder outside any repository, or a failing git, counts as untracked.
@@ -43,12 +48,76 @@ const isDir = (file) => {
 // The files inside a folder, recursively, as slash-separated names relative to the slice folder.
 const filesInside = (sliceDir, rel) => fs.readdirSync(path.join(sliceDir, rel), { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1)).flatMap((e) => (e.isDirectory() ? filesInside(sliceDir, `${rel}/${e.name}`) : [`${rel}/${e.name}`]));
 
-// -> { ok: true, remove: [{ name, tracked }], kept: [name], text } | { ok: false, errors }. Deletes the files unless `check`.
-export function removeWorkingFiles({ dataDir = dataDirOrThrow(), name, slice, check = false }) {
+// -> { ok: true, base, sliceDir } | { ok: false, errors }
+function findSlice({ dataDir, name, slice }) {
   const f = diagramsFolder({ dataDir, name });
   if (!f.ok) return f;
   const sliceDir = slicePath(f.dir, slice);
   if (!sliceDir) return { ok: false, errors: [`The slice name "${slice}" must be a lowercase slug (letters, digits and hyphens).`] };
+  return { ok: true, base: f.base, sliceDir };
+}
+
+// The slice's backup folder inside git's common folder, or null when the slice folder is in no git repository.
+function backupFolder(sliceDir, base, slice) {
+  const r = spawnSync('git', ['rev-parse', '--git-common-dir'], { cwd: sliceDir, encoding: 'utf8' });
+  if (r.status !== 0) return null;
+  // git may print the path relative to the folder it ran in.
+  return path.join(path.resolve(sliceDir, r.stdout.trim()), BACKUPS_DIR, base, slice);
+}
+
+// Copies the named files into the backup folder, over older copies. A name that ends in `/` is an empty folder, with nothing to copy.
+function backUp(sliceDir, backupDir, fileNames) {
+  fs.mkdirSync(backupDir, { recursive: true });
+  for (const name of fileNames.filter((n) => !n.endsWith('/'))) {
+    const target = path.join(backupDir, name);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(path.join(sliceDir, name), target);
+  }
+}
+
+// Whether anything is at the path, so that a restore never writes over it.
+const exists = (file) => fs.lstatSync(file, { throwIfNoEntry: false }) !== undefined;
+
+// -> { ok: true, restored: [name], kept: [name], text } | { ok: false, errors }. Writes only files missing from the slice folder.
+export function restoreWorkingFiles({ dataDir = dataDirOrThrow(), name, slice }) {
+  const found = findSlice({ dataDir, name, slice });
+  if (!found.ok) return found;
+  const { base, sliceDir } = found;
+  if (!isDir(sliceDir)) return { ok: false, errors: [`Nothing was restored: there is no slice folder ${sliceDir}.`] };
+  const backupDir = backupFolder(sliceDir, base, slice);
+  if (!backupDir) return { ok: false, errors: [`Nothing was restored: ${sliceDir} is in no git repository, so it has no backup.`] };
+  const names = isDir(backupDir) ? fs.readdirSync(backupDir).sort().flatMap((n) => (isDir(path.join(backupDir, n)) ? filesInside(backupDir, n) : [n])) : [];
+  if (names.length === 0) return { ok: false, errors: [`Nothing was restored: there is no backup of ${base}/${slice} in ${backupDir}.`] };
+
+  const restored = [];
+  const kept = [];
+  const lines = [];
+  const failures = [];
+  for (const file of names) {
+    const target = path.join(sliceDir, file);
+    try {
+      if (exists(target)) {
+        kept.push(file);
+        lines.push(`kept: ${file} (already there)`);
+        continue;
+      }
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.copyFileSync(path.join(backupDir, file), target, fs.constants.COPYFILE_EXCL);
+      restored.push(file);
+      lines.push(`restored: ${file}`);
+    } catch (err) {
+      failures.push(`Could not restore ${file}: ${err.message}`);
+    }
+  }
+  if (failures.length) return { ok: false, errors: failures };
+  return { ok: true, restored, kept, text: lines.join('\n') };
+}
+
+// -> { ok: true, remove: [{ name, tracked }], kept: [name], text } | { ok: false, errors }. Backs up and deletes the files unless `check`.
+export function removeWorkingFiles({ dataDir = dataDirOrThrow(), name, slice, check = false }) {
+  const found = findSlice({ dataDir, name, slice });
+  if (!found.ok) return found;
+  const { base, sliceDir } = found;
   if (!isFile(path.join(sliceDir, ARCHIVED_FILE))) {
     return { ok: false, errors: [`Nothing was deleted: ${sliceDir} holds no ${ARCHIVED_FILE}, so the slice is not archived.`] };
   }
@@ -63,6 +132,16 @@ export function removeWorkingFiles({ dataDir = dataDirOrThrow(), name, slice, ch
   }
   const folders = fs.readdirSync(sliceDir, { withFileTypes: true }).filter((e) => e.isDirectory() && e.name !== DESIGNS_DIR).map((e) => `${e.name}/`).sort();
   const kept = [...present.filter((n) => !working.includes(n) && n !== ARCHIVED_FILE && n !== SOURCE_FILE), ...folders];
+
+  if (!check && remove.length > 0) {
+    const backupDir = backupFolder(sliceDir, base, slice);
+    if (!backupDir) return { ok: false, errors: [`Nothing was deleted: ${sliceDir} is in no git repository, so the working files cannot be backed up.`] };
+    try {
+      backUp(sliceDir, backupDir, remove.map((file) => file.name));
+    } catch (err) {
+      return { ok: false, errors: [`Nothing was deleted: the backup to ${backupDir} failed: ${err.message}`] };
+    }
+  }
 
   const failures = [];
   if (!check) {
@@ -94,13 +173,14 @@ const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve
 if (isMain) {
   const flags = process.argv.slice(2).filter((a) => a.startsWith('--'));
   const names = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-  if (names.length !== 2 || flags.some((x) => x !== '--check')) {
-    console.error('Usage: node remove-working-files.mjs <backlog> <slice> [--check]');
+  if (names.length !== 2 || flags.length > 1 || flags.some((x) => x !== '--check' && x !== '--restore')) {
+    console.error('Usage: node remove-working-files.mjs <backlog> <slice> [--check | --restore]');
     process.exit(2);
   }
   let result;
   try {
-    result = removeWorkingFiles({ dataDir: dataDirOrThrow(), name: names[0], slice: names[1], check: flags.includes('--check') });
+    const options = { dataDir: dataDirOrThrow(), name: names[0], slice: names[1] };
+    result = flags.includes('--restore') ? restoreWorkingFiles(options) : removeWorkingFiles({ ...options, check: flags.includes('--check') });
   } catch (err) {
     console.error(err.message);
     process.exit(1);

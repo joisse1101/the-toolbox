@@ -13,7 +13,7 @@ The command has three forms. The slice form, `/jois-code:run slice <backlog>/<sl
 
 ## Files this command writes
 
-This command writes one file in the slice folder: `decisions.md`, one bullet appended per choice made where a stage would have asked the user. It is created only when there is a first bullet. It only reads `review-comments.md`, which `/jois-code:triage` writes and apply's fix mode marks. The stages it starts write the other files. Archive's cleanup mode removes `decisions.md` and `review-comments.md` with the other working files after the PR merges. The lifecycle of each file is in [the file table](../../skills/jois-story-plan/references/plans-files.md).
+This command writes one file in the slice folder: `decisions.md`, one bullet appended per choice made where a stage would have asked the user. It is created only when there is a first bullet. It only reads `review-comments.md`, which `/jois-code:triage` writes and apply's fix mode marks. The stages it starts write the other files. `/jois-code:archive` removes `decisions.md` and `review-comments.md` with the other working files when it runs, after a local backup, and copies the decision bullets into `ARCHIVED.md`. The lifecycle of each file is in [the file table](../../skills/jois-story-plan/references/plans-files.md).
 
 ## Rules
 
@@ -34,8 +34,8 @@ Never guess. When the argument does not name exactly one slice, ask the user wit
 Find the slices with Glob, narrowed by the words you have:
 
 - Backlog and slice: `**/<backlog>/slices/<slice>/tasks.md` and `**/<backlog>/slices/<slice>/ARCHIVED.md`. One matching folder is the slice.
-- One word: `**/<word>/slices/*/tasks.md` and `**/slices/<word>/tasks.md`. A backlog match lists its slices and asks. A slice match in one backlog uses it. Several matches, or both kinds, ask. None says nothing matched and asks.
-- No word: `**/slices/*/tasks.md`, list the slices and ask.
+- One word: `**/<word>/slices/*/tasks.md`, `**/<word>/slices/*/ARCHIVED.md`, `**/slices/<word>/tasks.md` and `**/slices/<word>/ARCHIVED.md`. A backlog match lists its slices and asks. A slice match in one backlog uses it. Several matches, or both kinds, ask. None says nothing matched and asks.
+- No word: `**/slices/*/tasks.md` and `**/slices/*/ARCHIVED.md`, list the slices and ask.
 
 Drop first every match whose path holds `.trees/`, `.scratch/`, `node_modules/`, `test/`, `tests/` or `sample/`. Use them only when nothing else is left, then list their paths and ask which one.
 
@@ -47,7 +47,7 @@ Once the slice is settled, announce its backlog and name. A slice is the folder 
 
 ## Before the first stage
 
-1. **Reduced slice.** When the folder holds `ARCHIVED.md` and no `tasks.md`, say the slice was archived and its working files are gone, run no stage and stop.
+1. **Reduced slice.** A folder that holds `ARCHIVED.md` and no `tasks.md` is reduced to its record. Read the `Tested commit` row of the `## Validation` table of `ARCHIVED.md` and check it as "Pick the stage" says. When it is current, skip steps 2 to 4, because a reduced slice has no plan to check, do step 5, then start the PR stage as the loop says. When it is not current, or there is no tested commit, say the slice was archived and its working files are gone, name the restore command `node <plan skill folder>/remove-working-files.mjs <backlog> <slice> --restore` (the folder found as step 2 says), run no stage and stop.
 2. **Plan skill.** Look for `read-diagrams.mjs` in `~/.claude/skills/jois-story-plan/` and in this project's `.claude/skills/jois-story-plan/`. When it is in neither, say the plan skill is not installed, name `Install-Toolkit.ps1` and stop.
 3. **Stale check.** Run `node <that folder>/read-diagrams.mjs <backlog> --slice <slice>` and read the whole output. When it says `STALE`, has a `changed:`, `missing:`, `new:`, `ambiguous:` or `format:` line, or fails, run no stage, name each story by its Title, say the slice must be redrawn with `jois-story-plan` and stop. For a `format:` line there is no story to name: say the slice has no `## Data model` section because it predates it, and must be redrawn with `jois-story-plan`. A `healed:` line alone does not stop the run.
 4. **Artifact tool.** Read the `copies:` section of the step 3 output. Check that this session has the `Artifact` tool or `mcp__claude-artifacts__read_file` only when that section reports a `no copy` artboard. When it has neither, run no stage and name each artboard with `no copy`, and say that apply and validate need one of the two tools to open those artboards, so the run needs an interactive session. A session with only `mcp__claude-artifacts__read_file` does not stop. A slice with no `copies:` section, or whose artboards all have a copy, needs no such tool.
@@ -60,6 +60,8 @@ Repeat these steps. Count the fix rounds of this run as you go, and start at zer
 1. **Reread the folder.** Read `tasks.md`, `validation.md`, `ARCHIVED.md` and `review-comments.md` (each when it exists) and `git rev-parse HEAD`. Never rely on what you remember of the earlier pass, because the context may have been compacted.
 2. **Pick the stage.** Take the first row that holds, by the rules of the "Which command is next" table of the [Story to Code](../../../wiki/user-guide/Story-To-Code.md) page:
 
+   A reduced slice is decided before the table: when its tested commit is current, the stage is update-pr, and otherwise stop as step 1 of "Before the first stage" says.
+
    | The folder shows | Stage |
    | --- | --- |
    | `review-comments.md` holds a bug or quality entry with the status `open`, and fewer than two fix rounds are done this run | apply in fix mode |
@@ -70,7 +72,7 @@ Repeat these steps. Count the fix rounds of this run as you go, and start at zer
 
    The review row comes first because a comment from a reviewer is newer than every record in the folder. The file may be missing, and then the row never holds. Before you use the table, check `review-comments.md` for a story-change entry with the status `open` or `proposed`. When there is one, stop as the Stops section says and start no stage, because a fix would be built for stories that are about to change. A new-scope entry starts no fix and stops nothing.
 
-   A record's commit is current when it equals `git rev-parse HEAD`, or when `git merge-base --is-ancestor <commit> HEAD` succeeds and `git diff --name-only <commit> HEAD` lists only paths under `wiki/`, the root `CLAUDE.md`, or this slice's own `ARCHIVED.md`, `source.json` or `tasks.md`. A `CLAUDE.md` in a subfolder counts as a change.
+   A record's commit is current when it equals `git rev-parse HEAD`, or when `git merge-base --is-ancestor <commit> HEAD` succeeds and `git diff --name-only <commit> HEAD` lists only paths under `wiki/`, the root `CLAUDE.md`, this slice's own `ARCHIVED.md`, `source.json` or `tasks.md`, or deletions of the slice's own working files and `designs/` copies, as `git diff --name-only --diff-filter=D <commit> HEAD` lists them. A `CLAUDE.md` in a subfolder counts as a change. An edit to a `designs/` copy or to a working file other than `tasks.md` counts as a change.
 
    The write-pr row comes before the stale-validation row on purpose: once `ARCHIVED.md` records the tested commit, the run goes on to the PR. Archive's own commit moves `HEAD` but changes no code, so it does not make the validation out of date.
 
@@ -81,7 +83,7 @@ Repeat these steps. Count the fix rounds of this run as you go, and start at zer
    - archive: `jois-code:archive` with the argument `slice <backlog>/<slice> run`.
    - apply in fix mode (the review row or a `not met` claim): `jois-code:apply` with the argument `slice <backlog>/<slice> fix`.
    - write-pr: `jois-git:write-pr`. It shows the PRs and names its confirmation word.
-   - update-pr: `jois-git:update-pr`, when the slice folder holds `review-comments.md`. It shows the refresh and names its confirmation word. When it reports that the branch has no open PR, start `jois-git:write-pr` instead, because the file is left from a PR that was closed.
+   - update-pr: `jois-git:update-pr`, when the slice folder holds `review-comments.md` or the slice is reduced. It shows the refresh and names its confirmation word. When it reports that the branch has no open PR, start `jois-git:write-pr` instead, because no PR was opened yet or it was closed.
    - The Skill tool may refuse a stage that is not installed. Say which stage and name `Install-Toolkit.ps1` (`-Command jois-code` or `-Command jois-git`), and stop.
 4. **Read the result** and decide as the next section says. After apply or archive, go back to step 1. After validate, read `validation.md` first.
    - A stage ends with its own summary, and often with a line that names the next command or says it stops. That ends the stage, not the run. Do not end the turn and do not print that line as your answer: go straight back to step 1 and start the next stage yourself. Only the Stops section ends the run.
@@ -113,7 +115,7 @@ Stop and name the reason when any of these holds. A stop changes nothing in the 
 - write-pr or update-pr shows its result and names its confirmation word. This is the final stop: end the turn there and push nothing.
 - update-pr reports that the PR is up to date and names no confirmation word. This is the final stop too: the run ends there, and nothing is pushed.
 
-At the final stop, say in one line that the code, fix and archive commits are on the branch, and that the changed commands and the commit rule must be installed together with `Install-Toolkit.ps1`, because an old copy of the commit rule or of the archive guidance may make archive ask for the word. Say that after the PR merges, `/jois-code:archive cleanup <backlog>/<slice>` removes the working files.
+At the final stop, say in one line that the code, fix and archive commits are on the branch, and that the changed commands and the commit rule must be installed together with `Install-Toolkit.ps1`, because an old copy of the commit rule or of the archive guidance may make archive ask for the word.
 
 ## Decision log
 

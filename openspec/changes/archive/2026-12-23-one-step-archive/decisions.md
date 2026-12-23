@@ -1,0 +1,4 @@
+- run: archive's deletions would make its own records out of date | add the rule to the change or stop and ask | add the rule | the reduced-slice stages this change specifies cannot work without it
+- archive: which change | one-step-archive or another | one-step-archive | named in the run's argument
+- archive: sync the delta specs into the main specs | sync or skip | sync | run mode syncs without asking
+- archive: stale cleanup sentence in toolkit-skills outside the delta | fix or leave | fix | it contradicts the behaviour this change ships

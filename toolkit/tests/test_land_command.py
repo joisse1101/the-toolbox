@@ -143,10 +143,6 @@ def test_allowed_tools_name_each_call_the_steps_need(entry):
     assert entry in _allowed_tools()
 
 
-def test_allowed_tools_include_the_skill_tool():
-    assert re.search(r"(^|, )Skill(,|$)", _allowed_line().split(":", 1)[1].strip())
-
-
 def test_every_gh_entry_has_a_glab_twin():
     entries = _allowed_tools()
 
@@ -313,27 +309,13 @@ def test_no_remote_branch_is_ever_deleted():
     assert "git push origin --delete" not in text
 
 
-# 3.2 slice cleanup
+# 3.2 no slice cleanup
 
-def test_cleanup_checks_archived_md_on_the_default_branch():
-    steps = _steps()
+def test_land_starts_no_slice_cleanup():
+    text = _text()
 
-    assert "git cat-file -e origin/<default>:<path>/ARCHIVED.md" in steps
-    assert "still holds a file other than `ARCHIVED.md` and `source.json`" in steps
-
-
-def test_cleanup_starts_archive_through_the_skill_tool_and_deletes_nothing_itself():
-    steps = _steps()
-
-    assert "start `/jois-code:archive cleanup <backlog>/<slice>` through the Skill tool" in steps
-    assert "Delete no file of the slice yourself" in steps
-
-
-def test_a_reduced_slice_is_skipped_and_archive_still_asks():
-    steps = _steps()
-
-    assert "A reduced slice, one that holds only `ARCHIVED.md` and `source.json`, is skipped" in steps
-    assert 'Archive still asks "Delete them" or "Keep them"' in steps
+    for gone in ("cleanup", "ARCHIVED.md", "jois-code:archive", "Clean merged slices", "Skill"):
+        assert gone not in text, gone
 
 
 # review fixes
@@ -345,12 +327,12 @@ def _step(number):
     return steps[start:] if end == -1 else steps[start:end]
 
 
-def test_return_to_the_noted_branch_comes_before_tidy_and_cleanup():
+def test_return_to_the_noted_branch_comes_before_the_tidy_up():
     steps = _steps()
 
-    assert steps.index("7. **Return.**") < steps.index("8. **Tidy local branches.**") < steps.index("9. **Clean merged slices.**")
+    assert steps.index("7. **Return.**") < steps.index("8. **Tidy local branches.**") < steps.index("9. **Summarize.**")
     assert "Switch back to the branch noted in step 1" in _step(7)
-    assert "before the tidy-up and the slice cleanup" in _step(7)
+    assert "before the tidy-up" in _step(7)
 
 
 def test_steps_name_the_branch_noted_in_step_1_and_never_the_branch_you_are_on():
@@ -360,17 +342,9 @@ def test_steps_name_the_branch_noted_in_step_1_and_never_the_branch_you_are_on()
     assert "the branch you are on" not in steps
 
 
-def test_a_run_with_nothing_marked_starts_no_cleanup():
-    cleanup = _step(9)
-
-    assert "only when this run restacked or tidied something" in cleanup
-    assert "only name the qualifying slices in one line and start nothing" in cleanup
-    assert "step 9 only names slices" in _step(2)
-
-
 def test_summary_is_last_and_a_wait_ends_the_turn_after_it():
-    assert _step(10).lstrip().startswith("10. **Summarize.**")
-    assert "end the turn after the summary of step 10" in _step(6)
+    assert _step(9).lstrip().startswith("9. **Summarize.**")
+    assert "end the turn after the summary of step 9" in _step(6)
 
 
 def test_hook_message_and_allowed_tools_are_extended_for_push_and_rev_list():
@@ -434,12 +408,3 @@ def test_old_base_comes_from_the_host_and_must_exist_locally():
     assert "git fetch origin <old-base>" in plan
     assert "stop for that chain and say the commit could not be fetched" in plan
     assert "git rev-parse origin/<base>" not in plan
-
-
-def test_the_archived_glob_drops_the_same_paths_as_archive():
-    cleanup = _step(9)
-
-    for part in [".trees/", ".scratch/", "node_modules/", "sample/", "tests/"]:
-        assert f"`{part}`" in cleanup
-    archive = (TOOLKIT / "commands" / "jois-code" / "archive.md").read_text(encoding="utf-8")
-    assert "Drop first every match whose path holds `.trees/`, `.scratch/`, `node_modules/`, `test/`, `tests/` or `sample/`" in archive

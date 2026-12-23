@@ -35,3 +35,13 @@ def test_the_current_commit_rule_names_every_ignored_path(name, phrase):
     assert "`wiki/`" in sentence
     assert "`CLAUDE.md`" in sentence
     assert SLICE_FILES.search(sentence)
+    assert "deletions of the slice's own working files and `designs/` copies" in sentence
+
+
+@pytest.mark.parametrize("name", ["jois-code/apply.md", "jois-code/run.md", "jois-code/archive.md",
+                                  "jois-git/write-pr.md", "jois-git/update-pr.md"])
+def test_an_edited_working_file_still_makes_the_record_out_of_date(name):
+    text = (COMMANDS / name).read_text(encoding="utf-8")
+
+    assert "--diff-filter=D" in text
+    assert "An edit to a `designs/` copy or to a working file other than `tasks.md`" in text

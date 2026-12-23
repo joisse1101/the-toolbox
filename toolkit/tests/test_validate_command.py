@@ -226,8 +226,9 @@ def test_a_slice_reduced_by_archive_is_reported_archived_and_nothing_is_tested()
     assert step.index("reduced by archive") < step.index("Otherwise read `tasks.md`")
 
 
-def test_validate_says_cleanup_removes_the_working_files_after_merge():
-    assert "in its cleanup mode after the PR merges" in _text()
+def test_validate_says_archive_removes_the_working_files_in_the_same_run():
+    assert "removes them, with the other working files, in the same run" in _text()
+    assert "cleanup mode" not in _text()
 
 
 def test_claims_carry_absolute_copy_paths_and_links_only_without_a_copy():

@@ -91,17 +91,6 @@ After the restack the command SHALL move local `<default>` to `origin/<default>`
 - **WHEN** the local tip equals the PR's last head commit on the host
 - **THEN** the command SHALL delete the local branch only
 
-### Requirement: Land starts archive cleanup for merged slices
-For each slice whose `ARCHIVED.md` is on `origin/<default>` while its working files remain, the command SHALL start `/jois-code:archive cleanup <backlog>/<slice>` through the Skill tool. Archive SHALL still ask "Delete them" or "Keep them".
-
-#### Scenario: Merged slice with files left
-- **WHEN** `ARCHIVED.md` of `habits/streaks` is on `origin/main` and `tasks.md` of the slice still exists locally
-- **THEN** the command SHALL start the cleanup mode for `habits/streaks` and SHALL NOT delete any file itself
-
-#### Scenario: Slice already reduced
-- **WHEN** the slice folder holds only `ARCHIVED.md` and `source.json`
-- **THEN** the command SHALL NOT start the cleanup mode for it
-
 ### Requirement: Land can be watched with a timer
 The command SHALL be safe to run repeatedly: a run with nothing merged SHALL cost only reads, and a run that stopped for a word SHALL stop again at the same point until the user answers. The user SHALL start the watcher by typing `/loop <interval> /jois-git:land`.
 

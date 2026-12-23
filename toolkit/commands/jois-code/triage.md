@@ -1,8 +1,8 @@
 ---
 name: "JOIS: Triage"
-description: "Measure the review comments on the PR of a slice against its frozen stories and the project's rules, sort each one as a bug, a quality issue, a story change or new scope, each with evidence, record them in review-comments.md, draft stories for a story change or new scope through jois-story-propose, and draft one reply per comment that is posted only after the user types a confirmation word. Takes an optional PR number. Never merges, pushes, commits, edits code or resolves a thread"
+description: "Measure the review comments on the PR of a slice against its frozen stories and the project's rules, sort each one as a bug, a quality issue, a story change or new scope, each with evidence, record them in review-comments.md, draft stories for a story change or new scope through jois-story-propose, and draft one reply per comment that is posted only after the user types a confirmation word. Takes an optional PR number. For a slice that archive reduced to its record, restores the working files from their backup first and removes them again when nothing is left to fix. Never merges, pushes, commits, edits code or resolves a thread"
 disable-model-invocation: true
-allowed-tools: Skill, Read, Glob, Write(**/slices/*/review-comments.md), Edit(**/slices/*/review-comments.md), Write(.scratch/**), AskUserQuestion, Bash(git branch --show-current:*), Bash(git remote get-url:*), Bash(git merge-base:*), Bash(gh api:*), Bash(gh pr view:*), Bash(gh pr list:*), Bash(gh auth status:*), Bash(glab api:*), Bash(glab mr view:*), Bash(glab mr list:*), Bash(glab auth status:*)
+allowed-tools: Skill, Read, Glob, Grep, Bash(node *jois-story-plan*remove-working-files.mjs*), Write(**/slices/*/review-comments.md), Edit(**/slices/*/review-comments.md), Write(.scratch/**), AskUserQuestion, Bash(git branch --show-current:*), Bash(git remote get-url:*), Bash(git merge-base:*), Bash(gh api:*), Bash(gh pr view:*), Bash(gh pr list:*), Bash(gh auth status:*), Bash(glab api:*), Bash(glab mr view:*), Bash(glab mr list:*), Bash(glab auth status:*)
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -11,15 +11,15 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if (([Console]::In.ReadToEnd() | ConvertFrom-Json).tool_input.command -match '(gh|glab)(\.exe)?[\x22\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*(merge(?!_requests)|resolveReviewThread|resolved=true|(-X|--method)[\s=]*(DELETE|PATCH|PUT)\b))') { [Console]::Error.WriteLine('triage never merges, resolves a thread or deletes'); exit 2 }"
 metadata:
-  version: "1.0.0"
-  last_updated: "2026-12-07"
+  version: "1.1.0"
+  last_updated: "2026-12-23"
 ---
 
 # Triage
 
 Measure the comments on the PR of one slice against the slice's frozen stories and the project's rules, so a reviewer's request grows the scope only through a story the user approves and a real defect goes back through `/jois-code:run`.
 
-Type it after a review arrives. The argument is an optional PR number. The command reads the host, writes one local file and replies only after the user's word. It fixes nothing: the fix stays in `/jois-code:apply`.
+Type it after a review arrives. The argument is an optional PR number. The command reads the host, writes one local file of its own and replies only after the user's word. It fixes nothing: the fix stays in `/jois-code:apply`.
 
 ## Files this command writes
 
@@ -27,7 +27,7 @@ This command writes one file in the slice folder:
 
 - `review-comments.md`: one entry per sorted comment
 
-It writes no other file in the slice folder and never stages this one. Each reply body goes to the one file `.scratch/triage-reply.md`, outside the slice folder, overwritten for each reply. Archive's cleanup mode removes it with the other working files after the PR merges, and `/jois-code:apply` in fix mode marks an entry `fixed` in it. The lifecycle of each file is in [the file table](../../skills/jois-story-plan/references/plans-files.md).
+It writes no other file in the slice folder itself and never stages this one. For a reduced slice, `remove-working-files.mjs` brings the slice's working files back and removes them again (see Finding the slice and Removing the restored files). Each reply body goes to the one file `.scratch/triage-reply.md`, outside the slice folder, overwritten for each reply. `/jois-code:archive` removes it with the other working files when it runs, after a local backup, and `/jois-code:apply` in fix mode marks an entry `fixed` in it. The lifecycle of each file is in [the file table](../../skills/jois-story-plan/references/plans-files.md).
 
 ## Never
 
@@ -107,7 +107,12 @@ The argument is an optional PR number. Start with the Host section: read and cla
    - One match is the slice. Announce its backlog, its name and the PR.
    - Two or more matches: ask which one with AskUserQuestion, and read no comment until the user answers.
    - No match: say no slice was found for the PR, read no comment and stop.
-4. **Reduced slice.** When the slice folder holds only `ARCHIVED.md` and `source.json`, say the working files are gone, write nothing and stop. A reduced slice has no stories left to measure a comment against.
+4. **Reduced slice.** When the slice folder holds `ARCHIVED.md` and no `tasks.md`, archive has reduced it to its record (`ARCHIVED.md` and `source.json`, beside any file of the user's own). Restore the working files before you read a comment or `review-comments.md`, because a reduced slice has no stories to measure a comment against.
+   - Look for `remove-working-files.mjs` in `~/.claude/skills/jois-story-plan/` and in this project's `.claude/skills/jois-story-plan/`. Search that script with Grep for `jois-slice-backups`. When the script or the word is missing, the installed copy is an older one that deletes without a backup: do not run it, say the plan skill is out of date, name `Install-Toolkit.ps1`, write nothing and stop.
+   - Run `node <that folder>/remove-working-files.mjs <backlog> <slice> --restore`.
+   - When it prints `Nothing was restored:`, such as when there is no backup on this machine, say the working files are gone, show the line, write nothing and stop.
+   - When it fails in any other way, show its error, write nothing and stop.
+   - Otherwise say which files it restored, remember that this run restored the slice, and go on. A `kept:` line names a file that was already there and was left as it is.
 
 ## Reading the comments
 
@@ -116,7 +121,7 @@ The argument is an optional PR number. Start with the Host section: read and cla
 3. **Resolved threads.** Run the "Resolved threads" call. Skip every thread the host marks resolved, with every comment in it (on GitHub, match a thread's `databaseId` to the comment `id`; on GitLab, skip a note whose `resolved` is true).
 4. **Own or teammate.** A comment is the user's own when its author equals the login, and a teammate's otherwise, a bot included.
 5. **Rerun.** When `review-comments.md` exists, read it, and before anything else set the status its rules release (see Story change and new scope): a story-change entry whose superseding story is in `UC-<slice>.md` becomes `fixed`. A declined entry becomes `replied` later, once its declining reply is posted (see Declining an entry). A comment id the file holds, in an entry or on its `Answered:` line, is not sorted or answered again (see The file).
-6. **Nothing to sort.** When no unresolved comment is left that the file does not hold, add no entry, say so and stop. Step 5 has already released the statuses.
+6. **Nothing to sort.** When no unresolved comment is left that the file does not hold, add no entry, say so, do what Removing the restored files says and stop. Step 5 has already released the statuses.
 
 ## Sorting
 
@@ -189,6 +194,14 @@ Never resolve a thread. After posting, add the id of each comment answered to th
 ## Declining an entry
 
 On a rerun the user may say that the comment of a bug or quality entry is wrong. Draft a reply that declines it and cites the evidence that the code is right, and show it with the other drafts. After the word and the posted reply, set that entry to `replied`. `/jois-code:apply` and `/jois-code:run` treat `replied` as done and fix nothing for it.
+
+## Removing the restored files
+
+This applies only when this run restored a reduced slice. Do it once the run owes no more work: after the posted replies, when there is no reply to draft, when the user says to post none, or at the Nothing to sort stop.
+
+- When an entry of `review-comments.md` is `open` or `proposed`, or a reply still waits for the confirmation word, keep the files and say the next archive removes them.
+- Otherwise run `node <that folder>/remove-working-files.mjs <backlog> <slice>`, with no flag. It backs the files up first, so the entries of this round are kept in the backup. Say the slice is reduced to its record again.
+- When the script fails, show its error and say the files it did not delete stay. Never delete them another way.
 
 ## Next step
 

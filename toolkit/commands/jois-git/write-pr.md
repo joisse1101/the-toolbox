@@ -10,8 +10,8 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\\\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*merge)') { [Console]::Error.WriteLine('write-pr never merges: the user runs gh pr merge or glab mr merge'); exit 2 }"
 metadata:
-  version: "2.13.0"
-  last_updated: "2026-12-22"
+  version: "2.14.0"
+  last_updated: "2026-12-23"
 ---
 
 # Write PRs
@@ -389,8 +389,8 @@ Fill every section below, then delete the `<!-- -->` comments before opening the
 - An open question or rule that no task's `Verify:` line names
 
 ### Decisions made without review
-<!-- One bullet per entry of the slices' `decisions.md`. OMIT this subsection when no slice of the branch
-     holds a `decisions.md` or it has no entries. -->
+<!-- One bullet per decision entry of the slices, from `decisions.md` or `ARCHIVED.md`. OMIT this subsection
+     when no slice of the branch has an entry. -->
 - **<stage>:** <choice>, because <reason>
 
 ## 🧪 How Has This Been Tested?
@@ -423,13 +423,14 @@ Fill every section below, then delete the `<!-- -->` comments before opening the
   - Find the slices of the branch as Sources of a bullet says. Read files only.
   - For a slice whose folder holds `UC-<slice>.md`, list under "In scope" each story of its `**Stories**` block by Title, with the `AC id` of each row of its Acceptance criteria table whose `Story` is that Title.
   - Under "Out of scope" list each row of `## Open questions`, and each row of `## Non-functional and security rules` that no `Verify:` line of the slice's `tasks.md` names, by its text. Say "None" when there are none.
-  - For a reduced slice (a folder holding `ARCHIVED.md` and no `UC-<slice>.md`), list only the story Titles that `ARCHIVED.md` records, or `source.json` when `ARCHIVED.md` has none, and write no out-of-scope list.
+  - For a reduced slice (a folder holding `ARCHIVED.md` and no `UC-<slice>.md`), copy the **In scope** and **Out of scope** lists of the `## Scope` section of `ARCHIVED.md`, and say "None" when its out-of-scope list is `None`.
+  - When `ARCHIVED.md` of a reduced slice holds no `## Scope` section, list only the story Titles that `ARCHIVED.md` records, or `source.json` when `ARCHIVED.md` has none, and write no out-of-scope list.
   - A slice with a `UC-<slice>.md` but no `tasks.md` has no `Verify:` lines, so every rule is out of scope; say so.
   - With several slices, give each its own block headed by the slice name.
 - **Decisions made without review:**
-  - Read `decisions.md` in the folder of each slice of the branch. It is a local file that the cleanup mode of `/jois-code:archive` removes with the other working files after the PR merges.
+  - Read `decisions.md` in the folder of each slice of the branch. `/jois-code:archive` removes this local file when it runs, so for a folder that holds `ARCHIVED.md` and no `decisions.md`, read the bullets under the `## Decisions made without review` heading of `ARCHIVED.md` instead.
   - Each entry is a bullet `<stage>: <question> | <options> | <choice> | <reason>`. Write one bullet per entry with the stage, the question, the choice and the reason, in file order.
-  - Omit the subsection when no slice holds the file or the file has no entries. Never invent an entry.
+  - Omit the subsection when no slice has an entry in either place. Never invent an entry.
 - **Needs no tests:**
   - Omit the testing block (How Has This Been Tested?, Author Verification and How to Test This PR).
   - Write Summary as one sentence that leads with why.
@@ -502,7 +503,7 @@ Find the slices of the branch:
 - If two folders name the same slice (for example a copy under `.trees/`), keep only the one whose commit is on this branch. If both are, list them and ask which one in the step 5 question.
 - The slice's bullets go to the group that holds that commit.
 
-A file is current when its commit equals `git rev-parse HEAD`, or when `git diff --name-only <commit> HEAD` lists only paths under `wiki/` or the slice's own `ARCHIVED.md`, `source.json` and `tasks.md`, or the root `CLAUDE.md` (a `CLAUDE.md` in a subfolder is a change), because none of these changes the code. Otherwise tell the user the file is out of date, name the first path outside them that changed since, and write no bullet from it.
+A file is current when its commit equals `git rev-parse HEAD`, or when `git diff --name-only <commit> HEAD` lists only paths under `wiki/` or the slice's own `ARCHIVED.md`, `source.json` and `tasks.md`, deletions of the slice's own working files and `designs/` copies, as `git diff --name-only --diff-filter=D <commit> HEAD` lists them, or the root `CLAUDE.md` (a `CLAUDE.md` in a subfolder is a change), because none of these changes the code. An edit to a `designs/` copy or to a working file other than `tasks.md` is a change. Otherwise tell the user the file is out of date, name the first path outside them that changed since, and write no bullet from it.
 
 Sort each current file by its header:
 
@@ -517,7 +518,7 @@ Sort each current file by its header:
 
 A validation bullet is manual, because validate tests the running code with agents and a browser, not only the repository's test command. Quote only the counts and reasons the file records, and never call a slice validated that the file does not.
 
-`ARCHIVED.md` is what `/jois-code:archive` writes in a slice folder. Its cleanup mode removes the result files after the PR merges, and `ARCHIVED.md` then holds the archive's copy of them. Its summary is that copy, so it comes after a current `validation.md` or `review.md`: when the folder still holds a current one, read that file as above and take from `ARCHIVED.md` only what the folder lacks. Read its `Tested commit` and `Reviewed commit` rows as the commit headers above, and apply the same branch and currency checks. A `Review` row of `not run` gives the not-run bullet.
+`ARCHIVED.md` is what `/jois-code:archive` writes in a slice folder. Archive removes the result files when it runs, and `ARCHIVED.md` then holds the archive's copy of them. Its summary is that copy, so it comes after a current `validation.md` or `review.md`: when the folder still holds a current one, read that file as above and take from `ARCHIVED.md` only what the folder lacks. Read its `Tested commit` and `Reviewed commit` rows as the commit headers above, and apply the same branch and currency checks. A `Review` row of `not run` gives the not-run bullet.
 
 A known line in `ARCHIVED.md` is either the text itself or one link to a wiki page, written `See [<heading>](<path>#<anchor>)`, such as `See [Known limits](<path>#known-limits)`. For a link, open that file, read the lines under the linked heading and write one sub-bullet per line, still with source `ARCHIVED.md`. If the file or heading is missing, write the link as the sub-bullet and say the lines could not be read.
 
@@ -592,6 +593,7 @@ Suggest steps from these sources:
 - The group's diff.
 - Its commit bodies.
 - The evidence column of its slice's `validation.md`, which names the command or page each claim was tested with.
+- When the slice folder holds no `validation.md`, the `### Commands and pages` list under `## Validation` in its `ARCHIVED.md`.
 - The `tasks.md` of its OpenSpec change.
 - The commands run in this conversation.
 - The repository's own documents.
