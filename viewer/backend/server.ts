@@ -1,6 +1,6 @@
 // Local server for the team-lead tools: the built app from dist/ plus a CSV file API
 // restricted to the four kinds of file of a backlog folder (shared/storage/backlog-paths.ts), the data folder's lexicon and
-// suggestions files and the one-off lexicon merge. Node built-ins only.
+// suggestions files, the one-off lexicon merge and the Document editor's linked folder of reports (read only). Node built-ins only.
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -10,6 +10,8 @@ import { HttpError, validateBacklogName } from '#shared/storage/file-name.ts';
 import { writeBacklogFiles } from './storage/backlog-files.ts';
 import { startingFiles } from './storage/starting-files.ts';
 import { readMergeSources, waitingFiles, writeMerge } from './storage/lexicon-merge-files.ts';
+import { listReports, readReport } from './storage/report-files.ts';
+import { confineDocsFolder } from './storage/project-folders.ts';
 import { codeOf, messageOf } from './storage/errors.ts';
 import { validateInitials, readInitials, writeInitials, findConflict, defaultInitials } from '#shared/storage/backlog-initials.ts';
 import { PLANS_DIR, KINDS, BACKLOG_FILE, backlogDir, backlogFile, lexiconFile, lexiconSuggestionsFile, listBacklogs, detectOlderLayout } from '#shared/storage/backlog-paths.ts';
@@ -20,7 +22,7 @@ import {
   ROOT, loadConfig, saveConfig, configPath, confineDir, confineCodeBase, checkFolder, checkCodeBase, initFolders, initCodeBase, copyData, copyToCodeBase, planCopy, migrateOlderLayout,
 } from './storage/project-config.ts';
 import type { ConfigChanges } from './storage/project-config.ts';
-import type { ApiError, LexiconMergeStatus, RelinkReply } from '#shared/types.ts';
+import type { ApiError, DocsReply, LexiconMergeStatus, RelinkReply } from '#shared/types.ts';
 
 // The config is read when paths.ts loads. Run as the server, a bad config ends the process with the message that names the key.
 let paths: typeof import('./storage/paths.ts');
@@ -699,6 +701,74 @@ async function handleProject(req: http.IncomingMessage, res: http.ServerResponse
   }
 }
 
+// ---------- Document editor ----------
+
+function linkedFolder(): string | null {
+  try {
+    return loadConfig({ file: configPath() }).docsFolder;
+  } catch (err) {
+    throw new HttpError(500, messageOf(err), 'config-invalid');
+  }
+}
+
+async function docsReply(): Promise<DocsReply> {
+  const folder = linkedFolder();
+  if (folder === null) return { folder, status: 'unlinked', reports: [] };
+  const reports = await listReports(folder);
+  return reports === null ? { folder, status: 'unreadable', reports: [] } : { folder, status: 'ok', reports };
+}
+
+// PUT /api/docs/folder: { dir }. A refused folder saves nothing, so the earlier link stays.
+function linkFolder(dir: unknown): void {
+  const c = confineDocsFolder(dir);
+  if (!c.ok) throw new HttpError(400, c.reason, 'refused');
+  try {
+    saveConfig({ docsFolder: c.dir }, { file: configPath() });
+  } catch (err) {
+    throw new HttpError(400, messageOf(err), 'refused');
+  }
+}
+
+async function sendReport(res: http.ServerResponse, encoded: string): Promise<void> {
+  let name: string;
+  try {
+    name = decodeURIComponent(encoded);
+  } catch {
+    throw new HttpError(400, 'Bad report name', 'invalid-name');
+  }
+  const folder = linkedFolder();
+  if (folder === null) throw new HttpError(404, 'No folder is linked', 'not-found');
+  try {
+    send(res, 200, await readReport(folder, name));
+  } catch (err) {
+    throw mapFsError(err, name);
+  }
+}
+
+// /api/docs (GET: the linked folder and its reports), /api/docs/folder (PUT links a folder) and /api/docs/reports/<name>
+// (GET one report). Nothing here writes to the linked folder; the only write is the config file.
+async function handleDocs(req: http.IncomingMessage, res: http.ServerResponse, segments: string[]): Promise<void> {
+  const [, , sub, name, ...rest] = segments;
+  const onlyMethod = (method: string) => {
+    if (req.method !== method) throw new HttpError(405, 'Method not allowed');
+  };
+  if (sub === undefined) {
+    onlyMethod('GET');
+    return send(res, 200, await docsReply());
+  }
+  if (sub === 'folder' && name === undefined) {
+    onlyMethod('PUT');
+    requireHeader(req);
+    linkFolder((await readJson(req)).dir);
+    return send(res, 200, await docsReply());
+  }
+  if (sub === 'reports' && name !== undefined && !rest.length) {
+    onlyMethod('GET');
+    return sendReport(res, name);
+  }
+  throw new HttpError(404, 'Not found', 'not-found');
+}
+
 // ---------- API ----------
 
 // POST /api/relink counts as a write, so a switch of data folder cannot land in the middle of it.
@@ -793,6 +863,7 @@ async function handleLexiconMerge(req: http.IncomingMessage, res: http.ServerRes
 async function handleApi(req: http.IncomingMessage, res: http.ServerResponse, segments: string[]): Promise<void> {
   if (segments[1] === 'project') return handleProject(req, res, segments);
   if (segments[1] === 'relink') return handleRelink(req, res, segments);
+  if (segments[1] === 'docs') return handleDocs(req, res, segments);
   if (segments[1] === 'lexicon' && segments[2] === 'merge' && segments.length === 3) return handleLexiconMerge(req, res);
   if ((segments[1] === 'lexicon' || segments[1] === 'lexicon-suggestions') && segments.length === 2) return handleSharedLexicon(req, res, segments[1]);
   const writes = req.method !== 'GET' && req.method !== 'HEAD';

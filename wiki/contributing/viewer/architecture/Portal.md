@@ -4,7 +4,7 @@ The portal is the viewer's server and web app. It shows and edits the backlog fi
 
 ## The server
 
-`viewer/backend/server.ts` uses only Node built-ins (no Express). It serves `viewer/frontend/dist/` and a small CSV file API.
+`viewer/backend/server.ts` uses only Node built-ins (no Express). It serves `viewer/frontend/dist/`, a small CSV file API and the [Document editor routes](#document-editor-routes).
 
 ### File API
 
@@ -30,6 +30,29 @@ The data folder's shared lexicon has its own routes, which name no backlog (see 
 The body is checked at entry and a bad shape, an unknown backlog or an empty `from` answers `400` (`refused`). For each other backlog the server rewrites its stories file (`user-stories.csv`), its `proposals.csv` and its `review.csv` (the last two sit in the backlog's `user-stories` folder) with `relinkBacklogText`, `relinkProposalsText` and `relinkReviewText` from `viewer/shared/backlog/relink-text.ts`. A missing proposals or review file is skipped and never created, and a file whose text does not change is not written. Each write goes to a temp file beside the target and is renamed over it, and the temp file is removed when that fails. The route counts as a write for the busy lock, so a switch of data folder is refused while it runs.
 
 The reply is `{ updated, failed }` (the `RelinkReply` type in `viewer/shared/types.ts`). `updated` lists the backlogs where at least one file was written. `failed` holds one `{ name, file, message }` per file that could not be read, rewritten or written, for example a file open in Excel or a review file that does not parse. A failed file does not stop the other files or backlogs. Empty `changes` answers `{ updated: [], failed: [] }` without reading any file.
+
+### Document editor routes
+
+The Document editor reads the Markdown reports of one folder that the user links. The linked folder is the optional `docsFolder` key of the viewer config (`viewer/viewer.config.yaml`): an absolute path, unlike `dataDir` and `codeBase`, which may be relative to the config file. It is saved through `saveConfig`, so the user's comments stay, and linking changes no other key. Code from before the key existed refuses it as unknown, so going back means deleting the line.
+
+| Route | Answer |
+| --- | --- |
+| `GET /api/docs` | `{ folder, status, reports }` (`DocsReply` in `viewer/shared/types.ts`). `folder` is `null` when none is linked, `status` is `unlinked`, `ok` or `unreadable`, and `reports` is a list of `{ name }`. |
+| `PUT /api/docs/folder` | Takes `{ dir }`, checks it, saves its real path and answers as `GET /api/docs`. It needs the same-origin header (`403` without it). |
+| `GET /api/docs/reports/<name>` | `{ name, content }` (`ReportReply`). |
+
+Another method on these paths answers `405` and another path under `/api/docs` answers `404`.
+
+`confineDocsFolder` in `viewer/backend/storage/project-folders.ts` checks a folder before it is linked. A refused folder answers `400` (`refused`) with the reason and saves nothing, so the earlier link stays. The folder rules are:
+
+- The path is absolute, and links are followed before the other rules.
+- It is not a drive root, a system folder or the home folder itself.
+- It does not lie inside the viewer's repository, and `viewer/data/` is no exception.
+- It exists, is a folder and can be listed.
+
+A linked folder that later cannot be opened keeps its path, and `GET /api/docs` answers `unreadable`.
+
+`viewer/backend/storage/report-files.ts` lists and reads the reports, and it never writes to the folder. A report is a file with the extension `.md`, in any letter case, directly in the folder, sorted by name. A file link counts only when its target lies inside the folder, so a link that leads outside is neither listed nor readable. A name with a path separator, or the name `..`, answers `400` (`invalid-name`), and a name that the list does not hold answers `404`.
 
 ### Settings routes
 

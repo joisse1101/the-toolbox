@@ -48,11 +48,15 @@ The Document editor SHALL list the files with the extension `.md`, in any letter
 - **THEN** an empty state says so, names the folder and offers Change folder and Refresh
 
 ### Requirement: Reach only the linked folder's reports
-The server SHALL return only the content of a report that it would list. It SHALL refuse a name with a path separator or `..`, and a link whose target lies outside the linked folder.
+The server SHALL return only the content of a report that it would list. It SHALL refuse a name with a path separator, the name `..`, and a link whose target lies outside the linked folder.
 
 #### Scenario: Path in the name
 - **WHEN** a request asks for the report `..\secret.md`
 - **THEN** the server refuses it and returns no file content
+
+#### Scenario: Dots inside a file name
+- **WHEN** the folder holds `q3..final.md`
+- **THEN** it is listed and can be opened
 
 #### Scenario: Link to the outside
 - **WHEN** `report.md` in the folder is a symbolic link to a file outside the folder

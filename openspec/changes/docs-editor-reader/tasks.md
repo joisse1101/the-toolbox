@@ -8,10 +8,10 @@
 
 ## 2. Linked folder on the server
 
-- [ ] 2.1 Add the optional `docsFolder` key to viewer/backend/storage/project-config.ts (validate, load, save with the user's comments kept) and to viewer/viewer.config.example.yaml. Verify with new tests in viewer/test/backend/project-config.test.ts for a missing key, a bad value, a save that keeps comments and other keys, run with `node --test --import ./test/setup.ts test/backend/project-config.test.ts` from viewer/.
-- [ ] 2.2 Export a folder check for the linked folder from viewer/backend/storage/project-folders.ts, and add viewer/backend/storage/report-files.ts, which lists the reports of a folder and reads one by name. Verify with a new test file viewer/test/backend/report-files.test.ts on temp folders: letter case, subfolders, sort order, a name with a path, a link to the outside, a missing folder and a file as the folder.
-- [ ] 2.3 Add the three `/api/docs` routes to viewer/backend/server.ts and their reply types to viewer/shared/types.ts. Verify with a new test file viewer/test/backend/server-docs.test.ts: unlinked, linked, unreadable, refused folder with the earlier link kept, missing header, refused report name, and a folder whose files are unchanged after every call.
-- [ ] 2.4 Docs task: modified wiki/contributing/viewer/architecture/Portal.md (the routes, the `docsFolder` key and the folder rules). Verify with `python scripts/check_docs.py`.
+- [x] 2.1 Add the optional `docsFolder` key to viewer/backend/storage/project-config.ts (validate, load, save with the user's comments kept) and to viewer/viewer.config.example.yaml. Verify with new tests in viewer/test/backend/project-config.test.ts for a missing key, a bad value, a save that keeps comments and other keys, run with `node --test --import ./test/setup.ts test/backend/project-config.test.ts` from viewer/.
+- [x] 2.2 Export a folder check for the linked folder from viewer/backend/storage/project-folders.ts, and add viewer/backend/storage/report-files.ts, which lists the reports of a folder and reads one by name. Verify with a new test file viewer/test/backend/report-files.test.ts on temp folders: letter case, subfolders, sort order, a name with a path, a link to the outside, a missing folder and a file as the folder.
+- [x] 2.3 Add the three `/api/docs` routes to viewer/backend/server.ts and their reply types to viewer/shared/types.ts. Verify with a new test file viewer/test/backend/server-docs.test.ts: unlinked, linked, unreadable, refused folder with the earlier link kept, missing header, refused report name, and a folder whose files are unchanged after every call.
+- [x] 2.4 Docs task: modified wiki/contributing/viewer/architecture/Portal.md (the routes, the `docsFolder` key and the folder rules). Verify with `python scripts/check_docs.py`.
 
 ## 3. Placeholders and rendering
 
