@@ -2,16 +2,18 @@
 import { createContext, createElement, memo, useContext } from 'react';
 import type { ComponentPropsWithoutRef, MouseEvent, ReactElement, Ref } from 'react';
 import Markdown, { defaultUrlTransform } from 'react-markdown';
-import type { Components, ExtraProps, UrlTransform } from 'react-markdown';
+import type { Components, ExtraProps, Options, UrlTransform } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { ReportText } from '#shared/docs/find-quote.ts';
 import { readTreeNode, rehypeReportMarks } from './rehype-marks.ts';
 import type { ReportMark, TreeNode } from './rehype-marks.ts';
+import { rehypePlaceholderValues } from './rehype-values.ts';
+import type { ShownValues } from './rehype-values.ts';
 import { remarkHeadingIds, remarkHtmlAsText, remarkPlaceholders } from './remark-plugins.ts';
 import type { OutlineEntry } from './remark-plugins.ts';
 import { MARK_NUMBER_CLASS, walkText } from './report-text.ts';
 
-export type { OutlineEntry, ReportMark };
+export type { OutlineEntry, ReportMark, ShownValues };
 
 const PARSER_PLUGINS = [remarkHtmlAsText, remarkGfm, remarkPlaceholders];
 
@@ -138,30 +140,47 @@ export interface ReportMarkdownProps {
   /** The user chose a comment in the report. */
   onComment?: (id: string) => void;
   slotRef?: Ref<HTMLDivElement>;
+  /** The private values to show, in the order of `placesOf(content)`. Left out, every placeholder shows as written. */
+  values?: ShownValues;
 }
 
 /**
  * A report's Markdown as React elements, safe to show: no HTML, no images and no address that runs code. It renders again
- * only when a prop changes, so pass `marks`, `onComment` and `slotRef` that stay the same object between renders.
+ * only when a prop changes, so pass `marks`, `values`, `onComment`
+ * and `slotRef` that stay the same object between renders.
  */
-export const ReportMarkdown = memo(function ReportMarkdown({ content, marks, currentId, onComment, slotRef }: ReportMarkdownProps): ReactElement {
+export const ReportMarkdown = memo(function ReportMarkdown({ content, marks, currentId, onComment, slotRef, values }: ReportMarkdownProps): ReactElement {
+  const rehypePlugins: NonNullable<Options['rehypePlugins']> = [];
+  if (marks?.length) rehypePlugins.push([rehypeReportMarks, { marks, currentId }]);
+  // Last, so that the marks are placed on the report as written.
+  if (values?.some(Boolean)) rehypePlugins.push([rehypePlaceholderValues, { values }]);
   const markdown = createElement(Markdown, {
     remarkPlugins: [...PARSER_PLUGINS, remarkHeadingIds],
-    rehypePlugins: marks?.length ? [[rehypeReportMarks, { marks, currentId }]] : [],
+    rehypePlugins,
     components,
     urlTransform,
   }, content);
   return createElement(MarkContext.Provider, { value: { marks, currentId, onComment, slotRef } }, markdown);
 });
 
-/** The text of a report as `ReportMarkdown` shows it, for `findQuote`. */
-export function buildReportText(content: string): ReportText {
-  let report: ReportText = { text: '', headings: [] };
-  const collect = () => (tree: TreeNode): void => {
-    report = walkText(tree, readTreeNode).report;
+/** The rendered tree of a report without marks or values, and its outline. */
+export function readReportTree(content: string): { tree: TreeNode; outline: OutlineEntry[] } {
+  let tree: TreeNode = { type: 'root', children: [] };
+  let outline: OutlineEntry[] = [];
+  const collectOutline = (entries: OutlineEntry[]): void => {
+    outline = entries;
   };
-  Markdown({ children: content, remarkPlugins: [...PARSER_PLUGINS, remarkHeadingIds], rehypePlugins: [collect] });
-  return report;
+  const collectTree = () => (root: TreeNode): void => {
+    tree = root;
+  };
+  // Markdown uses no hooks, so calling it runs the same pipeline as rendering.
+  Markdown({ children: content, remarkPlugins: [...PARSER_PLUGINS, [remarkHeadingIds, collectOutline]], rehypePlugins: [collectTree] });
+  return { tree, outline };
+}
+
+/** The text of a report as `ReportMarkdown` shows it, for `findQuote`. A shown value reads as its placeholder. */
+export function buildReportText(content: string): ReportText {
+  return walkText(readReportTree(content).tree, readTreeNode).report;
 }
 
 /** The headings of a report, without its title, with the ids that `ReportMarkdown` gives them. */

@@ -71,6 +71,10 @@
   --ph-text: #1c2330;
   --ph-border: #8a4b00;
 
+  /* A placeholder that shows its value. Light blue with dark text in both themes, as for the unfilled one. */
+  --ph-filled-bg: #f0f4fe;
+  --ph-filled-line: var(--accent-700);
+
   /* Commented text of a report. Light blue with dark text in both themes, as for the placeholder; only the line around
      the current comment differs, so that it shows against the page. */
   --mark-bg: #dbe6ff;

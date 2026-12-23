@@ -5,8 +5,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { findQuote } from '#shared/docs/find-quote.ts';
 import { placeComments, quoteOf } from '#frontend/src/tools/docs-editor/comment-marks.ts';
 import { ReportMarkdown, buildOutline, buildReportText } from '#frontend/src/tools/docs-editor/report-markdown.ts';
-import type { ReportMark } from '#frontend/src/tools/docs-editor/report-markdown.ts';
-import { rangeOfSelection, readDomNode, walkText } from '#frontend/src/tools/docs-editor/report-text.ts';
+import type { ReportMark, ShownValues } from '#frontend/src/tools/docs-editor/report-markdown.ts';
+import { placesOf } from '#frontend/src/tools/docs-editor/report-places.ts';
+import { positionsIn, rangeOfSelection, readDomNode, walkText } from '#frontend/src/tools/docs-editor/report-text.ts';
 import type { DomNode } from '#frontend/src/tools/docs-editor/report-text.ts';
 
 const render = (content: string) => renderToStaticMarkup(createElement(ReportMarkdown, { content }));
@@ -172,7 +173,7 @@ function domOf(html: string): DomNode {
     if (text !== undefined) parent.childNodes.push({ nodeType: 3, nodeName: '#text', nodeValue: decode(text), childNodes: [] });
     else if (closing) open.pop();
     else {
-      const child = element(name, Object.fromEntries([...rest.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]])));
+      const child = element(name, Object.fromEntries([...rest.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], decode(m[2])])));
       parent.childNodes.push(child);
       if (!token.endsWith('/>') && !['br', 'hr', 'input', 'img'].includes(name)) open.push(child);
     }
@@ -342,4 +343,133 @@ test('comments are placed by their quote, and a comment whose text is gone is li
 
   assert.deepEqual(marks, [{ start: 4, end: 10, id: 'a', number: 1 }]);
   assert.deepEqual(lost, ['b']);
+});
+
+// ---- Shown values ----
+
+const FILLED = [
+  '# Weekly report',
+  '<LEAD> held two demos.',
+  '- Owner <DEV1>\n  - backup [TBC]',
+  '| Item | Owner |\n| --- | --- |\n| Import | <DEV1> |\n| Cost | [TBC] |',
+  'A note[^1] on **<LEAD>**.',
+  '[^1]: Ask <LEAD>.',
+].join('\n\n');
+
+const NAMES: Record<string, string> = { '<LEAD>': 'carol', '<DEV1>': 'alice' };
+const valuesOf = (content: string) => placesOf(content).map((place) => NAMES[place.text] ?? null);
+
+const shown = (content: string, values: ShownValues = valuesOf(content), marks: ReportMark[] = []) =>
+  renderToStaticMarkup(createElement(ReportMarkdown, { content, values, marks }));
+
+const filled = (html: string) => [...html.matchAll(/<span class="ph-filled"[^>]*>(.*?)<\/span>/g)].map((m) => m[1].replace(/<button.*?<\/button>|<[^>]+>/g, ''));
+
+// The quote that a selection between two points of the page gives; a point is a text of the page and an offset in it.
+function selector(html: string) {
+  const root = domOf(html);
+  const walked = walkText(root, readDomNode);
+  const textNode = (value: string) => {
+    const found = [...walked.spans.keys()].find((node) => node.nodeValue === value);
+    assert.ok(found, `no text ${value}`);
+    return found;
+  };
+  return (anchor: string, from: number, focus: string, to: number) => {
+    const range = rangeOfSelection(walked, readDomNode, { node: textNode(anchor), offset: from }, { node: textNode(focus), offset: to });
+    return range && walked.report.text.slice(range.start, range.end);
+  };
+}
+
+test('a filled placeholder shows its value and names its placeholder, and an unfilled one shows as written', () => {
+  const html = shown(FILLED);
+
+  assert.deepEqual(filled(html), ['carol', 'alice', 'alice', 'carol', 'carol']);
+  assert.deepEqual(highlighted(html), ['[TBC]', '[TBC]']);
+  assert.match(html, /<span class="ph-filled" title="Your value for &lt;LEAD&gt;" data-placeholder="named" data-placeholder-text="&lt;LEAD&gt;">carol<\/span>/);
+});
+
+test('without a value for any place the output is as before', () => {
+  assert.equal(shown(FILLED, placesOf(FILLED).map(() => null)), render(FILLED));
+  assert.equal(shown(FILLED, []), render(FILLED));
+});
+
+test('a value with markup is shown as typed', () => {
+  const html = shown('By <LEAD>.', ['<b>**x**</b> [y](https://example.com)']);
+
+  assert.deepEqual([...html.matchAll(/<(\w+)/g)].map((m) => m[1]), ['p', 'span']);
+  assert.match(html, />&lt;b&gt;\*\*x\*\*&lt;\/b&gt; \[y\]\(https:\/\/example.com\)<\/span>/);
+});
+
+test('a mark over a filled place and over part of one keeps its highlight and its number', () => {
+  const content = 'Then <LEAD> held two demos.';
+
+  const whole = shown(content, ['carol'], [markOf(content, '<LEAD> held', 1)]);
+  const end = shown(content, ['carol'], [markOf(content, 'EAD> held', 1)]);
+  const start = shown(content, ['carol'], [markOf(content, 'Then <LE', 1)]);
+
+  assert.ok(whole.includes(`data-placeholder-text="&lt;LEAD&gt;"><mark class="report-mark" data-comments="c1">carol</mark></span>`));
+  assert.ok(end.includes(`<mark class="report-mark" data-comments="c1">carol</mark></span><mark class="report-mark" data-comments="c1"> held${button(1)}</mark>`));
+  assert.ok(start.includes(`<mark class="report-mark" data-comments="c1">carol${button(1)}</mark></span>`));
+});
+
+test('the offsets are the same with and without values, on the tree and on the page', () => {
+  const report = buildReportText(FILLED);
+  const marks = [
+    markOf(FILLED, '<LEAD> held', 1),
+    markOf(FILLED, 'two demos.\nOwner <DE', 2),
+    markOf(FILLED, 'demos', 3),
+    markOf(FILLED, 'Import\n<DEV1>\nCost', 4),
+    markOf(FILLED, 'Ask <LEAD>', 5),
+    markOf(FILLED, 'held two', 6),
+    markOf(FILLED, 'backup', undefined),
+  ];
+  const plain = domText(marked(FILLED, marks));
+  const withValues = domText(shown(FILLED, valuesOf(FILLED), marks));
+
+  assert.deepEqual(plain.report, report);
+  assert.deepEqual(withValues.report, report);
+  assert.deepEqual(domText(shown(FILLED)).report, report);
+  const coveredBy = (walked: typeof plain, mark: ReportMark) => positionsIn(walked, mark).map(({ node, from, to }) => {
+    const start = walked.spans.get(node)?.start ?? 0;
+    return report.text.slice(start + from, start + to);
+  }).join('');
+  for (const mark of marks) assert.equal(coveredBy(withValues, mark), coveredBy(plain, mark));
+});
+
+test('a selection that starts or ends inside a value takes in the whole placeholder', () => {
+  const select = selector(shown('Then <LEAD> held two demos.', ['carol']));
+
+  assert.equal(select('carol', 1, 'carol', 3), '<LEAD>');
+  assert.equal(select('carol', 3, 'carol', 1), '<LEAD>');
+  assert.equal(select('carol', 2, ' held two demos.', 5), '<LEAD> held');
+  assert.equal(select(' held two demos.', 5, 'carol', 2), '<LEAD> held');
+  assert.equal(select('Then ', 0, 'carol', 2), 'Then <LEAD>');
+});
+
+test('a selection that only touches a value does not take it in', () => {
+  const select = selector(shown('Then <LEAD> held two demos.', ['carol']));
+
+  assert.equal(select('Then ', 0, 'carol', 0), 'Then');
+  assert.equal(select('carol', 5, ' held two demos.', 5), 'held');
+});
+
+test('a selection inside the marked part of a value takes in the whole placeholder', () => {
+  const content = 'Then <LEAD> held two demos.';
+  const select = selector(shown(content, ['carol'], [markOf(content, '<LEAD> held', 1)]));
+
+  assert.equal(select('carol', 1, 'carol', 2), '<LEAD>');
+  assert.equal(select('carol', 4, '1', 1), '<LEAD> held');
+});
+
+test('a comment made on a shown value stores the placeholder', () => {
+  const content = '<LEAD> held two demos.';
+  const report = buildReportText(content);
+  const root = domOf(shown(content, ['carol']));
+  const walked = walkText(root, readDomNode);
+  const paragraph = root.childNodes[0];
+
+  const range = rangeOfSelection(walked, readDomNode, { node: paragraph, offset: 0 }, { node: paragraph, offset: 2 });
+
+  assert.ok(range);
+  assert.equal(quoteOf(walked.report, range).quote, '<LEAD> held two demos.');
+  assert.deepEqual(walked.report, report);
 });

@@ -24,7 +24,9 @@ export const readTreeNode: ReadNode<TreeNode> = (node) => {
   if (node.type === 'text') return { text: node.value ?? '' };
   if (node.type !== 'root' && node.type !== 'element') return null;
   const classes = node.properties?.className;
-  return { tag: node.tagName ?? '', classes: Array.isArray(classes) ? classes.map(String) : [], children: node.children ?? [] };
+  const written = node.properties?.dataPlaceholderText;
+  const placeholder = typeof written === 'string' ? written : undefined;
+  return { tag: node.tagName ?? '', classes: Array.isArray(classes) ? classes.map(String) : [], children: node.children ?? [], placeholder };
 };
 
 const element = (tagName: string, properties: Record<string, unknown>, children: TreeNode[]): TreeNode => ({ type: 'element', tagName, properties, children });

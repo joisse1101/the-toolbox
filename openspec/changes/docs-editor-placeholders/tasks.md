@@ -14,8 +14,8 @@
 
 ## 3. Places and rendering
 
-- [ ] 3.1 Add `placesOf(content)` to the tool in viewer/frontend/src/tools/docs-editor/, with the labels of design.md. Verify with a new test file viewer/test/frontend/placeholder-places.test.ts: a table with two and with more columns, a row that starts with a number, a line with a colon, a placeholder first in its line, the cover, equal labels, a footnote, and code and link text left out.
-- [ ] 3.2 Show values in `ReportMarkdown` with a last rehype step, and make the walk in report-text.ts read a filled span as its placeholder. Verify by extending viewer/test/frontend/report-markdown.test.ts: values on and off, a value with markup shown as typed, a mark over a filled place and over part of one, its number button kept, the same offsets in both views, and a selection inside a value that gives the whole placeholder.
+- [x] 3.1 Add `placesOf(content)` to the tool in viewer/frontend/src/tools/docs-editor/, with the labels of design.md. Verify with a new test file viewer/test/frontend/placeholder-places.test.ts: a table with two and with more columns, a row that starts with a number, a line with a colon, a placeholder first in its line, the cover, equal labels, a footnote, and code and link text left out.
+- [x] 3.2 Show values in `ReportMarkdown` with a last rehype step, and make the walk in report-text.ts read a filled span as its placeholder. Verify by extending viewer/test/frontend/report-markdown.test.ts: values on and off, a value with markup shown as typed, a mark over a filled place and over part of one, its number button kept, the same offsets in both views, and a selection inside a value that gives the whole placeholder.
 
 ## 4. Values in the page
 
