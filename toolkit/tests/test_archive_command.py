@@ -95,7 +95,7 @@ def test_command_is_model_startable_and_versioned():
     assert "disable-model-invocation" not in frontmatter
     description = frontmatter.split("description:", 1)[1].split("\nallowed-tools:", 1)[0]
     assert "Start only when the user asks or from /jois-code:run" in description
-    assert 'version: "3.0.0"' in frontmatter
+    assert 'version: "3.1.0"' in frontmatter
     assert 'last_updated: "2026-12-23"' in frontmatter
 
 
@@ -1462,3 +1462,24 @@ def test_the_description_and_write_scope_describe_both_layouts():
     assert "Writes only inside wiki/, plus appending to the root CLAUDE.md" in description
     files = _text().split("## Files this command writes", 1)[1].split("\n## ", 1)[0]
     assert "in a sorted wiki for each topic folder the routing table lacks" in files
+
+
+# Answers given before the run
+
+def _answers():
+    return _text().split("## Answers given before the run", 1)[1].split("\n## ", 1)[0]
+
+
+def test_a_tbc_decision_answered_in_decisions_md_is_accepted_and_written_as_the_choice():
+    answers = _answers()
+    assert "`- take-it-away: <question> | <options> | <choice> | answered by the user before the run`" in answers
+    assert "in every mode" in answers
+    assert "the decision is the `<choice>` and its source is the user" in answers
+    assert "Never edit `UC-<slice>.md`" in answers
+    assert "`TBC` and has no answer (see Answers given before the run)" in _step(3, 4)
+    assert "each answered `TBC` row written as Answers given before the run says" in _step(7, 8)
+
+
+def test_a_tbc_decision_with_no_line_for_its_id_is_still_refused_by_name():
+    assert "a line for `D10` does not answer `D1`" in _answers()
+    assert "has no answer (see Answers given before the run): name its `D id`" in _step(3, 4)

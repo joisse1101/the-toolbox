@@ -21,7 +21,7 @@
 
 - [x] 4.1 Add `--no-pr` to the slice form in `toolkit/commands/jois-code/run.md` (argument, end of the loop, stops, last line, answers read from `decisions.md`) and bump the version. Verify by reading it against the `code-slice-run` delta.
 - [x] 4.2 Extend `toolkit/tests/test_run_command.py` with one test per scenario of that delta. Verify that the existing tests of the slice form are unchanged.
-- [ ] 4.3 Let `toolkit/commands/jois-code/archive.md` accept a `TBC` design decision that `decisions.md` answers, write the choice as the decision, and bump the version. Add tests to `toolkit/tests/test_archive_command.py`. Verify by reading it against the `code-archive` delta. (Added during the build: archive refused such a slice, so an answer from the check message had no effect.)
+- [x] 4.3 Let `toolkit/commands/jois-code/archive.md` accept a `TBC` design decision that `decisions.md` answers, write the choice as the decision, and bump the version. Add tests to `toolkit/tests/test_archive_command.py`. Verify by reading it against the `code-archive` delta. (Added during the build: archive refused such a slice, so an answer from the check message had no effect.)
 
 ## 5. The queue command
 
