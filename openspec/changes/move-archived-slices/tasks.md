@@ -4,9 +4,9 @@ Tests use mock repos and mock slices in temp folders, never a real data folder.
 
 ## 1. File table and .gitignore block
 
-- [ ] 1.1 Add the rows `slices/archived/<slice>/ARCHIVED.md` and `slices/archived/<slice>/source.json` to `viewer/shared/skill-support/plans-files.ts` and to `viewer/shared/guidelines/plans-files.md`, and print the four deeper lines of design.md after the `slices/*/*` lines. Update `viewer/test/shared/plans-files.test.ts`. Verify: `node --test viewer/test/shared/plans-files.test.ts`
-- [ ] 1.2 Run `node viewer/scripts/sync-skill-logic.ts` to refresh the copies in the story skills. Extend `toolkit/tests/story/print-gitignore.test.mjs` with an archived slice that holds a `notes.md`, and an open slice whose status is unchanged. Verify: `node --test toolkit/tests/story/print-gitignore.test.mjs toolkit/tests/story/plans-files-writers.test.mjs`
-- [ ] 1.3 Docs task: modified `wiki/contributing/viewer/architecture/Data-Folder.md`: the new folder in the layout, its two committed files and the block lines. Verify: `python scripts/check_docs.py`
+- [x] 1.1 Add the rows `slices/archived/<slice>/ARCHIVED.md` and `slices/archived/<slice>/source.json` to `viewer/shared/skill-support/plans-files.ts` and to `viewer/shared/guidelines/plans-files.md`, and print the four deeper lines of design.md after the `slices/*/*` lines. Update `viewer/test/shared/plans-files.test.ts`. Verify: `node --test viewer/test/shared/plans-files.test.ts`
+- [x] 1.2 Run `node viewer/scripts/sync-skill-logic.ts` to refresh the copies in the story skills. Extend `toolkit/tests/story/print-gitignore.test.mjs` with an archived slice that holds a `notes.md`, and an open slice whose status is unchanged. Verify: `node --test toolkit/tests/story/print-gitignore.test.mjs toolkit/tests/story/plans-files-writers.test.mjs`
+- [x] 1.3 Docs task: modified `wiki/contributing/viewer/architecture/Data-Folder.md`: the new folder in the layout, its two committed files and the block lines. Verify: `python scripts/check_docs.py`
 
 ## 2. Finding a slice in both places
 
