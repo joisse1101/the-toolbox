@@ -167,7 +167,7 @@ def test_reader_brief_records_sources_hashes_and_commit():
     assert "Write `brief.md` in the working folder" in text
     assert "each fact names its source" in text
     assert "none is guessed" in text
-    assert "s.storyHash(x)" in text
+    assert "read-diagrams.mjs <backlog> --hashes feature" in text
     assert "`git rev-parse HEAD`, or `no repo`" in text
     assert "the list of files you read" in text
 
