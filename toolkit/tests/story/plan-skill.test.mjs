@@ -88,7 +88,7 @@ test('the design copies are saved after the read-back and before verify, bundled
   assert.match(step, /unresolved on this machine`? gets no copy\. Say \*\*once\*\* which artboards have no copy/);
   assert.match(step, /no file outside `<slice folder>\/designs\/`/);
   assert.match(step, /The folder is committed with the plan, except the `\.dc\.html` copies \(raw or flagged\)/);
-  assert.match(step, /deletes the folder after the pull request merges, and the copies stay in git history/);
+  assert.match(step, /deletes the folder in the same run that writes the wiki, after it copies the folder to a backup on this machine/);
   assert.doesNotMatch(step, /git-ignored/);
   assert.match(body, /The seven scripts/);
   assert.match(body, /`copies:` section with one line per artboard stem/);
