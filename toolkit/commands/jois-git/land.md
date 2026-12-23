@@ -1,8 +1,8 @@
 ---
 name: "JOIS: Land"
-description: Bring a stack of squash-merged PRs up to date after a merge - restack every PR above the merged one, check each restack with range-diff, tidy local branches and merged slices. Manual only; never merges.
+description: Bring a stack of squash-merged PRs up to date after a merge - restack every PR above the merged one, check each restack with range-diff, tidy local branches. Manual only; never merges.
 disable-model-invocation: true
-allowed-tools: Bash(git status:*), Bash(git fetch:*), Bash(git rebase:*), Bash(git range-diff:*), Bash(git rev-parse:*), Bash(git rev-list:*), Bash(git log:*), Bash(git merge-base:*), Bash(git ls-remote:*), Bash(git push:*), Bash(git merge:*), Bash(git branch:*), Bash(git switch:*), Bash(git cat-file:*), Bash(git remote get-url:*), Skill, Bash(gh repo view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(gh auth status:*), Bash(glab auth status:*), Bash(glab repo view:*), Bash(glab mr list:*), Bash(glab mr view:*), Bash(glab mr update:*)
+allowed-tools: Bash(git status:*), Bash(git fetch:*), Bash(git rebase:*), Bash(git range-diff:*), Bash(git rev-parse:*), Bash(git rev-list:*), Bash(git log:*), Bash(git merge-base:*), Bash(git ls-remote:*), Bash(git push:*), Bash(git merge:*), Bash(git branch:*), Bash(git switch:*), Bash(git cat-file:*), Bash(git remote get-url:*), Bash(gh repo view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(gh auth status:*), Bash(glab auth status:*), Bash(glab repo view:*), Bash(glab mr list:*), Bash(glab mr view:*), Bash(glab mr update:*)
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -11,8 +11,8 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\\\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*merge)|git(\.exe)?\s+push\b.*(--force(?!-with-lease=)|\s-[a-zA-Z]*[fd]|--delete|\s[+:]\S)') { [Console]::Error.WriteLine('land never merges (the user runs gh pr merge or glab mr merge) and never pushes with --force without a lease, with --delete, with -f or -d, or with a refspec that starts with + or a colon'); exit 2 }"
 metadata:
-  version: "1.1.0"
-  last_updated: "2026-12-07"
+  version: "1.2.0"
+  last_updated: "2026-12-23"
 ---
 
 # Land
@@ -21,7 +21,7 @@ Bring a stack of squash-merged PRs up to date after a merge.
 
 - A restack moves each PR above a merged one onto the default branch.
 - A range-diff check decides whether a restack needs the user's confirmation word.
-- A tidy-up then moves local `<default>`, deletes merged local branches and starts the cleanup of merged slices.
+- A tidy-up then moves local `<default>` and deletes merged local branches.
 - A run with nothing merged only reads, so `/loop <interval> /jois-git:land` can run it on a timer.
 
 ## Never
@@ -38,7 +38,6 @@ Bring a stack of squash-merged PRs up to date after a merge.
 - Never push before the check.
   - A branch is pushed only when every pair of its range-diff is unchanged, or after the user types the confirmation word.
 - Never leave a rebase half done: on a conflict run `git rebase --abort`.
-- Never delete a file of a slice. `/jois-code:archive cleanup` does that, and it asks.
 - Never run a command the user has not agreed to, beyond the pushes this file defines.
 
 ## Host
@@ -118,7 +117,7 @@ The two merge rows are for the user to run. The command never runs them.
    - `<old-base>` of a marked request is the last head commit of the landing that marked it.
    - A request above a marked one is part of the same restack.
    - Merged means merged on the host. A squash merge makes new commits, so `git merge-base --is-ancestor` says nothing about it, and only the last head commit of the landing is tested that way.
-   - When no request is marked, say that nothing merged, that nothing changes and that no push was made. Then skip to step 7. The tidy-up of step 8 acts only when there is something to tidy, and step 9 only names slices, so the run costs reads only.
+   - When no request is marked, say that nothing merged, that nothing changes and that no push was made. Then skip to step 7. The tidy-up of step 8 acts only when there is something to tidy, so the run costs reads only.
 3. **Plan.**
    - Order each marked chain from the lowest request to the highest.
    - For each request note `<old-head>`, which is `git rev-parse origin/<branch>`.
@@ -146,13 +145,13 @@ The two merge rows are for the user to run. The command never runs them.
    - Changed restack, with a new word:
      - Show the range-diff and publish nothing for that branch.
      - Stop the chain (see below).
-     - Name a common confirmation word that differs from your previous prompt's, say "Reply with <word> to push this restack, or tell me what to change." and end the turn after the summary of step 10.
+     - Name a common confirmation word that differs from your previous prompt's, say "Reply with <word> to push this restack, or tell me what to change." and end the turn after the summary of step 9.
      - After the word, redo steps 4 to 6 for that request and push it with the same lease form.
    - A request above a waiting request is not published before the lower one. It waits, and the same stop shows again on the next run until the user answers, because step 2 marks it again.
    - Stopping a chain: at the first wait, lease failure or conflict, stop that chain.
      - Put back every request of the chain that is not published yet, the stopped one and every one above it, as it was: run `git switch --detach` when it is checked out, then `git branch -f <branch> <old-head>`.
      - Requests already published below it stay as pushed. The next run meets the same state and makes the same stop.
-7. **Return.** Switch back to the branch noted in step 1 when it still exists, so that nothing after this step runs on a PR branch. Do this before the tidy-up and the slice cleanup, because archive commits on the branch it runs on.
+7. **Return.** Switch back to the branch noted in step 1 when it still exists, so that nothing after this step runs on a PR branch. Do this before the tidy-up.
 8. **Tidy local branches.**
    - Move local `<default>` only when `origin/<default>` is a fast-forward of it.
      - When `<default>` is checked out, run `git merge --ff-only origin/<default>`.
@@ -162,17 +161,7 @@ The two merge rows are for the user to run. The command never runs them.
      - Delete the local branch only when `git rev-parse <branch>` equals that commit. Use `git branch -D <branch>`, because a squash-merged branch is never an ancestor of `<default>` and `git branch -d` refuses it.
      - When the tip differs, the branch holds local commits that were never pushed. Keep it and name it.
      - Never delete the branch noted in step 1. Never delete a remote branch.
-9. **Clean merged slices.**
-   - Find the slices as Sources of a bullet in `/jois-git:update-pr` says: glob `**/slices/*/ARCHIVED.md`. Drop first every match whose path holds `.trees/`, `.scratch/`, `node_modules/`, `test/`, `tests/` or `sample/`, as `/jois-code:archive` does when it finds a slice.
-   - A slice qualifies when both hold:
-     - `git cat-file -e origin/<default>:<path>/ARCHIVED.md` succeeds, where `<path>` is the slice folder relative to the repository root.
-     - The folder still holds a file other than `ARCHIVED.md` and `source.json`.
-   - A reduced slice, one that holds only `ARCHIVED.md` and `source.json`, is skipped.
-   - Start the cleanup only when this run restacked or tidied something (a push, a retarget, a moved `<default>` or a deleted local branch). When it did none of these, only name the qualifying slices in one line and start nothing, so a run with nothing marked costs reads only.
-   - Otherwise, for each qualifying slice, start `/jois-code:archive cleanup <backlog>/<slice>` through the Skill tool.
-     - Archive still asks "Delete them" or "Keep them". The delete stays the user's decision.
-     - Delete no file of the slice yourself.
-10. **Summarize.**
+9. **Summarize.**
    - List what was restacked, what was pushed (each push with its lease and old head), and what was kept and why: a conflict, a moved remote, a changed pair waiting for the word, a diverged `<default>`, a branch with unpublished commits.
    - When nothing merged, say so in one line and that nothing changed.
    - Give the watcher line: `/loop <interval> /jois-git:land`. The user types it, and each run costs only reads when nothing merged.
