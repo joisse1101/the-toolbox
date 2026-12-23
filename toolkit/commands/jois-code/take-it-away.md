@@ -17,6 +17,7 @@ The plan is what the user and you agreed in this conversation, plus any text aft
 ## Rules
 
 - You write only under `openspec/changes/`. Never edit the project's code, commit, push or open a PR. The run you start at the end does the building and the commits.
+- Run each `openspec` and `git` command as its own call, with no loop, pipe or `&&`, so that the pre-approved tools match it.
 - Create changes with the `openspec` command-line tool. Do not start the propose skill or `/opsx:propose`, because it ends by stopping to wait for the user.
 - There is at most one stop for questions, "The check message". After it, ask nothing about the content of a change.
 
@@ -33,11 +34,14 @@ Run these before you write anything. Stop and name the reason when any of these 
 
 Split the plan into changes. A change is one piece that can be reviewed as one PR. Give each a kebab-case name.
 
-Show, in one message:
+As soon as the project checks pass, your next output is this message, written as reply text. It shows the changes, the run order and every open decision. Print it also when nothing is open and the plan already lists the changes, because it is the only time the user sees what will be built before it is built. No `openspec new change` call and no file write may come before it.
 
-- each change's name, scope in one sentence and the changes it needs;
-- the run order;
-- every open decision, with your recommended answer.
+```
+Changes, in run order:
+1. <name>: <scope in one sentence>. Needs: <names or none>
+
+Open decisions: <none, or each with your recommended answer>
+```
 
 A decision is open when the plan does not settle it and the answer changes scope, behaviour, compatibility or acceptance criteria. These are open decisions too:
 
@@ -50,9 +54,11 @@ When no decision is open, show the message and go on without waiting. When one i
 
 After the check message, pick a default for every further choice and log it (see "Decision log"). This also covers an artifact instruction that says to ask the user.
 
-1. For each change that has no folder, run `openspec new change "<name>"`.
+1. Check that the check message is already in your reply as text. When it is not, write it now, before any other tool call. Then, for each change that has no folder, run `openspec new change "<name>"`.
 2. Write the `proposal.md` of every change before any other artifact. Get the template and the rules with `openspec instructions proposal --change "<name>" --json`.
 3. Put a `Depends on:` line on its own line directly under the first heading of each proposal: the needed changes, separated by commas, or `none`.
+
+Write every file with the Write tool, not with a shell command, so that only `openspec/changes/` is pre-approved for writing.
 
 Never rewrite an artifact that exists. A rerun after an interruption writes only what is missing.
 
@@ -60,9 +66,9 @@ Never rewrite an artifact that exists. A rerun after an interruption writes only
 
 Take the changes in run order, and for each one:
 
-1. Run `openspec status --change "<name>" --json` and write every artifact the apply stage needs, in dependency order, each from `openspec instructions <artifact> --change "<name>" --json`.
+1. Run `openspec status --change "<name>" --json` and write every artifact it lists, the optional `design.md` too, in dependency order, each from `openspec instructions <artifact> --change "<name>" --json`.
 2. Follow the returned `instruction` and `template`, and apply `context` and `rules` without copying them into the file.
-3. Skip an artifact only when `status` reports it `skipped` or its own instruction says it does not apply.
+3. Skip an artifact only when `status` reports it `skipped`. A small change gets a short `design.md`, because archive stops to ask about a missing artifact, and nobody is there to answer.
 4. Read the artifacts of the changes it depends on first, and write its delta specs against them.
 5. Read the code, tests and docs the change touches before you write its design and tasks.
 
@@ -84,7 +90,7 @@ A change that still fails is left out of the run, and so is every change that de
 ## Handing over
 
 1. Say which changes are left out, if any.
-2. Print the line that resumes the run: `/jois-code:run changes <names>`, in run order.
+2. Before you start the run, print as text the line that resumes it: `/jois-code:run changes <names>`, in run order.
 3. Start `jois-code:run` with the Skill tool, in this session, with the argument `changes --approved <names>`, in run order. Never hand it to a subagent.
 4. After the run's summary, name the changes left out again.
 

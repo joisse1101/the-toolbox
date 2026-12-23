@@ -75,6 +75,9 @@ def test_check_message_asks_only_when_a_decision_is_open():
     assert "every open decision" in part
     assert "When no decision is open, show the message and go on without waiting" in part
     assert "write nothing until the user answers" in part
+    assert "Print it also when nothing is open" in part
+    assert "No `openspec new change` call and no file write may come before it" in part
+    assert "Changes, in run order:" in part
 
 
 def test_taken_name_is_an_open_decision():
@@ -93,12 +96,20 @@ def test_every_proposal_is_written_before_other_artifacts():
     part = _section("Writing the proposals")
     assert "Write the `proposal.md` of every change before any other artifact" in part
     assert "Never rewrite an artifact that exists" in part
+    assert "Check that the check message is already in your reply as text" in part
+    assert "as its own call" in _section("Rules")
     assert "`Depends on:`" in part
 
 
 def test_artifacts_come_from_the_openspec_tool():
     assert "Do not start the propose skill or `/opsx:propose`" in _section("Rules")
     assert "openspec instructions <artifact>" in _section("Writing the other artifacts")
+
+
+def test_no_artifact_is_left_out_for_archive_to_ask_about():
+    part = _section("Writing the other artifacts")
+    assert "the optional `design.md` too" in part
+    assert "Skip an artifact only when `status` reports it `skipped`." in part
 
 
 def test_dependencies_are_ones_the_run_accepts():
