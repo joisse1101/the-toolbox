@@ -1,5 +1,5 @@
-// The project config: a YAML file with `projectName` and one folder key, `codeBase` or `dataDir`. Load, validate and
-// default rules only; pure Node. The file is viewer/viewer.config.yaml unless VIEWER_CONFIG names another one. A
+// The project config: a YAML file with `projectName`, one folder key, `codeBase` or `dataDir`, and the Document editor's
+// optional `docsFolder`. Load, validate and default rules only; pure Node. The file is viewer/viewer.config.yaml unless VIEWER_CONFIG names another one. A
 // relative dataDir or codeBase is resolved against the folder that holds the config file. A codeBase's data folder is
 // `<codeBase>/.plans`.
 
@@ -7,24 +7,24 @@ import fs from 'node:fs';
 import path from 'node:path';
 import YAML from 'yaml';
 import { PLANS_DIR } from '#shared/storage/backlog-paths.ts';
-import { confineDir } from './project-folders.ts';
+import { confineDir, confineDocsFolder } from './project-folders.ts';
 import { codeOf, messageOf } from './errors.ts';
 import type { ProjectConfig, SavedProject } from '#shared/types.ts';
 
 export {
-  confineDir, confineCodeBase, checkFolder, checkCodeBase, initFolders, initCodeBase, copyData, copyToCodeBase, planCopy, planCopyToCodeBase, migrateOlderLayout,
+  confineDir, confineCodeBase, confineDocsFolder, checkFolder, checkCodeBase, initFolders, initCodeBase, copyData, copyToCodeBase, planCopy, planCopyToCodeBase, migrateOlderLayout,
 } from './project-folders.ts';
 
 // What a config file may hold once validateConfig has accepted it: every key is optional.
 type RawEntry = { name?: string; codeBase?: string; dataDir?: string };
-type RawConfig = { projectName?: string; codeBase?: string; dataDir?: string; projects?: RawEntry[] };
+type RawConfig = { projectName?: string; codeBase?: string; dataDir?: string; projects?: RawEntry[]; docsFolder?: string };
 // What saveConfig takes; the values come from the browser, so they are checked before use.
-export type ConfigChanges = { projectName?: unknown; dataDir?: unknown; codeBase?: unknown; addProject?: unknown; replaceActive?: unknown };
+export type ConfigChanges = { projectName?: unknown; dataDir?: unknown; codeBase?: unknown; addProject?: unknown; replaceActive?: unknown; docsFolder?: unknown };
 
 export const ROOT = path.resolve(import.meta.dirname, '..', '..', '..');
 export const DEFAULT_CONFIG_PATH = path.join(ROOT, 'viewer', 'viewer.config.yaml');
 export const DEFAULT_DATA_DIR = path.join(ROOT, 'viewer', 'data');
-export const KEYS = ['projectName', 'codeBase', 'dataDir', 'projects'];
+export const KEYS = ['projectName', 'codeBase', 'dataDir', 'projects', 'docsFolder'];
 const ENTRY_KEYS = ['name', 'codeBase', 'dataDir'];
 
 // The config file to read: VIEWER_CONFIG (relative to the working folder) or the default place.
@@ -51,6 +51,11 @@ export function validateConfig(raw: unknown, file = 'config'): RawConfig {
   }
   if ('codeBase' in obj && 'dataDir' in obj) throw new Error(`${file}: set only one of "codeBase" and "dataDir", found both`);
   if ('projects' in obj) validateProjects(obj.projects, file);
+  if ('docsFolder' in obj) {
+    if (typeof obj.docsFolder !== 'string') throw new Error(`${file}: "docsFolder" must be text`);
+    if (!obj.docsFolder.trim()) throw new Error(`${file}: "docsFolder" must not be empty`);
+    if (!path.isAbsolute(obj.docsFolder.trim())) throw new Error(`${file}: "docsFolder" must be an absolute path`);
+  }
   return obj as RawConfig; // every key was checked above
 }
 
@@ -77,7 +82,7 @@ function validateProjects(list: unknown, file: string): void {
 }
 
 // Reads the config. A missing file gives the defaults; a bad one throws naming the key or the file.
-// Returns { projectName, codeBase (absolute, or null), dataDir (absolute), configPath, exists }.
+// Returns { projectName, codeBase (absolute, or null), dataDir (absolute), docsFolder (absolute, or null), configPath, exists }.
 export function loadConfig({ file = configPath() }: { file?: string } = {}): ProjectConfig {
   const abs = path.resolve(file);
   let text: string | null = null;
@@ -107,7 +112,8 @@ export function loadConfig({ file = configPath() }: { file?: string } = {}): Pro
     projects.push({ name: '', codeBase, dataDir, synthetic: true });
     activeProject = projects.length - 1;
   }
-  return { projectName: raw.projectName ?? '', codeBase, dataDir, projects, activeProject, configPath: abs, exists: text !== null };
+  const docsFolder = raw.docsFolder === undefined ? null : path.resolve(raw.docsFolder.trim());
+  return { projectName: raw.projectName ?? '', codeBase, dataDir, docsFolder, projects, activeProject, configPath: abs, exists: text !== null };
 }
 
 // A saved entry as absolute paths: { name, codeBase (absolute or null), dataDir (the data folder: <codeBase>/.plans for a code base) }.
@@ -143,20 +149,29 @@ function checkNewCodeBase(value: unknown, abs: string): string {
   return dir;
 }
 
-// Saves `changes` ({ projectName?, dataDir?, codeBase? }) into the config file through the YAML document API, so comments the user
+function checkNewDocsFolder(value: unknown, abs: string, confine: Parameters<typeof confineDir>[1]): string {
+  validateConfig({ docsFolder: value }, abs);
+  const c = confineDocsFolder(value, confine);
+  if (!c.ok) throw new Error(c.reason);
+  return (value as string).trim(); // validateConfig above refused anything but text
+}
+
+// Saves `changes` ({ projectName?, dataDir?, codeBase?, docsFolder? }) into the config file through the YAML document API, so comments the user
 // wrote survive. Validates first and writes nothing when a value is refused. A new dataDir must be an absolute path that
 // passes confineDir and already exists (init or the copy creates it). A new codeBase must be an absolute path to an
 // existing folder (the server applies its own confinement first). Saving one folder key removes the other in the same
-// write, so the file never holds both. Returns the loaded config; throws an Error with the reason.
+// write, so the file never holds both. A new docsFolder must be an absolute path that passes confineDocsFolder; it changes
+// no other key. Returns the loaded config; throws an Error with the reason.
 export function saveConfig(changes: ConfigChanges, { file = configPath(), confine }: { file?: string; confine?: Parameters<typeof confineDir>[1] } = {}): ProjectConfig {
   const abs = path.resolve(file);
-  const next: { projectName?: unknown; dataDir?: string; codeBase?: string } = {};
+  const next: { projectName?: unknown; dataDir?: string; codeBase?: string; docsFolder?: string } = {};
   if (changes.projectName !== undefined) next.projectName = typeof changes.projectName === 'string' ? changes.projectName.trim() : changes.projectName;
   if (changes.dataDir !== undefined) next.dataDir = checkNewDataDir(changes.dataDir, abs, confine);
   if (changes.codeBase !== undefined) {
     if (changes.dataDir !== undefined) throw new Error('Save either a code base or a data folder, not both.');
     next.codeBase = checkNewCodeBase(changes.codeBase, abs);
   }
+  if (changes.docsFolder !== undefined) next.docsFolder = checkNewDocsFolder(changes.docsFolder, abs, confine);
   validateConfig(next, abs);
   // addProject: { codeBase | dataDir, name? } appended to the list; replaceActive: the active project's list entry takes the new path.
   let add: RawEntry | null = null;

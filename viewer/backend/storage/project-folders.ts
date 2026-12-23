@@ -10,6 +10,7 @@ import { writeBacklogFiles } from './backlog-files.ts';
 import { codeOf, messageOf } from './errors.ts';
 import { startingFiles } from './starting-files.ts';
 import { KIND_FILES, LEGACY_LEXICON_FILES, PLANS_DIR, listBacklogs, detectOlderLayout, validateBacklogName } from '#shared/storage/backlog-paths.ts';
+import { UNOPENABLE_FOLDER } from '#shared/docs/messages.ts';
 
 // What the confine functions take: the repository root, the environment and the home folder (tests set them).
 type ConfineOptions = { root?: string; env?: NodeJS.ProcessEnv; home?: string };
@@ -64,8 +65,22 @@ export function confineDir(dir: unknown, options: ConfineOptions = {}): Confined
   return confinePath(dir, options, { noun: 'data folder', allowViewerData: true });
 }
 
-// The shared rules; `noun` is the word the reasons use, `allowViewerData` the one repository exception.
-function confinePath(dir: unknown, { root = ROOT, env = process.env, home = os.homedir() }: ConfineOptions, { noun, allowViewerData }: { noun: string; allowViewerData: boolean }): Confined {
+// Decides whether the browser may link `dir` as the Document editor's folder of reports. Same rules as confineDir with no
+// viewer/data exception, and the folder must exist and be listable. Returns { ok: true, dir (real path) } or { ok: false, reason }.
+export function confineDocsFolder(dir: unknown, options: ConfineOptions = {}): Confined {
+  const c = confinePath(dir, options, { noun: 'reports folder', allowViewerData: false, unreadable: UNOPENABLE_FOLDER });
+  if (!c.ok) return c;
+  try {
+    fs.readdirSync(c.dir);
+  } catch {
+    return { ok: false, reason: UNOPENABLE_FOLDER }; // missing or unreadable: the user gets one message for both
+  }
+  return c;
+}
+
+// The shared rules; `noun` is the word the reasons use, `allowViewerData` the one repository exception, `unreadable` the
+// reason that replaces the system's message when the path cannot be read.
+function confinePath(dir: unknown, { root = ROOT, env = process.env, home = os.homedir() }: ConfineOptions, { noun, allowViewerData, unreadable }: { noun: string; allowViewerData: boolean; unreadable?: string }): Confined {
   if (typeof dir !== 'string' || !dir.trim()) return { ok: false, reason: 'The folder must not be empty.' };
   if (!path.isAbsolute(dir.trim())) return { ok: false, reason: 'The folder must be an absolute path.' };
   const real = realResolve(dir.trim());
@@ -83,7 +98,7 @@ function confinePath(dir: unknown, { root = ROOT, env = process.env, home = os.h
   try {
     if (!fs.statSync(real).isDirectory()) return { ok: false, reason: 'That path is a file, not a folder.' };
   } catch (err) {
-    if (codeOf(err) !== 'ENOENT' && codeOf(err) !== 'ENOTDIR') return { ok: false, reason: `Cannot read that path (${messageOf(err)}).` };
+    if (codeOf(err) !== 'ENOENT' && codeOf(err) !== 'ENOTDIR') return { ok: false, reason: unreadable ?? `Cannot read that path (${messageOf(err)}).` };
   }
   return { ok: true, dir: real };
 }

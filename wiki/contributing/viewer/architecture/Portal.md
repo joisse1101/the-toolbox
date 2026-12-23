@@ -1,10 +1,10 @@
 # Portal
 
-The portal is the viewer's server and web app. It shows and edits the backlog files in the data folder (see [Data Folder](Data-Folder.md)), and the story skills write suggestions, proposals and lexicon terms into the same files. The two meet only in those files.
+This page covers the viewer's server and web app, which hold two tools. The backlog portal shows and edits the backlog files in the data folder (see [Data Folder](Data-Folder.md)), and the story skills write suggestions, proposals and lexicon terms into the same files, so the portal and the skills meet only in those files. The [Document editor](#the-document-editor) shows the Markdown reports of a linked folder and only reads them.
 
 ## The server
 
-`viewer/backend/server.ts` uses only Node built-ins (no Express). It serves `viewer/frontend/dist/` and a small CSV file API.
+`viewer/backend/server.ts` uses only Node built-ins (no Express). It serves `viewer/frontend/dist/`, a small CSV file API and the [Document editor routes](#document-editor-routes).
 
 ### File API
 
@@ -30,6 +30,29 @@ The data folder's shared lexicon has its own routes, which name no backlog (see 
 The body is checked at entry and a bad shape, an unknown backlog or an empty `from` answers `400` (`refused`). For each other backlog the server rewrites its stories file (`user-stories.csv`), its `proposals.csv` and its `review.csv` (the last two sit in the backlog's `user-stories` folder) with `relinkBacklogText`, `relinkProposalsText` and `relinkReviewText` from `viewer/shared/backlog/relink-text.ts`. A missing proposals or review file is skipped and never created, and a file whose text does not change is not written. Each write goes to a temp file beside the target and is renamed over it, and the temp file is removed when that fails. The route counts as a write for the busy lock, so a switch of data folder is refused while it runs.
 
 The reply is `{ updated, failed }` (the `RelinkReply` type in `viewer/shared/types.ts`). `updated` lists the backlogs where at least one file was written. `failed` holds one `{ name, file, message }` per file that could not be read, rewritten or written, for example a file open in Excel or a review file that does not parse. A failed file does not stop the other files or backlogs. Empty `changes` answers `{ updated: [], failed: [] }` without reading any file.
+
+### Document editor routes
+
+The Document editor reads the Markdown reports of one folder that the user links. The linked folder is the optional `docsFolder` key of the viewer config (`viewer/viewer.config.yaml`): an absolute path, unlike `dataDir` and `codeBase`, which may be relative to the config file. It is saved through `saveConfig`, so the user's comments stay, and linking changes no other key. Code from before the key existed refuses it as unknown, so going back means deleting the line.
+
+| Route | Answer |
+| --- | --- |
+| `GET /api/docs` | `{ folder, status, reports }` (`DocsReply` in `viewer/shared/types.ts`). `folder` is `null` when none is linked, `status` is `unlinked`, `ok` or `unreadable`, and `reports` is a list of `{ name }`. |
+| `PUT /api/docs/folder` | Takes `{ dir }`, checks it, saves its real path and answers as `GET /api/docs`. It needs the same-origin header (`403` without it). |
+| `GET /api/docs/reports/<name>` | `{ name, content }` (`ReportReply`). |
+
+Another method on these paths answers `405` and another path under `/api/docs` answers `404`.
+
+`confineDocsFolder` in `viewer/backend/storage/project-folders.ts` checks a folder before it is linked. A refused folder answers `400` (`refused`) with the reason and saves nothing, so the earlier link stays. The folder rules are:
+
+- The path is absolute, and links are followed before the other rules.
+- It is not a drive root, a system folder or the home folder itself.
+- It does not lie inside the viewer's repository, and `viewer/data/` is no exception.
+- It exists, is a folder and can be listed.
+
+A linked folder that later cannot be opened keeps its path, and `GET /api/docs` answers `unreadable`.
+
+`viewer/backend/storage/report-files.ts` lists and reads the reports, and it never writes to the folder. A report is a file with the extension `.md`, in any letter case, directly in the folder, sorted by name. A file link counts only when its target lies inside the folder, so a link that leads outside is neither listed nor readable. A name with a path separator, or the name `..`, answers `400` (`invalid-name`), and a name that the list does not hold answers `404`.
 
 ### Settings routes
 
@@ -59,6 +82,7 @@ Each tool and each tab has its own address, so a bookmark, a reload and the brow
 - `/backlog` redirects to `/backlog/editor`.
 - `/backlog/:tab` is the backlog tool (`viewer/frontend/src/tools/backlog/BacklogTool.tsx`). The tabs are `editor`, `stories`, `graph`, `proposed`, `lexicon`, `review` and `settings`, listed in `viewer/frontend/src/tools/backlog/tabs.ts`.
 - `/backlog-portal/*` redirects to `/backlog`, so an old bookmark still works.
+- `/docs-editor` is the Document editor (`viewer/frontend/src/tools/docs-editor/DocsEditorTool.tsx`). Its Documents and Settings tabs share the address, `?report=` names the open report, and a deeper path is Not Found.
 - Any other address shows the Not Found page (`viewer/frontend/src/app/NotFoundPage.tsx`).
 
 The open tab comes only from the address. `resolveTab` in `viewer/frontend/src/tools/backlog/tabs.ts` turns the address's tab into the tab to show: it gives `settings` when no backlog is open, `editor` in place of `review` when there is no review file, and nothing (the Not Found page) for a name that is not a tab. `useTab` in `viewer/frontend/src/tools/backlog/shell/useTab.ts` waits until the backlog and the review file have been read, so a reload on `/backlog/review` does not fall back before the review file is known. When the resolved tab differs from the address, it replaces the address without adding a history entry, so Back does not return to an address that cannot be shown. Choosing a tab adds a history entry.
@@ -68,8 +92,9 @@ The open tab comes only from the address. `resolveTab` in `viewer/frontend/src/t
 `viewer/frontend/src/` is grouped by tool and by feature:
 
 - `app/` holds the route list, the home page and the Not Found page.
-- `shared/` holds what every tool may use: `ui/` (components), `hooks/`, `lib/` (pure logic), `api/` (the file API client) and `style.css`.
+- `shared/` holds what every tool may use: `ui/` (components), `hooks/`, `lib/` (pure logic), `api/` (the API clients) and `style.css`.
 - `viewer/frontend/src/tools/backlog/` holds the backlog tool: `BacklogTool.tsx` (the top component), `tabs.ts`, `backlog.css`, `shell/` (header, file bar, tab state, backlog and project state, shortcuts), `shared/` (code several backlog features use, such as `StoryList.tsx` and `story-form/`) and `features/<feature>/` (one folder per tab: `editor`, `stories`, `graph`, `proposed`, `lexicon`, `review`, `settings`).
+- `viewer/frontend/src/tools/docs-editor/` holds the Document editor in one folder, with its styles in `docs-editor.module.css`.
 
 The linter (`npm run lint`, rules in `viewer/eslint.config.mjs`) enforces three import rules inside the frontend:
 
@@ -81,17 +106,18 @@ Code that two backlog features need goes in `viewer/frontend/src/tools/backlog/s
 
 The server sends `viewer/frontend/dist/index.html` for any path that is not under `/api/` and whose last segment has no file extension, so a reload or a bookmark on `/backlog/graph` loads the app and the router takes over. A path with an extension that has no file in `dist/` answers `404`, so a missing script or style file is not hidden behind the page. `staticTarget` in `viewer/backend/server.ts` makes this choice. The `VIEWER_DIST_DIR` environment variable points the server at another dist folder, which the static-file test uses.
 
-`viewer/frontend/src/shared/api/files.ts` is the API client. `createFileStore(kind)` gives `list`, `read`, `create`, `write`, `rename` and `openFolder`, with the backlog named without `.csv`. `viewer/frontend/src/shared/style.css` holds the common styles.
+`viewer/frontend/src/shared/api/files.ts` is the API client. `createFileStore(kind)` gives `list`, `read`, `create`, `write`, `rename` and `openFolder`, with the backlog named without `.csv`. `viewer/frontend/src/shared/api/docs.ts` holds the Document editor's three calls and reuses the request and error handling of `files.ts`. `viewer/frontend/src/shared/style.css` holds the common styles.
 
 ### Design scales
 
-`viewer/frontend/src/shared/style.css` defines the design scales as CSS variables in `:root`, so the home page and the backlog tool share them. `viewer/frontend/src/tools/backlog/backlog.css` uses the names and holds no one-off font size.
+`viewer/frontend/src/shared/style.css` defines the design scales as CSS variables in `:root`, so the home page and both tools share them. `viewer/frontend/src/tools/backlog/backlog.css` and `viewer/frontend/src/tools/docs-editor/docs-editor.module.css` use the names and hold no one-off font size.
 
 - Type: `--text-xs` 12px, `--text-sm` 14px, `--text-md` 16px, `--text-lg` 20px, `--text-xl` 24px. Sizes are in `px`, never `em`, and no text is below 12px or lighter than weight 400.
 - Spacing: `--space-1` to `--space-6`, which are 4, 8, 12, 16, 24 and 32px.
 - Radius: `--radius-sm`, `--radius-md` and `--radius-full`. The older `--radius` is the medium one.
 - Shadow: `--shadow-1` to `--shadow-4`.
 - Colour: a grey ramp `--grey-50` to `--grey-900` and an accent ramp `--accent-100` to `--accent-900` (five shades). The named colours (`--bg`, `--surface`, `--text`, `--muted`, `--border`, `--accent` and the warning and error ones) keep their names and pick from the ramps; the dark theme overrides them in a `prefers-color-scheme` block.
+- Placeholder: `--ph-bg`, `--ph-text` and `--ph-border` mark an unfilled placeholder in a report, with dark text on yellow in both themes.
 - States: `--accent-tint` is the selected-row background, `--hover-bg` the hover fill, `--disabled-bg`, `--disabled-text` and `--disabled-border` the disabled look (flat grey, no opacity, no hover change), and `--focus-ring` the one focus ring every control uses.
 - Layout: `--page-max` (1600px) is the widest the content grows; above it the page is centred.
 
@@ -99,7 +125,7 @@ Text, muted, placeholder and disabled colours keep at least 4.5:1 contrast with 
 
 ### The backlog portal
 
-`viewer/frontend/src/tools/backlog/` is the only tool so far. These parts are worth knowing:
+`viewer/frontend/src/tools/backlog/` holds the backlog portal. These parts are worth knowing:
 
 - `viewer/frontend/src/tools/backlog/features/graph/graph.ts` lays out the dependency graph for the Graph tab. `groupStories` folds the stories into features or epics for the Features and Epics levels, which are read-only and reuse `layoutGraph`.
 - `viewer/frontend/src/tools/backlog/shell/useBacklog.ts` holds the reducer state, and `viewer/frontend/src/shared/hooks/useAutosave.ts` saves after a delay and retries on failure, for example when the file is locked in Excel. For the backlog it also keeps the stories on disk as a baseline, and after each write it queues a `POST /api/relink` job with the save's ID changes (`viewer/frontend/src/shared/lib/relink-queue.ts` runs the jobs in order and retries only the backlogs that failed), so the status stays saving or failed until the other backlogs are updated.
@@ -134,7 +160,7 @@ The key handler skips a key when `ignoresKey` in `viewer/frontend/src/tools/back
 
 ### Tab header, empty state and primary buttons
 
-Every tab starts with `viewer/frontend/src/shared/ui/TabHeader.tsx`: the title on the left and the tab's actions on the right. A tab with nothing to show renders `viewer/frontend/src/shared/ui/EmptyState.tsx` once, with a title, one line of help and, where it applies, one action (Add story on an empty Proposed tab, Clear filters on an empty Stories search). The toolbar that needs rows, such as accept and delete on the Proposed tab, is hidden while the state shows.
+Every backlog tab starts with `viewer/frontend/src/shared/ui/TabHeader.tsx`: the title on the left and the tab's actions on the right. A tab with nothing to show renders `viewer/frontend/src/shared/ui/EmptyState.tsx` once, with a title, one line of help and, where it applies, one action (Add story on an empty Proposed tab, Clear filters on an empty Stories search). The Document editor uses it too, and passes a form or more buttons as its children. The toolbar that needs rows, such as accept and delete on the Proposed tab, is hidden while the state shows.
 
 Each view has at most one primary-styled button. Per-item buttons repeated down a list, the Apply on a review suggestion and on a lexicon suggestion, are plain buttons.
 
@@ -174,6 +200,28 @@ Skill sessions use the new folder once they are restarted. The FileBar shows a n
 ### Lexicon tab
 
 `viewer/frontend/src/tools/backlog/features/lexicon/LexiconTab.tsx` works with `viewer/frontend/src/tools/backlog/features/lexicon/useLexicon.ts`, which reuses `useAutosave` through its `serialize` option. An existing term saves when a field is left, and a refused change stays on screen with the reason. `useLexicon` and `useLexiconSuggestions` read the data folder's shared files, so every backlog shows the same terms. While the merge waits, `useLexiconMerge.ts` holds the plan and `LexiconMergePanel.tsx` replaces the term list and form; the pure check that every conflict has a choice is `merge-choices.ts`.
+
+## The Document editor
+
+`DocsEditorTool.tsx` chooses the screen: no folder linked, a folder that cannot be opened, a change of folder, or the Documents and Settings tabs. It also moves the keyboard focus when a screen change removes the focused control. Every path in this section is under `viewer/frontend/src/tools/docs-editor/` unless it says otherwise.
+
+### Folder and report hooks
+
+`useDocsFolder.ts` reads the linked folder and its list of reports on load, on Refresh and when the page becomes visible again. It numbers its requests and drops an older answer, so a slow read cannot undo a newer link.
+
+`useReport.ts` reads the open report, then reads it again 3 seconds after each answer while the page is visible, so two reads never overlap. An answer for a report that is no longer open is ignored. The server is polled because `fs.watch` is unreliable for editors that replace a file. What to show after a read is decided by the pure function `afterRead` in `report-reload.ts`: a failed read keeps the last text of the same report with the reason, and an unchanged answer returns the same object, so the page is not rendered again and does not scroll. `viewer/test/frontend/report-reload.test.ts` covers it.
+
+### The open report
+
+`DocumentsTab.tsx` takes the open report from `?report=`. With none, the first report of the list opens and is written into the address without a history entry, while choosing a report adds one. A name that the list does not hold shows a message and is not requested. Another report starts at its top, and a report chosen in the list is brought into view once it has answered, because the columns stack on a narrow screen.
+
+### Rendering a report
+
+`report-markdown.ts` turns the text into React elements and the outline, as [Logic Layer](Logic-Layer.md) describes. For the page it also does the following:
+
+- Only `http:`, `https:`, `mailto:` and `#` links are active, because a relative address would open the Not Found page.
+- Report headings render one level down, because the page has its own level 1 heading.
+- Each table and code block can be focused, so the keyboard can scroll one that is too wide.
 
 ## Adding a tool
 

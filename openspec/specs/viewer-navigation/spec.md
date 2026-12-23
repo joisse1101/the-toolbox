@@ -7,7 +7,7 @@ Gives every viewer tool and tab its own address, so a reload, the back button or
 ## Requirements
 
 ### Requirement: Each tool and tab has an address
-The viewer SHALL show its home page at `/` and its backlog tool at `/backlog`. Each backlog tab SHALL have the address `/backlog/<tab>`, where `<tab>` is `editor`, `stories`, `graph`, `proposed`, `lexicon`, `review` or `settings`. `/backlog` SHALL show the Editor tab and change the address to `/backlog/editor`.
+The viewer SHALL show its home page at `/`, its backlog tool at `/backlog` and its Document editor at `/docs-editor`. Each backlog tab SHALL have the address `/backlog/<tab>`, where `<tab>` is `editor`, `stories`, `graph`, `proposed`, `lexicon`, `review` or `settings`. `/backlog` SHALL show the Editor tab and change the address to `/backlog/editor`.
 
 #### Scenario: Open a tab by address
 - **WHEN** the user opens `/backlog/graph` with a backlog open
@@ -19,7 +19,7 @@ The viewer SHALL show its home page at `/` and its backlog tool at `/backlog`. E
 
 #### Scenario: Home lists the tools
 - **WHEN** the user opens `/`
-- **THEN** the home page lists the backlog tool, and choosing it opens `/backlog`
+- **THEN** the home page lists the backlog tool and the Document editor, and choosing one opens `/backlog` or `/docs-editor`
 
 ### Requirement: The address follows the chosen tab
 Choosing a tab, by mouse or keyboard, SHALL change the address to that tab's address and add a history entry. Back and forward SHALL move between the tabs visited, and a reload SHALL show the tab in the address.
@@ -76,3 +76,25 @@ For a GET or HEAD request, the server SHALL send `index.html` when the path is n
 #### Scenario: Unknown API route
 - **WHEN** the browser requests `/api/nothing`
 - **THEN** the server answers 404 and does not send `index.html`
+
+### Requirement: The viewer is named Toolbox
+The home page, the Not Found page and the browser title of both SHALL read "Toolbox".
+
+#### Scenario: Home title
+- **WHEN** the user opens `/`
+- **THEN** the page heading and the browser title read "Toolbox"
+
+#### Scenario: Return from a tool
+- **WHEN** the user goes from a tool back to the home page
+- **THEN** the browser title reads "Toolbox"
+
+### Requirement: The Document editor has one address
+The viewer SHALL show the Document editor at `/docs-editor`. Its Documents and Settings tabs SHALL share that path, and the open report SHALL be named in the address's query.
+
+#### Scenario: Open from the home page
+- **WHEN** the user chooses the Document editor card on the home page
+- **THEN** the address becomes `/docs-editor` and the Documents tab is shown
+
+#### Scenario: Unknown address below the tool
+- **WHEN** the user opens `/docs-editor/nonsense`
+- **THEN** the Not Found page is shown with a link to `/`

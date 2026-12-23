@@ -134,6 +134,7 @@ export interface ProjectConfig {
   projectName: string;
   codeBase: string | null;
   dataDir: string;
+  docsFolder: string | null; // the folder of reports linked in the Document editor
   projects: SavedProject[];
   activeProject: number;
   configPath: string;
@@ -176,6 +177,24 @@ export interface LexiconMergeReply {
   written: string[];
   renamed: LexiconMergeRenamed[];
   failed: LexiconMergeFailure[];
+}
+
+// The reply of GET /api/docs and PUT /api/docs/folder (backend/server.ts): the linked folder (`null` when none is linked) and
+// its reports, sorted by name. `reports` is empty unless `status` is `ok`.
+export type DocsStatus = 'unlinked' | 'ok' | 'unreadable';
+export interface ReportEntry {
+  name: string;
+}
+export interface DocsReply {
+  folder: string | null;
+  status: DocsStatus;
+  reports: ReportEntry[];
+}
+
+// The reply of GET /api/docs/reports/<name> (backend/server.ts).
+export interface ReportReply {
+  name: string;
+  content: string;
 }
 
 // The body of an error reply (backend/server.ts).

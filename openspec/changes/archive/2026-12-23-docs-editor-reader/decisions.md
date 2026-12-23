@@ -1,0 +1,3 @@
+- run: a report named like `q3..final.md` was listed but could not be opened | refuse only a path separator and the name `..`, or stop listing such files | refuse only a path separator and the name `..` | a name must match a list entry, so dots inside it cannot leave the folder, and the spec was made precise
+- archive: which change to archive | docs-editor-reader | docs-editor-reader | the run named it
+- archive: sync the delta specs into the main specs | sync or skip | sync | run mode syncs without asking
