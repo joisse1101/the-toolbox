@@ -10,10 +10,10 @@
 
 ## 2. Server
 
-- [ ] 2.1 Add the comment routes and `POST /api/docs/open` to viewer/backend/server.ts, with the handlers in a new module under viewer/backend/ and the reply types in viewer/shared/types.ts. Correct the comments in server.ts and report-files.ts that call the folder read-only. Verify with a new test file viewer/test/backend/server-docs-comments.test.ts: each route, the missing header, an unlisted report, a comment that is gone, each refusal code, a broken file left as it was, and reports that are unchanged after every call. Replace the folder opener with a stub in the test, as `setFolderDialog` does for the dialog.
-- [ ] 2.2 Keep the comments file out of git before each write. Verify in the same test file with temp git repositories: no repository, not ignored, already ignored, tracked, and a folder below the repository's root whose root `.gitignore` stays unchanged.
-- [ ] 2.3 Change the Purpose in openspec/specs/report-reader/spec.md from "without the viewer ever changing the folder" to "without the viewer ever changing a report". Verify with `openspec validate --specs`.
-- [ ] 2.4 Docs task: modified wiki/contributing/viewer/architecture/Portal.md (the routes, the refusal codes, the two files the viewer may write in the linked folder). Verify with `python scripts/check_docs.py`.
+- [x] 2.1 Add the comment routes and `POST /api/docs/open` to viewer/backend/server.ts, with the handlers in a new module under viewer/backend/ and the reply types in viewer/shared/types.ts. Correct the comments in server.ts and report-files.ts that call the folder read-only. Verify with a new test file viewer/test/backend/server-docs-comments.test.ts: each route, the missing header, an unlisted report, a comment that is gone, each refusal code, a broken file left as it was, and reports that are unchanged after every call. Replace the folder opener with a stub in the test, as `setFolderDialog` does for the dialog.
+- [x] 2.2 Keep the comments file out of git before each write. Verify in the same test file with temp git repositories: no repository, not ignored, already ignored, tracked, and a folder below the repository's root whose root `.gitignore` stays unchanged.
+- [x] 2.3 Change the Purpose in openspec/specs/report-reader/spec.md from "without the viewer ever changing the folder" to "without the viewer ever changing a report". Verify with `openspec validate --specs`.
+- [x] 2.4 Docs task: modified wiki/contributing/viewer/architecture/Portal.md (the routes, the refusal codes, the two files the viewer may write in the linked folder). Verify with `python scripts/check_docs.py`.
 
 ## 3. The skill
 

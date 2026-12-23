@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Lets the user link a folder of Markdown reports and read each one, rendered, safe and up to date, without the viewer ever changing the folder.
+Lets the user link a folder of Markdown reports and read each one, rendered, safe and up to date, without the viewer ever changing a report.
 
 ## Requirements
 

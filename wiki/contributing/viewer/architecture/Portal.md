@@ -1,6 +1,6 @@
 # Portal
 
-This page covers the viewer's server and web app, which hold two tools. The backlog portal shows and edits the backlog files in the data folder (see [Data Folder](Data-Folder.md)), and the story skills write suggestions, proposals and lexicon terms into the same files, so the portal and the skills meet only in those files. The [Document editor](#the-document-editor) shows the Markdown reports of a linked folder and only reads them.
+This page covers the viewer's server and web app, which hold two tools. The backlog portal shows and edits the backlog files in the data folder (see [Data Folder](Data-Folder.md)), and the story skills write suggestions, proposals and lexicon terms into the same files, so the portal and the skills meet only in those files. The [Document editor](#the-document-editor) shows the Markdown reports of a linked folder. It only reads the reports, and it keeps the comments on them in a file beside them.
 
 ## The server
 
@@ -40,6 +40,15 @@ The Document editor reads the Markdown reports of one folder that the user links
 | `GET /api/docs` | `{ folder, status, reports }` (`DocsReply` in `viewer/shared/types.ts`). `folder` is `null` when none is linked, `status` is `unlinked`, `ok` or `unreadable`, and `reports` is a list of `{ name }`. |
 | `PUT /api/docs/folder` | Takes `{ dir }`, checks it, saves its real path and answers as `GET /api/docs`. It needs the same-origin header (`403` without it). |
 | `GET /api/docs/reports/<name>` | `{ name, content }` (`ReportReply`). |
+| `GET /api/docs/comments` | `{ status, comments }` for all reports of the folder (`CommentsReply`). `status` is `ok` or `unreadable`; an unreadable file gives an empty list and the reason as `message`. |
+| `POST /api/docs/comments` | Takes `{ report, quote, heading, before, after, text }` and adds a comment to a listed report. |
+| `PATCH /api/docs/comments/<id>` | Takes `{ text }` or `{ status }`, where `status` is `open` or `resolved`. |
+| `DELETE /api/docs/comments/<id>` | Deletes a comment. |
+| `POST /api/docs/comments/<id>/replies` | Takes `{ text }` and adds a reply. |
+| `PATCH /api/docs/comments/<id>/replies/<reply id>` | Takes `{ text }` and changes the user's own reply. |
+| `DELETE /api/docs/comments/<id>/replies/<reply id>` | Deletes the user's own reply. |
+| `POST /api/docs/comments/resolve-addressed` | Takes `{ report }` and resolves its addressed comments. |
+| `POST /api/docs/open` | Opens the linked folder in the file explorer and answers `{ ok: true }`. It takes no path. |
 
 Another method on these paths answers `405` and another path under `/api/docs` answers `404`.
 
@@ -53,6 +62,29 @@ Another method on these paths answers `405` and another path under `/api/docs` a
 A linked folder that later cannot be opened keeps its path, and `GET /api/docs` answers `unreadable`.
 
 `viewer/backend/storage/report-files.ts` lists and reads the reports, and it never writes to the folder. A report is a file with the extension `.md`, in any letter case, directly in the folder, sorted by name. A file link counts only when its target lies inside the folder, so a link that leads outside is neither listed nor readable. A name with a path separator, or the name `..`, answers `400` (`invalid-name`), and a name that the list does not hold answers `404`.
+
+### Comment routes
+
+Every comment route except `GET /api/docs/comments`, and `POST /api/docs/open`, needs the same-origin header. `viewer/backend/storage/report-comments.ts` handles the comment requests. The rules of what may happen to a comment are in `viewer/shared/docs/comments.ts`, and the file is read and written by `viewer/shared/skill-support/comments-file.ts`, which the doc comments skill shares.
+
+A write reads the file again, changes only the comments it is about and answers as `GET /api/docs/comments`. It also sets `gitTracked: true` when git tracks the comments file. A request that fails answers one of these:
+
+| Status | Code | When |
+| --- | --- | --- |
+| `400` | `invalid-body` | The body is not a JSON object, a field is not text, a comment, reply or quote is blank, `status` is another value, or a comment `PATCH` does not hold exactly one of `text` and `status`. `before` and `after` are not refused for length but cut to 40 characters. |
+| `403` | `forbidden` | The same-origin header is missing. |
+| `404` | `not-found` | No folder is linked, the report of a new comment is not listed, or the comment or reply is gone. |
+| `409` | `comments-unreadable` | The comments file cannot be read, is not valid or leads outside the folder. The file is left as it is. |
+| `409` | `not-open` | A change to the text of a comment, or a delete, when the comment is not open. |
+| `409` | `not-yours` | A change to one of Claude's replies. |
+| `500` | `ignore-failed` | Git could not be told to ignore the file. The comment is not saved. |
+
+The viewer may write two files in the linked folder, both directly in it, and only for a change to a comment:
+
+- `.doc-comments.json` holds the comments of all reports.
+- `.gitignore` gets the line `/.doc-comments.json` when the folder lies in a git repository that neither ignores nor tracks the file.
+
+The `.gitignore` of the repository root is not changed when the linked folder lies below it, and a `.gitignore` that is a link is refused. Because git ignores the comments file, the comments are lost when the folder is deleted.
 
 ### Settings routes
 
