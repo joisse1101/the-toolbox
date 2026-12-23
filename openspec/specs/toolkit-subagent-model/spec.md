@@ -33,11 +33,15 @@ The rule SHALL tell Claude to pass `model: sonnet` on every Agent call, to pass 
 - **THEN** the rule SHALL NOT stop Claude from passing that model
 
 ### Requirement: Headless sessions are narrowed and pinned
-The rule SHALL tell Claude to start a headless session (`claude -p`) with `--model sonnet`, `--disable-slash-commands` and `--strict-mcp-config`, and to name the tools it needs with `--allowedTools`. It SHALL NOT tell Claude to use `--bare`, because `--bare` reads no login and needs an API key.
+The rule SHALL tell Claude to start a headless session (`claude -p`) with `--model sonnet`, `--disable-slash-commands` and `--strict-mcp-config`, and to name the tools it needs with `--allowedTools`. It SHALL NOT tell Claude to use `--bare`, because `--bare` reads no login and needs an API key. The one exception SHALL be a slice session that `/jois-code:run-slices` starts: it keeps its skills and uses the model that command names.
 
 #### Scenario: Headless run
 - **WHEN** Claude starts a headless session
 - **THEN** the rule SHALL direct it to include `--model sonnet`, `--disable-slash-commands` and `--strict-mcp-config`
+
+#### Scenario: Slice session
+- **WHEN** `/jois-code:run-slices` starts the session of a slice
+- **THEN** the rule SHALL allow it to start without `--disable-slash-commands` and with the model that command names
 
 ### Requirement: Ordinary delegated work goes to the worker agent
 The rule SHALL tell Claude to use the `jois-worker` agent for ordinary delegated work, and to use `general-purpose` only when the task needs the Skill tool. It SHALL keep the instruction that a subagent that can write files appends a progress line to `.scratch/agents/<agent>.log`, by pointing to `jois-env-stay-in-repo`.

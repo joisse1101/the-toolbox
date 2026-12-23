@@ -7,7 +7,7 @@ Turns a plan that the user and Claude agreed in the conversation into OpenSpec c
 ## Requirements
 
 ### Requirement: Only the user starts take-it-away
-The command `/jois-code:take-it-away` SHALL be started only by the user. It SHALL take its plan from the conversation, and any text after the command SHALL count as part of that plan. It SHALL push nothing and open no PR.
+The command `/jois-code:take-it-away` SHALL be started only by the user. It SHALL take its plan from the conversation, and any text after the command SHALL count as part of that plan, unless its first word is `slices`. It SHALL push nothing and open no PR.
 
 #### Scenario: Hidden from Claude
 - **WHEN** the front matter of the command file is read
@@ -16,6 +16,10 @@ The command `/jois-code:take-it-away` SHALL be started only by the user. It SHAL
 #### Scenario: No plan in the conversation
 - **WHEN** the user runs the command in a new session with no text after it
 - **THEN** it says to agree a plan first and writes nothing
+
+#### Scenario: Slices word hands over
+- **WHEN** the user runs `/jois-code:take-it-away slices habits`
+- **THEN** the command writes no OpenSpec change and starts `jois-code:run-slices` with the argument `habits`
 
 ### Requirement: Take-it-away checks the project first
 Before it writes anything, the command SHALL stop and name the reason when the project has no OpenSpec root, when the apply, verify or archive stage or `jois-code:run` cannot be started in this session, or when the working tree holds an edit or an untracked file outside `openspec/changes/`.

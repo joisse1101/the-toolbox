@@ -1,0 +1,2 @@
+- archive: which change to archive | the active changes | run-several-slices | named in the run command
+- archive: sync the delta specs into the main specs | sync, archive without syncing | sync | the default of run mode
