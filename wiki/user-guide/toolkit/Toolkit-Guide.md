@@ -151,7 +151,7 @@ The [Benchmark](../../contributing/toolkit/Benchmark.md) page explains cases, ar
 
 ## Where the numbers come from
 
-The counts on this page were read from a listing of each folder, not from the READMEs. The ten skills, twenty commands, seventeen rules and eleven agents are every entry in `toolkit/skills/`, `toolkit/commands/`, `toolkit/rules/` and `toolkit/agents/`.
+The counts on this page were read from a listing of each folder, not from the READMEs. The eleven skills, twenty commands, seventeen rules and eleven agents are every entry in `toolkit/skills/`, `toolkit/commands/`, `toolkit/rules/` and `toolkit/agents/`.
 
 ## The protect scripts and the launcher
 
