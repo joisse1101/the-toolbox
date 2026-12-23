@@ -2,6 +2,13 @@
 
 ## ADDED Requirements
 
+### Requirement: Archive stages only its own paths
+Archive SHALL stage by explicit path the wiki pages, the root `CLAUDE.md` when it added a routing row, the slice's `ARCHIVED.md` and `source.json`, and the deletion of each tracked working file. It SHALL NOT stage an ignored file.
+
+#### Scenario: Another file in the slice folder
+- **WHEN** the slice folder also holds `notes.md`
+- **THEN** archive's commit does not include it
+
 ### Requirement: Archive reduces the slice in the same run
 After the docs check passes and `ARCHIVED.md` is written and read back, archive SHALL delete the working files present and the `designs/` folder, in run mode and by hand, without asking. It SHALL keep `ARCHIVED.md`, `source.json` and any other file or folder, naming each one kept, and SHALL NOT edit a story. It SHALL have no cleanup mode.
 
@@ -42,7 +49,7 @@ Before a working file is deleted it SHALL be copied to a backup inside the repos
 ## MODIFIED Requirements
 
 ### Requirement: Archive commits its pages by itself
-Archive SHALL stage by explicit path the wiki pages, the root `CLAUDE.md` when it added a routing row, the slice's `ARCHIVED.md` and `source.json`, and the deletion of each tracked working file, as one concern. After the docs check passes it SHALL commit them without a confirmation word as `docs(wiki): archive <backlog>/<slice>`, creating a feature branch first on a protected branch. It SHALL NOT push or stage an ignored file, and SHALL end with a count of pages added, replaced, unchanged and skipped.
+After the docs check passes, archive SHALL commit what it wrote and deleted as one concern, `docs(wiki): archive <backlog>/<slice>`, without a confirmation word, creating a feature branch first on a protected branch. It SHALL NOT push, and SHALL end with a count of pages added, replaced, unchanged and skipped.
 
 #### Scenario: Commits on a feature branch
 - **WHEN** the pages are written and checked on branch `feat/streaks`

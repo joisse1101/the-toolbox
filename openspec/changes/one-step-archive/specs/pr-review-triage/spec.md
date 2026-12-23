@@ -3,7 +3,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Triage takes one PR and finds its slice
-The command `/jois-code:triage` SHALL take an optional PR number, and without one SHALL use the open PR of the current branch. It SHALL find the slice from the slice blocks of the PR body's Scope subsection, else from the slice folders whose commits are on the branch. When it cannot settle exactly one slice, it SHALL ask the user and read no comment before the answer. For a reduced slice (only `ARCHIVED.md` and `source.json`) it SHALL restore the working files from the backup, and stop when there is no backup.
+The command `/jois-code:triage` SHALL take an optional PR number, and without one SHALL use the open PR of the current branch. It SHALL find the slice from the slice blocks of the PR body's Scope subsection, else from the slice folders whose commits are on the branch. When it cannot settle exactly one slice, it SHALL ask the user and read no comment before the answer.
 
 #### Scenario: PR number given
 - **WHEN** the user runs `/jois-code:triage 12` and the body of PR 12 has a Scope block headed `streaks`
@@ -30,6 +30,13 @@ The command `/jois-code:triage` SHALL take an optional PR number, and without on
 - **THEN** triage says the working files are gone and writes nothing
 
 ## ADDED Requirements
+
+### Requirement: Triage restores a reduced slice
+For a reduced slice (only `ARCHIVED.md` and `source.json`) triage SHALL restore the working files from the backup before it sorts any comment. When there is no backup it SHALL say the working files are gone, write nothing and stop.
+
+#### Scenario: Earlier answers come back
+- **WHEN** the backup holds `review-comments.md` from an earlier round
+- **THEN** triage does not sort those comments again
 
 ### Requirement: Triage removes restored files when no work is left
 When triage restored a slice, it SHALL remove the working files again, backing them up first, once no entry of `review-comments.md` is `open` or `proposed` and no reply waits for the confirmation word. Otherwise it SHALL keep them and say the next archive removes them.
