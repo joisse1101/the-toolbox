@@ -18,7 +18,7 @@ export default function HomePage() {
           <Link to="/docs-editor">
             <div className="card">
               <strong>Document editor</strong>
-              Read rendered Markdown reports from a folder on this computer, comment on their text and hand the comments to Claude.
+              Read rendered Markdown reports from a folder on this computer, comment on their text, hand the comments to Claude and fill their placeholders with values that stay in this browser.
             </div>
           </Link>
         </li>

@@ -1,6 +1,6 @@
 # Portal
 
-This page covers the viewer's server and web app, which hold two tools. The backlog portal shows and edits the backlog files in the data folder (see [Data Folder](Data-Folder.md)), and the story skills write suggestions, proposals and lexicon terms into the same files, so the portal and the skills meet only in those files. The [Document editor](#the-document-editor) shows the Markdown reports of a linked folder. It only reads the reports, and it keeps the comments on them in a file beside them.
+This page covers the viewer's server and web app, which hold two tools. The backlog portal shows and edits the backlog files in the data folder (see [Data Folder](Data-Folder.md)), and the story skills write suggestions, proposals and lexicon terms into the same files, so the portal and the skills meet only in those files. The [Document editor](#the-document-editor) shows the Markdown reports of a linked folder. It only reads the reports, keeps the comments on them in a file beside them, and keeps the values of their placeholders in the browser.
 
 ## The server
 
@@ -271,7 +271,26 @@ Skill sessions use the new folder once they are restarted. The FileBar shows a n
 
 The comment box is rendered into one element that `use-slot-host.ts` keeps. The report puts that element below the commented block, or above the report when the text is gone. Because the element stays the same when it moves, the box keeps its state and focus.
 
+The side panel is `SidePanel.tsx`, with a Comments and a Placeholders tab built from `TabList.tsx`. Both tab panels stay, so typed text survives a change of tab. Choosing a highlight in the report opens the Comments tab.
+
 `ReportArea.tsx` holds the typed comment, replies and edits above the report and the cards, so a new read does not clear them. It has the report's name as its key, so another report starts with nothing typed. The user is asked before typed text is lost. `useOpenReport.ts` asks before another report opens, and `DocsEditorTool.tsx` asks before the folder changes. A reload or close gets the browser's own warning.
+
+### Placeholders and values
+
+[Logic Layer](Logic-Layer.md) describes a stored entry and how a value finds its place. This section covers only the page. No value goes into a request, the address, the title or a log.
+
+| Module | What it does |
+| --- | --- |
+| `values-store.ts` | Reads and writes one `localStorage` entry per report, on a storage that is passed in. It keeps a refused write in memory, and never overwrites an unreadable entry |
+| `useValuesStore.ts` | The page's store. It computes again after a change here or a `storage` event from another tab |
+| `usePlaceholders.ts` | The open report's fields, unplaced values, shown values and actions. It holds the choice of the switch until the page is loaded again |
+| `placeholder-fields.ts` | The fields, the start of the switch and the texts of the counts. Pure |
+| `PlaceholderPanel.tsx`, `PlaceholderField.tsx`, `UnplacedValues.tsx`, `ViewSwitch.tsx` | The tab's content and the switch |
+| `unfilled-counts.ts`, `useUnfilledCounts.ts` | The unfilled counts of the listed reports |
+
+The stored places are brought up to date only when a new text of the report has been read, not when the entry changes. Otherwise two browser tabs that hold different texts would write the entry in turns.
+
+For the counts, a report is read when the list gives it a new `stamp`, at most four at a time, and only its places are kept. The open report counts from its polled text, and is read once more after another one opens. A failed read shows no count and is not repeated for the same stamp.
 
 ## Adding a tool
 

@@ -16,6 +16,17 @@ main.narrow { max-width: 1100px; }
 .reader { display: grid; grid-template-columns: var(--list-width, 260px) minmax(0, 1fr) 340px; gap: var(--space-3); align-items: start; }
 .reportColumn { min-width: 0; }
 .panel { min-width: 0; }
+.panel > [role="tablist"] { margin: 0; }
+
+/* The switch of the report's header: the pressed button also differs by its weight, not only by color. */
+.seg { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.seg button[aria-pressed="true"] { background: var(--accent-tint); border-color: var(--accent); font-weight: 600; }
+
+/* The Placeholders panel: its groups, and a field's label with its count. */
+.groups { display: flex; flex-direction: column; gap: var(--space-5); }
+.group { display: flex; flex-direction: column; gap: var(--space-2); }
+.fieldHead { margin-bottom: var(--space-1); }
+.fieldHead label { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 1200px) {
   .reader { grid-template-columns: var(--list-width, 260px) minmax(0, 1fr); }
   .panel { grid-column: 2; }

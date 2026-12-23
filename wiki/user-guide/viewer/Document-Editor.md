@@ -1,6 +1,6 @@
 # Document Editor
 
-The Document editor is the viewer's second tool. It shows the Markdown reports of one folder on this computer, rendered, and keeps the open report up to date while something else edits it. You can comment on the text of a report and hand the open comments to Claude. The viewer never changes a report. The only files it writes in that folder are the one that holds the comments and, when git needs it, the folder's `.gitignore`. Start the viewer as [Viewer Guide](Viewer-Guide.md#run-the-portal) says, then choose **Document editor** on the home page or open `/docs-editor`.
+The Document editor is the viewer's second tool. It shows the Markdown reports of one folder on this computer, rendered, and keeps the open report up to date while something else edits it. You can comment on the text of a report and hand the open comments to Claude. You can also fill its placeholders with private values that stay in your browser. The viewer never changes a report. The only files it writes in that folder are the one that holds the comments and, when git needs it, the folder's `.gitignore`. Start the viewer as [Viewer Guide](Viewer-Guide.md#run-the-portal) says, then choose **Document editor** on the home page or open `/docs-editor`.
 
 | I want to | Do this |
 | --- | --- |
@@ -8,6 +8,7 @@ The Document editor is the viewer's second tool. It shows the Markdown reports o
 | Comment on a sentence | [Select it and choose **Comment**](#comment-on-a-report) |
 | Have Claude act on the comments | [Choose **Hand to Claude**](#hand-the-comments-to-claude) |
 | Answer Claude, or close a comment | [Follow up](#follow-up) in the panel |
+| See a report with real names or amounts in it | [Fill its placeholders](#fill-placeholders) |
 | Jump to a part of a report | Choose its heading in the outline |
 | Read reports from another folder | Choose **Change folder** |
 | See a file added to the folder | Choose **Refresh** |
@@ -32,6 +33,48 @@ The first report in the list opens by default. The page address names the open r
 The outline beside the report lists its headings. A single top-level heading that opens the report is its title, so the outline leaves it out.
 
 Placeholders are highlighted: `[TBC]`, and a name in angle brackets written in capitals, such as `<DEV1>`. A placeholder inside code or inside the text of a link is not highlighted.
+
+## Fill placeholders
+
+A **place** is one placeholder at one position in a report. The panel beside the report has a **Placeholders** tab next to **Comments**.
+
+1. Choose **Placeholders**.
+2. Type a value in a field. It is saved as you type, so there is no Save button.
+3. To remove a value, empty its field. A field with only spaces counts as empty.
+
+A named placeholder such as `<DEV1>` has one field, which fills every place of that name in this report. Another report has its own values. Each `[TBC]` has a field of its own, labelled with the heading above it and the words that name its place, such as "Budget, Staff Cost". Above the first heading below the title the label starts with "Cover". Equal labels get a number.
+
+The report list shows how many placeholders of each report are unfilled, and the report's header how many are left to fill. A name counts once, and each `[TBC]` once. A report that cannot be read shows no number.
+
+### Show values or placeholders
+
+**Show**, in the report's header, switches between **Values** and **Placeholders**. A report with no value opens with placeholders, and the first value you type turns it to values. Once you choose one yourself, it holds for every report until you load the page again. With values shown, a filled place is marked and names its placeholder when you point at it. A comment made there stores the placeholder, never the value. The outline always shows the placeholders.
+
+### Where values are kept
+
+Values are kept in this browser's storage on this computer. They are not sent to the viewer's server and are not written to any file in the folder. The storage is not encrypted, so other software on the computer can read it.
+
+A value belongs to the folder's path and the report's name, and to the browser and the address you use. Values seem to vanish when:
+
+- you use another browser or browser profile, or a private window that was closed,
+- you open the viewer on another `PORT`, or on the Vite development server (port 5173),
+- the report is renamed or the folder is moved. Rename it back to see them again,
+- you clear the browser's data for `localhost`.
+
+When the browser refuses to store values, the panel says that they are lost when the page closes. When the saved values of a report cannot be read, the panel says so and leaves them as they are until you choose **Clear all values**.
+
+### When a value loses its place
+
+A value stays with its placeholder while the place can be told for certain from its label or from the words around it. When a change on disk removes the place, or leaves it unsure which place it is, the value is not moved. A warning shows above the report, and the panel lists the value under **Values without a place**, with where it was.
+
+- To put it on an unfilled placeholder, choose it under **Put it on** and choose **Reassign**.
+- To remove it, choose **Discard**. The page asks first.
+
+When the same placeholder returns and is unfilled, the value is on it again by itself.
+
+### Clear the values of a report
+
+**Clear all values** removes every value of the open report, also those without a place. The page says how many there are and asks first. They cannot be brought back. Values of other reports stay.
 
 ## What is shown as text
 

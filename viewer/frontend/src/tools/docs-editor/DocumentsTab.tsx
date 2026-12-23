@@ -8,9 +8,11 @@ import ReportList from './ReportList.tsx';
 import ReportArea from './ReportArea.tsx';
 import { openCounts } from './comment-notice.ts';
 import { buildOutline } from './report-markdown.ts';
+import { placesOf } from './report-places.ts';
 import type { SaveState } from './useActions.ts';
 import { useOpenReport } from './useOpenReport.ts';
 import { useReport } from './useReport.ts';
+import { useUnfilledCounts } from './useUnfilledCounts.ts';
 import styles from './docs-editor.module.css';
 
 // Whether the top of `element` is on screen, in the upper third.
@@ -43,6 +45,8 @@ export default function DocumentsTab({ folder, reports, onChangeFolder, onRefres
   const { shown, comments } = data;
   const content = shown?.content ?? null;
   const outline = useMemo(() => (content === null ? [] : buildOutline(content)), [content]);
+  const places = useMemo(() => (content === null ? null : placesOf(content)), [content]);
+  const unfilled = useUnfilledCounts(folder, reports, openName, places);
 
   // The first report, opened by default, is named in the address without adding a history entry.
   useEffect(() => {
@@ -85,7 +89,7 @@ export default function DocumentsTab({ folder, reports, onChangeFolder, onRefres
   return (
     <div className={styles.reader}>
       <aside className={styles.stack} aria-label="Documents and outline">
-        <ReportList folder={folder} reports={reports} current={openName} counts={openCounts(comments)} onChoose={(chosen) => setChoice({ name: chosen })} onChangeFolder={onChangeFolder} onRefresh={onRefresh} />
+        <ReportList folder={folder} reports={reports} current={openName} counts={openCounts(comments)} unfilled={unfilled} onChoose={(chosen) => setChoice({ name: chosen })} onChangeFolder={onChangeFolder} onRefresh={onRefresh} />
         <Outline entries={outline} />
       </aside>
       {openName === null ? (
@@ -95,7 +99,9 @@ export default function DocumentsTab({ folder, reports, onChangeFolder, onRefres
           </section>
         </div>
       ) : (
-        <ReportArea key={openName} name={openName} data={data} columnRef={reportColumn} onSave={onSave} onTyped={onTyped} />
+        <ReportArea
+          key={openName} folder={folder} name={openName} places={places} data={data} columnRef={reportColumn} onSave={onSave} onTyped={onTyped}
+        />
       )}
     </div>
   );

@@ -3,7 +3,7 @@ import {
   addReply, changeCommentStatus, changeCommentText, changeReply, deleteComment, deleteReply, resolveAddressedComments,
 } from '#frontend/src/shared/api/docs.ts';
 import type { Comment, Reply } from '#shared/docs/comments.ts';
-import { PANEL_HEADING_ID, cardTitleId, editButtonId, fieldId, replyButtonId } from './card-ids.ts';
+import { COMMENTS_TAB_ID, cardTitleId, editButtonId, fieldId, replyButtonId } from './card-ids.ts';
 import type { Actions } from './useActions.ts';
 import { useFocusRequest } from './useFocusRequest.ts';
 import type { useTextDrafts } from './useTextDrafts.ts';
@@ -29,13 +29,13 @@ export function useCardControls(report: string, actions: Actions, text: ReturnTy
     if (value === undefined || value.trim() === '') return;
     if (!(await run(key, () => request(value)))) return;
     close(key, value);
-    focus(cardTitleId(commentId), PANEL_HEADING_ID);
+    focus(cardTitleId(commentId), COMMENTS_TAB_ID);
   };
 
   const cancel = (key: string, returnTo: string) => {
     close(key);
     clearError(key);
-    focus(returnTo, PANEL_HEADING_ID);
+    focus(returnTo, COMMENTS_TAB_ID);
   };
 
   return {
@@ -52,24 +52,24 @@ export function useCardControls(report: string, actions: Actions, text: ReturnTy
     saveEdit: (id: string) => save(editKey(id), (value) => changeCommentText(id, value), id),
     saveReplyEdit: (id: string, replyId: string) => save(replyEditKey(id, replyId), (value) => changeReply(id, replyId, value), id),
     async setStatus(id: string, status: 'open' | 'resolved') {
-      if (await run(cardErrorKey(id), () => changeCommentStatus(id, status))) focus(cardTitleId(id), PANEL_HEADING_ID);
+      if (await run(cardErrorKey(id), () => changeCommentStatus(id, status))) focus(cardTitleId(id), COMMENTS_TAB_ID);
     },
     async remove(comment: Comment) {
       const request = { title: `Delete comment ${comment.number}?`, message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true };
       if (!(await ask(request))) return;
       if (!(await run(cardErrorKey(comment.id), () => deleteComment(comment.id)))) return;
       for (const [key, draft] of Object.entries(drafts)) if (draft.comment.id === comment.id) close(key);
-      focus(PANEL_HEADING_ID);
+      focus(COMMENTS_TAB_ID);
     },
     async removeReply(comment: Comment, reply: Reply) {
       const request = { title: 'Delete this reply?', message: 'This cannot be undone.', confirmLabel: 'Delete', danger: true };
       if (!(await ask(request))) return;
       if (!(await run(cardErrorKey(comment.id), () => deleteReply(comment.id, reply.id)))) return;
       close(replyEditKey(comment.id, reply.id));
-      focus(cardTitleId(comment.id), PANEL_HEADING_ID);
+      focus(cardTitleId(comment.id), COMMENTS_TAB_ID);
     },
     async resolveAll() {
-      if (await run(RESOLVE_ALL_KEY, () => resolveAddressedComments(report))) focus(PANEL_HEADING_ID);
+      if (await run(RESOLVE_ALL_KEY, () => resolveAddressedComments(report))) focus(COMMENTS_TAB_ID);
     },
   };
 }
