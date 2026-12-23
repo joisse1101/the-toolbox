@@ -15,9 +15,9 @@
 
 ## 3. Placeholders and rendering
 
-- [ ] 3.1 Add viewer/shared/docs/placeholders.ts, which finds the placeholders in a piece of text. Verify with a new test file viewer/test/shared/placeholders.test.ts: `[TBC]`, named ones, several in one text, lowercase tags, web addresses in angle brackets and text with none.
-- [ ] 3.2 Add `react-markdown` and `remark-gfm` to viewer/package.json, and under viewer/frontend/src/tools/docs-editor/ the remark plugins that switch HTML parsing off and mark placeholders, plus a pure function that builds the outline with a unique id per heading. Verify with a new test file viewer/test/frontend/report-markdown.test.ts that renders to a string: a script tag, an unsafe link, an image, a placeholder alone on a line above Markdown, placeholders in code and in link text, a table, and two equal headings.
-- [ ] 3.3 Docs task: modified wiki/contributing/viewer/architecture/Logic-Layer.md (the new `viewer/shared/docs/` folder and why HTML parsing is off). Verify with `python scripts/check_docs.py`.
+- [x] 3.1 Add viewer/shared/docs/placeholders.ts, which finds the placeholders in a piece of text. Verify with a new test file viewer/test/shared/placeholders.test.ts: `[TBC]`, named ones, several in one text, lowercase tags, web addresses in angle brackets and text with none.
+- [x] 3.2 Add `react-markdown` and `remark-gfm` to viewer/package.json, and under viewer/frontend/src/tools/docs-editor/ the remark plugins that switch HTML parsing off and mark placeholders, plus a pure function that builds the outline with a unique id per heading. Verify with a new test file viewer/test/frontend/report-markdown.test.ts that renders to a string: a script tag, an unsafe link, an image, a placeholder alone on a line above Markdown, placeholders in code and in link text, a table, and two equal headings.
+- [x] 3.3 Docs task: modified wiki/contributing/viewer/architecture/Logic-Layer.md (the new `viewer/shared/docs/` folder and why HTML parsing is off). Verify with `python scripts/check_docs.py`.
 
 ## 4. The Document editor page
 

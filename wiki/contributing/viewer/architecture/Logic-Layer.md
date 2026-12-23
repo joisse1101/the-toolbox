@@ -56,6 +56,14 @@ The review Fields include `Backlog` and `Story`, and the Actions include `move` 
 
 Only problems a change introduces are refused, so an old problem in a hand-edited file never blocks an unrelated save. `applyTermItems` is the writer's add step, and it refuses a term that exists. The suggestion rules are in `viewer/shared/lexicon/lexicon-suggestions.ts`. `viewer/shared/lexicon/lexicon-merge.ts` holds the one-off merge of per-backlog lexicons from earlier versions: `planMerge` lists the conflicts, warnings and counts with a fingerprint of the sources, and `applyMerge` builds the two shared files only when every conflict has a chosen version (see [Data Folder](Data-Folder.md#the-shared-lexicon)).
 
+## Document modules
+
+`viewer/shared/docs/` holds the logic for the Markdown reports of the Document editor. `viewer/shared/docs/placeholders.ts` has `findPlaceholders(text)`, which returns each placeholder's position (`index`), text and `kind`: `tbc` for the literal `[TBC]`, and `named` for a capital letter followed by capitals, digits, `_` or `-` inside angle brackets, such as `<DEV1>`. It is shared so that placeholders are found once for everything that needs them. It takes plain text, so the caller leaves out code and link text.
+
+The rendering is in `viewer/frontend/src/tools/docs-editor/`. `report-markdown.ts` exports `ReportMarkdown`, which renders a report with `react-markdown` and `remark-gfm`, and `buildOutline`, which lists its headings with the ids of the rendered ones. Both run the plugins in `remark-plugins.ts`, one of which calls `findPlaceholders` on each text node outside links. An image is written out as its description and address, so the browser requests nothing.
+
+HTML parsing is switched off, by disabling the parser's `htmlFlow` and `htmlText` rules. To a Markdown parser `<DEV1>` is an HTML tag, so a renderer that skips HTML would drop it, and a tag alone on a line starts an HTML block that swallows the Markdown below it. With the rules off, all HTML arrives as ordinary text, which also means that no HTML from a report reaches the page. HTML comments and tags such as `<br>` therefore show as text.
+
 ## Storage modules
 
 The storage code is described on [Data Folder](Data-Folder.md): `viewer/shared/storage/file-name.ts`, `viewer/shared/storage/backlog-paths.ts`, `viewer/backend/storage/paths.ts`, `viewer/backend/storage/project-config.ts` and `viewer/backend/storage/project-folders.ts`.
