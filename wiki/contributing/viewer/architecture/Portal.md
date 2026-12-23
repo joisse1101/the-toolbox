@@ -1,6 +1,6 @@
 # Portal
 
-This page covers the viewer's server and web app, which hold two tools. The backlog portal shows and edits the backlog files in the data folder (see [Data Folder](Data-Folder.md)), and the story skills write suggestions, proposals and lexicon terms into the same files, so the portal and the skills meet only in those files. The [Document editor](#the-document-editor) shows the Markdown reports of a linked folder. It only reads the reports, keeps the comments on them in a file beside them, and keeps the values of their placeholders in the browser.
+This page covers the viewer's server and web app, which hold two tools. The backlog portal shows and edits the backlog files in the data folder (see [Data Folder](Data-Folder.md)), and the story skills write suggestions, proposals and lexicon terms into the same files, so the portal and the skills meet only in those files. The [Document editor](#the-document-editor) shows the Markdown reports of a linked folder. It only reads the reports, keeps the comments on them in a file beside them, keeps the values of their placeholders in the browser, and has Pandoc and LibreOffice [make a Word or PDF file](#making-a-file-from-a-report) of one.
 
 ## The server
 
@@ -55,6 +55,8 @@ The Document editor reads the Markdown reports of one folder that the user links
 | `DELETE /api/docs/comments/<id>/replies/<reply id>` | Deletes the user's own reply. |
 | `POST /api/docs/comments/resolve-addressed` | Takes `{ report }` and resolves its addressed comments. |
 | `POST /api/docs/open` | Opens the linked folder in the file explorer and answers `{ ok: true }`. It takes no path. |
+| `GET /api/docs/programs` | `{ pandoc, libreOffice }`, each `{ found, key }` (`ProgramsReply`). `key` is the config key when its path names no program, else `null`. It searches again on each request. |
+| `POST /api/docs/generate` | Takes `{ report, format }`, where `format` is `docx` or `pdf`, and answers `{ content, file }` (`GenerateReply`): the report's text that was used and the file in base64. It needs the same-origin header. |
 
 Another method on these paths answers `405` and another path under `/api/docs` answers `404`.
 
@@ -91,6 +93,39 @@ The viewer may write two files in the linked folder, both directly in it, and on
 - `.gitignore` gets the line `/.doc-comments.json` when the folder lies in a git repository that neither ignores nor tracks the file.
 
 The `.gitignore` of the repository root is not changed when the linked folder lies below it, and a `.gitignore` that is a link is refused. Because git ignores the comments file, the comments are lost when the folder is deleted.
+
+### Making a file from a report
+
+`viewer/backend/storage/programs.ts` finds the two programs, and `viewer/backend/storage/generate-report.ts` runs them. Pandoc makes the Word file, and LibreOffice turns that file into the PDF, so both look alike. The server adds no value of a placeholder, so no request holds one.
+
+A program is taken from its config key, `pandocPath` or `libreOfficePath`, or else from the first absolute folder of `PATH` or usual install folder that holds it. The usual folders are `Pandoc` under the user's local application data and under Program Files, `LibreOffice\program` under both Program Files folders, and `/Applications/LibreOffice.app/Contents/MacOS` on macOS. On Windows only an `.exe` counts. A config path that names no file makes the program missing without a search, so that a typing error is seen. Nothing is taken from the current folder or the linked folder.
+
+Both keys are optional absolute paths in the viewer config, edited by hand: a request that could name a program to run would be a risk, so no route changes them. Code from before the keys existed refuses them as unknown, so going back means deleting the lines.
+
+`POST /api/docs/generate` checks the header, then the body and the report's name (only a listed one), then that the programs are found, and only then runs. The report is read once, and that text goes to Pandoc and back to the page. A run goes like this:
+
+- Each run has a folder of its own, made under the system's temp folder. It is removed when the run ends in any way, and removal is tried again for a short time.
+- The programs are started with an argument list, no shell and no window. The report goes in through standard input, so neither its text nor its name is an argument.
+- Pandoc runs with `--sandbox`, so it reads no file and calls no address that the report names, and an image becomes its description. `--data-dir` points at the run folder, so a personal `reference.docx` does not change the look. The reader options are the constant `PANDOC_READER`, with the reason for each.
+- LibreOffice keeps its profile in the run folder, so an open LibreOffice window does not get in the way.
+- One run at a time.
+- The run is stopped after 2 minutes in total, or when the browser closes the request. The program and the processes it started are ended, with `taskkill /T /F` on Windows and through the process group elsewhere.
+
+A refused or failed request answers one of these:
+
+| Status | Code | When |
+| --- | --- | --- |
+| `400` | `invalid-body` | The body is not a JSON object, `report` is not text or `format` is not `docx` or `pdf`. |
+| `400` | `invalid-name` | The report name holds a path. |
+| `403` | `forbidden` | The same-origin header is missing. |
+| `404` | `not-found` | No folder is linked, or the report is not listed. |
+| `409` | `no-pandoc` | Pandoc is not found. |
+| `409` | `no-libreoffice` | A PDF is asked for and LibreOffice is not found. |
+| `409` | `busy` | Another file is being made. |
+| `500` | `failed` | A program did not start, ended with another exit code than 0, or ended without its file. The reply also holds `program` (`Pandoc` or `LibreOffice`), `exitCode` (`null` when there is none) and `messages`. |
+| `504` | `timeout` | The run took more than 2 minutes. |
+
+`messages` is at most the last 4,000 characters of what the program printed, without the paths of the run folder and the temp folder.
 
 ### Settings routes
 
