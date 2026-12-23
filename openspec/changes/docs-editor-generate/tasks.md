@@ -21,10 +21,10 @@
 
 ## 4. The page
 
-- [ ] 4.1 Add the client calls to viewer/frontend/src/shared/api/docs.ts and the hook that holds a run, with cancel. Verify with `npm run typecheck` from viewer/, and by adding a test to viewer/test/frontend/private-guard.test.ts that generates both formats with values filled in and checks that no recorded request holds a value.
-- [ ] 4.2 Build the button and its menu, from `docs-generate-menu-default-desktop.html` and `docs-generate-menu-nopdf-desktop.html`, and the message about a missing Pandoc with Check again, from `docs-generate-link-empty-desktop.html`. Verify with `npm run typecheck` and `npm run lint` from viewer/, and the page check in group 5.
-- [ ] 4.3 Build the messages of a run, from `docs-generate-run-running-desktop.html`, `docs-generate-run-done-desktop.html`, `docs-generate-run-error-desktop.html` and `docs-generate-fill-error-desktop.html`. Show them opens the Placeholders panel. Verify with `npm run typecheck` and `npm run lint`, and the page check in group 5.
-- [ ] 4.4 Docs task: modified wiki/user-guide/viewer/Document-Editor.md (make a Word file or a PDF, the two programs and their config keys, values that cannot be placed, images, what is checked and unchecked), modified wiki/user-guide/viewer/Viewer-Guide.md and modified wiki/Home.md (what the tool does now). Extend the Document editor card in viewer/frontend/src/app/HomePage.tsx in the same way. Verify with `python scripts/check_docs.py`.
+- [x] 4.1 Add the client calls to viewer/frontend/src/shared/api/docs.ts and the hook that holds a run, with cancel. Verify with `npm run typecheck` from viewer/, and by adding a test to viewer/test/frontend/private-guard.test.ts that generates both formats with values filled in and checks that no recorded request holds a value.
+- [x] 4.2 Build the button and its menu, from `docs-generate-menu-default-desktop.html` and `docs-generate-menu-nopdf-desktop.html`, and the message about a missing Pandoc with Check again, from `docs-generate-link-empty-desktop.html`. Verify with `npm run typecheck` and `npm run lint` from viewer/, and the page check in group 5.
+- [x] 4.3 Build the messages of a run, from `docs-generate-run-running-desktop.html`, `docs-generate-run-done-desktop.html`, `docs-generate-run-error-desktop.html` and `docs-generate-fill-error-desktop.html`. Show them opens the Placeholders panel. Verify with `npm run typecheck` and `npm run lint`, and the page check in group 5.
+- [x] 4.4 Docs task: modified wiki/user-guide/viewer/Document-Editor.md (make a Word file or a PDF, the two programs and their config keys, values that cannot be placed, images, what is checked and unchecked), modified wiki/user-guide/viewer/Viewer-Guide.md and modified wiki/Home.md (what the tool does now). Extend the Document editor card in viewer/frontend/src/app/HomePage.tsx in the same way. Verify with `python scripts/check_docs.py`.
 
 ## 5. Integration
 

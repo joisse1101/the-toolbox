@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import ViewSwitch from './ViewSwitch.tsx';
 import { openCountText } from './comment-notice.ts';
 import { toFillText } from './placeholder-fields.ts';
@@ -14,9 +15,11 @@ interface ReportHeaderProps {
   view: ShownView;
   onView: (view: ShownView) => void;
   onHandOver: () => void;
+  /** The button that makes a file, after the others. */
+  generate: ReactNode;
 }
 
-export default function ReportHeader({ name, open, isUnreadable, unfilled, view, onView, onHandOver }: ReportHeaderProps) {
+export default function ReportHeader({ name, open, isUnreadable, unfilled, view, onView, onHandOver, generate }: ReportHeaderProps) {
   let reason: string | undefined;
   if (isUnreadable) reason = 'The comments file cannot be read';
   else if (open === null) reason = 'The comments are not read yet';
@@ -26,7 +29,7 @@ export default function ReportHeader({ name, open, isUnreadable, unfilled, view,
   else if (isUnreadable) comments = 'Comments unavailable';
   const line = [comments, unfilled === null ? null : toFillText(unfilled)].filter((part) => part !== null).join(' · ');
   return (
-    <section className={`card ${styles.cardPart}`}>
+    <section className={`card ${styles.cardPart} ${styles.headCard}`}>
       <div className={styles.headBar}>
         <h2 className={`${styles.mono} ${styles.flush}`}>{name}</h2>
         <div className={styles.inline}>
@@ -34,6 +37,7 @@ export default function ReportHeader({ name, open, isUnreadable, unfilled, view,
           <button type="button" disabled={reason !== undefined} title={reason} onClick={onHandOver}>
             {reason === undefined ? `Hand to Claude (${open})` : 'Hand to Claude'}
           </button>
+          {generate}
         </div>
       </div>
       {line !== '' && <div className={styles.quote}>{line}</div>}

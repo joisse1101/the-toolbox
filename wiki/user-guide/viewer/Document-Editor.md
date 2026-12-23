@@ -1,6 +1,6 @@
 # Document Editor
 
-The Document editor is the viewer's second tool. It shows the Markdown reports of one folder on this computer, rendered, and keeps the open report up to date while something else edits it. You can comment on the text of a report and hand the open comments to Claude. You can also fill its placeholders with private values that stay in your browser. The viewer never changes a report. The only files it writes in that folder are the one that holds the comments and, when git needs it, the folder's `.gitignore`. Start the viewer as [Viewer Guide](Viewer-Guide.md#run-the-portal) says, then choose **Document editor** on the home page or open `/docs-editor`.
+The Document editor is the viewer's second tool. It shows the Markdown reports of one folder on this computer, rendered, and keeps the open report up to date while something else edits it. You can comment on the text of a report and hand the open comments to Claude. You can also fill its placeholders with private values that stay in your browser, and make a Word file or a PDF of the report. The viewer never changes a report. The only files it writes in that folder are the one that holds the comments and, when git needs it, the folder's `.gitignore`. Start the viewer as [Viewer Guide](Viewer-Guide.md#run-the-portal) says, then choose **Document editor** on the home page or open `/docs-editor`.
 
 | I want to | Do this |
 | --- | --- |
@@ -9,6 +9,8 @@ The Document editor is the viewer's second tool. It shows the Markdown reports o
 | Have Claude act on the comments | [Choose **Hand to Claude**](#hand-the-comments-to-claude) |
 | Answer Claude, or close a comment | [Follow up](#follow-up) in the panel |
 | See a report with real names or amounts in it | [Fill its placeholders](#fill-placeholders) |
+| Get a Word file with the real values in it | [Choose **Generate Word**](#make-a-word-file-or-a-pdf) |
+| Get a PDF of a report | [Choose **PDF** in the menu beside **Generate Word**](#make-a-word-file-or-a-pdf) |
 | Understand why a comment was not saved | [Remove the private value](#a-comment-that-is-refused) |
 | Jump to a part of a report | Choose its heading in the outline |
 | Read reports from another folder | Choose **Change folder** |
@@ -76,6 +78,47 @@ When the same placeholder returns and is unfilled, the value is on it again by i
 ### Clear the values of a report
 
 **Clear all values** removes every value of the open report, also those without a place. The page says how many there are and asks first. They cannot be brought back. Values of other reports stay.
+
+## Make a Word file or a PDF
+
+The button and its menu are in the report's header. The downloaded file has the report's name with `.docx` or `.pdf` in place of `.md`, and it is made from the report as it is on disk at that moment. The report itself is not changed.
+
+1. Choose **Generate Word** for a Word file with your values. To get a PDF, choose the arrow beside it, then **PDF, keeps the placeholders**.
+2. Wait while the page says which program is building the file. **Cancel** stops it. A PDF can take 30 seconds, and a run that is not finished after 2 minutes is stopped.
+3. Read the message about the download. It says how many values were filled in at how many places and which placeholders remain. **Show them** opens the **Placeholders** tab.
+
+A Word file always gets your values, also while the page shows placeholders. A value you type while the file is being built still counts. The values are added by the browser after the file has arrived, so they are never sent to the server. A placeholder without a value stays as written, and the menu says how many there are.
+
+A PDF keeps its placeholders, and no value is added to it. For a PDF with your values, save one from the filled Word file.
+
+What a file holds differs from the page in two ways:
+
+- An image appears as its description, and nothing that a report names is read from your computer or fetched from the network.
+- A placeholder inside code or inside the text of a link stays as written, as on the page.
+
+The files look as Pandoc styles them, not as the page does.
+
+### The programs that make the files
+
+Pandoc makes the Word file, and LibreOffice turns that file into the PDF. Install both yourself; the viewer installs nothing. It looks for them on the program path (`PATH`) and in their usual install folders.
+
+When a program lies elsewhere, give its full path in `viewer/viewer.config.yaml`, with the key `pandocPath` or `libreOfficePath`. The path must be absolute and name the program itself, such as `C:\tools\pandoc\pandoc.exe`. A path that names no program makes the program count as missing, so that a typing error is seen, and the page names the key. The page cannot change these keys.
+
+Without Pandoc, **Generate Word** is off and a message says what to do. Without LibreOffice, only the PDF is off, and the menu says so. After you install a program or edit the config, choose **Check again**. The viewer does not need a restart.
+
+### When a value cannot be placed
+
+Pandoc makes the Word file from the report, so the browser has to find each filled placeholder again in that file. When it cannot tell the place for certain, nothing is downloaded. The message names each such placeholder, never its value, with one of these reasons:
+
+- the Word file has fewer places of this name than the report,
+- the Word file has no `[TBC]` left at this place,
+- two places in the file look the same.
+
+Choose **Download without these values** to get the file with all other values; those placeholders stay as written, and you can type them in the Word file yourself. Or choose **Cancel**, change the words around the placeholder in the report so that they differ from the words around the others, and generate again.
+
+### When making a file fails
+
+When Pandoc or LibreOffice ends with an error, nothing is downloaded. The page shows the program's exit code and messages, with **Try again**. Only one file is made at a time, so a second run, such as one from another browser tab, is refused until the first has ended.
 
 ## What is shown as text
 
@@ -153,12 +196,14 @@ While the page is visible, it reads the open report again every few seconds, so 
 
 ## Checked and unchecked
 
-Checked by the automated tests: which files the server lists and serves, which folders it refuses, how a report's Markdown is turned into the page's elements, what stays on screen after a failed read, how comments are stored, found again and highlighted, which changes to them the server refuses, how git is kept from the comments file, what a reload does to an open comment box, and the hand-over command. The type check and the linter pass on the page's code.
+Checked by the automated tests: which files the server lists and serves, which folders it refuses, how a report's Markdown is turned into the page's elements, what stays on screen after a failed read, how comments are stored, found again and highlighted, which changes to them the server refuses, how git is kept from the comments file, what a reload does to an open comment box, and the hand-over command. For placeholders they cover where each place is and its label, how values are stored, moved and resolved after a change, the unfilled counts, the refusal of a comment that holds a value, and that no request holds one. For making files they cover how the server finds the programs, runs them, stops them and refuses requests, with stand-ins in place of Pandoc and LibreOffice, how a value is matched to its place and written into a Word file, what the messages say, and that no request holds a value. The type check and the linter pass on the page's code.
 
 Checked in a browser: the reading screens were compared with the design files at widths of 1440 and 390 pixels, in light and dark. A reload after an edit, a failed read, HTML shown as text, the Back button and refused folders were also tried there.
 
 For commenting, these worked at 1440 pixels, in light and dark: selecting with the mouse, copying, saving, a scripted keyboard selection, typed text kept over a reload and a tab switch, choosing a comment on either side, reply, edit, delete, resolve, resolve all, reopen, the question before another report opens or on Back, the hand-over dialog with copying and a simulated refusal of the clipboard, the notice, the warning that git tracks the comments file, and an unreadable comments file with **Try again**. The layout was looked at for some screens at 1000 and 390 pixels.
 
+For placeholders, a browser check on 2026-12-23 at 1440 pixels, in light and dark, covered filling, switching, a value without a place, reassign, discard, clear, a refused comment, reload, browser restart, two tabs and an unreadable entry. No request or file held a value.
+
 The `jois-doc-comments` skill was run once on a made-up report. It handled a rewrite, a removal, a missing fact and a request to run a command correctly.
 
-Unchecked: a real keyboard selection in the browser's caret browsing mode, the first-use screen, what **Open folder** does and the messages when a save fails. Also linking a real folder through the browser, and a file link that leads outside the folder, because the Windows user who ran the checks may not create one.
+Unchecked: making a Word file or a PDF in a browser, with the button, its menu and all its messages, and opening a made file in Microsoft Word. Also unchecked: a real keyboard selection in the browser's caret browsing mode, the first-use screen, what **Open folder** does and the messages when a save fails. Also linking a real folder through the browser, and a file link that leads outside the folder, because the Windows user who ran the checks may not create one.
