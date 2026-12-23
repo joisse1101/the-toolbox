@@ -8,8 +8,11 @@ export class FileApiError extends Error {
   status: number;
   code: string | undefined;
   locked: boolean;
-  constructor(message: string, status: number, code?: string) {
+  /** The body of the error reply, for a call that reads more than the message from it. */
+  body: Record<string, unknown>;
+  constructor(message: string, status: number, code?: string, body: Record<string, unknown> = {}) {
     super(message);
+    this.body = body;
     this.status = status;
     this.code = code;
     this.locked = code === 'locked';
@@ -91,8 +94,9 @@ export interface FileStore {
   openFolder(): Promise<void>;
 }
 
-// The one request to the viewer's server, shared by the API clients in this folder.
-export async function call<T = Reply>(method: string, url: string, { json, text }: { json?: unknown; text?: string } = {}): Promise<T> {
+// The one request to the viewer's server, shared by the API clients in this folder. A request ended by `signal` throws the
+// signal's reason.
+export async function call<T = Reply>(method: string, url: string, { json, text, signal }: { json?: unknown; text?: string; signal?: AbortSignal } = {}): Promise<T> {
   const headers: Record<string, string> = { 'X-Requested-With': 'the-toolbox' };
   let body: string | undefined;
   if (json !== undefined) {
@@ -104,8 +108,9 @@ export async function call<T = Reply>(method: string, url: string, { json, text 
   }
   let res: Response;
   try {
-    res = await fetch(url, { method, headers, body, cache: 'no-store' });
+    res = await fetch(url, { method, headers, body, cache: 'no-store', signal });
   } catch {
+    signal?.throwIfAborted();
     throw new FileApiError('Cannot reach the local server. Is `node backend/server.ts` still running?', 0, 'network');
   }
   let data: { error?: string; code?: string } = {};
@@ -114,7 +119,7 @@ export async function call<T = Reply>(method: string, url: string, { json, text 
   } catch {
     // non-JSON body; fall through to the status check
   }
-  if (!res.ok) throw new FileApiError(data.error || `Request failed (${res.status})`, res.status, data.code);
+  if (!res.ok) throw new FileApiError(data.error || `Request failed (${res.status})`, res.status, data.code, data);
   return data as T;
 }
 

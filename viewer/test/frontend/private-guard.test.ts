@@ -4,10 +4,14 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { DOMParser, XMLSerializer } from '@xmldom/xmldom';
+import type { Document as XmlDomDocument } from '@xmldom/xmldom';
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
 import {
-  changeCommentStatus, deleteComment, deleteReply, getComments, getDocs, readReport, resolveAddressedComments,
+  changeCommentStatus, deleteComment, deleteReply, getComments, getDocs, getPrograms, readReport, resolveAddressedComments,
 } from '#frontend/src/shared/api/docs.ts';
 import { openDraft } from '#frontend/src/tools/docs-editor/comment-draft.ts';
+import { makeFile } from '#frontend/src/tools/docs-editor/make-file.ts';
 import { ReportMarkdown } from '#frontend/src/tools/docs-editor/report-markdown.ts';
 import { rangeOfSelection, readDomNode, walkText } from '#frontend/src/tools/docs-editor/report-text.ts';
 import { RefusedTextError, createPrivateGuard, valuesToCheck } from '#frontend/src/tools/docs-editor/private-guard.ts';
@@ -275,4 +279,48 @@ test('the search of the requests finds a value in a body and in an address', () 
 
   assert.equal(holds(inBody, PRIVATE.lead), true);
   assert.equal(holds(inAddress, PRIVATE.dev), true);
+});
+
+// A Word file with one paragraph for each block of BEFORE that holds placeholders, as the server would send it.
+function wordReply(): string {
+  const paragraphs = ['&lt;LEAD&gt; held two demos with &lt;DEV1&gt;.', 'Budget', 'Item', 'Amount', 'Staff Cost', '[TBC]', 'Team', 'Prepared by: [TBC]'];
+  const body = paragraphs.map((text) => `<w:p><w:r><w:t>${text}</w:t></w:r></w:p>`).join('');
+  const document = `<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}</w:body></w:document>`;
+  return Buffer.from(zipSync({ 'word/document.xml': strToU8(document) })).toString('base64');
+}
+
+test('making a Word file and a PDF with values filled in sends no value', async (t) => {
+  const sent: Sent[] = [];
+  t.mock.method(globalThis, 'fetch', async (url: string, options: RequestInit) => {
+    sent.push({ method: String(options.method), url, body: String(options.body ?? '') });
+    return Response.json({ content: BEFORE, file: wordReply() });
+  });
+  const { store } = createStore();
+  fill(store, 'month.md', BEFORE, '<LEAD>', PRIVATE.lead);
+  fill(store, 'month.md', BEFORE, '<DEV1>', PRIVATE.dev);
+  fill(store, 'month.md', BEFORE, '[TBC]', PRIVATE.cost);
+  fill(store, 'month.md', BEFORE, '[TBC]', PRIVATE.owner, 1);
+  const readValues = () => {
+    const saved = store.read(FOLDER, 'month.md');
+    return saved.status === 'ok' ? saved.entry : null;
+  };
+  const xml = {
+    parse: (text: string): XmlDomDocument => new DOMParser().parseFromString(text, 'application/xml'),
+    serialize: (document: XmlDomDocument): string => new XMLSerializer().serializeToString(document),
+  };
+
+  await getPrograms();
+  const word = await makeFile({ report: 'month.md', format: 'docx', readValues, xml });
+  await makeFile({ report: 'month.md', format: 'pdf', readValues, xml });
+
+  // The values did reach the file that the browser made.
+  const written = xml.parse(strFromU8(unzipSync(word.bytes)['word/document.xml'])).documentElement?.textContent ?? '';
+  for (const value of Object.values(PRIVATE)) assert.ok(written.includes(value), `the file lacks ${value}`);
+  assert.deepEqual(sent.filter((request) => request.method === 'POST').map((request) => JSON.parse(request.body)), [
+    { report: 'month.md', format: 'docx' },
+    { report: 'month.md', format: 'pdf' },
+  ]);
+  for (const request of sent) {
+    for (const value of Object.values(PRIVATE)) assert.ok(!holds(request, value), `${request.method} ${request.url} holds ${value}`);
+  }
 });
