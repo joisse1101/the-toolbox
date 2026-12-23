@@ -162,8 +162,8 @@ Archive SHALL wrap the content a slice adds to a page in a section marked with t
 Rerunning archive for the same slice SHALL replace that slice's marked sections and its source row in place, and SHALL NOT add a second copy. On a rerun the source row SHALL keep its `Date` and `Commit` cells unless the run writes a page, a glossary entry, a navigation edit or a known-limits section; only then SHALL archive set them to today and to `git rev-parse HEAD`. Text outside the marked sections SHALL stay as it is, except that archive MAY append rows to the `## Current design` table as the append-only requirement says. A slice block is history that only archive writes. A slice whose folder holds `ARCHIVED.md` and no `tasks.md` has been reduced to its record and SHALL NOT be archived again: archive SHALL say it was archived on the date `ARCHIVED.md` names and SHALL write nothing.
 
 #### Scenario: Second run
-- **WHEN** a slice already archived is archived again after a redraw
-- **THEN** its sections and row are replaced and the page holds one copy
+- **WHEN** a slice whose files were restored is archived again after a fix
+- **THEN** its sections and row are replaced, the page holds one copy and the files are deleted again
 
 #### Scenario: Current design untouched by the block replace
 - **WHEN** a slice already archived is archived again
@@ -171,11 +171,11 @@ Rerunning archive for the same slice SHALL replace that slice's marked sections 
 
 #### Scenario: Slice already reduced
 - **WHEN** archive is run on a slice whose folder holds only `ARCHIVED.md` and `source.json`
-- **THEN** archive says the slice was archived on the date in `ARCHIVED.md`, that its working files are gone, and writes nothing
+- **THEN** archive says the slice was archived on the date in `ARCHIVED.md`, that its working files are gone, names the restore command, and writes nothing
 
 #### Scenario: Rerun with nothing to change
-- **WHEN** a slice already archived is archived again, every page is already right, nothing is refused or skipped, `ARCHIVED.md` already names the tested commit of `validation.md` and the reviewed commit of `review.md`, and git reports no uncommitted change on the archive's own paths
-- **THEN** archive writes no page, leaves the source row and `ARCHIVED.md` as they are, stages and commits nothing, and ends with `Unchanged: nothing to archive. Pages added 0, replaced 0, unchanged <n>, skipped 0.`
+- **WHEN** a slice with restored files is archived again, every page is already right, nothing is refused or skipped, `ARCHIVED.md` already names the tested commit of `validation.md` and the reviewed commit of `review.md`, and git reports no uncommitted change on the wiki pages, `ARCHIVED.md` and `source.json`
+- **THEN** archive writes no page, leaves the source row and `ARCHIVED.md` as they are, deletes the restored files, commits nothing, and ends with `Unchanged: nothing to archive. Pages added 0, replaced 0, unchanged <n>, skipped 0.`
 
 #### Scenario: Rerun that changes a page
 - **WHEN** a rerun writes any page, such as one new row on `overview.md`
@@ -204,11 +204,11 @@ After writing, archive SHALL run `python scripts/check_docs.py` and report its r
 - **THEN** archive reports it, leaves the slice unmarked and names the page
 
 ### Requirement: Archive commits its pages by itself
-Archive SHALL stage by explicit path the wiki pages, the root `CLAUDE.md` when it added a routing row, and the slice's `ARCHIVED.md` and `source.json`, as one concern. After the docs check passes it SHALL commit them without a confirmation word as `docs(wiki): archive <backlog>/<slice>`, creating a feature branch first on a protected branch. It SHALL NOT push or stage an ignored file, and SHALL end with a count of pages added, replaced, unchanged and skipped.
+After the docs check passes, archive SHALL commit what it wrote and deleted as one concern, `docs(wiki): archive <backlog>/<slice>`, without a confirmation word, creating a feature branch first on a protected branch. It SHALL NOT push, and SHALL end with a count of pages added, replaced, unchanged and skipped.
 
 #### Scenario: Commits on a feature branch
 - **WHEN** the pages are written and checked on branch `feat/streaks`
-- **THEN** archive stages the wiki pages, `ARCHIVED.md` and `source.json` by explicit path, commits them once, prints the short hash and message, and pushes nothing
+- **THEN** archive stages the wiki pages, `ARCHIVED.md`, `source.json` and the tracked deletions by explicit path, commits them once, prints the short hash and message, and pushes nothing
 
 #### Scenario: Routing row in the same commit
 - **WHEN** archive added a routing row to the root `CLAUDE.md`
@@ -220,11 +220,11 @@ Archive SHALL stage by explicit path the wiki pages, the root `CLAUDE.md` when i
 
 #### Scenario: Slice record ignored by git
 - **WHEN** the project's `.gitignore` ignores `ARCHIVED.md`
-- **THEN** archive stages only the wiki pages and says the slice record stays local
+- **THEN** archive stages the wiki pages and tracked deletions only and says the slice record stays local
 
 #### Scenario: Hook rejects the commit
 - **WHEN** a pre-commit hook rejects archive's commit
-- **THEN** archive stops and reports the rejection, and does not retry or use `--no-verify`
+- **THEN** archive stops and reports the rejection, does not retry or use `--no-verify`, and says how to restore the deleted files
 
 #### Scenario: Unchanged rerun commits nothing
 - **WHEN** a rerun finds nothing to change, as the rerun requirement defines it
@@ -271,49 +271,6 @@ Before it writes `ARCHIVED.md`, archive SHALL show the known, not fixed and not 
 - **WHEN** archive in run mode has a known, not fixed line the wiki does not state
 - **THEN** it writes the line into `ARCHIVED.md`, changes no wiki page for it, and records the choice in `decisions.md`
 
-### Requirement: The slice is reduced to its record
-Archive's cleanup mode SHALL reduce a slice only when its PR has merged, which it SHALL take as `origin/<default branch>` holding the slice's `ARCHIVED.md` after a fetch, or as the user's answer when git ignores `ARCHIVED.md`. It SHALL delete the working files present (`UC-<slice>.md`, `tasks.md`, `review.md`, `validation.md`, `validation.partial.md`, `decisions.md`, `review-comments.md`) and the `designs/` folder with the artboard copies in it, after the user picks "Delete them", saying first when any is untracked. It SHALL keep `ARCHIVED.md`, `source.json` and any other file, and SHALL NOT edit a story.
-
-#### Scenario: PR not merged yet
-- **WHEN** cleanup runs on a slice whose `ARCHIVED.md` is not on `origin/main`
-- **THEN** it deletes nothing and says the slice's PR has not merged
-
-#### Scenario: Merge cannot be detected
-- **WHEN** the project's `.gitignore` ignores `ARCHIVED.md`, so `origin/main` can never hold it
-- **THEN** cleanup says the merge cannot be detected, asks once whether the slice's PR has merged, and deletes nothing on "No"
-
-#### Scenario: Files untracked
-- **WHEN** the slice folder has never been committed
-- **THEN** the question says the delete is permanent, and on "Delete them" only `ARCHIVED.md` and `source.json` remain
-
-#### Scenario: Files tracked
-- **WHEN** the working files are tracked by git and cleanup runs on branch `feat/next`
-- **THEN** on "Delete them" it stages the deletions by explicit path and commits them as `chore(plans): reduce archived slice <backlog>/<slice>` without a confirmation word
-
-#### Scenario: Cleanup on main
-- **WHEN** cleanup deletes tracked files while on `main`
-- **THEN** it creates a feature branch named after the slice, commits the deletions there without a confirmation word, and prints the branch, the short hash and the message
-
-#### Scenario: User keeps the files
-- **WHEN** the user picks "Keep them"
-- **THEN** cleanup deletes nothing, and a later run offers the delete again
-
-#### Scenario: An unknown file in the folder
-- **WHEN** the slice folder holds a file not in the list, such as `notes.md`
-- **THEN** cleanup names it, keeps it, and does not delete it
-
-#### Scenario: Review comments removed
-- **WHEN** the slice folder holds `review-comments.md` and cleanup runs after the merge
-- **THEN** it lists the file with the other working files and deletes it on "Delete them"
-
-#### Scenario: Design copies removed
-- **WHEN** the slice folder holds a `designs/` folder with three artboard copies and cleanup runs after the merge
-- **THEN** it lists the folder and its three files with the working files, and on "Delete them" the folder is gone, because the merged code is then the only source of truth for the screens
-
-#### Scenario: Only the design folder is deleted recursively
-- **WHEN** the slice folder holds another subfolder besides `designs/`
-- **THEN** cleanup names that subfolder, keeps it and deletes nothing in it
-
 ### Requirement: Archive has a run mode
 When `/jois-code:run` starts archive, archive SHALL run in run mode: it SHALL NOT wait for approval of the page map, a spec-change row, a diff or the known limits, and SHALL record each of those choices in the slice's `decisions.md`. Every check and refusal of archive SHALL still apply. Started by the user, archive SHALL ask as before.
 
@@ -328,13 +285,6 @@ When `/jois-code:run` starts archive, archive SHALL run in run mode: it SHALL NO
 #### Scenario: Contradiction with the wiki
 - **WHEN** archive in run mode finds wiki text that contradicts the slice and no spec-change row covers it
 - **THEN** it stops and asks the user, because that choice has no default
-
-### Requirement: Archive keeps the working files until the PR merges
-Archive SHALL NOT delete the slice's working files when it archives, so a fix after the PR review can still run apply and validate. It SHALL remove them only in its cleanup mode.
-
-#### Scenario: After archive
-- **WHEN** archive has written the pages and `ARCHIVED.md`
-- **THEN** `UC-<slice>.md`, `tasks.md`, `review.md`, `validation.md` and `decisions.md` are still in the slice folder
 
 ### Requirement: Each new page is listed in Home and the sidebar
 In a wiki that is not sorted, for each wiki page it creates, archive SHALL add one link to `wiki/Home.md` and one to `wiki/_Sidebar.md`. Each link SHALL go after the last link to a page in the same folder, in the form of that sibling. A page in a folder neither file links yet SHALL start a new group at the end of the file's list. Neither file SHALL get a `## Sources` row. A sorted wiki SHALL follow "Links in a sorted wiki follow the page's folder" instead.
@@ -689,3 +639,47 @@ In a sorted wiki, archive SHALL append one routing row for each topic folder of 
 #### Scenario: Folder already routed
 - **WHEN** the routing table already links a page under `wiki/contributing/habits/`
 - **THEN** a new page in that folder SHALL get no routing row
+
+### Requirement: Archive stages only its own paths
+Archive SHALL stage by explicit path the wiki pages, the root `CLAUDE.md` when it added a routing row, the slice's `ARCHIVED.md` and `source.json`, and the deletion of each tracked working file. It SHALL NOT stage an ignored file.
+
+#### Scenario: Another file in the slice folder
+- **WHEN** the slice folder also holds `notes.md`
+- **THEN** archive's commit does not include it
+
+### Requirement: Archive reduces the slice in the same run
+After the docs check passes and `ARCHIVED.md` is written and read back, archive SHALL delete the working files present and the `designs/` folder, in run mode and by hand, without asking. It SHALL keep `ARCHIVED.md`, `source.json` and any other file or folder, naming each one kept, and SHALL NOT edit a story. It SHALL have no cleanup mode.
+
+#### Scenario: One step
+- **WHEN** archive finishes on a built and validated slice
+- **THEN** the slice folder holds only `ARCHIVED.md` and `source.json`
+
+#### Scenario: A refused page deletes nothing
+- **WHEN** a page is refused or the docs check fails
+- **THEN** every working file stays in the slice folder
+
+#### Scenario: An unknown file in the folder
+- **WHEN** the slice folder holds `notes.md`
+- **THEN** archive names it and keeps it
+
+### Requirement: Working files are backed up before they are deleted
+Before a working file is deleted it SHALL be copied to a backup inside the repository's git folder, which git never tracks or pushes and which every worktree shares. When the copy fails or there is no repository, nothing SHALL be deleted. A restore SHALL write only files missing from the slice folder.
+
+#### Scenario: Untracked files
+- **WHEN** git has no copy of the working files and archive deletes them
+- **THEN** a restore brings back every one, the `designs/` copies included
+
+#### Scenario: Backup fails
+- **WHEN** the backup cannot be written
+- **THEN** archive deletes nothing and says why
+
+#### Scenario: Restore beside a newer file
+- **WHEN** the slice folder holds a redrawn `tasks.md` and a restore runs
+- **THEN** that `tasks.md` is left as it is
+
+### Requirement: The slice record holds what the PR needs
+`ARCHIVED.md` SHALL list the stories and acceptance criteria in scope, the open questions and uncovered rules out of scope, every bullet of `decisions.md` verbatim, and the commands and pages the validation used.
+
+#### Scenario: Run made choices
+- **WHEN** `decisions.md` holds two bullets
+- **THEN** `ARCHIVED.md` holds both

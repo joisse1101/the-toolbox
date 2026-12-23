@@ -1,1 +1,0 @@
-- run: archive's deletions would make its own records out of date | add the rule to the change or stop and ask | add the rule | the reduced-slice stages this change specifies cannot work without it
