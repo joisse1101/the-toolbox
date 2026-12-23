@@ -24,9 +24,9 @@
 
 ## 4. Highlights and data in the page
 
-- [ ] 4.1 Add the client calls to viewer/frontend/src/shared/api/docs.ts and a hook that reads the comments together with the report. Put the notice and the per-report counts in a pure module. Verify with a new test file viewer/test/frontend/comment-notice.test.ts and `npm run typecheck` from viewer/.
-- [ ] 4.2 Add the function that walks the rendered text and the rehype plugin that wraps ranges in marks, and pass the ranges to `ReportMarkdown`. Verify by extending viewer/test/frontend/report-markdown.test.ts: a range inside one text, over a placeholder, over two list items, in a table cell, two overlapping comments, an image beside the range, and no range, which must render as before.
-- [ ] 4.3 Move `.confirm-dialog` and `.suggestion-value` from viewer/frontend/src/tools/backlog/backlog.css to viewer/frontend/src/shared/style.css, and add the highlight colors there as tokens for both themes. Verify that a search finds each rule once, and with `npm run build`.
+- [x] 4.1 Add the client calls to viewer/frontend/src/shared/api/docs.ts and a hook that reads the comments together with the report. Put the notice and the per-report counts in a pure module. Verify with a new test file viewer/test/frontend/comment-notice.test.ts and `npm run typecheck` from viewer/.
+- [x] 4.2 Add the function that walks the rendered text and the rehype plugin that wraps ranges in marks, and pass the ranges to `ReportMarkdown`. Verify by extending viewer/test/frontend/report-markdown.test.ts: a range inside one text, over a placeholder, over two list items, in a table cell, two overlapping comments, an image beside the range, and no range, which must render as before.
+- [x] 4.3 Move `.confirm-dialog` and `.suggestion-value` from viewer/frontend/src/tools/backlog/backlog.css to viewer/frontend/src/shared/style.css, and add the highlight colors there as tokens for both themes. Verify that a search finds each rule once, and with `npm run build`.
 
 ## 5. Commenting in the page
 

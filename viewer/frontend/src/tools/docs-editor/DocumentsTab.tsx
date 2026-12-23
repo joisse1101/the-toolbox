@@ -31,7 +31,7 @@ export default function DocumentsTab({ folder, reports, onChangeFolder, onRefres
   const name = requested ?? first;
   const isListed = reports.some((report) => report.name === name);
   const openName = isListed ? name : null;
-  const shown = useReport(openName);
+  const { shown, comments } = useReport(openName);
   const content = shown?.content ?? null;
   const outline = useMemo(() => (content === null ? [] : buildOutline(content)), [content]);
 
@@ -85,7 +85,7 @@ export default function DocumentsTab({ folder, reports, onChangeFolder, onRefres
             <p className={styles.flush} role="status">This report is no longer in the folder.</p>
           </section>
         ) : (
-          <ReportView name={openName} shown={shown} />
+          <ReportView name={openName} shown={shown} comments={comments?.comments} />
         )}
       </div>
     </div>

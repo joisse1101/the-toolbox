@@ -50,3 +50,12 @@ main.narrow { max-width: 1100px; }
 .sheet :global(.ph-empty) { background: var(--ph-bg); color: var(--ph-text); border-bottom: 2px solid var(--ph-border); padding: 0 2px; }
 .sheet :global(.report-image), .sheet :global(.report-link-inactive) { color: var(--muted); overflow-wrap: anywhere; }
 .sheet :global(.sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* Commented text. The line under it and its number say it apart from plain text without the color. */
+.sheet :global(.report-mark) { background: var(--mark-bg); color: var(--mark-text); border-bottom: 2px solid var(--mark-line); cursor: pointer; }
+.sheet :global(.report-mark-draft) { background: var(--mark-draft-bg); cursor: text; }
+.sheet :global(.report-mark-current) { border-bottom-width: 4px; outline: 2px solid var(--mark-current-line); }
+/* A placeholder keeps its yellow inside a highlight, and gets the line of the comment. */
+.sheet :global(.ph-empty .report-mark) { background: transparent; }
+.sheet :global(.report-mark-number) { margin-left: 2px; padding: 0 var(--space-1); vertical-align: super; font-size: var(--text-xs); font-weight: 700; line-height: 1.2; background: var(--mark-bg); color: var(--mark-number); border: 1px solid var(--mark-line); border-radius: var(--radius-sm); user-select: none; }
+.sheet :global(.report-mark-number):hover:not(:disabled) { background: var(--mark-draft-bg); }

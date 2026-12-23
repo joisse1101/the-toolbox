@@ -2,7 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ReportMarkdown, buildOutline } from '#frontend/src/tools/docs-editor/report-markdown.ts';
+import { findQuote } from '#shared/docs/find-quote.ts';
+import { placeComments, quoteOf } from '#frontend/src/tools/docs-editor/comment-marks.ts';
+import { ReportMarkdown, buildOutline, buildReportText } from '#frontend/src/tools/docs-editor/report-markdown.ts';
+import type { ReportMark } from '#frontend/src/tools/docs-editor/report-markdown.ts';
+import { rangeOfSelection, readDomNode, walkText } from '#frontend/src/tools/docs-editor/report-text.ts';
+import type { DomNode } from '#frontend/src/tools/docs-editor/report-text.ts';
 
 const render = (content: string) => renderToStaticMarkup(createElement(ReportMarkdown, { content }));
 const highlighted = (html: string) => [...html.matchAll(/<span class="ph-empty"[^>]*>(.*?)<\/span>/g)].map((m) => m[1]);
@@ -133,4 +138,208 @@ test('a code block can be reached with the keyboard', () => {
   const html = render('```\nlong line\n```');
 
   assert.match(html, /<pre tabindex="0" role="region" aria-label="Code block"><code>/);
+});
+
+// ---- Highlights ----
+
+const marked = (content: string, marks: ReportMark[], currentId?: string) =>
+  renderToStaticMarkup(createElement(ReportMarkdown, { content, marks, currentId }));
+
+// The range of the `nth` place of `quote` in the report's text.
+function rangeOf(content: string, quote: string, nth = 0) {
+  const { text } = buildReportText(content);
+  let start = text.indexOf(quote);
+  for (let i = 0; i < nth; i++) start = text.indexOf(quote, start + 1);
+  assert.ok(start >= 0, `${quote} is not in ${JSON.stringify(text)}`);
+  return { start, end: start + quote.length };
+}
+
+const markOf = (content: string, quote: string, number?: number, id = `c${number ?? 'draft'}`): ReportMark =>
+  ({ ...rangeOf(content, quote), id, number });
+
+const piecesOf = (html: string) => [...html.matchAll(/<mark [^>]*>(.*?)<\/mark>/g)].map((m) => m[1].replace(/<button.*?<\/button>/g, ''));
+const button = (number: number) => `<button type="button" class="report-mark-number" aria-label="Comment ${number}" data-comment="c${number}">${number}</button>`;
+
+// Reads the markup React writes into plain objects shaped like DOM nodes, which stand in for the page here.
+function domOf(html: string): DomNode {
+  const decode = (text: string) => text.replace(/&(lt|gt|amp|quot|#x27);/g, (_, name: string) => ({ lt: '<', gt: '>', amp: '&', quot: '"', '#x27': "'" })[name] ?? '');
+  const element = (name: string, attributes: Record<string, string>) =>
+    ({ nodeType: 1, nodeName: name.toUpperCase(), nodeValue: null, childNodes: [] as DomNode[], getAttribute: (key: string) => attributes[key] ?? null });
+  const root = element('article', {});
+  const open = [root];
+  for (const [token, closing, name, rest, text] of html.matchAll(/<(\/?)([a-z0-9]+)([^>]*)>|([^<]+)/g)) {
+    const parent = open[open.length - 1];
+    if (text !== undefined) parent.childNodes.push({ nodeType: 3, nodeName: '#text', nodeValue: decode(text), childNodes: [] });
+    else if (closing) open.pop();
+    else {
+      const child = element(name, Object.fromEntries([...rest.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]])));
+      parent.childNodes.push(child);
+      if (!token.endsWith('/>') && !['br', 'hr', 'input', 'img'].includes(name)) open.push(child);
+    }
+  }
+  return root;
+}
+
+const domText = (html: string) => walkText(domOf(html), readDomNode);
+
+const REPORT = [
+  '# Weekly report',
+  'The portal **now** *supports* faster search.\nSecond line  \nthird.',
+  '- <LEAD> held two demos.\n- Prepared a sheet.\n  - nested point',
+  '- loose one\n\n- loose two',
+  '- [x] done task',
+  '| Item | Owner |\n| --- | --- |\n| Import | <DEV1> |\n| Search | Completed |',
+  '> A quote with `code` and a [link](https://example.com) and ![Chart](c.png) after.',
+  '```\nfirst\n  second\n```',
+  'A note[^1]',
+  '[^1]: The note.',
+].join('\n\n');
+
+test('with no range the output is as before', () => {
+  assert.equal(marked(REPORT, []), render(REPORT));
+});
+
+test('the page and the rendered tree give the same text, with and without highlights', () => {
+  const report = buildReportText(REPORT);
+  const marks = [
+    markOf(REPORT, 'now supports faster', 1),
+    markOf(REPORT, 'two demos.\nPrepared', 2),
+    markOf(REPORT, 'supports', 3),
+    markOf(REPORT, 'Owner\nImport', 4),
+    markOf(REPORT, 'a link and', 5),
+    markOf(REPORT, 'loose', undefined),
+  ];
+
+  assert.match(report.text, /^Weekly report\nThe portal now supports faster search\./);
+  assert.match(report.text, /\nItem\nOwner\nImport\n<DEV1>\nSearch\nCompleted\n/);
+  assert.match(report.text, /and  after\./);
+  assert.deepEqual(domText(render(REPORT)).report, report);
+  assert.deepEqual(domText(marked(REPORT, marks, 'c2')).report, report);
+  assert.equal(report.headings[0].text, 'Weekly report');
+  for (const { index, text } of report.headings) assert.equal(report.text.slice(index, index + text.length), text);
+});
+
+test('a range inside one text is one mark with its number', () => {
+  const content = 'The portal now supports faster search.';
+
+  const html = marked(content, [markOf(content, 'supports faster', 3)]);
+
+  assert.equal(html, `<p>The portal now <mark class="report-mark" data-comments="c3">supports faster${button(3)}</mark> search.</p>`);
+});
+
+test('a range over a placeholder marks its pieces and keeps the placeholder', () => {
+  const content = 'Then <LEAD> held two demos.';
+
+  const html = marked(content, [markOf(content, 'Then <LEAD> held', 1)]);
+
+  assert.deepEqual(piecesOf(html), ['Then ', '&lt;LEAD&gt;', ' held']);
+  assert.match(html, /<span class="ph-empty" title="Not filled" data-placeholder="named"><mark/);
+  assert.equal(html.match(/<button/g)?.length, 1);
+});
+
+test('a range over two list items marks both and no white space between them', () => {
+  const content = '- First item\n- Second item';
+
+  const html = marked(content, [markOf(content, 'item\nSecond', 1)]);
+
+  assert.equal(html, `<ul>\n<li>First <mark class="report-mark" data-comments="c1">item</mark></li>\n<li><mark class="report-mark" data-comments="c1">Second${button(1)}</mark> item</li>\n</ul>`);
+});
+
+test('a range in a table marks only the cells', () => {
+  const content = '| Item | Status |\n| --- | --- |\n| Import | Completed |';
+
+  const html = marked(content, [markOf(content, 'Status\nImport\nCompleted', 2)]);
+
+  assert.deepEqual(piecesOf(html), ['Status', 'Import', 'Completed']);
+  assert.doesNotMatch(html, /<(table|thead|tbody|tr)>\s*<mark/);
+  assert.match(html, /aria-label="Table: Item, Status"/);
+  assert.match(html, /<td><mark[^>]*>Completed<button/);
+});
+
+test('two overlapping comments are both named where they overlap, and the current one is marked', () => {
+  const content = 'one two three four';
+
+  const html = marked(content, [markOf(content, 'one two three', 1), markOf(content, 'two three four', 2)], 'c2');
+
+  assert.equal(
+    html,
+    '<p><mark class="report-mark" data-comments="c1">one </mark>'
+    + `<mark class="report-mark report-mark-current" data-comments="c1 c2">two three${button(1)}</mark>`
+    + `<mark class="report-mark report-mark-current" data-comments="c2"> four${button(2)}</mark></p>`,
+  );
+});
+
+test('an image beside a range stays outside it', () => {
+  const content = 'See ![Chart](c.png) the totals.';
+
+  const html = marked(content, [markOf(content, 'the totals', 1)]);
+
+  assert.match(html, /<span class="report-image">Image: Chart \(c.png\)<\/span> <mark[^>]*>the totals<button/);
+});
+
+test('a number stands after a link, not inside it', () => {
+  const content = 'A [site](https://example.com) here.';
+
+  const html = marked(content, [markOf(content, 'site', 1)]);
+
+  assert.match(html, /<mark[^>]*>site<\/mark><\/a><button/);
+});
+
+test('the text being commented on has no number and gets the place of the comment box below its block', () => {
+  const slot = '<div class="report-slot"></div>';
+  const paragraph = 'First.\n\nSecond.';
+  const list = '- outer\n  - inner\n- next';
+  const table = '| A |\n| --- |\n| cell |\n\nAfter.';
+
+  const html = marked(paragraph, [markOf(paragraph, 'First', undefined)]);
+
+  assert.equal(html, `<p><mark class="report-mark report-mark-draft" data-comments="cdraft">First</mark>.</p>${slot}\n<p>Second.</p>`);
+  assert.match(marked(list, [markOf(list, 'outer', undefined)]), /outer<\/mark>\n<div class="report-slot"><\/div><ul>/);
+  assert.match(marked(list, [markOf(list, 'next', undefined)]), /next<\/mark><div class="report-slot"><\/div><\/li>/);
+  assert.match(marked(table, [markOf(table, 'cell', undefined)]), /<\/table><\/div><div class="report-slot"><\/div>/);
+  assert.deepEqual(domText(marked(list, [markOf(list, 'outer', undefined)])).report, buildReportText(list));
+});
+
+test('a selection on the page maps to a range, also over marks and numbers', () => {
+  const content = '- <LEAD> held two demos.\n- Prepared a sheet.';
+  const root = domOf(marked(content, [markOf(content, 'held two', 1)]));
+  const walked = walkText(root, readDomNode);
+  const nodes = [...walked.spans.keys()];
+  const textNode = (value: string) => nodes.find((node) => node.nodeValue === value) as DomNode;
+  const select = (anchor: DomNode, from: number, focus: DomNode, to: number) => {
+    const range = rangeOfSelection(walked, readDomNode, { node: anchor, offset: from }, { node: focus, offset: to });
+    return range && walked.report.text.slice(range.start, range.end);
+  };
+
+  assert.equal(select(textNode('held two'), 5, textNode('Prepared a sheet.'), 8), 'two demos.\nPrepared');
+  assert.equal(select(textNode('Prepared a sheet.'), 8, textNode('held two'), 5), 'two demos.\nPrepared');
+  assert.equal(select(root, 0, root, root.childNodes.length), walked.report.text);
+  // The number after the highlight is not part of the text.
+  assert.equal(select(textNode('1'), 0, textNode(' demos.'), 6), 'demos');
+  assert.equal(select(textNode(' demos.'), 0, textNode(' demos.'), 1), null);
+  assert.equal(select(textNode('held two'), 0, { nodeType: 3, nodeName: '#text', nodeValue: 'x', childNodes: [] }, 1), null);
+});
+
+test('a new comment stores its quote and place, which finds the same text again', () => {
+  const content = '## Status\n\n<LEAD> held two demos for the teams.';
+  const report = buildReportText(content);
+  const range = rangeOf(content, '<LEAD> held');
+
+  const stored = quoteOf(report, range);
+
+  assert.deepEqual(stored, { quote: '<LEAD> held', heading: 'Status', before: 'Status\n', after: ' two demos for the teams.' });
+  assert.deepEqual(findQuote(report, { ...stored, replies: [] }), range);
+});
+
+test('comments are placed by their quote, and a comment whose text is gone is listed as lost', () => {
+  const report = buildReportText('The import is done.');
+  const comment = (id: string, quote: string) => ({
+    id, report: 'a.md', number: 1, quote, heading: '', before: 'The ', after: ' is done.', text: 't', status: 'open' as const,
+    revision: 1, createdAt: '', updatedAt: '', replies: [],
+  });
+
+  const { marks, lost } = placeComments(report, [comment('a', 'import'), comment('b', 'export')]);
+
+  assert.deepEqual(marks, [{ start: 4, end: 10, id: 'a', number: 1 }]);
+  assert.deepEqual(lost, ['b']);
 });

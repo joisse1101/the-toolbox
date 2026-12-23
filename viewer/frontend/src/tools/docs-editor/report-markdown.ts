@@ -1,13 +1,17 @@
 // A .ts file that uses createElement, so the tests can import it: Node cannot run .tsx.
-import { createElement } from 'react';
-import type { ComponentPropsWithoutRef, ReactElement } from 'react';
+import { createContext, createElement, memo, useContext } from 'react';
+import type { ComponentPropsWithoutRef, MouseEvent, ReactElement, Ref } from 'react';
 import Markdown, { defaultUrlTransform } from 'react-markdown';
 import type { Components, ExtraProps, UrlTransform } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import type { ReportText } from '#shared/docs/find-quote.ts';
+import { readTreeNode, rehypeReportMarks } from './rehype-marks.ts';
+import type { ReportMark, TreeNode } from './rehype-marks.ts';
 import { remarkHeadingIds, remarkHtmlAsText, remarkPlaceholders } from './remark-plugins.ts';
 import type { OutlineEntry } from './remark-plugins.ts';
+import { MARK_NUMBER_CLASS, walkText } from './report-text.ts';
 
-export type { OutlineEntry };
+export type { OutlineEntry, ReportMark };
 
 const PARSER_PLUGINS = [remarkHtmlAsText, remarkGfm, remarkPlaceholders];
 
@@ -19,7 +23,8 @@ type HastNode = HastElement['children'][number];
 
 function textOf(node: HastNode): string {
   if (node.type === 'text') return node.value;
-  return node.type === 'element' ? node.children.map(textOf).join('') : '';
+  if (node.type !== 'element' || (node.tagName === 'button' && String(node.properties.className) === MARK_NUMBER_CLASS)) return '';
+  return node.children.map(textOf).join('');
 }
 
 function headerCells(node: HastNode): HastNode[] {
@@ -45,7 +50,48 @@ function headingAs(tag: 'h2' | 'h3' | 'h4' | 'h5' | 'h6') {
   };
 }
 
+interface MarkHandlers {
+  marks?: readonly ReportMark[];
+  currentId?: string | null;
+  onComment?: (id: string) => void;
+  slotRef?: Ref<HTMLDivElement>;
+}
+
+// The components below are defined once, so that a new render keeps their elements. They get the callbacks from here.
+const MarkContext = createContext<MarkHandlers>({});
+
+type MarkProps = ComponentPropsWithoutRef<'mark'> & ExtraProps & { 'data-comments'?: string };
+
+// A click on highlighted text chooses its comment. Under several comments, each click takes the next one.
+function Mark({ children, ...props }: MarkProps) {
+  const { marks, currentId, onComment } = useContext(MarkContext);
+  delete props.node;
+  const onClick = (event: MouseEvent<HTMLElement>) => {
+    // A click that ends a selection chooses nothing, and the number inside has its own handler.
+    if (!window.getSelection()?.isCollapsed || (event.target as HTMLElement).closest('button')) return;
+    const ids = (props['data-comments'] ?? '').split(' ').filter((id) => marks?.some((mark) => mark.id === id && mark.number !== undefined));
+    if (ids.length) onComment?.(ids[(ids.indexOf(currentId ?? '') + 1) % ids.length]);
+  };
+  return createElement('mark', { ...props, onClick }, children);
+}
+
+function NumberButton({ children, ...props }: ComponentPropsWithoutRef<'button'> & ExtraProps & { 'data-comment'?: string }) {
+  const { onComment } = useContext(MarkContext);
+  delete props.node;
+  const id = props['data-comment'];
+  return createElement('button', { ...props, onClick: () => id && onComment?.(id) }, children);
+}
+
+// The only div in a report's tree is the place of the comment box.
+function Slot(props: ComponentPropsWithoutRef<'div'> & ExtraProps) {
+  const { slotRef } = useContext(MarkContext);
+  return createElement('div', { className: props.className, ref: slotRef });
+}
+
 const components: Components = {
+  mark: Mark,
+  button: NumberButton,
+  div: Slot,
   h1: headingAs('h2'),
   h2: headingAs('h3'),
   h3: headingAs('h4'),
@@ -79,9 +125,43 @@ const components: Components = {
 // An image address is only shown as text, so it is kept as written.
 const urlTransform: UrlTransform = (url, key) => (key === 'src' ? url : defaultUrlTransform(url));
 
-/** A report's Markdown as React elements, safe to show: no HTML, no images and no address that runs code. */
-export function ReportMarkdown({ content }: { content: string }): ReactElement {
-  return createElement(Markdown, { remarkPlugins: [...PARSER_PLUGINS, remarkHeadingIds], components, urlTransform }, content);
+export interface ReportMarkdownProps {
+  content: string;
+  /**
+   * The text to highlight, as offsets in `buildReportText(content)`. A mark without a number is the text being commented
+   * on: it also adds an empty `div.report-slot` below its block (below the table when it ends in one), for the comment
+   * box. Show the box there with `createPortal` into the element of `useSlotHost`, which `slotRef` keeps in the slot, so
+   * that the box's state stays when the report renders again or the slot moves.
+   */
+  marks?: readonly ReportMark[];
+  currentId?: string | null;
+  /** The user chose a comment in the report. */
+  onComment?: (id: string) => void;
+  slotRef?: Ref<HTMLDivElement>;
+}
+
+/**
+ * A report's Markdown as React elements, safe to show: no HTML, no images and no address that runs code. It renders again
+ * only when a prop changes, so pass `marks`, `onComment` and `slotRef` that stay the same object between renders.
+ */
+export const ReportMarkdown = memo(function ReportMarkdown({ content, marks, currentId, onComment, slotRef }: ReportMarkdownProps): ReactElement {
+  const markdown = createElement(Markdown, {
+    remarkPlugins: [...PARSER_PLUGINS, remarkHeadingIds],
+    rehypePlugins: marks?.length ? [[rehypeReportMarks, { marks, currentId }]] : [],
+    components,
+    urlTransform,
+  }, content);
+  return createElement(MarkContext.Provider, { value: { marks, currentId, onComment, slotRef } }, markdown);
+});
+
+/** The text of a report as `ReportMarkdown` shows it, for `findQuote`. */
+export function buildReportText(content: string): ReportText {
+  let report: ReportText = { text: '', headings: [] };
+  const collect = () => (tree: TreeNode): void => {
+    report = walkText(tree, readTreeNode).report;
+  };
+  Markdown({ children: content, remarkPlugins: [...PARSER_PLUGINS, remarkHeadingIds], rehypePlugins: [collect] });
+  return report;
 }
 
 /** The headings of a report, without its title, with the ids that `ReportMarkdown` gives them. */
