@@ -1,0 +1,8 @@
+- take-it-away: which address the viewer keeps | localhost or 127.0.0.1 | localhost | npm start already opens it
+- take-it-away: which values block a comment | the open report's, or those of every listed report of the folder | every listed report | one comments file serves the whole folder
+- take-it-away: letter case when matching a value | exact or ignored | ignored | "Carol" gives away "carol"
+- take-it-away: how a [TBC] keeps its value after an edit | by count, or by label and the words around it | label and words | a count moves every value when one placeholder is added
+- take-it-away: what happens when a removed placeholder returns | value stays listed, or goes back | goes back when the place is unfilled | a report read while half written would otherwise lose its values
+- take-it-away: label of a table cell | the artboard's wording or a rule | row, and column when there are more than two | no rule can build "milestone 3 date"
+- take-it-away: unfilled counts for reports not opened | read them in the browser, or count on the server | in the browser, once for each change of a file | the server knows neither the values nor the Markdown
+- take-it-away: values of a renamed or deleted report | list them somewhere, or leave them | leave them and describe it in the wiki | a manager for them is outside the agreed scope
