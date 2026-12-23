@@ -21,12 +21,12 @@
 
 ## 4. The Document editor page
 
-- [ ] 4.1 Add the client calls for `/api/docs` under viewer/frontend/src/shared/api/, reusing the error handling of `files.ts`. Verify with `npm run typecheck` and `npm run lint` from viewer/.
-- [ ] 4.2 Build the folder screens and the Settings tab in viewer/frontend/src/tools/docs-editor/ from the `docs-setup-folder-*` files and the linked-folder part of `docs-setup-settings-empty-desktop.html`, without the script rules. Verify with `npm run typecheck` and `npm run lint`, and the page check in group 5.
-- [ ] 4.3 Build the Documents tab (list, outline, report, `?report=` in the address) from `docs-review-reader-default-desktop.html`, leaving out what design.md lists as not yet working, with the placeholder colours as tokens in viewer/frontend/src/shared/style.css. Verify as in 4.2.
-- [ ] 4.4 Reload the open report while the page is visible, and the list when the page becomes visible again. Keep the last text when a read fails. Put the decision of what to show after a read in a pure function. Verify with a new test file viewer/test/frontend/report-reload.test.ts: same text, new text, failed read, and success after a failure.
-- [ ] 4.5 Add the `/docs-editor` route and the home card, and change "Backlog planner" to "Toolbox" in HomePage.tsx, NotFoundPage.tsx, index.html, the title that BacklogTool.tsx restores and the server's start message. Verify that a search for "Backlog planner" in viewer/ finds nothing, and with `npm run typecheck`.
-- [ ] 4.6 Docs task: added wiki/user-guide/viewer/Document-Editor.md (link a folder, read a report, what is shown as text, the reload), modified wiki/user-guide/viewer/Viewer-Guide.md (the second tool and the new title), modified wiki/_Sidebar.md and modified wiki/Home.md (the new page). Verify with `python scripts/check_docs.py`.
+- [x] 4.1 Add the client calls for `/api/docs` under viewer/frontend/src/shared/api/, reusing the error handling of `files.ts`. Verify with `npm run typecheck` and `npm run lint` from viewer/.
+- [x] 4.2 Build the folder screens and the Settings tab in viewer/frontend/src/tools/docs-editor/ from the `docs-setup-folder-*` files and the linked-folder part of `docs-setup-settings-empty-desktop.html`, without the script rules. Verify with `npm run typecheck` and `npm run lint`, and the page check in group 5.
+- [x] 4.3 Build the Documents tab (list, outline, report, `?report=` in the address) from `docs-review-reader-default-desktop.html`, leaving out what design.md lists as not yet working, with the placeholder colours as tokens in viewer/frontend/src/shared/style.css. Verify as in 4.2.
+- [x] 4.4 Reload the open report while the page is visible, and the list when the page becomes visible again. Keep the last text when a read fails. Put the decision of what to show after a read in a pure function. Verify with a new test file viewer/test/frontend/report-reload.test.ts: same text, new text, failed read, and success after a failure.
+- [x] 4.5 Add the `/docs-editor` route and the home card, and change "Backlog planner" to "Toolbox" in HomePage.tsx, NotFoundPage.tsx, index.html, the title that BacklogTool.tsx restores and the server's start message. Verify that a search for "Backlog planner" in viewer/ finds nothing, and with `npm run typecheck`.
+- [x] 4.6 Docs task: added wiki/user-guide/viewer/Document-Editor.md (link a folder, read a report, what is shown as text, the reload), modified wiki/user-guide/viewer/Viewer-Guide.md (the second tool and the new title), modified wiki/_Sidebar.md and modified wiki/Home.md (the new page). Verify with `python scripts/check_docs.py`.
 
 ## 5. Integration
 

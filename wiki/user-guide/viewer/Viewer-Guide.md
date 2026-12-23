@@ -1,6 +1,6 @@
 # Viewer Guide
 
-The viewer is a local web page, the backlog portal, for editing the user-story backlogs of a project. It saves every edit to plain CSV files that Excel can open, and the story skills (see [Story Skills](Story-Skills.md)) write their suggestions into the same files, so the portal and the skills never talk to each other directly. This page says how to start the portal and what each tab shows and edits. The step-by-step routines are on [User Flows](User-Flows.md).
+The viewer is a local web page, titled Toolbox, with two tools: the backlog portal, for editing the user-story backlogs of a project, and the [Document editor](Document-Editor.md), for reading a folder of Markdown reports. The portal saves every edit to plain CSV files that Excel can open, and the story skills (see [Story Skills](Story-Skills.md)) write their suggestions into the same files, so the portal and the skills never talk to each other directly. This page says how to start the viewer and what each tab of the portal shows and edits. The step-by-step routines are on [User Flows](User-Flows.md).
 
 ## Words used on this page
 
@@ -14,9 +14,10 @@ The server serves the folder named by `dataDir` in `viewer/viewer.config.yaml`, 
 
 ## Addresses
 
-The portal is one page, and each part has its own address that you can bookmark, reload or reach with the browser's Back and Forward buttons:
+The viewer is one page, and each part has its own address that you can bookmark, reload or reach with the browser's Back and Forward buttons:
 
-- `/` is the home page, with a link to each tool.
+- `/` is the home page, titled Toolbox, with a link to each tool.
+- `/docs-editor` opens the [Document editor](Document-Editor.md).
 - `/backlog` opens the Editor, at `/backlog/editor`.
 - `/backlog/editor`, `/backlog/stories`, `/backlog/graph`, `/backlog/proposed`, `/backlog/lexicon`, `/backlog/review` and `/backlog/settings` open the tab of that name.
 - `/backlog-portal/` still works: it sends you to `/backlog`.

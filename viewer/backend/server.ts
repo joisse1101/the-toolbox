@@ -1013,7 +1013,7 @@ export const server = http.createServer(async (req, res) => {
 
 if (import.meta.main) {
   server.listen(PORT, HOST, () => {
-    console.log(`Backlog planner running at http://localhost:${PORT}/`);
+    console.log(`Toolbox running at http://localhost:${PORT}/`);
     const { projectName } = loadConfig({ file: configPath() });
     if (projectName) console.log(`Project: ${projectName}`);
     console.log(`Data folder: ${getDataDir()}`);

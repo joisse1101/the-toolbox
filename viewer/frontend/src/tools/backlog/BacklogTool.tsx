@@ -116,7 +116,7 @@ export default function App() {
   const projectName = settingsState.settings?.projectName ?? '';
   useEffect(() => {
     document.title = projectName ? `${projectName} - Backlog portal` : 'Backlog portal';
-    return () => { document.title = 'Backlog planner'; }; // the title of the home page
+    return () => { document.title = 'Toolbox'; }; // the title of the home page
   }, [projectName]);
   // After a folder switch the page reloads; land on Settings so the note about skill sessions is seen.
   useEffect(() => {
