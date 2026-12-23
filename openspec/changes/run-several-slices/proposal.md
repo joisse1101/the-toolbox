@@ -31,6 +31,7 @@ Nothing is pushed and no PR is opened by any of this.
 
 - `code-slice-run`: a form that ends before the PR stage and turns questions into stops.
 - `code-take-it-away`: the word `slices` hands over to the slice queue.
+- `code-archive`: a `TBC` decision that the user answered before the run no longer stops archive.
 - `plan-stories-skill`: plan writes the slices that a slice needs.
 - `diagram-writer`: the `Depends on:` line is checked before a slice is written.
 - `toolkit-subagent-model`: slice sessions keep their skills and may use another model than Sonnet.
@@ -39,7 +40,7 @@ Nothing is pushed and no PR is opened by any of this.
 
 ## Impact
 
-- `toolkit/commands/jois-code/`: `run-slices.md` (new), `take-it-away.md`, `run.md`.
+- `toolkit/commands/jois-code/`: `run-slices.md` (new), `take-it-away.md`, `run.md`, `archive.md`.
 - `toolkit/skills/jois-story-plan/`: `read-slice-queue.mjs` and `wait-for-session.mjs` (new), `write-diagram.mjs`, `diagrams/checks.js`, `SKILL.md`, `references/diagram-conventions.md`.
 - `toolkit/rules/`: `jois-env-subagents.md`, `jois-git-commit-hygiene.md`.
 - `toolkit/check_toolkit.py` and tests under `toolkit/tests/`.

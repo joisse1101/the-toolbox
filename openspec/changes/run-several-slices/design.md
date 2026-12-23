@@ -103,7 +103,7 @@ The `wip` commit follows the rule of `run changes`: staged by explicit path, on 
 
 ### Answers
 
-An answer from the check message is written to the slice's `decisions.md` in the build worktree, as `- take-it-away: <question> | <options> | <choice> | answered by the user before the run`. Archive copies it into `ARCHIVED.md` as it does with other entries.
+An answer from the check message is written to the slice's `decisions.md` in the build worktree, as `- take-it-away: <question> | <options> | <choice> | answered by the user before the run`. The question starts with the `D id` of the decision, or with the whole text of an open question, so that the script and archive can match it. Archive copies the line into `ARCHIVED.md` as it does with other entries, accepts the `TBC` decision it answers and writes the choice in its place.
 
 ## Risks / Trade-offs
 
