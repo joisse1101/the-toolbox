@@ -296,13 +296,14 @@ def test_validate_may_omit_the_flag_so_review_can_start_it(tmp_path):
     assert any(p.startswith("commands/jois-code/other.md: missing `disable-model-invocation") for p in problems)
 
 
-def test_run_needs_the_flag_but_apply_archive_and_write_pr_may_omit_it(tmp_path):
+def test_take_it_away_needs_the_flag_but_run_and_its_stages_may_omit_it(tmp_path):
     _toolkit_tree(tmp_path)
-    for rel in ("jois-code/apply", "jois-code/archive", "jois-git/write-pr", "jois-code/run"):
+    startable = ("jois-code/apply", "jois-code/archive", "jois-code/run", "jois-git/write-pr")
+    for rel in (*startable, "jois-code/take-it-away"):
         _write(tmp_path, f"commands/{rel}.md", f"---\nname: x\n{VERSION}\n---\nbody\n")
     problems = _problems(tmp_path)
-    assert any(p.startswith("commands/jois-code/run.md: missing `disable-model-invocation") for p in problems)
-    for rel in ("jois-code/apply", "jois-code/archive", "jois-git/write-pr"):
+    assert any(p.startswith("commands/jois-code/take-it-away.md: missing `disable-model-invocation") for p in problems)
+    for rel in startable:
         assert not any(f"{rel}.md" in p and "disable-model-invocation" in p for p in problems)
 
 

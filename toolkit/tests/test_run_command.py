@@ -56,12 +56,28 @@ def _section(title):
 
 # Front matter
 
-def test_front_matter_keeps_the_manual_only_flag():
-    assert "disable-model-invocation: true" in _frontmatter()
+def test_front_matter_omits_the_manual_only_flag():
+    assert "disable-model-invocation" not in _frontmatter()
 
 
-def test_run_is_not_on_the_model_startable_list():
-    assert "commands/jois-code/run.md" not in check_toolkit.MODEL_STARTABLE_COMMANDS
+def test_run_is_on_the_model_startable_list():
+    assert "commands/jois-code/run.md" in check_toolkit.MODEL_STARTABLE_COMMANDS
+
+
+def test_description_says_when_claude_may_start_run():
+    assert 'description: "Start only when the user asks or from /jois-code:take-it-away.' in _frontmatter()
+
+
+def test_approved_is_not_a_change_name():
+    part = _changes_part("Finding the names")
+    assert "When the first word after it is `--approved`" in part
+    assert "it is not a change name" in part
+    assert "Only `/jois-code:take-it-away` passes it" in part
+
+
+def test_approved_order_is_shown_without_a_question():
+    part = _changes_part("The order question")
+    assert "With `--approved`, show the same facts, ask nothing and go on" in part
 
 
 def test_allowed_tools_are_exactly_the_listed_ones():

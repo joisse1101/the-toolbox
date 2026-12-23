@@ -1,10 +1,9 @@
 ---
 name: "JOIS: Run"
-description: "Three forms. `slice <backlog>/<slice>` takes one planned slice from build to an open-ready PR: start apply, validate, archive and write-pr (or update-pr when review comments exist) in turn, fix failed claims and open review comments for at most two rounds together, and stop where a person is needed, ending at the confirmation word of write-pr or update-pr. `change <name>` takes one OpenSpec change through apply, verify and archive (the OpenSpec 2 skills, or the OpenSpec 1 `opsx:*` commands), fixes critical verify issues for at most two rounds, archives without the confirmation word and ends with a summary of the branch. `changes <name> ...` takes several OpenSpec changes through the same stages in the order of their `Depends on:` lines, each on its own `feat/<name>` branch, keeps a blocked change's edits in a work-in-progress commit on its branch and ends with one summary per branch. Never pushes, opens a PR or merges"
-disable-model-invocation: true
+description: "Start only when the user asks or from /jois-code:take-it-away. Carry planned work to committed branches: `slice <backlog>/<slice>` (build to PR), `change <name>` or `changes <name> ...` (OpenSpec apply, verify, archive). Never pushes, opens a PR or merges without the user's word"
 allowed-tools: Skill, Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Write(**/openspec/changes/*/tasks.md), Edit(**/openspec/changes/*/tasks.md), Write(**/openspec/changes/*/decisions.md), Edit(**/openspec/changes/*/decisions.md), Write(**/openspec/changes/archive/*/decisions.md), Edit(**/openspec/changes/archive/*/decisions.md), Bash(git status:*), Bash(git rev-parse:*), Bash(git branch --show-current:*), Bash(git log:*), Bash(git diff:*), Bash(git switch:*), Bash(git restore --source=*), Bash(git add:*), Bash(git commit:*), Bash(git merge-base:*), Bash(git ls-tree:*), Bash(git worktree list:*), Bash(openspec validate:*), Bash(openspec list:*), Bash(node *jois-story-plan*read-diagrams.mjs*), AskUserQuestion
 metadata:
-  version: "1.7.0"
+  version: "1.8.0"
   last_updated: "2026-12-23"
 ---
 
@@ -296,7 +295,7 @@ Create the file only for the first bullet. When the run made no choice, write no
 
 ### Finding the names
 
-The word `changes` is required. Take every name after it, and use a name typed twice once. When there is none, list the active changes with `openspec list` (or Glob `openspec/changes/*/tasks.md`, ignoring the `archive` folder), ask which ones to run with AskUserQuestion, and start nothing until the user answers.
+The word `changes` is required. When the first word after it is `--approved`, the user has already seen the run order: it is not a change name, and "The order question" asks nothing. Only `/jois-code:take-it-away` passes it. Take every other name after `changes`, and use a name typed twice once. When there is none, list the active changes with `openspec list` (or Glob `openspec/changes/*/tasks.md`, ignoring the `archive` folder), ask which ones to run with AskUserQuestion, and start nothing until the user answers.
 
 Note the starting branch with `git branch --show-current`. When it is empty (detached HEAD), note the commit from `git rev-parse HEAD` instead. A start on `main`, `master` or a detached HEAD is accepted, because every commit of the run goes to a `feat/<name>` branch.
 
@@ -352,7 +351,9 @@ A dependency branch contains another when its change depends on the other, direc
 
 Show the run order, then the branch and the starting point of each change. Show each pair of changes that have no dependency between them and hold delta specs for the same capability (`openspec/changes/<name>/specs/<capability>/spec.md`), and name the capability as a likely merge conflict.
 
-Ask one yes-or-no question with AskUserQuestion, and create no branch until the user says yes. When the user says no, change nothing and stop. Do not ask about the order again in this run.
+With `--approved`, show the same facts, ask nothing and go on to the first change.
+
+Otherwise ask one yes-or-no question with AskUserQuestion, and create no branch until the user says yes. When the user says no, change nothing and stop. Do not ask about the order again in this run.
 
 ### Preparing a branch
 
