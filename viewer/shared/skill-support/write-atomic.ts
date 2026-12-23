@@ -15,15 +15,15 @@ export function describeParseError(err: Error, text: string, what = 'stories'): 
 }
 
 // Write beside the target, then rename over it, so a failure never leaves a partly written file. A .tmp file is
-// not listed by the file API. Returns an error message, or null.
-export function writeAtomic(dir: string, file: string, text: string): string | null {
+// not listed by the file API. Returns an error message, or null. `hint` ends the message and says what may hold the file.
+export function writeAtomic(dir: string, file: string, text: string, hint = 'is it open in Excel?'): string | null {
   const tmp = path.join(dir, `${file}.${process.pid}.tmp`);
   try {
     fs.writeFileSync(tmp, text, 'utf8');
     fs.renameSync(tmp, path.join(dir, file));
   } catch (err) {
     fs.rmSync(tmp, { force: true });
-    return `Could not write ${path.basename(dir)}/${file}: ${(err as Error).message} (is it open in Excel?)`;
+    return `Could not write ${path.basename(dir)}/${file}: ${(err as Error).message} (${hint})`;
   }
   return null;
 }
