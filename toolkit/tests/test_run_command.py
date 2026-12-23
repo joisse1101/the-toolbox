@@ -113,10 +113,35 @@ def test_slice_forms_follow_apply_and_ask_when_unclear():
     assert "`.trees/`" in finding and "`sample/`" in finding
 
 
-def test_reduced_slice_runs_no_stage():
+def test_reduced_slice_with_an_old_tested_commit_runs_no_stage_and_names_the_restore():
     before = _section("Before the first stage")
     assert "holds `ARCHIVED.md` and no `tasks.md`" in before
+    assert "When it is not current, or there is no tested commit" in before
+    assert "remove-working-files.mjs <backlog> <slice> --restore" in before
     assert "run no stage and stop" in before
+
+
+def test_reduced_slice_with_a_current_record_goes_to_update_pr_then_write_pr():
+    before = _section("Before the first stage")
+    loop = _section("The loop")
+    assert "When it is current, skip steps 2 to 4" in before
+    assert "start the PR stage" in before
+    assert "when its tested commit is current, the stage is update-pr" in loop
+    assert "holds `review-comments.md` or the slice is reduced" in loop
+    assert "reports that the branch has no open PR, start `jois-git:write-pr` instead" in loop
+
+
+def test_a_reduced_slice_is_found_through_archived_md():
+    finding = _section("Finding the slice")
+    for glob in ("`**/<backlog>/slices/<slice>/ARCHIVED.md`", "`**/<word>/slices/*/ARCHIVED.md`",
+                 "`**/slices/<word>/ARCHIVED.md`", "`**/slices/*/ARCHIVED.md`"):
+        assert glob in finding
+
+
+def test_currency_rule_ignores_deleted_working_files_but_not_edited_ones():
+    loop = _section("The loop")
+    assert "as `git diff --name-only --diff-filter=D <commit> HEAD` lists them" in loop
+    assert "An edit to a `designs/` copy or to a working file other than `tasks.md` counts as a change" in loop
 
 
 # Stage choice
@@ -205,9 +230,9 @@ def test_only_listed_questions_are_answered():
     assert "Every other question goes to the user" in rules
 
 
-def test_final_stop_names_cleanup_and_reinstall():
+def test_final_stop_names_reinstall_and_no_cleanup_reminder():
     stops = _section("Stops")
-    assert "archive cleanup" in stops
+    assert "cleanup" not in _text()
     assert "Install-Toolkit.ps1" in stops
 
 
@@ -262,10 +287,10 @@ def test_could_not_test_stops_before_any_fix_round():
     assert "start no fix round" in fixing
 
 
-def test_files_section_says_cleanup_removes_decisions_md():
+def test_files_section_says_archive_removes_decisions_md():
     body = _section("Files this command writes")
-    assert "cleanup mode removes `decisions.md`" in body
-    assert "after the PR merges" in body
+    assert "`/jois-code:archive` removes `decisions.md`" in body
+    assert "after a local backup" in body
 
 
 def test_a_stage_ending_does_not_end_the_run():
@@ -351,7 +376,7 @@ def test_missing_review_file_leaves_the_old_behaviour():
     assert "The file may be missing, and then the row never holds" in loop
 
 
-def test_files_section_names_review_comments_as_read_only_and_cleaned_up():
+def test_files_section_names_review_comments_as_read_only_and_removed():
     body = _section("Files this command writes")
     assert "only reads `review-comments.md`" in body
     assert "removes `decisions.md` and `review-comments.md`" in body
