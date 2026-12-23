@@ -91,6 +91,8 @@ The reading rules go to `references/reading-sources.md` and the drafting rules t
 
 The reader's tool list names `Artifact` and the two `mcp__claude-artifacts__*` read tools, and it keeps what it read in `.scratch/artifacts/`. The design-copies step then bundles those files, so the slice is saved with the boards it was planned from. When neither tool reaches the agent, the main session downloads the files with `paths`, which prints no content, and resumes the reader. Task 2.1 finds out which case holds.
 
+**Result of task 2.1 (2026-12-23).** In a desktop session that has only the `mcp__claude-artifacts__*` tools, the installed `slice-reader` read one board of a mock canvas. It loaded `list_files` and `read_file` through `ToolSearch`, saved the board, and the saved file equals the original. So the reader's tool list stays as it is, and the download by the main session is only the fallback. Listing `Artifact` also gave the agent the server's publishing tools, so its file forbids creating, changing or deleting an artifact.
+
 ### The review step
 
 The user opens the draft files, as they chose. The reply holds the paths, a summary of a few lines per flow, the decisions, what the tasks leave out, and the freeze lists that exist today. A hand edit of the draft is welcome, so the main session runs `--check --draft` right before each yes/no.

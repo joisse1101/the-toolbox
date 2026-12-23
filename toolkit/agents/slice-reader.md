@@ -87,6 +87,7 @@ node -e "const u=require('url'),p=require('path');const[d,b,sc]=process.argv.sli
 - Never open a secret file (a `.env` file, a private key, a credentials file), and never read one to find a value.
 - Never run `rm` with both a recursive and a force flag.
 - Never write outside the project's `.scratch/` folder.
+- Never create, change or delete an artifact. You may be given tools that can: use only those that list and read.
 - Never hide a failure. Report a failing command and a failed read as they are.
 
 A guard (a hook: a check that runs before a tool call and can refuse it) blocks the commands above. A refused command is not to be done another way.
