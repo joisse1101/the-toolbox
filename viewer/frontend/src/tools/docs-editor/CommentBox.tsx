@@ -36,6 +36,11 @@ export default function CommentBox({ draft, gitTracked, error, refusal, isOff, o
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Escape' && draft.text.trim() === '') onCancel();
   };
+  // A refused text turns Save off, which would drop the focus. A saved one closes the box, and the caller moves it on.
+  const save = () => {
+    field.current?.focus();
+    onSave();
+  };
   const replaceValue = (replaced: string) => {
     onType(replaced);
     field.current?.focus();
@@ -61,7 +66,7 @@ export default function CommentBox({ draft, gitTracked, error, refusal, isOff, o
       <div className={`${styles.inline} ${styles.end}`}>
         <button type="button" onClick={onCancel}>Cancel</button>
         {refusal && <button type="button" onClick={() => replaceValue(refusal.replaced)}>Replace with {refusal.placeholder}</button>}
-        <button type="button" disabled={isOff || draft.isLost || refusal !== null || draft.text.trim() === ''} onClick={onSave}>Save comment</button>
+        <button type="button" disabled={isOff || draft.isLost || refusal !== null || draft.text.trim() === ''} onClick={save}>Save comment</button>
       </div>
       <p className={styles.quote}>Saved to .doc-comments.json in the folder.{gitTracked === false && ' Git ignores that file.'}</p>
       {gitTracked === true && <div className="warning">⚠ Git tracks .doc-comments.json, so your comments can be committed.</div>}

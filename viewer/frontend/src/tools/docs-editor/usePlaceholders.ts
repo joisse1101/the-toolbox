@@ -34,7 +34,7 @@ export function usePlaceholders(folder: string, report: string, places: Place[] 
   };
 
   // As text, so that the report renders again only when a shown value changes.
-  const shownText = view === 'values' && resolved ? JSON.stringify(resolved.values.map((value) => value?.value ?? null)) : null;
+  const shownText = resolved ? JSON.stringify(resolved.values.map((value) => value?.value ?? null)) : null;
   const shownValues = useMemo<ShownValues | undefined>(() => (shownText === null ? undefined : JSON.parse(shownText)), [shownText]);
 
   const update = valuesStore.update.bind(null, folder, report);

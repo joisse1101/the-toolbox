@@ -71,7 +71,9 @@ Alternative: count the `[TBC]` from the top. Rejected, because one added placeho
 
 ### Showing a value
 
-The syntax tree keeps the placeholder's text, so offsets, marks and the outline do not change. The last rehype step, after the marks, replaces the text inside a filled placeholder's span: the first text gets the value and the others become empty. The span gets the class `ph-filled`, the title "Your value for `<LEAD>`" and the placeholder in `data-placeholder-text`.
+The syntax tree keeps the placeholder's text, so offsets, marks and the outline do not change. The last rehype step, after the marks, replaces the text inside a filled placeholder's span: the first highlighted text gets the value, or the first text when none is highlighted, and the others become empty. The span gets the class `ph-filled`, the title "Your value for `<LEAD>`" and the placeholder in `data-placeholder-text`.
+
+With placeholders shown, a filled one keeps its text and only takes the class `ph-filled`, as `docs-fill-panel-filled-desktop.html` shows.
 
 The walk of the page's elements reads a node with that attribute as one text, the placeholder. A selection that starts or ends inside it is widened to the whole placeholder. So a quote and the words around it can never hold a value.
 
@@ -79,7 +81,7 @@ Alternative: put the values into the Markdown before rendering. Rejected, becaus
 
 ### The switch
 
-It starts with Values when the report has a value, else with Placeholders, as the design files show. The first value typed turns it to Values. A choice by the user holds until the page is loaded again.
+It starts with Values when the report has a value, else with Placeholders, as the design files show. The first value typed turns it to Values, unless the user has chosen Placeholders. A choice by the user holds until the page is loaded again.
 
 ### Counts for every report
 

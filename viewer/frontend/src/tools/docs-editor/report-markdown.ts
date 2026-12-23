@@ -140,8 +140,10 @@ export interface ReportMarkdownProps {
   /** The user chose a comment in the report. */
   onComment?: (id: string) => void;
   slotRef?: Ref<HTMLDivElement>;
-  /** The private values to show, in the order of `placesOf(content)`. Left out, every placeholder shows as written. */
+  /** The private values, in the order of `placesOf(content)`. Left out, every placeholder shows as unfilled. */
   values?: ShownValues;
+  /** Show the placeholders as written, and only mark those that have a value. */
+  isAsWritten?: boolean;
 }
 
 /**
@@ -149,11 +151,11 @@ export interface ReportMarkdownProps {
  * only when a prop changes, so pass `marks`, `values`, `onComment`
  * and `slotRef` that stay the same object between renders.
  */
-export const ReportMarkdown = memo(function ReportMarkdown({ content, marks, currentId, onComment, slotRef, values }: ReportMarkdownProps): ReactElement {
+export const ReportMarkdown = memo(function ReportMarkdown({ content, marks, currentId, onComment, slotRef, values, isAsWritten }: ReportMarkdownProps): ReactElement {
   const rehypePlugins: NonNullable<Options['rehypePlugins']> = [];
   if (marks?.length) rehypePlugins.push([rehypeReportMarks, { marks, currentId }]);
   // Last, so that the marks are placed on the report as written.
-  if (values?.some(Boolean)) rehypePlugins.push([rehypePlaceholderValues, { values }]);
+  if (values?.some(Boolean)) rehypePlugins.push([rehypePlaceholderValues, { values, isAsWritten }]);
   const markdown = createElement(Markdown, {
     remarkPlugins: [...PARSER_PLUGINS, remarkHeadingIds],
     rehypePlugins,

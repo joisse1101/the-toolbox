@@ -366,6 +366,14 @@ test('a filled placeholder shows its value and names its placeholder, and an unf
   assert.match(html, /<span class="ph-filled" title="Your value for &lt;LEAD&gt;" data-placeholder="named" data-placeholder-text="&lt;LEAD&gt;">carol<\/span>/);
 });
 
+test('shown as written, a filled placeholder keeps its text and looks filled', () => {
+  const html = renderToStaticMarkup(createElement(ReportMarkdown, { content: FILLED, values: valuesOf(FILLED), isAsWritten: true }));
+
+  assert.deepEqual(filled(html), ['&lt;LEAD&gt;', '&lt;DEV1&gt;', '&lt;DEV1&gt;', '&lt;LEAD&gt;', '&lt;LEAD&gt;']);
+  assert.deepEqual(highlighted(html), ['[TBC]', '[TBC]']);
+  assert.doesNotMatch(html, /carol|alice|Not filled" data-placeholder="named"/);
+});
+
 test('without a value for any place the output is as before', () => {
   assert.equal(shown(FILLED, placesOf(FILLED).map(() => null)), render(FILLED));
   assert.equal(shown(FILLED, []), render(FILLED));

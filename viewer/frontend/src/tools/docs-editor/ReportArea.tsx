@@ -173,7 +173,7 @@ export default function ReportArea({ folder, name, reportNames, places, data, co
         )}
         {notice && !isUnreadable && <NoticeCard key={notice.claude} notice={notice} />}
         <ReportView
-          shown={shown} marks={marks} values={placeholders.shownValues} currentId={current?.id ?? null} onComment={chooseInReport} articleRef={article} articleId={ARTICLE_ID}
+          shown={shown} marks={marks} values={placeholders.shownValues} isAsWritten={placeholders.view === 'placeholders'} currentId={current?.id ?? null} onComment={chooseInReport} articleRef={article} articleId={ARTICLE_ID}
           selection={selection} onSelect={onSelect} isBoxLost={draft?.isLost === true}
           box={draft && (
             <CommentBox

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useConfirm } from '#frontend/src/shared/hooks/useConfirm.ts';
 import EmptyState from '#frontend/src/shared/ui/EmptyState.tsx';
 import { countValues } from '#shared/docs/placeholder-values.ts';
@@ -34,6 +35,7 @@ export default function PlaceholderPanel({ placeholders }: { placeholders: Place
   const { saved, fields, unplaced, type, reassign, discard, clear } = placeholders;
   const ask = useConfirm();
   const focus = useFocusRequest();
+  const [clearCount, setClearCount] = useState(0);
   if (!fields) return <p className="muted" role="status">Reading the report…</p>;
 
   const isUnreadable = saved.status === 'unreadable';
@@ -42,6 +44,7 @@ export default function PlaceholderPanel({ placeholders }: { placeholders: Place
     const title = isUnreadable ? 'Clear all values?' : clearQuestion(count);
     if (!(await ask({ title, message: REMOVED, confirmLabel: 'Clear all', danger: true }))) return;
     clear();
+    setClearCount((before) => before + 1);
     focus(panelTabId('placeholders'));
   };
 
@@ -54,7 +57,7 @@ export default function PlaceholderPanel({ placeholders }: { placeholders: Place
       )}
       {!fields.length && !unplaced.length && !isUnreadable && <EmptyState title="Nothing to fill" help="This report has no placeholders." />}
       <div className={styles.groups}>
-        <UnplacedValues unplaced={unplaced} fields={fields} onReassign={reassign} onDiscard={discard} />
+        <UnplacedValues key={clearCount} unplaced={unplaced} fields={fields} onReassign={reassign} onDiscard={discard} />
         <FieldGroup title="Named, filled once" fields={fields.filter((field) => field.kind === 'named')} isOff={isUnreadable} onType={type} />
         <FieldGroup title="[TBC], one value each" fields={fields.filter((field) => field.kind === 'tbc')} isOff={isUnreadable} onType={type} />
       </div>

@@ -60,6 +60,7 @@ export default function UnplacedValues({ unplaced, fields, onReassign, onDiscard
   if (unplaced.length > 0 && !wasShown) setWasShown(true);
   if (!unplaced.length && !wasShown) return null;
 
+  const ordered = [...unplaced.filter((value) => value.kind === 'tbc'), ...unplaced.filter((value) => value.kind === 'named')];
   const targets = fields.filter((field) => field.typed === null);
   const discard = async (value: UnplacedValue) => {
     if (!(await ask(DISCARD))) return;
@@ -73,7 +74,7 @@ export default function UnplacedValues({ unplaced, fields, onReassign, onDiscard
       {unplaced.length > 0
         ? <div className="warning">The last edit removed where these belonged. Reassign or discard them; none is moved for you.</div>
         : <p className={styles.quote}>Every value has a place or was discarded.</p>}
-      {unplaced.map((value, index) => (
+      {ordered.map((value, index) => (
         <UnplacedCard
           key={keyOf(value)} id={`docsLost-${index}`} value={value} targets={targets}
           onReassign={(target) => {

@@ -34,9 +34,9 @@
 
 ## 6. Integration
 
-- [ ] 6.1 Start the viewer with a temp config on a made-up folder under .scratch/ and check the pages with the ui-reviewer agent at 1440 px against `docs-fill-panel-default-desktop.html`, `docs-fill-panel-filled-desktop.html`, `docs-fill-panel-unplaced-desktop.html` and `docs-review-comment-error-desktop.html`, and at 390 px for the stacked layout. Tell it the differences that design.md records, and fix what it finds. Verify by the agent's report.
-- [ ] 6.2 On the same folder, fill values, comment on a filled place, change the report on disk, reload, and open the page on `127.0.0.1`. Verify that a search of the folder finds none of the values, and that the values are there after each step.
-- [ ] 6.3 Run the project's own test commands for the whole change and complete any fixes the failures need. Verify with `npm run build`, `npm run typecheck`, `npm run lint` and `npm test` from viewer/, `python check_toolkit.py` and `python -m pytest` from toolkit/, `node --test "toolkit/tests/story/*.test.mjs"`, and `python scripts/check_docs.py`.
+- [x] 6.1 Start the viewer with a temp config on a made-up folder under .scratch/ and check the pages with the ui-reviewer agent at 1440 px against `docs-fill-panel-default-desktop.html`, `docs-fill-panel-filled-desktop.html`, `docs-fill-panel-unplaced-desktop.html` and `docs-review-comment-error-desktop.html`, and at 390 px for the stacked layout. Tell it the differences that design.md records, and fix what it finds. Verify by the agent's report.
+- [x] 6.2 On the same folder, fill values, comment on a filled place, change the report on disk, reload, and open the page on `127.0.0.1`. Verify that a search of the folder finds none of the values, and that the values are there after each step.
+- [x] 6.3 Run the project's own test commands for the whole change and complete any fixes the failures need. Verify with `npm run build`, `npm run typecheck`, `npm run lint` and `npm test` from viewer/, `python check_toolkit.py` and `python -m pytest` from toolkit/, `node --test "toolkit/tests/story/*.test.mjs"`, and `python scripts/check_docs.py`.
 
 ## Workflow follow-up
 

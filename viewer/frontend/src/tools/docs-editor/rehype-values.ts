@@ -43,12 +43,25 @@ function fill(span: TreeNode, value: string): void {
   span.properties = { ...span.properties, className: ['ph-filled'], title: `Your value for ${placeholder}`, dataPlaceholderText: placeholder };
 }
 
-/** Writes each value into the span of its placeholder. */
-export function rehypePlaceholderValues({ values }: { values: ShownValues }) {
+// The placeholder stays as written and only looks filled.
+function markFilled(span: TreeNode): void {
+  span.properties = { ...span.properties, className: ['ph-filled'], title: 'Filled' };
+}
+
+interface ValueOptions {
+  values: ShownValues;
+  /** Keep the placeholders as written and only mark those that have a value. */
+  isAsWritten?: boolean;
+}
+
+/** Writes each value into the span of its placeholder, or only marks the span as filled. */
+export function rehypePlaceholderValues({ values, isAsWritten = false }: ValueOptions) {
   return (tree: TreeNode): void => {
     placeholderSpans(tree).forEach(({ node }, index) => {
       const value = values[index];
-      if (value) fill(node, value);
+      if (!value) return;
+      if (isAsWritten) markFilled(node);
+      else fill(node, value);
     });
   };
 }
