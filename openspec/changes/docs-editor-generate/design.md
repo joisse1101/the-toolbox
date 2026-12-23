@@ -37,9 +37,12 @@ The report goes in through standard input, so its name is never an argument. The
 markdown-raw_html-native_divs-native_spans-tex_math_dollars-yaml_metadata_block
 +lists_without_preceding_blankline-blank_before_header-blank_before_blockquote
 +autolink_bare_uris-smart-implicit_figures
+-pandoc_title_block-raw_tex-latex_macros-raw_attribute-definition_lists-example_lists-line_blocks-fenced_divs-bracketed_spans
+-superscript-subscript-inline_notes-citations-header_attributes-inline_code_attributes-fenced_code_attributes-link_attributes
+-grid_tables-multiline_tables-simple_tables-table_captions
 ```
 
-(one line in the code). The first line keeps the placeholders, as the experiment found. The second makes lists, headings and quotes start where the reader starts them. The third turns bare addresses into links, keeps quotes and `--` as typed, and stops Pandoc from writing the description of a lone image twice.
+(one line in the code). The first line keeps the placeholders, as the experiment found. The second makes lists, headings and quotes start where the reader starts them. The third turns bare addresses into links, keeps quotes and `--` as typed, and stops Pandoc from writing the description of a lone image twice. The rest switches off marks that only Pandoc knows. The reader shows them as text, while Pandoc drops a first line with `%` or a `\begin{x}` part and changes `x^[TBC]^`. This was tried on 2026-12-23. Lists such as `a)` stay on, because without them `1)` is no list either.
 
 `--sandbox` stops Pandoc from reading files or addresses that the report names. This was tried with Pandoc 3.9 on 2026-12-23: a remote and a local image were not fetched, the exit code was 0 and all placeholders were there. `--data-dir` keeps a personal `reference.docx` from changing the look.
 
@@ -76,8 +79,10 @@ A new module `viewer/backend/storage/programs.ts` tries in this order: the confi
 `viewer/shared/docs/match-places.ts` is pure. It takes the places of the report and those of the Word file, each with its placeholder and the letters and digits next to it, 12 on each side.
 
 1. A named value goes to every place of its name in the Word file. When the file has fewer than the report, the value cannot be placed.
-2. When the `[TBC]` of both sides have the same number, they are paired by order. A pair counts when at least one side of the words around it agrees.
+2. When the `[TBC]` of both sides have the same number, they are paired by order. A pair counts when both sides of the words around it agree and as many places have those words in the file as in the report. It also counts when one side agrees and no other place on either side shares its words, because an extra `[TBC]` next to a missing one would shift the order.
 3. When the number differs, or a pair does not agree, a `[TBC]` of the report belongs to the only one in the file whose words agree on both sides. None gives the reason "no [TBC] left at this place", and several give "two places look the same".
+
+When two `[TBC]` of the report have the same words around them, step 3 places neither.
 
 Only letters and digits are compared, because the two programs differ in white space, quotes and list marks. Placeholders next to a place are left out of the comparison on both sides, so that a filled neighbor does not matter. Only filled places are checked, so a report without values always downloads.
 
@@ -87,7 +92,7 @@ The last three rows of the table "Order and number in the Word file" in the expe
 
 A module in the tool reads the zip with `fflate`, changes `word/document.xml` and `word/footnotes.xml`, and writes the zip again. Every other part keeps its bytes.
 
-1. For each paragraph, join the texts (`w:t`) outside `w:hyperlink` and outside runs with the style `VerbatimChar`. Skip paragraphs with the style `SourceCode`.
+1. For each paragraph, join the texts (`w:t`) outside `w:hyperlink` and outside runs with a code style (`VerbatimChar`, or one that ends in `Tok`, which Pandoc gives to colored code). Skip paragraphs with the style `SourceCode`.
 2. Find the placeholders in the joined text with `findPlaceholders`.
 3. Put the value into the first piece of a placeholder and take the rest of it out of the others, from the last placeholder to the first. Set `xml:space="preserve"` on each changed text.
 

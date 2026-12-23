@@ -14,10 +14,10 @@
 
 ## 3. Putting values into the Word file
 
-- [ ] 3.1 Add viewer/shared/docs/match-places.ts. Verify with a new test file viewer/test/shared/match-places.test.ts: same number and order, an extra `[TBC]` from an image, a missing one, two that look the same, other quotes and white space, a named placeholder with fewer places, and places without a value that are not checked.
-- [ ] 3.2 Add `fflate` as a dependency and `@xmldom/xmldom` as a development dependency in viewer/package.json, and add the module that reads, changes and writes the Word file. Verify with a new test file viewer/test/frontend/fill-word.test.ts on Word files built in the test: a placeholder in one piece and split over bold and italic pieces, several in one paragraph, a table cell, a footnote, code and link text left as they were, special characters, a control character in a value, the XML declaration kept, and every other part byte for byte the same.
-- [ ] 3.3 Add a pure function that builds the result of a run for the page: what was filled at how many places, what remains, or which values could not be placed and why. Verify with a new test file viewer/test/frontend/generate-result.test.ts, which also checks that no text for an error holds a value.
-- [ ] 3.4 Docs task: modified wiki/contributing/viewer/architecture/Logic-Layer.md (how a value finds its place in the Word file). Verify with `python scripts/check_docs.py`.
+- [x] 3.1 Add viewer/shared/docs/match-places.ts. Verify with a new test file viewer/test/shared/match-places.test.ts: same number and order, an extra `[TBC]` from an image, a missing one, two that look the same, other quotes and white space, a named placeholder with fewer places, and places without a value that are not checked.
+- [x] 3.2 Add `fflate` as a dependency and `@xmldom/xmldom` as a development dependency in viewer/package.json, and add the module that reads, changes and writes the Word file. Verify with a new test file viewer/test/frontend/fill-word.test.ts on Word files built in the test: a placeholder in one piece and split over bold and italic pieces, several in one paragraph, a table cell, a footnote, code and link text left as they were, special characters, a control character in a value, the XML declaration kept, and every other part byte for byte the same.
+- [x] 3.3 Add a pure function that builds the result of a run for the page: what was filled at how many places, what remains, or which values could not be placed and why. Verify with a new test file viewer/test/frontend/generate-result.test.ts, which also checks that no text for an error holds a value.
+- [x] 3.4 Docs task: modified wiki/contributing/viewer/architecture/Logic-Layer.md (how a value finds its place in the Word file). Verify with `python scripts/check_docs.py`.
 
 ## 4. The page
 
