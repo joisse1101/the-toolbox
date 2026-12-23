@@ -48,11 +48,12 @@ The specs name neither, so either one fits. If both fail, the work stops and the
   | --- | --- | --- | --- |
   | working, or waiting for its own agents | `working` | `busy`, for a moment `idle` | none |
   | waits for a person | `blocked` | `waiting` | `input needed` |
-  | ended its turn | `blocked` | `idle` | none |
+  | ended its turn | `blocked` or `done` | `idle` | none |
   | after `claude stop` | `stopped` | none | none |
 
   So `state` alone tells whether a session works, and `waitingFor` tells a question from an end. The MCP approval at the start showed `blocked` with neither `status` nor `waitingFor`. A session that ended its turn keeps its process, so the queue must stop it.
 - **Last line:** `claude logs <id>` prints the terminal screen with control codes, wrapped and partly repeated. The text can be read once the codes are removed, but it is no dependable record. So whether a slice is ready is read from its branch, and the log only supplies the reason of a blocked slice.
+- **Left behind:** `claude stop` ends the session and not what its agents started. The first session was stopped while a validator ran, and that page server kept its port and its folder until it was stopped by hand.
 - **Time and cost:** 32 and 17 minutes. The usage tracker had no price for these models, so no amount in dollars is known. The main session of the first run read about 4.3 million cached tokens, wrote about 0.15 million to the cache and ended with a context of 168 thousand tokens. Its eight agents and the second session are not in these figures.
 
 ### A command of its own
