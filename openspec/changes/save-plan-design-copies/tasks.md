@@ -2,7 +2,7 @@
 
 ## 1. Check the download
 
-- [ ] 1.1 Ask the user for a private mock canvas, or for permission to create one. On it, run `mcp__claude-artifacts__list_files`, then `read_file` with `paths` for one board, and `paths` for the design system's `project/components/bundle.css`. Record in `decisions.md` where the files land, how they are named, whether they match the listed sha256, and any refusal. Verify: `decisions.md` holds those four facts, or states that the user declined and the path is untested. If the download does not work at all, stop and revise design.md.
+- [x] 1.1 Ask the user for a private mock canvas, or for permission to create one. On it, run `mcp__claude-artifacts__list_files`, then `read_file` with `paths` for one board, and `paths` for the design system's `project/components/bundle.css`. Record in `decisions.md` where the files land, how they are named, whether they match the listed sha256, and any refusal. Verify: `decisions.md` holds those four facts, or states that the user declined and the path is untested. If the download does not work at all, stop and revise design.md.
 
 ## 2. Plan skill
 

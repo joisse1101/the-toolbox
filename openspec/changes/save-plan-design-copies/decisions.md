@@ -1,0 +1,17 @@
+# Decisions
+
+## Task 1.1: what the download does (checked 2026-12-23 on mock artifacts)
+
+The mock artifacts are one canvas and one design system, both made from their claude.ai types and holding made-up content.
+
+- Where the files land: under the session's own temporary folder, outside the project, in `artifact-files/<artifact id>/`. Each tool result prints the full path of each file.
+- How they are named: by their served path, so a board keeps its `<stem>.dc.html` name.
+- Checksums: the board, `canvas.json` and `bundle.css` all match the sha256 that `list_files` gave.
+- Refusals: none, for the canvas or the design system, both owned and written only by the user. A canvas that someone else has written to was not tried.
+
+`bundle-artboard.mjs` bundled the downloaded board with the downloaded stylesheet with no unfilled hole.
+
+## Run choices
+
+- run: task 1.1 needs a test canvas | create a mock one, use a link, skip | create a mock one | the user chose it
+- run: hand every task group to task-applier | task-applier, this session | this session for task 1.1 | the task needs a question to the user and artifact tools that task-applier does not have
