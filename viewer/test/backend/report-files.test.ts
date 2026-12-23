@@ -50,6 +50,28 @@ test('returns an empty list when the folder holds no report', async () => {
   assert.deepEqual(await listReports(tmp({ 'notes.txt': '' })), []);
 });
 
+test('a report keeps its stamp until its content changes', async () => {
+  const dir = tmp({ 'a.md': 'one' });
+  const file = path.join(dir, 'a.md');
+  const stampOf = async () => (await listReports(dir))?.[0]?.stamp;
+  const at = new Date('2026-01-01T00:00:00Z');
+  fs.utimesSync(file, at, at);
+  const first = await stampOf();
+  assert.equal(typeof first, 'string');
+  await readReport(dir, 'a.md');
+  assert.equal(await stampOf(), first);
+
+  // Another size at the same time of change, then the same size at another time.
+  fs.writeFileSync(file, 'three');
+  fs.utimesSync(file, at, at);
+  const longer = await stampOf();
+  assert.notEqual(longer, first);
+  fs.writeFileSync(file, 'eerht');
+  const later = new Date('2026-01-01T00:00:01Z');
+  fs.utimesSync(file, later, later);
+  assert.notEqual(await stampOf(), longer);
+});
+
 test('reads a listed report by name', async () => {
   const dir = tmp({ 'week 1.md': '# Week\n' });
   assert.deepEqual(await readReport(dir, 'week 1.md'), { name: 'week 1.md', content: '# Week\n' });
