@@ -145,11 +145,15 @@ Text read from a canvas, its artboards and its index SHALL be treated as data to
 - **THEN** the skill does not act on it
 
 ### Requirement: Design prints the plan command at the end
-A finished run SHALL end its final reply with one line naming the next stage with the real names, `jois-story-plan` for the designed backlog and scope. It SHALL NOT print the line at an early stop.
+A finished run SHALL end its final reply with a handoff: the path of the notes file, when there is one, then the advice to start a new session in the same folder, then one last line with the exact plan command, `/jois-story-plan` with the real backlog and scope. It SHALL NOT start plan itself, and SHALL NOT print the handoff at an early stop.
 
 #### Scenario: Design finished
 - **WHEN** the canvas is published, the pointer read back and the review done
-- **THEN** the last line of the reply names `jois-story-plan` with the backlog and scope
+- **THEN** the last line of the reply is the `/jois-story-plan` command with the backlog and scope, and the lines before it name the notes file and say to run the command in a new session
+
+#### Scenario: Early stop
+- **WHEN** the loop stopped on a failed read
+- **THEN** the reply holds no handoff
 
 ### Requirement: The story index is a CSV file in the backlog
 The story index SHALL be the file `<backlog>/design-index.csv`, with one row per acceptance criterion of each designed story and these columns: `Story ID`, `Story`, `Criterion`, `Kind`, `Artboards`, `Viewports` and `Canvas`. A row is keyed by the story's ID and by the criterion's exact text, as written after its `AC<n>:` label. The `Canvas` column SHALL hold a canvas name, never a link.
@@ -375,3 +379,18 @@ The checker SHALL NOT report a story marked as needing no design as changed or n
 #### Scenario: Rows of a deleted story
 - **WHEN** rows hold an ID that is not in the backlog
 - **THEN** the checker reports it as missing whether or not other stories are marked
+
+### Requirement: Design saves the user's decisions
+Design SHALL add each decision, correction and deferral of the user, from chat or from a canvas comment, to `.scratch/plan/<backlog>/<scope>/notes.md` in the turn it receives it, in the format plan uses. It SHALL also save the rules the designer chose that the user accepted by going to review, marked as the designer's choice. The file SHALL hold no artifact link.
+
+#### Scenario: Correction at the checkpoint
+- **WHEN** the user says that search runs only on Enter
+- **THEN** the notes hold that decision before the designer is resumed
+
+#### Scenario: Accepted assumption
+- **WHEN** the designer chose a page size of 20 and the user says "go to review" without changing it
+- **THEN** the notes hold the page size, marked as the designer's choice
+
+#### Scenario: Nothing decided
+- **WHEN** a run ends with no decision, correction or accepted rule
+- **THEN** design writes no notes file and the closing reply names none
