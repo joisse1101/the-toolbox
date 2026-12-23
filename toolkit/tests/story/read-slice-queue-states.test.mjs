@@ -130,6 +130,16 @@ test('a reason file in the build worktree means blocked, and the slice stays in 
   assert.deepEqual(result.buildWorktree.uncommitted, []);
 });
 
+test('an empty reason file does not block a slice', () => {
+  const root = repo();
+  const worktree = buildWorktree(root);
+  write(worktree, '.scratch/slice-queue/habits--catalogue.txt', '\n');
+
+  const result = read(root, { names: ['habits'] });
+
+  assert.equal(slice(result, 'catalogue').state, 'can start');
+});
+
 test('uncommitted edits in the build worktree put that slice first, and it is not built elsewhere', () => {
   const root = repo();
   const worktree = buildWorktree(root, '-b', 'feat/export');

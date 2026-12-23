@@ -76,7 +76,7 @@ The script takes the first row that holds. It reads committed files with `git ls
 | `feat/<slice>`, or another local branch, holds the same, and its newest subject does not say `wip` | ready |
 | A session is working in the build worktree on `feat/<slice>` | being built |
 | `feat/<slice>` is checked out in another worktree, or another local branch has more ticked tasks | built elsewhere |
-| A reason file exists for the slice | blocked |
+| The reason file of the slice holds text | blocked |
 | A needed slice is neither merged nor ready | waiting |
 | It has no `Depends on:` line and no `--needs`, or a `TBC` decision with no answer | needs the user |
 | Anything else | can start |
@@ -91,7 +91,7 @@ It is `.trees/slice-queue`, created with `git worktree add --detach` and kept fo
 
 One worktree per slice was rejected. Each would need its own packages and environment file, and finished branches would stay checked out and block `land`. At the end the worktree is switched to no branch.
 
-The reason of a blocked slice is kept in `.scratch/slice-queue/<backlog>--<slice>.txt` in that worktree. It is removed when the slice starts again.
+The reason of a blocked slice is kept in `.scratch/slice-queue/<backlog>--<slice>.txt` in that worktree. It is emptied when the slice starts again, because no toolkit command may delete files with `rm`.
 
 ### The model of a slice session
 

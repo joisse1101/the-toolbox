@@ -1,7 +1,7 @@
 ---
 name: "JOIS: Run Slices"
 description: "Start only when the user asks or from /jois-code:take-it-away. Build planned slices one after another to committed branches, each in a fresh session: `[<backlog> | <backlog>/<slice> ...]`, or `status`. Never pushes or opens a PR"
-allowed-tools: Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Write(**/.scratch/slice-queue/*), Bash(node *jois-story-plan*read-slice-queue.mjs*), Bash(node *jois-story-plan*wait-for-session.mjs*), Bash(git remote), Bash(git fetch:*), Bash(git check-ignore:*), Bash(git log:*), Bash(git ls-tree:*), Bash(git ls-files:*), Bash(git worktree list:*), Bash(git worktree add --detach:*), Bash(git -C *slice-queue* status:*), Bash(git -C *slice-queue* switch:*), Bash(git -C *slice-queue* add -- *), Bash(git -C *slice-queue* commit -m *), Bash(cp *.env* *slice-queue*), Bash(rm *.scratch/slice-queue/*), Bash(claude agents:*), Bash(claude --bg:*), Bash(MSYS_NO_PATHCONV=1 claude --bg:*), Bash(claude stop:*), PowerShell(Push-Location:*), PowerShell(Pop-Location), PowerShell(claude --bg:*), PowerShell(claude stop:*), AskUserQuestion
+allowed-tools: Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Write(**/.scratch/slice-queue/*), Bash(node *jois-story-plan*read-slice-queue.mjs*), Bash(node *jois-story-plan*wait-for-session.mjs*), Bash(git remote), Bash(git fetch:*), Bash(git check-ignore:*), Bash(git log:*), Bash(git ls-tree:*), Bash(git ls-files:*), Bash(git worktree list:*), Bash(git worktree add --detach:*), Bash(git -C *slice-queue* status:*), Bash(git -C *slice-queue* switch:*), Bash(git -C *slice-queue* add -- *), Bash(git -C *slice-queue* commit -m *), Bash(cp *.env* *slice-queue*), Bash(claude agents:*), Bash(claude --bg:*), Bash(MSYS_NO_PATHCONV=1 claude --bg:*), Bash(claude stop:*), PowerShell(Push-Location:*), PowerShell(Pop-Location), PowerShell(claude --bg:*), PowerShell(claude stop:*), AskUserQuestion
 metadata:
   version: "1.0.0"
   last_updated: "2026-12-23"
@@ -78,32 +78,32 @@ These are open decisions:
 | `conflicts` | Propose a `--needs` that puts the two needed slices in a chain |
 | `openDecisions` (every `TBC`, also "TBC, not blocking") | The decision |
 | A blocked slice whose `reason` is a question | That question |
-| The build worktree lacks a local environment file | Copy it from this checkout? Find them with `git ls-files --others --ignored --exclude-standard -- ":(glob)**/.env*"`. Never read or print their content |
+| The build worktree lacks a local environment file | Copy it from this checkout? Find them with `git ls-files --others --ignored --exclude-standard -- ":(glob)**/.env*"`, leaving out a line that ends in `/`, which is a worktree. Never read or print their content |
 
 Ask only when something is open, all at once: AskUserQuestion for up to four, else number them and end the turn. Start no slice before the answers. When nothing is open, go on without waiting. After a `--needs` answer, read the queue again. A slice whose decision the user leaves open is not started.
 
 ## The build worktree
 
-One worktree, `<build>`, is used for every slice and kept for the next run. When `exists` is false, run `git worktree add --detach "<build>" <defaultBranch>`. Then copy each environment file the user agreed to, to the same path in it.
+One worktree, `<build>`, is used for every slice and kept for the next run. When `exists` is false, run `git worktree add --detach "<build>" <defaultBranch>`. Copy each environment file the user agreed to, to the same path in it.
 
-Write every answer to `<build>/.scratch/slice-queue/answers.md` before the first start, because the conversation may be compacted or end: one line `<backlog>/<slice> | <the line for decisions.md, as "Starting a slice" gives it>` per decision, and one line `needs | <backlog>/<slice>=<slice>,<slice>` per confirmed `--needs`. Read the file at the start of a run and before each start. An answer in it is not asked again. Remove a slice's lines once the slice is ready, and the file when it is empty.
+Write every answer to `<build>/.scratch/slice-queue/answers.md` before the first start, because the conversation may be compacted or end: one line `<backlog>/<slice> | <the line for decisions.md, as "Starting a slice" gives it>` per decision, and one line `needs | <backlog>/<slice>=<slice>,<slice>` per confirmed `--needs`, and one line `env | <path> | no` per environment file the user does not want copied. Read the file at the start of a run and before each start. An answer in it is not asked again. Take a slice's lines out once the slice is ready.
 
-When `uncommitted` is not empty, `order` puts `buildWorktree.slice` first, and it continues on those edits. When it does not, stop and name the files.
+When `uncommitted` is not empty, `order` puts `buildWorktree.slice` first, and it continues on those edits. When `order` does not start with it, stop and name the files.
 
-`<build>/.scratch/slice-queue/session.txt` holds `<id> <backlog>/<slice>` of the session this queue started last. When the file is there at the start of a run, run `claude stop <id>` and go on. Name any other session in `buildWorktree.sessions` to the user.
+`<build>/.scratch/slice-queue/session.txt` holds `<id> <backlog>/<slice>` of the session this queue started last. When the file is there at the start of a run and `buildWorktree.working` is false, that session ended while nobody listened: when its slice is not ready and has no text in its reason file, run `node <plan>/wait-for-session.mjs <id>` and write the reason file from it, as "A blocked slice" says, before the check message. Then run `claude stop <id>`, empty the file and go on. While it is true, stop no session. Name any other session in `buildWorktree.sessions` to the user.
 
 ## Starting a slice
 
-Read the queue again before each start. Take the first slice of `order` that this run has not tried. Pass over one that needs a slice which is neither merged nor ready.
+Read the queue again before each start. Take the first slice of `order` that this run has not tried. Pass over one that needs a slice which is neither merged nor ready, one with an open decision that `answers.md` does not answer, and a new one that "New plans" does not add.
 
-1. **Record without a finish.** When `feat/<slice>` holds `ARCHIVED.md` and no `tasks.md` and its newest subject says `wip` (`git log -1 --format=%s`), start no session. Say the user finishes that branch with a commit of their own.
+1. **Record without a finish.** When `branchExists`, `feat/<slice>` holds `ARCHIVED.md` and no `tasks.md` (`git ls-tree --name-only feat/<slice> -- <dataFolder>/<backlog>/slices/<slice>/`) and its newest subject says `wip` (`git log -1 --format=%s feat/<slice>`), start no session. Say the user finishes that branch with a commit of their own.
 2. **Branch.** A resumed slice with uncommitted edits is on it already. Otherwise run `git -C "<build>" switch feat/<slice>` when `branchExists`, and `git -C "<build>" switch --no-track -c feat/<slice> <startFrom>` when not. A refused switch, or a `missingFromBranch` that is not empty (the user must rebase the branch), blocks the slice.
 3. **Answers.** For each answer of this slice in `answers.md` that the file does not hold yet, add one line to `<build>/<dataFolder>/<backlog>/slices/<slice>/decisions.md`, keeping what is there:
 
    `- take-it-away: <question> | <options> | <choice> | answered by the user before the run`
 
    For a `TBC` row, `<question>` starts with its `answerPrefix`. Write `/` for any `|` inside a field. Leave the file uncommitted, tracked or not: apply ignores the slice folder when it checks for other edits, and archive records the line and removes the file.
-4. Remove `<build>/.scratch/slice-queue/<backlog>--<slice>.txt` when it is there.
+4. When `<build>/.scratch/slice-queue/<backlog>--<slice>.txt` holds text, write it empty. An empty reason file does not block a slice.
 5. **Start**, from `<work>`, with the PowerShell tool on Windows:
 
    ```
@@ -136,8 +136,8 @@ After every other outcome:
 
 Never retry it in this run. The slices that need it are not started, and the others go on.
 
-1. `<stage>` is the one in the `Blocked at <stage>:` line, else the stage the slice folder shows.
-2. When the build worktree lists uncommitted files, stage each by explicit path (`git -C "<build>" add -- <path> ...`, without `.scratch/` and without a path already staged as removed), then run `git -C "<build>" commit -m "chore(<slice>): wip, run stopped at <stage>" -- <path> ...`. Never use `git add .` or `-A`.
+1. `<stage>` is the one in the `Blocked at <stage>:` line, else `apply` while a task in its `tasks.md` is not ticked, `archive` when its `validation.md` says `Validated: yes`, and `validate` otherwise.
+2. When the build worktree lists uncommitted files, stage each by explicit path (`git -C "<build>" add -- <path> ...`, without `.scratch/` and without a path already staged as removed or renamed away), then run `git -C "<build>" commit -m "chore(<slice>): wip, run stopped at <stage>" -- <path> ...` and name every path of that commit, the old path of a removed or renamed file included. Never use `git add .` or `-A`.
 3. When that commit fails, show the output and end the queue. Stay on `feat/<slice>` and say so.
 4. Write the reason to `<build>/.scratch/slice-queue/<backlog>--<slice>.txt`: `lastLine`, or, without one, `Blocked at <stage>:` with the question or error from `tail` and `waitingFor`. Keep a question and its options whole, because the next run asks it.
 
@@ -149,11 +149,11 @@ Only a run started without slice names picks up new ones. A slice that the check
 
 ## The end
 
-When no slice is left to start, or the queue ends early, run `git -C "<build>" switch --detach`, so no `feat/` branch stays checked out there. The one exception is a failed `wip` commit, and a session left running. Then print the ready list.
+When no slice is left to start, or the queue ends early, run `git -C "<build>" switch --detach` when `<build>` exists, so no `feat/` branch stays checked out there. The one exception is a failed `wip` commit, and a session left running. Then print the ready list.
 
 ## The ready list
 
-List every slice of `slices[]` with its state: merged, ready, blocked, waiting, being built, built elsewhere or needs the user, with its `reason`.
+List every slice of `slices[]` with its state: merged, ready, blocked, waiting, being built, built elsewhere, needs the user or can start, with its `reason`.
 
 For each ready slice show from `ready`:
 

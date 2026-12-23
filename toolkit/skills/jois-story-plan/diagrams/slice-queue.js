@@ -127,7 +127,7 @@ export function stateOf(facts) {
   if (facts.working) return is('being built', 'a session is working in the build worktree');
   if (facts.checkedOutIn) return is('built elsewhere', `${facts.checkedOutIn.branch} is checked out in ${facts.checkedOutIn.path}`);
   if (facts.moreTicked) return is('built elsewhere', `the branch ${facts.moreTicked.branch} holds more ticked tasks (${facts.moreTicked.ticked})`);
-  if (facts.reasonFile !== null) return is('blocked', facts.reasonFile || 'the reason file is empty');
+  if (facts.reasonFile) return is('blocked', facts.reasonFile);
   if (facts.wipRecord) return is('blocked', `${facts.wipRecord} holds the record of the slice, but its newest commit is a wip commit`);
   if (facts.unmet.length) return is('waiting', `waiting for ${facts.unmet.join(', ')}`);
   const missing = [];

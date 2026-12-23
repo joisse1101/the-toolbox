@@ -305,7 +305,7 @@ export function readSliceQueue({ cwd = process.cwd(), dataDir = dataDirOrThrow({
   for (const key of scope) {
     const [backlog, slice] = key.split('/');
     const own = refs.branches.get(queue.featBranch(key));
-    const reasonFile = build.exists ? readText(path.join(build.path, REASONS_DIR, `${backlog}--${slice}.txt`)) : null;
+    const reasonFile = build.exists ? readText(path.join(build.path, REASONS_DIR, `${backlog}--${slice}.txt`)) : null; // written empty when the slice starts again
     const uncommittedAnswers = build.branch === queue.featBranch(key) ? readText(path.join(build.path, fileOf(key, 'decisions.md'))) : null;
     const answers = queue.answeredQuestions(own && read(own.ref, key, 'decisions.md'), uncommittedAnswers);
     const openDecisions = merged.has(key) || ready.has(key) ? [] : queue.tbcDecisions(documentOf(key)).filter((d) => !queue.isAnswered(d, answers));
@@ -318,7 +318,7 @@ export function readSliceQueue({ cwd = process.cwd(), dataDir = dataDirOrThrow({
       working: build.working && build.branch === queue.featBranch(key),
       checkedOutIn: own?.worktree && normal(own.worktree) !== normal(build.path) ? { branch: own.name, path: own.worktree } : null,
       moreTicked: tickedElsewhere(key),
-      reasonFile: reasonFile === null ? null : reasonFile.trim(),
+      reasonFile: (reasonFile ?? '').trim(),
       wipRecord: wipRecord.get(key),
       unmet,
       needsMissing: need.source === 'missing',

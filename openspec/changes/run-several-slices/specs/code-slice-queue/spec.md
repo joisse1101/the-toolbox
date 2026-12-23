@@ -100,7 +100,7 @@ Before each start, a queue that was started without slice names SHALL look again
 - **THEN** it is not started and appears in the ready list as needing the user
 
 ### Requirement: The queue ends with a ready list
-At the end, and for the argument `status`, the command SHALL list every slice as merged, ready, blocked, waiting, being built, built elsewhere or needing the user. For a ready slice it SHALL show the branch, its base, the validation result, known limits and the decisions made without review. It SHALL then print one `/jois-git:write-pr stack` line with the ready branches, lowest first. `status` SHALL change nothing.
+At the end, and for the argument `status`, the command SHALL list every slice as merged, ready, blocked, waiting, being built, built elsewhere, needing the user or able to start. For a ready slice it SHALL show the branch, its base, the validation result, known limits and the decisions made without review. It SHALL then print one `/jois-git:write-pr stack` line with the ready branches, lowest first. `status` SHALL change nothing.
 
 #### Scenario: Two ready, one blocked
 - **WHEN** the queue ends with `catalogue` and `search` ready and `export` blocked
