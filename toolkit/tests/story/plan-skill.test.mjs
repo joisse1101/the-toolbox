@@ -22,25 +22,26 @@ const storyChanges = fs.readFileSync(new URL('../../../viewer/shared/guidelines/
 test('the skill is named jois-story-plan, versioned, and allows only its seven scripts, the init script and the file tools', () => {
   const meta = frontmatter(skill);
   assert.equal(meta.name, 'jois-story-plan');
-  assert.match(body, /metadata:\n  version: "1\.23\.0"\n  last_updated: "2026-12-23"/);
+  assert.match(body, /metadata:\n  version: "2\.0\.0"\n  last_updated: "2026-12-23"/);
   assert.deepEqual(meta['allowed-tools'].split(/,\s*/).sort(), [
-    'Artifact', 'AskUserQuestion', 'Bash(cp *.scratch/artifacts/*)', 'Bash(cp *designs/*)', 'Bash(git add *slices*)', 'Bash(git branch --show-current:*)', 'Bash(git check-ignore:*)', 'Bash(git commit:*)', 'Bash(git rev-parse:*)', 'Bash(git switch -c:*)', 'Bash(mkdir -p *.scratch/artifacts*)', 'Bash(mkdir -p *designs*)', 'Bash(node *bundle-artboard.mjs*)', 'Bash(node *check-design-index.mjs*)', 'Bash(node *init-plans.mjs*)', 'Bash(node *read-context-map.mjs*)', 'Bash(node *read-diagrams.mjs*)', 'Bash(node *write-context-map.mjs*)', 'Bash(node *write-diagram.mjs*)', 'Bash(node *write-freeze.mjs*)', 'Glob', 'Grep', 'Read', 'Skill', 'Write', 'mcp__claude-artifacts__list_files', 'mcp__claude-artifacts__read_file',
+    'Agent', 'Artifact', 'AskUserQuestion', 'Bash(cp *.scratch/artifacts/*)', 'Bash(cp *designs/*)', 'Bash(git add *slices*)', 'Bash(git branch --show-current:*)', 'Bash(git check-ignore:*)', 'Bash(git commit:*)', 'Bash(git rev-parse:*)', 'Bash(git switch -c:*)', 'Bash(mkdir -p *.scratch/artifacts*)', 'Bash(mkdir -p *designs*)', 'Bash(node *bundle-artboard.mjs*)', 'Bash(node *check-design-index.mjs*)', 'Bash(node *init-plans.mjs*)', 'Bash(node *read-context-map.mjs*)', 'Bash(node *read-diagrams.mjs*)', 'Bash(node *write-context-map.mjs*)', 'Bash(node *write-diagram.mjs*)', 'Bash(node *write-freeze.mjs*)', 'Edit', 'Glob', 'Grep', 'Read', 'SendMessage', 'Skill', 'Write', 'mcp__claude-artifacts__list_files', 'mcp__claude-artifacts__read_file',
   ]);
 });
 
-test('the design copies step saves copies with either tool set: download first, write without the wrapper tag second, and reports a missing tool only with neither', () => {
+test('the design copies step bundles the boards the reader kept, downloads only a missing one, and reports a missing tool only with neither', () => {
   const step = /## Save the design copies([\s\S]*?)\n## Verify before the freeze/.exec(body)[1];
-  assert.match(step, /With the `Artifact` tool, read each stem/);
-  assert.match(step, /use the replacement tools[\s\S]*with the canvas link \(without any `#artboard-\.\.\.` part\) as `slug`/);
-  assert.match(step, /"Download, then write" in `references\/reading-sources\.md`/);
-  const download = sectionOf(reading, 'Artboards');
-  assert.match(download, /`mcp__claude-artifacts__list_files`[\s\S]*`mcp__claude-artifacts__read_file` with the same `slug` and `paths`/);
+  assert.match(step, /\*\*Bundle the boards the reader kept\*\*, `\.scratch\/artifacts\/<stem>\.dc\.html` and `\.scratch\/artifacts\/bundle\.css`/);
+  assert.match(step, /Do not download them again/);
+  assert.match(step, /\*\*A missing file\*\* is downloaded as "Read the sources" says, or with the `Artifact` tool/);
+  const download = sectionOf(body, 'Read the sources');
+  assert.match(download, /Download them yourself, which prints none of their text/);
+  assert.match(download, /`mcp__claude-artifacts__list_files`[\s\S]*with the canvas link \(without `#artboard-\.\.\.`\) as `slug`, then `mcp__claude-artifacts__read_file` with the same `slug` and `paths`/);
   assert.match(download, /`cp "<printed path>" \.scratch\/artifacts\/<name>`[\s\S]*`<stem>\.dc\.html`[\s\S]*`bundle\.css`/);
-  assert.match(download, /refused[\s\S]*saves no file[\s\S]*`Write` tool[\s\S]*never the tag/);
-  assert.match(step, /copy each board file of step 1, downloaded or written, with `cp \.scratch\/artifacts\/<stem>\.dc\.html <slice folder>\/designs\/<stem>\.dc\.html`/);
+  assert.match(download, /never read a board's text into this session/);
+  assert.match(step, /copy each raw `<stem>\.dc\.html` with `cp \.scratch\/artifacts\/<stem>\.dc\.html <slice folder>\/designs\/<stem>\.dc\.html`/);
   assert.match(step, /save the copies of the others, report that artboard with the reason and carry on/);
-  assert.match(step, /A session with neither the `Artifact` tool nor `mcp__claude-artifacts__read_file` cannot read a board/);
-  assert.match(step, /Report a missing tool only when the session has neither/);
+  assert.match(step, /A session with neither the `Artifact` tool nor `mcp__claude-artifacts__read_file` cannot download a board/);
+  assert.match(reading, /`Write` tool[\s\S]*never the tag/, 'the agents keep the write fallback');
   assert.doesNotMatch(body, /saves no copy|has no [Ww]rite tool|no write tool/);
 });
 
@@ -80,19 +81,24 @@ test('the map step asks one yes/no, writes only after it, reads back, and leaves
   assert.doesNotMatch(body, /anti-corruption-layer|published-events|shared-kernel/, 'the relationship types are listed in the conventions only');
 });
 
-test('the slice is checked before the question, written only after the yes, and read back', () => {
+test('the slice is checked before the question, written only after the yes, and compared with the draft', () => {
   const step = /## Check, show, confirm([\s\S]*?)\n## Write and read back/.exec(body)[1];
-  assert.match(step, /write-diagram\.mjs <backlog> --check/);
-  assert.match(step, /Write this slice and freeze its stories\?/);
+  assert.match(step, /write-diagram\.mjs <backlog> --draft <working folder> --check/);
+  assert.match(step, /Run it again right before each time you ask the question/);
+  assert.ok(step.indexOf('--check') < step.indexOf('Write this slice and freeze its stories?'));
   assert.match(step, /Do not run `write-diagram\.mjs` or `write-freeze\.mjs` without `--check` before the user picks "Yes, write and freeze"/);
-  assert.match(body, /read the slice back in the same turn\*\* with `read-diagrams\.mjs <backlog> --slice <slice>`/);
+  const write = sectionOf(body, 'Write and read back');
+  assert.match(write, /write-diagram\.mjs data-portal --draft /);
+  assert.match(write, /read the slice back in the same turn\*\* with `read-diagrams\.mjs <backlog> --slice <slice> --compare <working folder>`/);
+  assert.match(write, /only when it prints `compare: match`/);
+  assert.match(write, /tell the user each file and section named/);
 });
 
 test('the design copies are saved after the read-back and before verify, bundled, and only into the slice designs folder', () => {
   const step = /## Save the design copies([\s\S]*?)\n## Verify before the freeze/.exec(body)[1];
   assert.match(step, /After the slice was written \*\*and\*\* read back with a match, and before verify runs/);
   assert.match(step, /nothing is saved into `<slice folder>\/designs\/` before it/);
-  assert.match(step, /project\/canvas\.json[\s\S]*designSystems[\s\S]*project\/components\/bundle\.css/);
+  assert.match(sectionOf(body, 'Read the sources'), /project\/canvas\.json[\s\S]*project\/components\/bundle\.css[\s\S]*`designSystems`/);
   assert.match(step, /bundle-artboard\.mjs <board files> --css <bundle\.css> --out <slice folder>\/designs\//);
   assert.match(step, /Exit code 3 does not stop the run: report each flagged board and reference, and mark that copy as flagged in the reply\./);
   assert.match(step, /raw `<stem>\.dc\.html`[\s\S]*for reading only/);
@@ -106,23 +112,21 @@ test('the design copies are saved after the read-back and before verify, bundled
   assert.match(body, /\*\*You write only the slice, the copies of its design artboards in the slice's `designs\/` folder, the context map/);
 });
 
-test('the write example is a command with the keys the writer takes and sends no source.json', () => {
-  const [, example] = /write-diagram\.mjs data-portal <<'JSON'\n([\s\S]*?)\nJSON/.exec(body);
-  const sent = JSON.parse(example);
-  assert.deepEqual(Object.keys(sent), ['slice', 'scope', 'stories', 'files']);
-  assert.ok(sent.files.every((f) => f.name !== 'source.json'));
-  assert.ok(sent.files.some((f) => f.name === 'tasks.md'), 'the files example holds tasks.md');
-  assert.ok(sent.stories.every((s) => s.id && s.title));
+test('the write command takes the draft folder and sends no document text', () => {
+  const write = sectionOf(body, 'Write and read back');
+  const commands = [...write.matchAll(/```bash\n([\s\S]*?)\n```/g)].map((m) => m[1]);
+  assert.deepEqual(commands, ['node <skill folder>/write-diagram.mjs data-portal --draft .scratch/plan/data-portal/sign-in']);
+  assert.doesNotMatch(body, /write-diagram\.mjs [^\n`]*<<'JSON'/);
 });
 
-test('the skill drafts tasks.md unticked, shows it with the document under one confirmation, and reports resets and drops', () => {
+test('the skill drafts tasks.md unticked, offers it with the document under one confirmation, and reports resets and drops', () => {
   const draft = sectionOf(drafting, 'Draft the slice');
   assert.match(draft, /Draft `tasks\.md` from the acceptance-criteria table/);
   assert.match(draft, /`T-<slice>-<name>`/);
   assert.match(draft, /`Satisfies:`[\s\S]*`Verify:`/);
   assert.match(draft, /Send every task unticked[\s\S]*never send a tick/);
   const step = /## Check, show, confirm([\s\S]*?)\n## Write and read back/.exec(body)[1];
-  assert.match(step, /complete `tasks\.md`/);
+  assert.match(step, /paths of `UC-<slice>\.md` and `tasks\.md`/);
   assert.match(step, /covers the document, `tasks\.md`, the corrections after verify and the freeze together \(there is no second question for the tasks\)/);
   assert.equal((step.match(/Write this slice and freeze its stories\?/g) || []).length, 1);
   const write = /## Write and read back([\s\S]*)$/.exec(body)[1];
@@ -191,10 +195,10 @@ test('the draft step reads the Notes lines, writes the section or None, asks abo
   assert.match(draft, /Never edit a wiki page and never mark a row as applied/);
 });
 
-test('the design checkpoint lists the unrecorded wiki contradiction before the document is shown', () => {
+test('the design checkpoint lists the unrecorded wiki contradiction before the draft is written', () => {
   const checkpoint = /## Design checkpoint([\s\S]*?)\n## Draft the slice/.exec(body)[1];
   assert.match(checkpoint, /each wiki page that a story in scope contradicts and that no `Changes existing spec` Notes line records/);
-  assert.match(checkpoint, /so the user answers before the document is shown/);
+  assert.match(checkpoint, /so the user answers before the draft is written/);
 });
 
 test('a superseding story is new, not frozen, and planned only after it is accepted', () => {
@@ -341,7 +345,7 @@ test('a slice stale for the format reason is explained, and its redraw changes o
   assert.match(section, /`STALE \(format\)`/);
   assert.match(section, /build stops until it is redrawn/);
   assert.match(section, /Redraw only when they ask/);
-  assert.match(section, /\*\*Redraw for format\.\*\* Follow "A redraw for format" in `references\/drafting\.md`/);
+  assert.match(section, /\*\*Redraw for format\.\*\* The reader and the drafter follow "A redraw for format" in `references\/drafting\.md`/);
   const redraw = sectionOf(drafting, 'A redraw for format');
   assert.match(redraw, /\*\*Redraw for format\.\*\* Change only the data-model parts/);
   assert.match(redraw, /so the writer keeps the task ticks/);
@@ -365,4 +369,110 @@ test('the reading and drafting rules are in their reference files and no longer 
   }
   assert.match(body, /references\/reading-sources\.md/);
   assert.match(body, /references\/drafting\.md/);
+});
+
+// The session only talks to the user: three agents read, draft and verify.
+
+const at = (heading) => {
+  const found = body.indexOf(`\n## ${heading}\n`);
+  assert.notEqual(found, -1, `there is no section "${heading}"`);
+  return found;
+};
+const inOrder = (headings) => headings.forEach((h, i) => i && assert.ok(at(headings[i - 1]) < at(h), `"${headings[i - 1]}" comes before "${h}"`));
+const inTextOrder = (text, parts) => parts.reduce((from, part) => {
+  const found = text.indexOf(part, from);
+  assert.notEqual(found, -1, `missing, or out of order: ${part}`);
+  return found + part.length;
+}, 0);
+const agentFile = (name) => fs.readFileSync(new URL(`../../agents/${name}.md`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+
+test('the start of the skill runs in order: agent check, scope and mode, working folder and notes, resume, then the sources', () => {
+  inOrder(['Check the agents', 'What you never open', 'Input', 'Decide the scope first', 'The working folder and the notes', 'Resume from the files', 'Find the design', 'Read the sources', 'Story changes', 'Design checkpoint', 'Draft the slice', 'Check, show, confirm', 'Write and read back', 'Save the design copies', 'Verify before the freeze', 'Freeze after the slice is written', 'Commit the plan files']);
+});
+
+test('a missing agent stops plan before any source is read, naming the install command, with no fallback', () => {
+  const step = sectionOf(body, 'Check the agents');
+  assert.match(step, /before you read any source or ask about the scope/);
+  for (const agent of ['slice-reader', 'slice-drafter', 'slice-verifier']) assert.ok(step.includes(`\`${agent}\``), agent);
+  assert.match(step, /`Install-Toolkit\.ps1 -Agent slice-drafter\.md`\), dispatch nothing and stop/);
+  assert.match(step, /Never do an agent's work in this session/);
+});
+
+test('the working folder is in scratch, checked once with git check-ignore, and kept', () => {
+  const step = sectionOf(body, 'The working folder and the notes');
+  assert.match(step, /`\.scratch\/plan\/<backlog>\/<scope-slug>\/`/);
+  for (const file of ['notes.md', 'brief.md', 'UC-<slice>.md', 'tasks.md', 'slice.json']) assert.ok(step.includes(`\`${file}\``), file);
+  assert.match(step, /Run `git check-ignore <working folder>\/notes\.md` once[\s\S]*needs the line `\.scratch\/`, and go on/);
+  assert.match(step, /never stages or commits a file under `\.scratch\/`/);
+  assert.match(step, /No cleanup removes the working folder before plan has finished/);
+});
+
+test('the notes have the format of the design, and each answer is saved in the turn it arrives', () => {
+  const step = sectionOf(body, 'The working folder and the notes');
+  const format = /```\n(# Notes: [\s\S]*?)\n```/.exec(step)[1].split('\n');
+  assert.deepEqual(format, [
+    '# Notes: data-portal, Feature "Sign in"',
+    'Status: open',
+    '- N1 [design] Search runs on Enter only. (user)',
+    '- N2 [plan] Session lifetime? 24 hours. (user, replaced by N3)',
+    '- N3 [plan] Session lifetime? 8 hours. (user)',
+    '- N4 [plan] Lockout after failed tries? Decide later. (deferred)',
+  ]);
+  assert.match(step, /`user`, `designer` \(a rule the user accepted\) or `deferred`/);
+  assert.match(step, /marks the old one `replaced by N<n>`\. Never delete an entry/);
+  assert.match(step, /\*\*Save in the same turn\.\*\*[\s\S]*in the turn you get it, before any other step that uses it and before you dispatch or resume an agent/);
+});
+
+test('plan resumes from notes, brief or draft, asks no settled question again and checks the brief is current', () => {
+  const step = sectionOf(body, 'Resume from the files');
+  assert.match(step, /`\.scratch\/plan\/<backlog>\/\*\/notes\.md`[\s\S]*design's included[\s\S]*wider one/);
+  assert.match(step, /never ask it again/);
+  assert.match(step, /`Status: finished`[\s\S]*as a source, not as unfinished work: start a new brief/);
+  inTextOrder(step, ['**Notes only:**', '**A brief and no complete draft:**', '**A complete draft**']);
+  assert.match(step, /hash of each story and the commit read[\s\S]*`git rev-parse HEAD`[\s\S]*the reader runs again/);
+  assert.match(step, /`\[design\]` note comes after the last `\[plan\]` note[\s\S]*the reader runs again/);
+  assert.match(step, /\*\*A complete draft\*\*[^\n]*dispatch `slice-drafter` to account for every note/);
+  const command = (text) => /^node -e .*$/m.exec(text)[0].replace('"<plan skill folder>"', '"<skill folder>"');
+  assert.equal(command(step), command(agentFile('slice-reader')), 'the hashes are computed with the command the reader records them with');
+});
+
+test('the reader and the drafter are dispatched with what their agent files ask for', () => {
+  const reader = sectionOf(body, 'Read the sources');
+  assert.match(reader, /Dispatch `slice-reader` with the `Agent` tool/);
+  for (const part of ['backlog and the scope (`{ type, epic, feature, title }`', 'the working folder', 'as `<plan skill folder>`', 'repo, greenfield or describe-only', '`notes.md` of the working folder', 'the sources to read', '`canvases:` section']) assert.ok(reader.includes(part), `reader brief: ${part}`);
+  for (const source of ['diagram conventions', 'with every column', 'lexicon', 'existing slice of the scope']) assert.ok(reader.includes(source), `reader source: ${source}`);
+  const drafter = sectionOf(body, 'Draft the slice');
+  assert.match(drafter, /Dispatch `slice-drafter` with the `Agent` tool/);
+  for (const part of ['the backlog, the scope, the working folder', 'as `<plan skill folder>`', 'the mode', '`notes.md` of the working folder', "the user's changes or the verifier's findings"]) assert.ok(drafter.includes(part), `drafter brief: ${part}`);
+  assert.match(drafter, /ask the user, save the answer to the notes, then resume the agent with `SendMessage`[\s\S]*dispatch a new one, which starts from the files/);
+});
+
+test('the skill lists the files the session never opens', () => {
+  const step = sectionOf(body, 'What you never open');
+  for (const part of ['the diagram conventions', 'reading-sources.md', 'drafting.md', 'an older slice', 'the code of the flow', 'an archived page', 'an artboard', 'the draft itself']) assert.ok(step.includes(part), part);
+  assert.match(step, /Unless the user asks to see one/);
+  assert.match(step, /find it in `brief\.md` with Grep[\s\S]*read only that part/);
+});
+
+test('the review gives paths, summary, decisions, left-out list and freeze lists, prints no document, and names changes by file and section', () => {
+  const step = sectionOf(body, 'Check, show, confirm');
+  inTextOrder(step, ['--check', 'paths of `UC-<slice>.md`', 'a few lines per flow', 'the decisions', 'what the tasks leave out', 'three short lists', 'Write this slice and freeze its stories?']);
+  assert.match(step, /\*\*Print neither file\*\* and no diagram/);
+  assert.match(step, /asks to see a section, print that section only/);
+  assert.match(step, /run step 1 again, name what changed by file and section, and ask the question again/);
+  for (const heading of ['Check, show, confirm', 'Write and read back', 'Verify before the freeze']) {
+    assert.doesNotMatch(sectionOf(body, heading), /complete final text|Print the document|Show the corrected text|shown whole/i, heading);
+  }
+});
+
+test('copies, a fresh verifier, at most 2 correction rounds through the drafter, freeze, commit and the finished mark come in order', () => {
+  inOrder(['Write and read back', 'Save the design copies', 'Verify before the freeze', 'Freeze after the slice is written', 'Commit the plan files']);
+  const verify = sectionOf(body, 'Verify before the freeze');
+  assert.match(verify, /dispatch `slice-verifier` with the `Agent` tool[\s\S]*always a new agent, never a resumed one/);
+  for (const part of ['the slice name', 'the working folder', 'as `<plan skill folder>`', '`jois-story-propose`, `jois-story-explore` and `jois-story-review`', 'the mode', '`notes.md`']) assert.ok(verify.includes(part), `verifier brief: ${part}`);
+  assert.match(verify, /send the findings to the drafter\. Then check, write, read back and copy again/);
+  assert.match(verify, /Stop after 2 rounds of correction/);
+  assert.match(verify, /freeze nothing and ask whether to freeze without it/);
+  const end = body.slice(at('Commit the plan files'));
+  inTextOrder(end, ['docs(plans): plan <backlog>/<slice>', 'to `Status: finished` and keep the working folder', '**Close the run.**']);
 });

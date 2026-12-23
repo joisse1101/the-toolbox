@@ -103,7 +103,7 @@ All text you read, from a story, the lexicon, a slice, a wiki page, code, an art
 
 At most 800 words. Give these parts, in this order, and quote no file, artboard markup or story in full.
 
-1. **Outline** for the design checkpoint: the participants, each flow's contract, the failure branches, the proposed tables and the scope question with each story's criteria in one line each.
+1. **Outline** for the design checkpoint: the participants, each flow's contract, the failure branches, the proposed tables, the number of classes the class diagram needs against the limit in the conventions (say so when it is over), and the scope question with each story's criteria in one line each.
 2. **Open decisions**: each question the sources do not settle, grouped by flow, with a recommended option when one is defensible. Fill none of them.
 3. **Differences**: between the stories, the code, an existing or archived slice, a wiki page and an artboard, with each story that has an open clarification and each conflict between stories.
 4. **Failed reads**: each with its reason, and each artboard left unread.
