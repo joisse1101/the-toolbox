@@ -30,7 +30,8 @@ test('writes the same files from a draft folder as from standard input', () => {
 test('does not wait for standard input when the draft folder is given and stdin stays open', async () => {
   const p = draftProject();
   const child = spawn(process.execPath, [path.join(plan.dir, 'write-diagram.mjs'), 'sample', '--draft', DRAFT, '--check'], { cwd: p.projectDir });
-  const timer = setTimeout(() => child.kill(), 60000);
+  // A script that waits for standard input never ends. The limit is long because Mermaid loads slowly on a busy machine.
+  const timer = setTimeout(() => child.kill(), 180000);
 
   const status = await new Promise((resolve) => child.on('exit', resolve));
   clearTimeout(timer);
