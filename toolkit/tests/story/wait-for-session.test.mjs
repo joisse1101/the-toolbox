@@ -217,6 +217,15 @@ test('the last Ready or Blocked line is found, with its wrapped rest, and the ta
   assert.equal(readLog(Array.from({ length: 30 }, (_, i) => `line ${i}`).join('\n')).tail.length, 20);
 });
 
+test('rows that are padded to the screen width, with no line break, are still lines', () => {
+  const row = (text) => text.padEnd(200);
+  const raw = `${row('  Next: review the branch.')}${row('')}${row('  Ready: habits/mock')}${row('')}✻ Churned for 17m`;
+  const blocked = `${row('● Blocked at apply: which mock store should')}${row('  keep the list?')}${row('')}✻ Churned for 2m`;
+
+  assert.equal(readLog(raw).lastLine, 'Ready: habits/mock');
+  assert.equal(readLog(blocked).lastLine, 'Blocked at apply: which mock store should keep the list?');
+});
+
 test('the arguments', () => {
   assert.deepEqual(parseArgs(['mock1234']), { id: 'mock1234', poll: 15, timeout: 21600 });
   assert.deepEqual(parseArgs(['--poll', '2', 'mock1234', '--timeout', '60']), { id: 'mock1234', poll: 2, timeout: 60 });

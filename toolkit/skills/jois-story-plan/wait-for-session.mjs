@@ -24,6 +24,7 @@ const UNKNOWN_POLLS = 5; // a session just started may not be listed yet
 const MAX_FAILURES = 10; // failing `claude agents` calls in a row
 const LOG_TRIES = 3;
 const TAIL_LINES = 20;
+const ROW_PADDING = / {20,}/g; // a real log pads a row to the screen width and starts the next one with no line break
 const MORE_LINES = 6; // wrapped lines that are joined to a Ready: or Blocked line
 
 // No space or shell character, and no leading dash, so that an id is never a flag or a command.
@@ -78,7 +79,9 @@ export function cleanLog(raw) {
     .replace(/\x1b[ -/]*[0-~]/g, '')
     .replace(/\r\n?/g, '\n')
     .replace(/[\x00-\x08\x0b-\x1f\x7f]/g, '')
-    .replace(/\u00a0/g, ' ');
+    .replace(/\u00a0/g, ' ')
+    .replace(/ +\n/g, '\n')
+    .replace(ROW_PADDING, '\n  ');
 }
 
 const BULLET = /^[\s│┃|]*(?:[●⏺•*]\s*)?/u;
