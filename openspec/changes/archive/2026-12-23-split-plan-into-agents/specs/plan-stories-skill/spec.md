@@ -171,7 +171,7 @@ The skill SHALL hold the design checkpoint, have the draft files written and che
 
 #### Scenario: Read-back mismatch
 - **WHEN** the slice read back differs from what was sent
-- **THEN** the skill says what is missing and sends only that part, and no story is frozen until the read-back matches
+- **THEN** the skill names each file and section that differs, writes the draft again and compares again, and no story is frozen until the read-back matches
 
 #### Scenario: Document too long for one reply
 - **WHEN** the document is too long to show in one reply

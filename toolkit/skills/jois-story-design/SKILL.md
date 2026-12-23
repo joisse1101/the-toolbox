@@ -1,15 +1,15 @@
 ---
 name: jois-story-design
 description: Design the accepted stories of one Epic, one Feature or one story of a backlog (a folder of the data folder that holds `user-stories.csv`) on the backlog's shared pages canvas, a Claude Design canvas with one canvas page per flow, in the look of the user's Design System artifact (found once per machine; the project's own tokens when there is none). Decides the scope with the user, leaves out stories with open clarifications, asks which design system and which pages canvas to use when none is recorded, then runs the shared design loop, where the `ui-designer` agent draws on the canvas (no publish question), the loop stops at a user checkpoint for you to look and correct it, and two reviewer agents then check the markup for up to 3 rounds, with one question at the end about deleting artboards. Keeps the git-ignored `<backlog>/designs.json` (design system, canvas names and links, designed scopes) out of git by adding its line to `.gitignore`. The story index, every acceptance criterion with the artboards that show it and the canvas name, lives in `<backlog>/design-index.csv`, written through this skill's writer from the designer's per-criterion summary and checked in each round. The artboards show each screen state at desktop and mobile size, with the behaviour the criteria describe, and the canvas's first artboard, `Main`, is a cover page with links. Offers once to convert old canvas links to canvas names. Reports a story index that is stale because stories changed, and has an update-index mode that fixes reworded criteria in the file after one yes/no, with no Artifact tool and nothing published. Never changes a story, the lexicon, the reviews or the repo outside its files and the `.gitignore` line, and copies no artboard into the repo. A full design run needs the Artifact tool, so it runs only in an interactive session. Use when the user wants to design, mock up or draw the screens of accepted stories, to redesign a canvas, or to update the story index after criteria changed.
-allowed-tools: Bash(node *write-design-pointer.mjs*), Bash(node *write-design-index.mjs*), Bash(node *check-design-index.mjs*), Bash(node *ensure-ignored.mjs*), Bash(node *init-plans.mjs*), Agent, SendMessage, AskUserQuestion, Skill, Artifact, ArtifactComments, mcp__claude-artifacts__get_artifact, mcp__claude-artifacts__list_artifacts, mcp__claude-artifacts__read_comments, mcp__claude-artifacts__reply_comment, mcp__claude-artifacts__resolve_comment, Read, Grep, Glob
+allowed-tools: Bash(node *write-design-pointer.mjs*), Bash(node *write-design-index.mjs*), Bash(node *check-design-index.mjs*), Bash(node *ensure-ignored.mjs*), Bash(node *init-plans.mjs*), Agent, SendMessage, AskUserQuestion, Skill, Artifact, ArtifactComments, mcp__claude-artifacts__get_artifact, mcp__claude-artifacts__list_artifacts, mcp__claude-artifacts__read_comments, mcp__claude-artifacts__reply_comment, mcp__claude-artifacts__resolve_comment, Read, Write, Edit, Grep, Glob
 metadata:
-  version: "3.1.0"
-  last_updated: "2026-12-17"
+  version: "3.2.0"
+  last_updated: "2026-12-23"
 ---
 
 # Design stories as a canvas
 
-Turn the accepted stories of one scope into artboards (one screen in one state at one size) on the backlog's **pages canvas**, a Claude Design canvas on claude.ai, and into the **story index**, the file `<backlog>/design-index.csv` that tells every later stage which artboard shows which acceptance criterion. **You write only the local `<backlog>/designs.json` (the design system, the canvas names with their links, the designed scopes), the story index and one line of `.gitignore`**, through the scripts of this skill. The canvas is written only by the loop's `ui-designer` agent. You write no story, no lexicon term, no review row, and no other file of the target repo, and no artboard goes into the repo. Plan, apply and validate read the canvas later through the canvas name in the index, which the checker resolves to a link.
+Turn the accepted stories of one scope into artboards (one screen in one state at one size) on the backlog's **pages canvas**, a Claude Design canvas on claude.ai, and into the **story index**, the file `<backlog>/design-index.csv` that tells every later stage which artboard shows which acceptance criterion. **You write only the local `<backlog>/designs.json` (the design system, the canvas names with their links, the designed scopes), the story index and one line of `.gitignore`**, through the scripts of this skill, and the notes file under `.scratch/` (see "Save the decisions"). The canvas is written only by the loop's `ui-designer` agent. You write no story, no lexicon term, no review row, and no other file of the target repo, and no artboard goes into the repo. Plan, apply and validate read the canvas later through the canvas name in the index, which the checker resolves to a link.
 
 A **full design run** (a new canvas or a redesign) runs only in an **interactive session**. A headless session (`claude -p`) has no canvas tool. The `mcp__claude-artifacts__*` tools count as the `Artifact` tool (where a step says `action: list`, call `list_artifacts` with the same `type`; `get_artifact` gives the version, `read_file` reads, and the designer publishes). Stop only when the session has neither: say so, publish nothing and stop. The **stale check** and the **update-index mode** (below) need no Artifact tool and publish nothing, so they run in either kind of session.
 
@@ -29,6 +29,22 @@ The rules for a canvas and for the index file (its columns, keys, `Kind` values,
 This skill writes two files under `<backlog>/`, each through its writer script, and one line of `.gitignore`. `designs.json` holds the design system, each canvas name with its link, the pages canvas and each designed scope with its canvas name, and **it is the only file of the flow that holds an artifact link**. It is **git-ignored** (lifecycle `local` in [the file table](references/plans-files.md)), because the links stay on the machine. `design-index.csv`, the story index, has one row per acceptance criterion of each designed story, names its canvas and is committed with the repo.
 
 Before the first write to `designs.json` in a run, run `node <skill folder>/ensure-ignored.mjs <path to designs.json>` from the project root, for example `.plans/habits/designs.json`, once per run. When it adds a line, say which line (`/.plans/habits/designs.json`) in the report. When it exits 3 because git tracks the file, write nothing, tell the user to run `git rm --cached` with that path themselves, and stop. The pointer writer repeats the check and refuses an unignored file, so a missed step cannot leak a link. When this skill creates `.plans` with `init-plans.mjs`, show the `.gitignore` block the script prints after its "Created" line and say the user reviews it and adds it themselves: that block is the script's own and this skill does not change it.
+
+## Save the decisions
+
+Plan runs in a new session and learns what the user decided here from `.scratch/plan/<backlog>/<scope-slug>/notes.md` in the current folder (`<scope-slug>` is the hyphenated lowercase Title of the scope). In a full design run, keep that file with Write and Edit.
+
+**Save in the same turn.** Add each decision, correction and deferral of the user, from chat, a canvas comment or a hand edit the designer reports, before you resume the designer or take any other step that uses it. At "go to review", also add each rule the designer chose that the user left unchanged.
+
+```
+# Notes: habits, Feature "Streaks"
+Status: open
+- N1 [design] Search runs on Enter only. (user)
+- N2 [design] Rows on a page? 20. (designer)
+- N3 [design] Export the list? Decide later. (deferred)
+```
+
+An entry holds the question, when there was one, the answer and its source: `user`, `designer` (a rule the user accepted) or `deferred`. Add it at the end, numbering on from the last entry. A changed answer gets a new entry and marks the old one `replaced by N<n>`, as in `(user, replaced by N4)`. Never delete an entry. When the file is marked `Status: finished`, set `Status: open` as you add to it. Put no link in the file, and name a canvas by its name. With nothing to save, create no file.
 
 ## Data folder
 
@@ -232,4 +248,12 @@ Run this mode when the user **asks to update the story index**, or when the stal
 
 ## Close the run
 
-A finished full design run is one where the loop's report is written, the pointer and the index are read back and the deletion question is answered or was not needed. Add to the loop's report which criteria got an interaction artboard, or that no criterion spans more than one screen state, and which line this run added to `.gitignore`, when it added one. End that final reply with one line, with the real names: `jois-story-plan <backlog>/<scope>`, for example "Next: run `jois-story-plan` for `habits`, Feature `Streaks`." Print it once per run. Never print it at an early stop (nothing was published, the loop stopped on a failed read, the pointer or the index did not read back, the user declined or no story was ready), and never after an update-index run, which draws nothing: it ends with its report, and with a design run as the next step when a criterion still has no artboard.
+A finished full design run is one where the loop's report is written, the pointer and the index are read back and the deletion question is answered or was not needed. Add to the loop's report which criteria got an interaction artboard, or that no criterion spans more than one screen state, and which line this run added to `.gitignore`, when it added one. End that final reply with the handoff, with the real names, in this order:
+
+```
+Notes: .scratch/plan/habits/streaks/notes.md
+Start a new session in this folder, then run:
+/jois-story-plan habits Feature "Streaks"
+```
+
+The command is the last line of the reply, with nothing after it. Leave out the `Notes:` line when there is no notes file. Do not start plan yourself. Print the handoff once per run. Never print it at an early stop (nothing was published, the loop stopped on a failed read, the pointer or the index did not read back, the user declined or no story was ready), and never after an update-index run, which draws nothing: it ends with its report, and with a design run as the next step when a criterion still has no artboard.

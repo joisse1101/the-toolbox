@@ -91,6 +91,8 @@ The reading rules go to `references/reading-sources.md` and the drafting rules t
 
 The reader's tool list names `Artifact` and the two `mcp__claude-artifacts__*` read tools, and it keeps what it read in `.scratch/artifacts/`. The design-copies step then bundles those files, so the slice is saved with the boards it was planned from. When neither tool reaches the agent, the main session downloads the files with `paths`, which prints no content, and resumes the reader. Task 2.1 finds out which case holds.
 
+**Result of task 2.1 (2026-12-23).** In a desktop session that has only the `mcp__claude-artifacts__*` tools, the installed `slice-reader` read one board of a mock canvas. It loaded `list_files` and `read_file` through `ToolSearch`, saved the board, and the saved file equals the original. So the reader's tool list stays as it is, and the download by the main session is only the fallback. Listing `Artifact` also gave the agent the server's publishing tools, so its file forbids creating, changing or deleting an artifact.
+
 ### The review step
 
 The user opens the draft files, as they chose. The reply holds the paths, a summary of a few lines per flow, the decisions, what the tasks leave out, and the freeze lists that exist today. A hand edit of the draft is welcome, so the main session runs `--check --draft` right before each yes/no.
@@ -104,6 +106,44 @@ The user opens the draft files, as they chose. The reply holds the paths, a summ
 - [A stale brief] → The brief records a hash of each story and the commit it read. Plan runs the reader again when either changed for a file the brief names.
 - [An agent writes the slice or freezes by itself] → The guard in each agent file refuses those commands, and tests cover it.
 - [An install has the skill and not the agents] → Plan stops at the start and names the install command.
+
+## Live check (2026-12-23)
+
+One headless Sonnet run planned the sample's Feature "Streaks" in the mock repo, with the answers in the prompt. It loaded only the mock repo's own skills and agents (`--setting-sources project`), so the skill was version 2.0.0 and no global copy was used.
+
+**Result.** The slice was written, compared as a match, verified by three fresh verifiers with two correction rounds, and frozen. No critical finding was left, with 7 warnings and 3 suggestions. Every answer of the prompt is in the notes, and the notes are marked finished. The main session opened none of the files the spec lists. Nothing was committed, because the mock repo ignores its plan files. The run cost 2.91 USD, against 0.58 USD for the recorded plan stage of the older skill.
+
+**Context of the main session**, in tokens per call:
+
+| Moment | Tokens |
+| --- | --- |
+| First call | 64,923 |
+| Outline and open decisions back from the reader | 74,004 |
+| Last check before the write | 85,343 |
+| End | 103,456 |
+
+It grew by 38,533 tokens, under the target of 60,000.
+
+**The draft against the recorded slice.**
+
+| | Recorded | This run |
+| --- | --- | --- |
+| Criteria covered | 2 of 2 | 2 of 2 |
+| Failure branches | habit not found (both streaks), cache not saved | the same, and check-off not saved |
+| Decisions the prompt gave | 6 | the same 6, one deferred as `TBC`, 12 more |
+| Tasks | 5 | 8 |
+
+One difference is a choice this run made for the user: "habit not found" is raised with no message on the screen, where the recorded slice shows it.
+
+**Stop and resume.** A second mock repo ran plan twice. The first session stopped after the checkpoint with every answer in the notes. The second session got only the plan command and none of the answers. It found the brief current, asked no settled question, had the slice drafted and ended with the review reply: paths, summary, decisions, open points, freeze lists and the yes/no. Its main session grew by 15,213 tokens. It also asked two new questions that came up while drafting.
+
+**Changed because of these runs.**
+
+- The first run printed the whole backlog file, which can be large, so the skill looks up rows with Grep.
+- A first try of the resume ran the reader again only to get its outline, and that raised four new questions. The reader now saves its report in `brief.md`, and a resumed run reads it there.
+- The `node -e` command for the story hashes failed when it ran from another folder. It is now `read-diagrams.mjs --hashes`, tested by script and not yet by a full run.
+
+**Not tested.** The boards of the sample cannot be opened, so no design copy was bundled in a live run.
 
 ## Migration Plan
 

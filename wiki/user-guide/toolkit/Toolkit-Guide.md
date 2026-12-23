@@ -105,7 +105,7 @@ The toolkit holds seventeen rules, in `toolkit/rules/`. The [Rules](Rules.md) pa
 
 ## Agents
 
-The toolkit holds eight agents, in `toolkit/agents/`. A command or the main session dispatches them, so you do not run them yourself.
+The toolkit holds eleven agents, in `toolkit/agents/`. A command or the main session dispatches them, so you do not run them yourself.
 
 | Agent | What it does | Dispatched by |
 | --- | --- | --- |
@@ -117,10 +117,25 @@ The toolkit holds eight agents, in `toolkit/agents/`. A command or the main sess
 | `ui-designer` | Draws and changes artboards on a pages canvas from the brief of the shared design loop, and returns a summary with the canvas version, the rules it chose, its open questions, which controls are interactive and no artboard markup. It reads the design system and the canvas, re-reads the version, the canvas layout file and each artboard before an edit when the user may have edited the canvas, draws from the design system, then the repo's tokens, then defaults, edits an artboard in place under its file name, and holds every deletion as pending until the brief says the user said yes. It writes no file of the project. It uses the Sonnet model, has an 80-turn limit and needs the `jois-design-ui-principles` skill. It has the `Artifact` tool, and in a session that has the `mcp__claude-artifacts__*` tools instead it reads with `read_file` and edits, adds and removes artboards with `edit_version` and `publish_files`. Hooks block `git commit`, `git push`, `gh` and a recursive and forced `rm`. | The design loop, resumed for each user correction, each review round and for the deletions |
 | `artboard-reviewer` | Reads the markup of the artboards on a pages canvas through one lens, `visual` (the checklist of `jois-design-ui-principles` and the design system's tokens) or `ux` (flows, states, error messages and copy). It reports findings that each name an artboard and a fix, skips artboards pending deletion, and lists what a rendered image would have been needed for. It uses the Sonnet model and has a 40-turn limit. It has no shell and no edit tools, and it never publishes, but it has the `Artifact` tool to read the artboards (or `mcp__claude-artifacts__read_file` in a session that has those tools instead). Its report starts with any failed read, and its last line is `done: <n> artboards read, <f> reads failed, <k> design problems, <j> request problems`, so the loop stops on a failed read. | The design loop, two at a time (one per lens) in each review round |
 | `data-model-reviewer` | Reads a database schema, a migration or a slice's data model, including SQL held in a string inside code and ORM table definitions, and checks it against the checklist of the `jois-data-model-principles` skill, so that skill must be installed (without it every check reports `could not check` with the reason "rules text not loaded"). It decides first whether each store is a system of record or a cache, then reports one finding per breach with the file and line, the checklist line, the quoted text and a fix in the project's dialect, and never flags an order line's price taken at purchase time. It ends with a `done:` line that counts the schemas read, the failed reads and the findings. It uses the Sonnet model, has the `Read`, `Grep` and `Glob` tools only and a 30-turn limit. | Claude, following the `jois-code-data-model` rule |
+| `slice-reader` | Reads the sources of a slice (stories, lexicon, existing and archived slices, the code of the flow, artboards), writes each fact with its source to `brief.md` in `.scratch/plan/<backlog>/<scope>/`, and returns only the outline, the open decisions, the differences and the failed reads. It keeps the artboards it read in `.scratch/artifacts/`. It uses the Sonnet model, has a 60-turn limit, needs the `jois-data-model-principles` skill, and has the `Artifact` tool and the `mcp__claude-artifacts__*` read tools. | `jois-story-plan`, before its design checkpoint |
+| `slice-drafter` | Writes the draft document, `tasks.md` and `slice.json` in the working folder, runs the slice writer with `--check` until it passes, fills no decision, accounts for every decision you made, and returns paths and a short summary. It uses the Sonnet model, has an 80-turn limit and needs the `jois-data-model-principles` skill. | `jois-story-plan`, after the checkpoint, and resumed for your changes and the verifier's findings |
+| `slice-verifier` | Runs every check of `jois-story-verify` on the written slice, checks that your decisions are in it as you gave them, and returns ranked findings only. It uses the Sonnet model, has a 50-turn limit and no edit tool, and needs the `jois-story-verify` and `jois-data-model-principles` skills. | `jois-story-plan`, after the write, always as a new agent |
 
 Each agent's model follows the model-choice record, `toolkit/benchmark/model-choices.md`, and `python toolkit/check_toolkit.py` fails when an agent file names another model than its row. The record starts as the baseline in the table above and changes only by the rule on the [Benchmark](../../contributing/toolkit/Benchmark.md) page. A changed agent file reaches `~/.claude` only after a reinstall that you approve.
 
 A hook is a check that runs before a tool call and can refuse it. The task agent, the worker, the validator, the UI reviewer, the UI designer and the test runner each carry one, so they cannot commit, push or call GitHub.
+
+The three plan agents, `slice-reader`, `slice-drafter` and `slice-verifier`, carry a guard of their own. It refuses `git commit`, `git push`, `gh`, a recursive and forced `rm`, the freeze writer `write-freeze.mjs` with or without `--check`, and any other writer script run without `--check` in the same command. A second guard keeps `slice-reader` and `slice-drafter` from writing or editing a file outside the project's `.scratch/` folder. Each of the three returns a report of at most 800 words.
+
+`jois-story-plan` dispatches them, so install all three with it. From `toolkit/install/`, run one command for each:
+
+```powershell
+.\Install-Toolkit.ps1 -Agent slice-reader.md
+.\Install-Toolkit.ps1 -Agent slice-drafter.md
+.\Install-Toolkit.ps1 -Agent slice-verifier.md
+```
+
+A full install, `.\Install-Toolkit.ps1`, includes them. See [Install](Install.md).
 
 `/jois-code:apply` needs `task-applier` installed and stops without it. It also looks for `test-runner`, and when that is missing it names the missing agent and stops before the last group, which holds the test task. The slice form `/jois-code:apply slice <backlog>/<slice>` also needs the `jois-story-plan` skill installed, and stops with a note naming `Install-Toolkit.ps1` without it.
 
@@ -135,7 +150,7 @@ The [Benchmark](../../contributing/toolkit/Benchmark.md) page explains cases, ar
 
 ## Where the numbers come from
 
-The counts on this page were read from a listing of each folder, not from the READMEs. The ten skills, twenty commands, seventeen rules and eight agents are every entry in `toolkit/skills/`, `toolkit/commands/`, `toolkit/rules/` and `toolkit/agents/`.
+The counts on this page were read from a listing of each folder, not from the READMEs. The ten skills, twenty commands, seventeen rules and eleven agents are every entry in `toolkit/skills/`, `toolkit/commands/`, `toolkit/rules/` and `toolkit/agents/`.
 
 ## The protect scripts and the launcher
 

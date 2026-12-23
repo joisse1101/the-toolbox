@@ -14,8 +14,8 @@ const front = /^---\n([\s\S]*?)\n---\n/.exec(text)[1];
 const tools = /^allowed-tools: (.*)$/m.exec(front)[1].split(/,\s*/);
 
 test('the frontmatter carries the new major version and the date of the change', () => {
-  assert.match(front, /version: "3\.1\.0"/);
-  assert.match(front, /last_updated: "2026-12-17"/);
+  assert.match(front, /version: "3\.2\.0"/);
+  assert.match(front, /last_updated: "2026-12-23"/);
 });
 
 test('the stop rule accepts the replacement tools and stops only for neither', () => {
@@ -91,4 +91,36 @@ test('the index is checked in each round and written after the deletion answer',
   assert.match(flat, /### Check the index in each round/);
   assert.match(flat, /once more after the last review round and the deletion answer/);
   assert.match(flat, /so that no row names a deleted artboard/);
+});
+
+test('each decision is saved to the notes before the designer is resumed', () => {
+  assert.match(flat, /`\.scratch\/plan\/<backlog>\/<scope-slug>\/notes\.md`/);
+  assert.match(flat, /Add each decision, correction and deferral of the user, from chat, a canvas comment or a hand edit the designer reports, before you resume the designer/);
+  assert.match(flat, /At "go to review", also add each rule the designer chose that the user left unchanged/);
+  assert.match(flat, /Put no link in the file/);
+  assert.match(flat, /With nothing to save, create no file/);
+  for (const t of ['Write', 'Edit']) assert.ok(tools.includes(t), t);
+});
+
+test('the notes format matches the one plan reads', () => {
+  assert.match(text, /```\n# Notes: habits, Feature "Streaks"\nStatus: open\n- N1 \[design\] .+ \(user\)\n- N2 \[design\] .+ \(designer\)\n- N3 \[design\] .+ \(deferred\)\n```/);
+  assert.match(flat, /numbering on from the last entry/);
+  assert.match(flat, /marks the old one `replaced by N<n>`/);
+  assert.match(flat, /`Status: finished`, set `Status: open`/);
+  const plan = fs.readFileSync(path.resolve(SKILL_DIR, '..', 'jois-story-plan', 'SKILL.md'), 'utf8').replace(/\s+/g, ' ');
+  for (const part of ['.scratch/plan/<backlog>/<scope-slug>/', '(`<scope-slug>` is the hyphenated lowercase Title', 'replaced by N<n>']) {
+    assert.ok(plan.includes(part) && flat.includes(part.replace(/\/$/, '')), part);
+  }
+});
+
+test('the handoff ends with the plan command, after the notes path and the new session', () => {
+  const close = text.slice(text.indexOf('## Close the run'));
+  assert.match(close, /```\nNotes: \.scratch\/plan\/habits\/streaks\/notes\.md\nStart a new session in this folder, then run:\n\/jois-story-plan habits Feature "Streaks"\n```/);
+  assert.match(flat, /The command is the last line of the reply, with nothing after it/);
+  assert.match(flat, /Leave out the `Notes:` line when there is no notes file/);
+  assert.match(flat, /Do not start plan yourself/);
+});
+
+test('an early stop prints no handoff', () => {
+  assert.match(flat, /Print the handoff once per run\. Never print it at an early stop/);
 });
