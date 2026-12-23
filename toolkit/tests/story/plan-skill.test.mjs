@@ -22,7 +22,7 @@ const storyChanges = fs.readFileSync(new URL('../../../viewer/shared/guidelines/
 test('the skill is named jois-story-plan, versioned, and allows only its seven scripts, the init script and the file tools', () => {
   const meta = frontmatter(skill);
   assert.equal(meta.name, 'jois-story-plan');
-  assert.match(body, /metadata:\n  version: "2\.1\.0"\n  last_updated: "2026-12-23"/);
+  assert.match(body, /metadata:\n  version: "2\.2\.0"\n  last_updated: "2026-12-23"/);
   assert.deepEqual(meta['allowed-tools'].split(/,\s*/).sort(), [
     'Agent', 'Artifact', 'AskUserQuestion', 'Bash(cp *.scratch/artifacts/*)', 'Bash(cp *designs/*)', 'Bash(git add *slices*)', 'Bash(git branch --show-current:*)', 'Bash(git check-ignore:*)', 'Bash(git commit:*)', 'Bash(git rev-parse:*)', 'Bash(git switch -c:*)', 'Bash(mkdir -p *.scratch/artifacts*)', 'Bash(mkdir -p *designs*)', 'Bash(node *bundle-artboard.mjs*)', 'Bash(node *check-design-index.mjs*)', 'Bash(node *init-plans.mjs*)', 'Bash(node *read-context-map.mjs*)', 'Bash(node *read-diagrams.mjs*)', 'Bash(node *write-context-map.mjs*)', 'Bash(node *write-diagram.mjs*)', 'Bash(node *write-freeze.mjs*)', 'Edit', 'Glob', 'Grep', 'Read', 'SendMessage', 'Skill', 'Write', 'mcp__claude-artifacts__list_files', 'mcp__claude-artifacts__read_file',
   ]);
@@ -256,6 +256,13 @@ test('the skill commits the three plan files without a question after the freeze
   assert.match(section, /Stage no other file/);
   assert.match(section, /git reset HEAD~1/);
   assert.match(section, /`user-stories\.csv`, the portal's file, which you leave to the user/);
+});
+
+test('the commit of a planned archived slice also holds the move, so the branch holds one copy', () => {
+  const section = sectionOf(body, 'Commit the plan files');
+  assert.match(section, /git add -u -n -- <data folder>\/<backlog>\/slices\/archived\/<slice>`[\s\S]*the same commit also holds the move/);
+  assert.match(section, /`git add -u -- ':\/<printed path>'`[\s\S]*counterpart in `slices\/<slice>\/`[\s\S]*`ARCHIVED\.md` always/);
+  assert.match(section, /Stage no other file but the move of an archived slice/);
 });
 
 test('the skill ends a finished run with the apply command once, and never at an early stop or in a later reply', () => {

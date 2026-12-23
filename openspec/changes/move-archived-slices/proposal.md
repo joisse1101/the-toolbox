@@ -27,6 +27,7 @@ An archived slice keeps its folder under `<backlog>/slices/`, beside the slices 
 - `toolkit-skills`: moving the slice's own files does not make a validation or review out of date.
 - `plans-file-lifecycle`: the file table and the `.gitignore` block cover `slices/archived/<slice>/`.
 - `pr-review-triage`: triage moves a restored slice back to `slices/archived/` when it removes the restored files.
+- `plan-stories-skill`: planning an archived slice again commits its move back with the plan files.
 - `diagram-writer`: the move is named among the changes a plan script may make.
 
 ## Impact
