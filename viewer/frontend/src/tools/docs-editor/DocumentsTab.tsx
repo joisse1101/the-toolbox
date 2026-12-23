@@ -9,7 +9,7 @@ import ReportArea from './ReportArea.tsx';
 import { openCounts } from './comment-notice.ts';
 import { buildOutline } from './report-markdown.ts';
 import { placesOf } from './report-places.ts';
-import type { SaveState } from './useActions.ts';
+import type { ShownSaveState } from './useActions.ts';
 import { useOpenReport } from './useOpenReport.ts';
 import { useReport } from './useReport.ts';
 import { useUnfilledCounts } from './useUnfilledCounts.ts';
@@ -26,7 +26,7 @@ interface DocumentsTabProps {
   reports: ReportEntry[];
   onChangeFolder: () => void;
   onRefresh: () => void;
-  onSave: (state: SaveState) => void;
+  onSave: (state: ShownSaveState) => void;
   /** Whether a comment, reply or edit is typed and not saved. */
   isTyping: boolean;
   onTyped: (typed: boolean) => void;
@@ -100,7 +100,7 @@ export default function DocumentsTab({ folder, reports, onChangeFolder, onRefres
         </div>
       ) : (
         <ReportArea
-          key={openName} folder={folder} name={openName} places={places} data={data} columnRef={reportColumn} onSave={onSave} onTyped={onTyped}
+          key={openName} folder={folder} name={openName} reportNames={reports.map((report) => report.name)} places={places} data={data} columnRef={reportColumn} onSave={onSave} onTyped={onTyped}
         />
       )}
     </div>

@@ -10,6 +10,8 @@ export interface CommentDraft extends ReturnType<typeof quoteOf> {
   text: string;
   /** The selected text is no longer in the report. Only a new selection ends this. */
   isLost: boolean;
+  /** A save was refused for a private value, so the text is checked as it is typed. */
+  isRefused?: boolean;
 }
 
 export function openDraft(report: string, text: ReportText, range: TextRange): CommentDraft {

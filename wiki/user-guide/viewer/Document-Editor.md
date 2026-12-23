@@ -9,6 +9,7 @@ The Document editor is the viewer's second tool. It shows the Markdown reports o
 | Have Claude act on the comments | [Choose **Hand to Claude**](#hand-the-comments-to-claude) |
 | Answer Claude, or close a comment | [Follow up](#follow-up) in the panel |
 | See a report with real names or amounts in it | [Fill its placeholders](#fill-placeholders) |
+| Understand why a comment was not saved | [Remove the private value](#a-comment-that-is-refused) |
 | Jump to a part of a report | Choose its heading in the outline |
 | Read reports from another folder | Choose **Change folder** |
 | See a file added to the folder | Choose **Refresh** |
@@ -95,6 +96,22 @@ The commented text is highlighted and gets the comment's number. The panel besid
 A comment is **Open** until Claude handles it, then **Addressed**, and **Resolved** once you close it. You can edit or delete your comment while it is Open, and your own replies at any time. Claude's replies cannot be changed or deleted. Resolved comments are hidden until you choose **Show resolved**.
 
 If the report changes while you type and the selected text is gone, the box moves above the report and says so. Your text is kept. Select other text, and then save.
+
+### A comment that is refused
+
+Comments, replies and edits are written to a file in the folder, so one that holds a private value is not saved and not sent. When you choose the save button, the page says which placeholder the value belongs to, never the value. A value saved for another listed report of the folder counts too, and the message then names that report.
+
+- Choose **Replace with** to write the placeholder in place of the value, then save. When the text holds another value, the message moves on to that one.
+- Or change the words yourself. While a text is refused it is checked as you type, and the save button comes back when the value is gone.
+- **Cancel** drops the text.
+
+A value is found as a whole word, in any letter case. So a value `5` does not stop "15 May", but it does stop "5 rows": replace it or use other words. The check does not find:
+
+- the value written another way, such as only a first name, another spelling or `1200` for `1,200`,
+- a value with letters or digits joined to it, such as `alices` for `alice`,
+- the values of a report that was renamed or deleted, or that lies in another folder,
+- the values of a report whose saved values cannot be read,
+- a value in comments that were saved before you typed it in a field, and in the report itself, which the quoted text of a comment is taken from.
 
 ## Hand the comments to Claude
 

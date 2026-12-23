@@ -11,6 +11,9 @@ export function useTextDrafts() {
   const type = useCallback((key: string, text: string) => {
     setDrafts((before) => (before[key] ? { ...before, [key]: { ...before[key], text } } : before));
   }, []);
+  const refuse = useCallback((key: string) => {
+    setDrafts((before) => (before[key] ? { ...before, [key]: { ...before[key], isRefused: true } } : before));
+  }, []);
   /** Closes the box. With `sent`, only while it still holds that text. */
   const close = useCallback((key: string, sent?: string) => {
     setDrafts((before) => {
@@ -19,5 +22,5 @@ export function useTextDrafts() {
     });
   }, []);
 
-  return { drafts, open, type, close };
+  return { drafts, open, type, refuse, close };
 }

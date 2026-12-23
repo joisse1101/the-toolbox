@@ -28,9 +28,9 @@
 
 ## 5. Refusing a private value
 
-- [ ] 5.1 Check the text in the one function that sends comments, replies and edits, and show the message with Replace in the comment box and in the reply and edit fields, from `docs-review-comment-error-desktop.html`. Verify with a new test file viewer/test/frontend/private-guard.test.ts with a stand-in for `fetch`: each of the four calls is refused without a request, passes after the replacement, and a value of another report is named with its report.
-- [ ] 5.2 Add a test to viewer/test/frontend/private-guard.test.ts that fills placeholders, comments on a filled place, replies, edits, reassigns and clears, and checks that no recorded request holds a value. Verify by running that file.
-- [ ] 5.3 Docs task: modified wiki/user-guide/viewer/Document-Editor.md (a comment that is refused, and what the check does not find). Verify with `python scripts/check_docs.py`.
+- [x] 5.1 Check the text in the one function that sends comments, replies and edits, and show the message with Replace in the comment box and in the reply and edit fields, from `docs-review-comment-error-desktop.html`. Verify with a new test file viewer/test/frontend/private-guard.test.ts with a stand-in for `fetch`: each of the four calls is refused without a request, passes after the replacement, and a value of another report is named with its report.
+- [x] 5.2 Add a test to viewer/test/frontend/private-guard.test.ts that fills placeholders, comments on a filled place, replies, edits, reassigns and clears, and checks that no recorded request holds a value. Verify by running that file.
+- [x] 5.3 Docs task: modified wiki/user-guide/viewer/Document-Editor.md (a comment that is refused, and what the check does not find). Verify with `python scripts/check_docs.py`.
 
 ## 6. Integration
 

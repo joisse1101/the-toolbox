@@ -9,6 +9,7 @@ import type { ReportMark, ShownValues } from '#frontend/src/tools/docs-editor/re
 import { placesOf } from '#frontend/src/tools/docs-editor/report-places.ts';
 import { positionsIn, rangeOfSelection, readDomNode, walkText } from '#frontend/src/tools/docs-editor/report-text.ts';
 import type { DomNode } from '#frontend/src/tools/docs-editor/report-text.ts';
+import { domOf, domText } from './page-stand-in.ts';
 
 const render = (content: string) => renderToStaticMarkup(createElement(ReportMarkdown, { content }));
 const highlighted = (html: string) => [...html.matchAll(/<span class="ph-empty"[^>]*>(.*?)<\/span>/g)].map((m) => m[1]);
@@ -160,28 +161,6 @@ const markOf = (content: string, quote: string, number?: number, id = `c${number
 
 const piecesOf = (html: string) => [...html.matchAll(/<mark [^>]*>(.*?)<\/mark>/g)].map((m) => m[1].replace(/<button.*?<\/button>/g, ''));
 const button = (number: number) => `<button type="button" class="report-mark-number" aria-label="Comment ${number}" data-comment="c${number}">${number}</button>`;
-
-// Reads the markup React writes into plain objects shaped like DOM nodes, which stand in for the page here.
-function domOf(html: string): DomNode {
-  const decode = (text: string) => text.replace(/&(lt|gt|amp|quot|#x27);/g, (_, name: string) => ({ lt: '<', gt: '>', amp: '&', quot: '"', '#x27': "'" })[name] ?? '');
-  const element = (name: string, attributes: Record<string, string>) =>
-    ({ nodeType: 1, nodeName: name.toUpperCase(), nodeValue: null, childNodes: [] as DomNode[], getAttribute: (key: string) => attributes[key] ?? null });
-  const root = element('article', {});
-  const open = [root];
-  for (const [token, closing, name, rest, text] of html.matchAll(/<(\/?)([a-z0-9]+)([^>]*)>|([^<]+)/g)) {
-    const parent = open[open.length - 1];
-    if (text !== undefined) parent.childNodes.push({ nodeType: 3, nodeName: '#text', nodeValue: decode(text), childNodes: [] });
-    else if (closing) open.pop();
-    else {
-      const child = element(name, Object.fromEntries([...rest.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], decode(m[2])])));
-      parent.childNodes.push(child);
-      if (!token.endsWith('/>') && !['br', 'hr', 'input', 'img'].includes(name)) open.push(child);
-    }
-  }
-  return root;
-}
-
-const domText = (html: string) => walkText(domOf(html), readDomNode);
 
 const REPORT = [
   '# Weekly report',

@@ -287,6 +287,9 @@ The side panel is `SidePanel.tsx`, with a Comments and a Placeholders tab built 
 | `placeholder-fields.ts` | The fields, the start of the switch and the texts of the counts. Pure |
 | `PlaceholderPanel.tsx`, `PlaceholderField.tsx`, `UnplacedValues.tsx`, `ViewSwitch.tsx` | The tab's content and the switch |
 | `unfilled-counts.ts`, `useUnfilledCounts.ts` | The unfilled counts of the listed reports |
+| `private-guard.ts`, `RefusalMessage.tsx` | The check of a typed text against the values, the four requests that send one, and the message of a refusal |
+
+`private-guard.ts` is the only module of the tool that imports the requests which add or change a comment or reply, and a test fails when another one does. It reads the values from the store at each check. A box also asks it before it sends, so a refused text starts no save and the header shows no save state. A box that was refused once is checked on each render until it closes.
 
 The stored places are brought up to date only when a new text of the report has been read, not when the entry changes. Otherwise two browser tabs that hold different texts would write the entry in turns.
 
