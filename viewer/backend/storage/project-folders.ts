@@ -10,6 +10,7 @@ import { writeBacklogFiles } from './backlog-files.ts';
 import { codeOf, messageOf } from './errors.ts';
 import { startingFiles } from './starting-files.ts';
 import { KIND_FILES, LEGACY_LEXICON_FILES, PLANS_DIR, listBacklogs, detectOlderLayout, validateBacklogName } from '#shared/storage/backlog-paths.ts';
+import { UNOPENABLE_FOLDER } from '#shared/docs/messages.ts';
 
 // What the confine functions take: the repository root, the environment and the home folder (tests set them).
 type ConfineOptions = { root?: string; env?: NodeJS.ProcessEnv; home?: string };
@@ -63,8 +64,6 @@ function systemFolders(env: NodeJS.ProcessEnv = process.env): string[] {
 export function confineDir(dir: unknown, options: ConfineOptions = {}): Confined {
   return confinePath(dir, options, { noun: 'data folder', allowViewerData: true });
 }
-
-export const UNOPENABLE_FOLDER = 'This folder cannot be opened. Check that the path exists and that you can read it.';
 
 // Decides whether the browser may link `dir` as the Document editor's folder of reports. Same rules as confineDir with no
 // viewer/data exception, and the folder must exist and be listable. Returns { ok: true, dir (real path) } or { ok: false, reason }.

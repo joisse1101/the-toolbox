@@ -11,12 +11,15 @@ export type { OutlineEntry };
 
 const PARSER_PLUGINS = [remarkHtmlAsText, remarkGfm, remarkPlaceholders];
 
+// The only addresses a report's link follows. A relative address, such as another report's name, would open Not Found.
+const ACTIVE_ADDRESS = /^(https?:|mailto:|#)/i;
+
 const components: Components = {
   a({ href, children, ...props }) {
     // The syntax tree node react-markdown passes along is not an attribute.
     delete props.node;
     // An address that could run code arrives empty.
-    if (!href) return createElement('span', { className: 'report-link-inactive' }, children);
+    if (!href || !ACTIVE_ADDRESS.test(href)) return createElement('span', { className: 'report-link-inactive' }, children);
     // Footnote and heading links stay in this tab.
     if (href.startsWith('#')) return createElement('a', { ...props, href }, children);
     return createElement('a', { ...props, href, target: '_blank', rel: 'noreferrer' }, children);

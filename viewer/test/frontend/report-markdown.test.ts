@@ -29,6 +29,13 @@ test('a link opens in a new tab and an address in angle brackets still works', (
   assert.match(html, /<a href="https:\/\/example.com\/b" target="_blank" rel="noreferrer">/);
 });
 
+test('a relative link is not active and a mail link is', () => {
+  const html = render('[next](other.md) [up](../a.md) [host](//example.com/a) [mail](mailto:jdoe@example.com)');
+
+  assert.equal(html.match(/<span class="report-link-inactive">/g)?.length, 3);
+  assert.deepEqual([...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1]), ['mailto:jdoe@example.com']);
+});
+
 test('a footnote link stays in the same tab', () => {
   const html = render('Note[^1]\n\n[^1]: Text');
 

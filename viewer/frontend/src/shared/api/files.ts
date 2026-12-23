@@ -91,7 +91,8 @@ export interface FileStore {
   openFolder(): Promise<void>;
 }
 
-async function call<T = Reply>(method: string, url: string, { json, text }: { json?: unknown; text?: string } = {}): Promise<T> {
+// The one request to the viewer's server, shared by the API clients in this folder.
+export async function call<T = Reply>(method: string, url: string, { json, text }: { json?: unknown; text?: string } = {}): Promise<T> {
   const headers: Record<string, string> = { 'X-Requested-With': 'the-toolbox' };
   let body: string | undefined;
   if (json !== undefined) {
