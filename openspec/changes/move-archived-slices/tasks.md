@@ -16,11 +16,11 @@ Tests use mock repos and mock slices in temp folders, never a real data folder.
 
 ## 3. Moving a slice
 
-- [ ] 3.1 Add the move to `slice-folders.mjs`: rename in one step, recompute the relative links of `ARCHIVED.md` outside code with line endings kept, and rename back when the link write fails. Verify: unit tests for a wiki link with an anchor, a link to a neighbouring slice, a link in code, CRLF text, and there-and-back giving the same bytes
-- [ ] 3.2 Add `move-archived-slices.mjs <backlog> [<slice>] [--check]` with the checks of the spec: only a reduced slice, a free target, a `slices/archived/` that is not itself a slice, and no file that git would newly hide. Verify: a new `toolkit/tests/story/move-archived-slices.test.mjs` runs it in mock git repos for each scenario of the requirements "Only a reduced slice is moved", "A move never hides a file from git" and "Slices archived earlier are moved on request"
-- [ ] 3.3 Make `remove-working-files.mjs --restore` check the backup, move the slice back, then restore. Verify: new cases in `toolkit/tests/story/remove-working-files.test.mjs` with and without a backup
-- [ ] 3.4 Make `write-diagram.mjs` move an archived slice back before it writes, and move nothing with `--check`. Verify: new cases in `toolkit/tests/story/write-diagram-draft.test.mjs`
-- [ ] 3.5 Docs task: modified `wiki/contributing/viewer/architecture/Story-Skills-Internals.md`: the new module and script, who runs it, and the move back on restore and redraw. Verify: `python scripts/check_docs.py`
+- [x] 3.1 Add the move to `slice-folders.mjs`: rename in one step, recompute the relative links of `ARCHIVED.md` outside code with line endings kept, and rename back when the link write fails. Verify: unit tests for a wiki link with an anchor, a link to a neighbouring slice, a link in code, CRLF text, and there-and-back giving the same bytes
+- [x] 3.2 Add `move-archived-slices.mjs <backlog> [<slice>] [--check]` with the checks of the spec: only a reduced slice, a free target, a `slices/archived/` that is not itself a slice, and no file that git would newly hide. Verify: a new `toolkit/tests/story/move-archived-slices.test.mjs` runs it in mock git repos for each scenario of the requirements "Only a reduced slice is moved", "A move never hides a file from git" and "Slices archived earlier are moved on request"
+- [x] 3.3 Make `remove-working-files.mjs --restore` check the backup, move the slice back, then restore. Verify: new cases in `toolkit/tests/story/remove-working-files.test.mjs` with and without a backup
+- [x] 3.4 Make `write-diagram.mjs` move an archived slice back before it writes, and move nothing with `--check`. Verify: new cases in `toolkit/tests/story/write-diagram-draft.test.mjs`
+- [x] 3.5 Docs task: modified `wiki/contributing/viewer/architecture/Story-Skills-Internals.md`: the new module and script, who runs it, and the move back on restore and redraw. Verify: `python scripts/check_docs.py`
 
 ## 4. Archive and triage commands
 

@@ -139,3 +139,40 @@ test('refuses a slice that has a folder in both places, naming both, and writes 
   assert.ok(r.stderr.includes(path.join('slices', 'streaks')) && r.stderr.includes(path.join('slices', 'archived', 'streaks')), r.stderr);
   assert.deepEqual([fs.readdirSync(p.sliceDir), fs.readdirSync(moved)], [['tasks.md'], ['ARCHIVED.md']]);
 });
+
+// The slice written, then left as archive and the move script leave it: a record and source.json under slices/archived/.
+function archivedProject() {
+  const p = draftProject();
+  assert.equal(write(p, ['--draft', DRAFT]).status, 0);
+  for (const name of ['UC-streaks.md', 'tasks.md']) fs.rmSync(path.join(p.sliceDir, name));
+  fs.writeFileSync(path.join(p.sliceDir, 'ARCHIVED.md'), '# Archived\n');
+  const archived = path.join(p.sliceRoot, 'archived', 'streaks');
+  fs.mkdirSync(path.dirname(archived), { recursive: true });
+  fs.renameSync(p.sliceDir, archived);
+  return { ...p, archived };
+}
+
+test('moves an archived slice back to slices/ and writes it there', () => {
+  const p = archivedProject();
+
+  const r = write(p, ['--draft', DRAFT]);
+
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /to sample\/slices\/streaks\/ .* The slice was moved back from slices\/archived\/streaks\//);
+  assert.deepEqual(fs.readdirSync(p.sliceDir).sort(), ['ARCHIVED.md', 'UC-streaks.md', 'source.json', 'tasks.md']);
+  assert.equal(fs.existsSync(p.archived), false);
+});
+
+test('moves no archived slice with --check or when the input is refused', () => {
+  const p = archivedProject();
+  const before = snapshot(p.archived);
+
+  const checked = write(p, ['--draft', DRAFT, '--check']);
+  fs.writeFileSync(path.join(p.draftDir, 'tasks.md'), 'no tasks\n');
+  const refused = write(p, ['--draft', DRAFT]);
+
+  assert.equal(checked.status, 0, checked.stderr);
+  assert.equal(refused.status, 1);
+  assert.deepEqual(snapshot(p.archived), before);
+  assert.equal(fs.existsSync(p.sliceDir), false);
+});
