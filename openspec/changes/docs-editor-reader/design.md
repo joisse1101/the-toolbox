@@ -72,6 +72,8 @@ The page asks for the open report every 3 seconds while it is visible, and compa
 
 The design shows three columns. This change builds the left column and the report, and the report takes the free width. `docs-editor-comments` adds the third column. The home card's text describes only reading, and each later change extends it. The folder screen leaves out the sentence about `.doc-comments.json` until that file exists.
 
+The design review led to four more differences. The Change folder screen also names the linked folder in its title, like the other screens. Report headings render one level below the page's own heading, at the design's sizes. A wide table scrolls in its own box, and text lines stop at about 75 characters. On a phone, choosing a report brings it into view.
+
 ### The experiment
 
 It runs first, in `.scratch/docs-editor-spike/`, on made-up text. Pandoc is not on this machine, so it comes from the `pypandoc_binary` package in a `.venv` inside that folder, which installs nothing system-wide. It answers:

@@ -30,8 +30,8 @@
 
 ## 5. Integration
 
-- [ ] 5.1 Start the viewer with a temp config on a made-up folder of reports. Check the pages with the ui-reviewer agent against `home-default-desktop.html`, `home-notfound-desktop.html`, the three `docs-setup-folder-*` files and `docs-review-reader-default-desktop.html` at 1440 px, and `home-default-mobile.html` at 390 x 844. Tell it the differences that design.md records, and fix what it finds. Verify by the agent's report.
-- [ ] 5.2 Run the project's own test commands for the whole change and complete any fixes the failures need. Verify with `npm run build`, `npm run typecheck`, `npm run lint` and `npm test` from viewer/, then `python scripts/check_docs.py`.
+- [x] 5.1 Start the viewer with a temp config on a made-up folder of reports. Check the pages with the ui-reviewer agent against `home-default-desktop.html`, `home-notfound-desktop.html`, the three `docs-setup-folder-*` files and `docs-review-reader-default-desktop.html` at 1440 px, and `home-default-mobile.html` at 390 x 844. Tell it the differences that design.md records, and fix what it finds. Verify by the agent's report.
+- [x] 5.2 Run the project's own test commands for the whole change and complete any fixes the failures need. Verify with `npm run build`, `npm run typecheck`, `npm run lint` and `npm test` from viewer/, then `python scripts/check_docs.py`.
 
 ## Workflow follow-up
 
