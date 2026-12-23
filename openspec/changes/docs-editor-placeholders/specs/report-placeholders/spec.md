@@ -56,7 +56,7 @@ Values SHALL be kept in the browser and SHALL still be there after a reload and 
 - **THEN** the panel says that the values are lost when the page closes
 
 ### Requirement: Switch between values and placeholders
-The report's header SHALL have a switch that shows the report with values or with placeholders. With values, each filled placeholder SHALL show its value, marked as filled and naming its placeholder, and each unfilled one SHALL show as the placeholder. A report with no value SHALL open with placeholders, and one with values SHALL open with values.
+The report's header SHALL have a switch that shows the report with values or with placeholders. With values, each filled placeholder SHALL show its value, marked as filled and naming its placeholder, and each unfilled one SHALL show as the placeholder. Until the user chooses, a report with no value SHALL show placeholders and one with values SHALL show values.
 
 #### Scenario: Show values
 - **WHEN** `<DEV1>` has the value `alice` and Values is chosen
