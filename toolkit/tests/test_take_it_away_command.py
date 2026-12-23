@@ -1,0 +1,123 @@
+import re
+from pathlib import Path
+
+import check_toolkit
+
+TOOLKIT = Path(__file__).resolve().parents[1]
+COMMAND = TOOLKIT / "commands" / "jois-code" / "take-it-away.md"
+
+ALLOWED_TOOLS = [
+    "Skill",
+    "Read",
+    "Glob",
+    "Grep",
+    "Write(**/openspec/changes/**)",
+    "Edit(**/openspec/changes/**)",
+    "Bash(openspec new change:*)",
+    "Bash(openspec status:*)",
+    "Bash(openspec instructions:*)",
+    "Bash(openspec validate:*)",
+    "Bash(openspec list:*)",
+    "Bash(git status:*)",
+    "Bash(git branch --show-current:*)",
+    "Bash(git branch --list:*)",
+    "Bash(git worktree list:*)",
+    "AskUserQuestion",
+]
+
+
+def _text():
+    return COMMAND.read_text(encoding="utf-8").replace("\r\n", "\n")
+
+
+def _frontmatter():
+    return _text().split("---", 2)[1]
+
+
+def _section(title):
+    return _text().split(f"\n## {title}\n", 1)[1].split("\n## ", 1)[0]
+
+
+def test_only_the_user_starts_the_command():
+    assert "disable-model-invocation: true" in _frontmatter()
+    assert "commands/jois-code/take-it-away.md" not in check_toolkit.MODEL_STARTABLE_COMMANDS
+
+
+def test_allowed_tools_are_exactly_the_listed_ones():
+    line = next(line for line in _frontmatter().splitlines() if line.startswith("allowed-tools:"))
+    assert [tool.strip() for tool in line.split(":", 1)[1].split(", ")] == ALLOWED_TOOLS
+
+
+def test_no_tool_commits_or_pushes():
+    assert not re.search(r"git (commit|push|add)", _frontmatter())
+    assert "Never edit the project's code, commit, push or open a PR" in _section("Rules")
+
+
+def test_metadata_is_present():
+    assert re.search(r'version: "\d+\.\d+\.\d+"', _frontmatter())
+    assert "last_updated:" in _frontmatter()
+
+
+def test_nothing_is_written_without_a_plan():
+    part = _section("The plan")
+    assert "say to agree a plan first, write nothing and stop" in part
+
+
+def test_project_checks_run_before_any_write():
+    part = _section("Project checks")
+    assert "before you write anything" in part
+    for needed in ('"root": null', "openspec-<stage>-change", "opsx:<stage>", "`jois-code:run`", "outside `openspec/changes/`"):
+        assert needed in part
+
+
+def test_check_message_asks_only_when_a_decision_is_open():
+    part = _section("The check message")
+    assert "every open decision" in part
+    assert "When no decision is open, show the message and go on without waiting" in part
+    assert "write nothing until the user answers" in part
+
+
+def test_taken_name_is_an_open_decision():
+    part = _section("The check message")
+    assert "git branch --list feat/<name>" in part
+    assert "continue that change or use another name" in part
+
+
+def test_no_question_after_the_check_message():
+    assert "After it, ask nothing about the content of a change" in _section("Rules")
+    assert "pick a default for every further choice and log it" in _section("Writing the proposals")
+    assert "- take-it-away: <question> | <options> | <choice> | <reason>" in _section("Decision log")
+
+
+def test_every_proposal_is_written_before_other_artifacts():
+    part = _section("Writing the proposals")
+    assert "Write the `proposal.md` of every change before any other artifact" in part
+    assert "Never rewrite an artifact that exists" in part
+    assert "`Depends on:`" in part
+
+
+def test_artifacts_come_from_the_openspec_tool():
+    assert "Do not start the propose skill or `/opsx:propose`" in _section("Rules")
+    assert "openspec instructions <artifact>" in _section("Writing the other artifacts")
+
+
+def test_dependencies_are_ones_the_run_accepts():
+    part = _section("Dependencies")
+    assert "change the same capability" in part
+    assert "depend on one another in a chain" in part
+
+
+def test_failing_change_and_its_dependents_are_left_out():
+    part = _section("Checking the changes")
+    assert "openspec validate <name> --strict" in part
+    assert "at most twice" in part
+    assert "every change that depends on it" in part
+    assert "When no change is left, start no run" in part
+
+
+def test_run_is_started_approved_after_the_resume_line():
+    part = _section("Handing over")
+    resume = part.index("/jois-code:run changes <names>")
+    start = part.index("changes --approved <names>")
+    assert resume < start
+    assert "name the changes left out again" in part
