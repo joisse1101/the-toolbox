@@ -44,6 +44,10 @@ Only triage restores on its own. A fix before any PR comment needs the `--restor
 
 A reduced slice is ready when the tested commit in `ARCHIVED.md` is current. The run then starts `update-pr`, and falls back to `write-pr` when there is no open PR, so it needs no file to tell the two apart. A reduced slice with an older commit stops as it does today.
 
+### Deleting the working files does not make the tests out of date
+
+Archive's commit can delete tracked plan files after the tested commit. The currency rule in `apply`, `run`, `archive`, `write-pr` and `update-pr` therefore also ignores deletions of the slice's own working files and `designs/` copies, found with `git diff --name-only --diff-filter=D`. An edit to one of those files still counts as a change.
+
 ## Risks / Trade-offs
 
 - [The backup is lost with the clone or on another machine] → triage says no backup exists and stops; the stories are still in the backlog and the record in `ARCHIVED.md`.
