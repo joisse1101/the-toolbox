@@ -2,8 +2,8 @@
 
 ## 1. Trial of an unattended slice session
 
-- [ ] 1.1 Ask the user before this task, because it costs real tokens (the sample's README estimates $4 to $5 for a whole walk). Build the sample at `planned` under `.scratch/` with `build-mock-repo.ps1`, then track `.plans/` in that mock repo and add a worktree to it. Start the existing `/jois-code:run slice habits/streaks` there with `claude --bg --permission-mode auto`, and with `claude -p` only when that fails. Verify that the slice reaches its archive commit, or record exactly what stopped it.
-- [ ] 1.2 Write the result into design.md under "A trial comes first": the start line that worked, whether a new worktree raises a trust question, what asked for a permission, the values that `claude agents --json` shows for working, waiting and ended, whether the last line can be read, and the cost. Verify that each of these has an answer. When neither way works, stop here and ask the user.
+- [x] 1.1 Ask the user before this task, because it costs real tokens (the sample's README estimates $4 to $5 for a whole walk). Build the sample at `planned` under `.scratch/` with `build-mock-repo.ps1`, then track `.plans/` in that mock repo and add a worktree to it. Start the existing `/jois-code:run slice habits/streaks` there with `claude --bg --permission-mode auto`, and with `claude -p` only when that fails. Verify that the slice reaches its archive commit, or record exactly what stopped it.
+- [x] 1.2 Write the result into design.md under "A trial comes first": the start line that worked, whether a new worktree raises a trust question, what asked for a permission, the values that `claude agents --json` shows for working, waiting and ended, whether the last line can be read, and the cost. Verify that each of these has an answer. When neither way works, stop here and ask the user.
 
 ## 2. The Depends on line
 

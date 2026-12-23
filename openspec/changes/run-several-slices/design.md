@@ -34,6 +34,27 @@ Group 1 tests whether a background session can take a slice of the sample repo t
 
 The specs name neither, so either one fits. If both fail, the work stops and the user decides. Turning permission checks off is not a candidate.
 
+**Result of the trial (2026-12-23, Claude Code 2.1.357, Opus with Sonnet agents).** Candidate 1 works, so candidate 2 was not tried. The sample slice `habits/streaks` went from `planned` to its archive commit in two sessions, with nothing uncommitted. The installed run command without `--no-pr` was used, so the new flag is unchecked.
+
+- **Start line:** `claude --bg --model opus --permission-mode auto --strict-mcp-config --name <name> "/jois-code:run slice <backlog>/<slice>"`, started in the build worktree. It prints `backgrounded · <id> · <name>`. In Git Bash the leading `/` of the prompt may be rewritten as a path, so the trial used PowerShell.
+- **Trust:** `--bg` refuses a folder that is not trusted: it exits 1 with `Workspace not trusted`. Trusting the main checkout once also covered the new worktree inside it.
+- **Project MCP servers:** without `--strict-mcp-config` the session stopped at once on the approval of an MCP server that a project file declares. With it, no such prompt came, and the artifact tools were still there.
+- **Permissions:** no permission prompt stopped either session. Two questions did:
+  - The review inside apply raised a decision that the plan marks `TBC, not blocking`. So every `TBC` counts as open, whatever is written beside it. The second session found the answer in `decisions.md` and did not ask again.
+  - Archive asked what to do with `wiki/Future-Releases.md`, which still listed the feature as not built. No row of the plan covers that page, and archive has no default for such a contradiction, on purpose. (The wording of the question was not saved; this is read from `ARCHIVED.md` and the rule in `archive.md`.) A person answered in the attached session. In the queue this is a slice blocked at archive.
+- **`claude agents --json`** (`--all` adds stopped sessions):
+
+  | Session | `state` | `status` | `waitingFor` |
+  | --- | --- | --- | --- |
+  | working, or waiting for its own agents | `working` | `busy`, for a moment `idle` | none |
+  | waits for a person | `blocked` | `waiting` | `input needed` |
+  | ended its turn | `blocked` | `idle` | none |
+  | after `claude stop` | `stopped` | none | none |
+
+  So `state` alone tells whether a session works, and `waitingFor` tells a question from an end. The MCP approval at the start showed `blocked` with neither `status` nor `waitingFor`. A session that ended its turn keeps its process, so the queue must stop it.
+- **Last line:** `claude logs <id>` prints the terminal screen with control codes, wrapped and partly repeated. The text can be read once the codes are removed, but it is no dependable record. So whether a slice is ready is read from its branch, and the log only supplies the reason of a blocked slice.
+- **Time and cost:** 32 and 17 minutes. The usage tracker had no price for these models, so no amount in dollars is known. The main session of the first run read about 4.3 million cached tokens, wrote about 0.15 million to the cache and ended with a context of 168 thousand tokens. Its eight agents and the second session are not in these figures.
+
 ### A command of its own
 
 `run-slices.md` holds the queue. `run.md` is loaded into every slice session, so the queue's text there would cost tokens in each of them. `take-it-away.md` only checks for the word `slices` and starts the command, so its own tool list stays as narrow as it is.
