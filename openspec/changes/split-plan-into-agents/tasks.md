@@ -33,9 +33,9 @@
 
 ## 5. Live check in the mock repo
 
-- [ ] 5.1 Build the mock repo with `build-mock-repo.ps1 -Stage designed -Reset`, install the changed skills and agents there at project scope, confirm which copy loads, and run plan headless with the answers in the prompt. Verify: the slice is written, verified and frozen, the notes hold every answer, and the main session opened none of the files the spec lists.
-- [ ] 5.2 Record the main session's context at the start, at the question and at the end, and compare the draft with the sample's recorded slice: criteria covered, failure branches, decisions kept. Verify: the numbers and the differences are in `design.md`, and the main session grew by less than 60k tokens from its first call.
-- [ ] 5.3 Stop a second run after the checkpoint and start it again in a new session. Verify: it goes on from the notes and asks no settled question again.
+- [x] 5.1 Build the mock repo with `build-mock-repo.ps1 -Stage designed -Reset`, install the changed skills and agents there at project scope, confirm which copy loads, and run plan headless with the answers in the prompt. Verify: the slice is written, verified and frozen, the notes hold every answer, and the main session opened none of the files the spec lists.
+- [x] 5.2 Record the main session's context at the start, at the question and at the end, and compare the draft with the sample's recorded slice: criteria covered, failure branches, decisions kept. Verify: the numbers and the differences are in `design.md`, and the main session grew by less than 60k tokens from its first call.
+- [x] 5.3 Stop a second run after the checkpoint and start it again in a new session. Verify: it goes on from the notes and asks no settled question again.
 
 ## 6. Tests
 
