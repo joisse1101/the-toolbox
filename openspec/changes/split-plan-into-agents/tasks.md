@@ -2,8 +2,8 @@
 
 ## 1. Slice scripts work from a draft folder
 
-- [ ] 1.1 Add `--draft <folder>` to `toolkit/skills/jois-story-plan/write-diagram.mjs`: build the input from `slice.json`, `UC-<slice>.md` and `tasks.md`, refuse a folder outside the current folder, and keep standard input working. Verify: new tests in `toolkit/tests/story/` write the same files from a folder and from standard input, and cover a missing file, a bad `slice.json`, an outside folder and `--check`.
-- [ ] 1.2 Add `--compare <folder>` to `read-diagrams.mjs`: print match or the file and section that differ, then the `canvases:`, `copies:` and `tasks:` parts, and never the text. Ignore the generated story list and carried ticks. Verify: new tests cover a match, a changed section, a changed task, a carried tick and an outside folder, and assert that no document text is printed.
+- [x] 1.1 Add `--draft <folder>` to `toolkit/skills/jois-story-plan/write-diagram.mjs`: build the input from `slice.json`, `UC-<slice>.md` and `tasks.md`, refuse a folder outside the current folder, and keep standard input working. Verify: new tests in `toolkit/tests/story/` write the same files from a folder and from standard input, and cover a missing file, a bad `slice.json`, an outside folder and `--check`.
+- [x] 1.2 Add `--compare <folder>` to `read-diagrams.mjs`: print match or the file and section that differ, then the `canvases:`, `copies:` and `tasks:` parts, and never the text. Ignore the generated story list and carried ticks. Verify: new tests cover a match, a changed section, a changed task, a carried tick and an outside folder, and assert that no document text is printed.
 
 ## 2. The three plan agents
 

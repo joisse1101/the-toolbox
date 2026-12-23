@@ -2,7 +2,11 @@
 // and Mermaid diagrams), tasks.md (the build tasks, required, carried in the JSON `files` beside the document) and source.json.
 // Usage, the slice as JSON on stdin:
 //   node <skill folder>/write-diagram.mjs <backlog name> [--check] [--repo]
-// The JSON is { slice, scope, stories: [{ id, title }], files: [{ name, content }] }. The writer reads the design itself: the backlog's
+// The JSON is { slice, scope, stories: [{ id, title }], files: [{ name, content }] }. Or the slice from a draft folder, and standard
+// input is not read:
+//   node <skill folder>/write-diagram.mjs <backlog name> --draft <folder> [--check] [--repo]
+// The folder holds slice.json (the same keys without files), UC-<slice>.md and tasks.md, and must lie inside the current folder
+// (real paths, see readDraft in read-diagrams.mjs). The writer reads the design itself: the backlog's
 // design-index.csv and designs.json (see resolveDesign). An input that still carries the old `design` field is refused. --check runs the same preparation, the same
 // structural checks (diagrams/checks.js) and Mermaid's own parser on every diagram as the write, and writes nothing; --repo says
 // the skill read the repo, which lifts the limits of a slice without one. The stories come as { id, title } pairs and the story
@@ -20,7 +24,7 @@ import { buildSource, scopeStories, applyStoriesBlock } from './diagrams/source.
 import { checkSlice, formatProblems } from './diagrams/checks.js';
 import { checkTasks, carryTicks } from './diagrams/tasks.js';
 import { describeParseError, writeAtomic } from './lib/skill-support/write-atomic.mjs';
-import { loadStories, slicePath, readSliceFolder, readConventions, scopeText, designStems, SOURCE_FILE, DESIGNS_DIR } from './read-diagrams.mjs';
+import { loadStories, slicePath, readSliceFolder, readDraft, readConventions, scopeText, designStems, SOURCE_FILE, DESIGNS_DIR } from './read-diagrams.mjs';
 import { parseMermaid, mermaidMissing } from './parse-mermaid.mjs';
 import { dataDirOrThrow } from './lib/skill-support/resolve-data-dir.mjs';
 import { backlogDir } from './lib/storage/backlog-paths.mjs';
@@ -259,23 +263,31 @@ export async function writeDiagram(input) {
   return { ok: true, changed: true, written, leftover, reset: carried.reset, dropped: carried.dropped, pruned, slice, base: loaded.base, text: `Wrote the slice "${slice}" to ${loaded.base}/slices/${slice}/ (${written.join(', ')}); ${Object.keys(files).length} files and ${SOURCE_FILE}.${note}${prunedNote}${taskLines}` };
 }
 
+// The slice sent as JSON on standard input.
+function readStdinSlice() {
+  const raw = fs.readFileSync(0, 'utf8');
+  try {
+    return JSON.parse(raw);
+  } catch (err) {
+    throw new Error(describeParseError(err, raw, 'slice'));
+  }
+}
+
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 if (isMain) {
-  const flags = process.argv.slice(2).filter((a) => a.startsWith('--'));
-  const names = process.argv.slice(2).filter((a) => !a.startsWith('--'));
-  if (names.length !== 1 || flags.some((f) => f !== '--check' && f !== '--repo')) {
-    console.error('Usage: node write-diagram.mjs <backlog name> [--check] [--repo]  (slice JSON on stdin)');
+  const args = process.argv.slice(2);
+  const at = args.indexOf('--draft');
+  const draft = at === -1 ? undefined : args[at + 1];
+  if (at !== -1) args.splice(at, 2);
+  const flags = args.filter((a) => a.startsWith('--'));
+  const names = args.filter((a) => !a.startsWith('--'));
+  if (names.length !== 1 || flags.some((f) => f !== '--check' && f !== '--repo') || (at !== -1 && (!draft || draft.startsWith('--')))) {
+    console.error('Usage: node write-diagram.mjs <backlog name> [--draft <folder>] [--check] [--repo]  (without --draft, slice JSON on stdin)');
     process.exit(2);
   }
   let result;
   try {
-    const raw = fs.readFileSync(0, 'utf8');
-    let body;
-    try {
-      body = JSON.parse(raw);
-    } catch (err) {
-      throw new Error(describeParseError(err, raw, 'slice'));
-    }
+    const body = draft === undefined ? readStdinSlice() : readDraft(draft);
     const input = { dataDir: dataDirOrThrow(), name: names[0], slice: body.slice, scope: body.scope, stories: body.stories, files: body.files, design: body.design, issues: body.issues, repo: flags.includes('--repo') ? {} : null };
     result = await (flags.includes('--check') ? checkDiagram : writeDiagram)(input);
   } catch (err) {
