@@ -33,7 +33,7 @@ def test_description_says_who_starts_it():
 
 
 def test_metadata_is_raised():
-    assert 'version: "2.11.0"' in _frontmatter()
+    assert 'version: "2.11.1"' in _frontmatter()
 
 
 def test_allowed_tools_can_judge_a_current_commit():

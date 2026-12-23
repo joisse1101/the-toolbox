@@ -3,8 +3,8 @@ name: "JOIS: Validate"
 description: "Test whether code does what its plan or its PR says: turn a slice, an OpenSpec change (or a PR and its linked issue) into a list of claims, test each claim in a throwaway checkout under .scratch/ with the code-validator agent, and report each as met, not met or could not test, with evidence. A slice run or a change run writes a result file into the slice or change folder; a PR run only prints. Never edits the code, commits, pushes or writes to GitHub"
 allowed-tools: Bash(node *jois-story-plan*read-diagrams.mjs*), Bash(openspec validate:*), Bash(openspec list:*), Bash(git status:*), Bash(git branch --show-current:*), Bash(git config user.name:*), Bash(git rev-parse:*), Bash(git fetch:*), Bash(git check-ignore:*), Bash(git diff:*), Bash(git worktree:*), Bash(npm ci:*), Bash(python -m venv:*), Bash(gh pr view:*), Bash(gh issue view:*), Read, Write, Glob, Agent, Monitor, AskUserQuestion
 metadata:
-  version: "1.6.1"
-  last_updated: "2026-12-21"
+  version: "1.6.2"
+  last_updated: "2026-12-23"
 ---
 
 Test whether code does what its plan or its PR says, and report each requirement as `met`, `not met` or `could not test`, with evidence.
@@ -16,7 +16,7 @@ In the slice form, this command writes these working files in the slice folder:
 - `validation.md`
 - `validation.partial.md`
 
-`/jois-code:archive` copies their summary into `ARCHIVED.md` and then removes them, in its cleanup mode after the PR merges. A PR run writes no file. The lifecycle of each file is in [the file table](../../skills/jois-story-plan/references/plans-files.md).
+`/jois-code:archive` copies their summary into `ARCHIVED.md` and then removes them, with the other working files, in the same run. A PR run writes no file. The lifecycle of each file is in [the file table](../../skills/jois-story-plan/references/plans-files.md).
 
 In the change form, a run that tested its claims writes `validation.md` into the change's folder, `openspec/changes/<name>/validation.md`, and overwrites an earlier one. The folder is tracked by git, so the file is never staged by this command, and it moves with the folder when `/opsx:archive` archives the change. A change run that stops before testing writes no file.
 

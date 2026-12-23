@@ -3,8 +3,8 @@ name: "JOIS: Apply"
 description: "Start only when the user asks or from /jois-code:run. Apply a slice one group of tasks at a time: hand each group to task-applier, record its results in tasks.md, then commit it by itself without a confirmation word (on main, master or a detached HEAD it first creates a feature branch named after the slice; never a push), or stop with nothing committed in a doubtful case. The last group's code is reviewed with /jois-code:review and its findings fixed before the tests, which run once, as the task in the last group"
 allowed-tools: Bash(git status:*), Bash(git diff:*), Bash(git add:*), Bash(git commit:*), Bash(git switch -c:*), Bash(git branch --show-current:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(git ls-files:*), Bash(node *jois-story-plan*read-diagrams.mjs*), Skill, Read, Edit, Write(**/slices/*/review.md), Write(**/slices/*/decisions.md), Glob, Agent, Monitor, AskUserQuestion
 metadata:
-  version: "2.11.0"
-  last_updated: "2026-12-22"
+  version: "2.11.1"
+  last_updated: "2026-12-23"
 ---
 
 Apply a slice written by `jois-story-plan` by handing its tasks to the `task-applier` agent, one group at a time.
@@ -29,7 +29,7 @@ The argument can end with one mode word, `run` or `fix`. Drop it before reading 
 
 The mode lives only in the argument of this call. Never read it from a file.
 
-`review.md` is a working file: `/jois-code:archive` copies it into `ARCHIVED.md` and then removes it, in its cleanup mode after the PR merges. This command never stages it and never reads it back except to replace it. `tasks.md` is staged with each group's commit only when `git ls-files` lists it (step 10).
+`review.md` is a working file: `/jois-code:archive` copies it into `ARCHIVED.md` and then removes it, with the other working files, in the same run. This command never stages it and never reads it back except to replace it. `tasks.md` is staged with each group's commit only when `git ls-files` lists it (step 10).
 
 ## Finding the slice
 
