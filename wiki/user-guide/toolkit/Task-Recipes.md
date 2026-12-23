@@ -59,7 +59,7 @@ When you have proposed several changes, one command can carry each of them to it
 2. Start an Opus session with a clean working tree. Only the folders under `openspec/changes/` may hold uncommitted files, and you may start on `main`.
 3. `/jois-code:run changes <a> <b> ...` checks the changes, shows the run order and the branch of each, and asks once before it starts.
 4. Read the summary it prints for each branch and review the commits.
-5. Open the pull requests in the order it gives, dependencies first, with `/jois-git:write-pr`. The run never pushes and opens no pull request.
+5. `/jois-git:write-pr stack <branch> ...` with the `feat/` branches it lists opens all the pull requests at once (see [Open the pull requests of a stack](#open-the-pull-requests-of-a-stack)). The run never pushes and opens no pull request.
 
 Each change runs on `feat/<name>`. A change that gets blocked does not end the run: the changes that depend on it are skipped and the others still run. Its uncommitted edits are committed on its own branch as `chore(<name>): wip, run stopped at <stage>`, so they cannot reach another branch. Reword or squash that commit before you open a pull request.
 
@@ -74,7 +74,7 @@ When you have talked a piece of work through with Claude and agree with the plan
 1. In an Opus session, explore the work with Claude (for example with `/opsx:explore`) until Claude lays out the changes and you agree. Only the folders under `openspec/changes/` may hold uncommitted files.
 2. `/jois-code:take-it-away` lists the changes, their order and any decision that is still open. Answer the open ones. From then on it picks defaults and logs them.
 3. Read the summary it prints for each branch, with the logged decisions, and review the commits.
-4. Open the pull requests in the order it gives, with `/jois-git:write-pr`. The run never pushes and opens no pull request.
+4. `/jois-git:write-pr stack <branch> ...` with the branches it lists opens all the pull requests at once (see [Open the pull requests of a stack](#open-the-pull-requests-of-a-stack)). The run never pushes and opens no pull request.
 
 If the session stops while the proposals are being written, run the command again: it keeps what is written. If it stops after the run started, type the `/jois-code:run changes` line that it printed.
 
@@ -100,6 +100,18 @@ Use these when work is done and sits in the working tree or in local commits.
 Both `/jois-git:write-pr` and `/jois-git:update-pr` offer to archive pending work first. Pending work is an OpenSpec change or a story slice of the branch whose tasks are all ticked and that is not archived; a slice archived before its latest validation or review counts too. Answer "Archive first" and the command runs the archive stage and starts over, so the archive commit is in the pull request. You can also go on without archiving. Work with unticked tasks only gets a warning line.
 
 For the Author Verification list, `/jois-git:write-pr` reads the `validation.md` and `review.md` of each slice the branch built, and the test runs it can see in the chat. So for work that is not a slice, run your tests in the same chat before the command.
+
+### Open the pull requests of a stack
+
+A stack is a set of branches where one is built on another, such as the branches that a run of several changes leaves. These steps open one pull request for each branch and keep the branches as they are.
+
+1. `/jois-git:write-pr stack feat/a feat/b` names the branches. With no names, `stack` takes the current branch and every unmerged branch below it. Without `stack`, the command asks once whether to keep the branches when the current branch holds another one.
+2. Read the table it shows: order, head, base, size and warnings. It also lists the branches it holds back and why, such as one whose newest commit says `wip`.
+3. Reply with the confirmation word. One word pushes and opens all of them, the lowest first.
+4. Merge the lowest pull request yourself, with the merge command from the summary.
+5. `/jois-git:land` then moves the pull requests above it onto the default branch. Repeat steps 4 and 5 until the stack is merged.
+
+When a push or a creation fails, nothing above that branch is opened. Fix the cause and run the command again, and it keeps the pull requests that are already open.
 
 ## Write an issue
 

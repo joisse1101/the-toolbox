@@ -226,13 +226,7 @@ requirements below that say "the skill" apply to this command.
 - **THEN** `/jois-git:write-pr` SHALL exist and no `write-pr` skill SHALL be copied from the toolkit
 
 ### Requirement: PRs grouped by concern and confirmed
-The skill SHALL read the commits on the branch since the base branch as it is on the remote, not as
-it is in the local checkout, propose groups of commits that each form one logical unit of work, and
-wait for the user to confirm the grouping before creating anything. Refactoring and feature commits
-SHALL NOT share a group. Test, docs and OpenSpec archive commits SHALL join the group they belong to
-and SHALL form their own group only when the whole branch is that kind of change. A group over about
-400 changed lines SHALL be flagged. A group that depends on no other group SHALL be based on the
-default branch directly, not on the previous group, so its PR never needs a restack.
+The skill SHALL propose groups of the branch's commits since the remote base branch, each one logical unit of work, and SHALL wait for the user to confirm them before it creates anything. Refactoring and feature commits SHALL NOT share a group. A group that depends on no other group SHALL be based on the default branch directly. In stack mode, which the `pr-stack-opening` spec defines, the skill SHALL keep one PR per branch instead of grouping.
 
 #### Scenario: Small branch
 - **WHEN** all commits on the branch form one concern
@@ -253,6 +247,18 @@ default branch directly, not on the previous group, so its PR never needs a rest
 #### Scenario: Independent groups
 - **WHEN** a split gives three groups and the second and third depend on no other group
 - **THEN** the skill SHALL base the PRs of the second and third group on the default branch and not on the group before them
+
+#### Scenario: Supporting commits
+- **WHEN** the branch holds a feature commit and test, docs or OpenSpec archive commits that belong to it
+- **THEN** those commits SHALL join the feature's group, and they SHALL form their own group only when the whole branch is that kind of change
+
+#### Scenario: Large group
+- **WHEN** a group has more than about 400 changed lines
+- **THEN** the skill SHALL flag it
+
+#### Scenario: Stack mode
+- **WHEN** the command runs as `write-pr stack feat/a feat/b`
+- **THEN** the skill SHALL propose one PR for each of the two branches, whatever concerns their commits hold
 
 ### Requirement: PR content follows the template
 Each PR SHALL have a conventional-commit title (`type(scope): subject`) that is the commit subject
@@ -440,11 +446,7 @@ on debug prints and commented-out code.
 - **THEN** the skill SHALL warn and SHALL still allow the PR
 
 ### Requirement: Confirmation before publishing
-The skill SHALL show each PR's title, body, base and head and name a confirmation word before it
-pushes or runs the command that creates the PR (`gh pr create` or `glab mr create`). When it will reset
-the default branch, it SHALL list that reset in the same presentation, so that the word authorizes it. It
-SHALL proceed only when the user types that word. It SHALL use a plain `git push` and SHALL NOT
-force-push. If an open PR already exists for the branch, it SHALL report it and open nothing.
+The skill SHALL show each PR's title, body, base and head and name a confirmation word before it pushes or creates a PR, and SHALL proceed only when the user types that word. It SHALL use a plain `git push` and SHALL NOT force-push. If an open PR already exists for the branch, it SHALL report it and open nothing, except in stack mode, where the other branches of the stack SHALL still get theirs.
 
 #### Scenario: Word not typed
 - **WHEN** the user replies with anything other than the confirmation word
@@ -456,7 +458,11 @@ force-push. If an open PR already exists for the branch, it SHALL report it and 
 
 #### Scenario: Reset is announced
 - **WHEN** the command was invoked on `main` with commits ahead of `origin/main`
-- **THEN** the presentation SHALL state that local `main` will be set to `origin/main` after the PRs are pushed
+- **THEN** the presentation SHALL state that local `main` will be set to `origin/main` after the PRs are pushed, so that the word authorizes the reset
+
+#### Scenario: PR already open in a stack
+- **WHEN** stack mode runs for `feat/a` and `feat/b` and only `feat/a` has an open PR
+- **THEN** the skill SHALL report that PR and SHALL still propose one for `feat/b`
 
 ### Requirement: Default branch is reset after publishing
 When invoked on the default branch with commits ahead of the remote default branch, the skill SHALL

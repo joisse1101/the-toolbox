@@ -1,0 +1,2 @@
+- archive: which change to archive | name it or ask | write-pr-stack | the run named it
+- archive: sync the delta specs into the main specs | sync, archive without syncing | sync | run mode answers yes; one new spec and two changed requirements
