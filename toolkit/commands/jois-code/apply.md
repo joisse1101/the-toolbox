@@ -264,7 +264,7 @@ A slice is the folder `<backlog>/slices/<slice>/` of the data folder the plan sk
 
 ## Current commit
 
-A record's commit is current when it equals `git rev-parse HEAD`, or when `git merge-base --is-ancestor <commit> HEAD` succeeds and `git diff --name-only <commit> HEAD` lists only paths under `wiki/`, the root `CLAUDE.md`, or this slice's own `ARCHIVED.md`, `source.json` or `tasks.md`. A `CLAUDE.md` in a subfolder counts as a change.
+A record's commit is current when it equals `git rev-parse HEAD`, or when `git merge-base --is-ancestor <commit> HEAD` succeeds and `git diff --name-only <commit> HEAD` lists only paths under `wiki/`, the root `CLAUDE.md`, this slice's own `ARCHIVED.md`, `source.json` or `tasks.md`, or deletions of the slice's own working files and `designs/` copies, as `git diff --name-only --diff-filter=D <commit> HEAD` lists them. A `CLAUDE.md` in a subfolder counts as a change. An edit to a `designs/` copy or to a working file other than `tasks.md` counts as a change.
 
 ## Fix mode
 
