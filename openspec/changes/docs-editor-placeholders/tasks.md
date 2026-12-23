@@ -8,9 +8,9 @@
 
 ## 2. Server
 
-- [ ] 2.1 Redirect page addresses on `127.0.0.1` to `localhost` in viewer/backend/server.ts, as "One address" in design.md says. Verify by extending viewer/test/backend/server-static.test.ts: path, query and port kept, GET and HEAD, the API and a built file not redirected, and the existing page tests asked on `localhost` with a Host header.
-- [ ] 2.2 Give each entry of `GET /api/docs` a `stamp` in viewer/backend/storage/report-files.ts and viewer/shared/types.ts. Verify by extending viewer/test/backend/report-files.test.ts: the stamp changes with the content and stays the same without a change.
-- [ ] 2.3 Docs task: modified wiki/contributing/viewer/architecture/Portal.md (the redirect in the server section, the stamp in the route table). Verify with `python scripts/check_docs.py`.
+- [x] 2.1 Redirect page addresses on `127.0.0.1` to `localhost` in viewer/backend/server.ts, as "One address" in design.md says. Verify by extending viewer/test/backend/server-static.test.ts: path, query and port kept, GET and HEAD, the API and a built file not redirected, and the existing page tests asked on `localhost` with a Host header.
+- [x] 2.2 Give each entry of `GET /api/docs` a `stamp` in viewer/backend/storage/report-files.ts and viewer/shared/types.ts. Verify by extending viewer/test/backend/report-files.test.ts: the stamp changes with the content and stays the same without a change.
+- [x] 2.3 Docs task: modified wiki/contributing/viewer/architecture/Portal.md (the redirect in the server section, the stamp in the route table). Verify with `python scripts/check_docs.py`.
 
 ## 3. Places and rendering
 

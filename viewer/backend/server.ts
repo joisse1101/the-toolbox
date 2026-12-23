@@ -1035,6 +1035,18 @@ export function staticTarget(pathname: string): 'api' | 'file' | 'app' {
   return path.extname(last) ? 'file' : 'app';
 }
 
+// The browser keeps what the viewer stores per host name, so pages open on `localhost` only: a page asked on `127.0.0.1`
+// is sent there with the port of the Host header and the path and query as they were sent. The redirect is temporary and
+// never stored, so a browser does not remember it after a rollback. Answers whether it replied.
+function redirectToLocalhost(req: http.IncomingMessage, res: http.ServerResponse): boolean {
+  const host = /^127\.0\.0\.1(:\d+)?$/.exec(req.headers.host ?? '');
+  // A path only: a full address as the request target cannot be appended to `localhost`.
+  if (!host || !req.url?.startsWith('/')) return false;
+  res.writeHead(302, { Location: `http://localhost${host[1] ?? ''}${req.url}`, 'Cache-Control': 'no-store' });
+  res.end();
+  return true;
+}
+
 async function handleStatic(req: http.IncomingMessage, res: http.ServerResponse, pathname: string): Promise<void> {
   if (req.method !== 'GET' && req.method !== 'HEAD') throw new HttpError(405, 'Method not allowed');
   let rel: string;
@@ -1043,8 +1055,10 @@ async function handleStatic(req: http.IncomingMessage, res: http.ServerResponse,
   } catch {
     throw new HttpError(404, 'Not found');
   }
-  if (!fs.existsSync(DIST_DIR)) throw new HttpError(503, 'The app has not been built yet. Run `npm run build`, then reload.');
   const kind = staticTarget(rel);
+  // Before the build check: the page on `localhost` then says that the app is not built.
+  if (kind === 'app' && redirectToLocalhost(req, res)) return;
+  if (!fs.existsSync(DIST_DIR)) throw new HttpError(503, 'The app has not been built yet. Run `npm run build`, then reload.');
   if (kind === 'api') throw new HttpError(404, 'Not found');
   const full = kind === 'app' ? path.join(DIST_DIR, 'index.html') : path.resolve(DIST_DIR, '.' + rel);
   if (full !== DIST_DIR && !full.startsWith(DIST_DIR + path.sep)) throw new HttpError(404, 'Not found');

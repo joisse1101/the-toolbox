@@ -6,6 +6,12 @@ This page covers the viewer's server and web app, which hold two tools. The back
 
 `viewer/backend/server.ts` uses only Node built-ins (no Express). It serves `viewer/frontend/dist/`, a small CSV file API and the [Document editor routes](#document-editor-routes).
 
+### One address for pages
+
+The server listens on `127.0.0.1` and accepts the hosts `localhost` and `127.0.0.1`; any other Host answers `403`. The browser keeps what a page stores per address, so pages open on `localhost` only, which is what `npm start` opens. A `GET` or `HEAD` for a page address on `127.0.0.1` answers `302` to `http://localhost`, with the port of the request's Host header and the same path and query, and `Cache-Control: no-store`, so the browser does not remember the redirect. It comes before the check that the app is built. The API and built files are not redirected, so a script that calls the API keeps working.
+
+Another `PORT`, and the Vite development server on port 5173, are other addresses to the browser, so each keeps its own stored data.
+
 ### File API
 
 `STORES` at the top of the file is an allow-list of the four kinds defined in `viewer/shared/storage/backlog-paths.ts`:
@@ -37,7 +43,7 @@ The Document editor reads the Markdown reports of one folder that the user links
 
 | Route | Answer |
 | --- | --- |
-| `GET /api/docs` | `{ folder, status, reports }` (`DocsReply` in `viewer/shared/types.ts`). `folder` is `null` when none is linked, `status` is `unlinked`, `ok` or `unreadable`, and `reports` is a list of `{ name }`. |
+| `GET /api/docs` | `{ folder, status, reports }` (`DocsReply` in `viewer/shared/types.ts`). `folder` is `null` when none is linked, `status` is `unlinked`, `ok` or `unreadable`, and `reports` is a list of `{ name, stamp }`. `stamp` is made of the file's size and time of change, so a new one says that the file changed. |
 | `PUT /api/docs/folder` | Takes `{ dir }`, checks it, saves its real path and answers as `GET /api/docs`. It needs the same-origin header (`403` without it). |
 | `GET /api/docs/reports/<name>` | `{ name, content }` (`ReportReply`). |
 | `GET /api/docs/comments` | `{ status, comments }` for all reports of the folder (`CommentsReply`). `status` is `ok` or `unreadable`; an unreadable file gives an empty list and the reason as `message`. |
@@ -136,7 +142,7 @@ The linter (`npm run lint`, rules in `viewer/eslint.config.mjs`) enforces three 
 
 Code that two backlog features need goes in `viewer/frontend/src/tools/backlog/shared/`, so a tab can be moved or removed alone. `app/` may import tools, because the routes there mount them.
 
-The server sends `viewer/frontend/dist/index.html` for any path that is not under `/api/` and whose last segment has no file extension, so a reload or a bookmark on `/backlog/graph` loads the app and the router takes over. A path with an extension that has no file in `dist/` answers `404`, so a missing script or style file is not hidden behind the page. `staticTarget` in `viewer/backend/server.ts` makes this choice. The `VIEWER_DIST_DIR` environment variable points the server at another dist folder, which the static-file test uses.
+On `localhost` (see [One address for pages](#one-address-for-pages)) the server sends `viewer/frontend/dist/index.html` for any path that is not under `/api/` and whose last segment has no file extension, so a reload or a bookmark on `/backlog/graph` loads the app and the router takes over. A path with an extension that has no file in `dist/` answers `404`, so a missing script or style file is not hidden behind the page. `staticTarget` in `viewer/backend/server.ts` makes this choice. The `VIEWER_DIST_DIR` environment variable points the server at another dist folder, which the static-file test uses.
 
 `viewer/frontend/src/shared/api/files.ts` is the API client. `createFileStore(kind)` gives `list`, `read`, `create`, `write`, `rename` and `openFolder`, with the backlog named without `.csv`. `viewer/frontend/src/shared/api/docs.ts` holds the Document editor's calls for the folder, the reports and the comments, and reuses the request and error handling of `files.ts`. `viewer/frontend/src/shared/style.css` holds the common styles.
 
