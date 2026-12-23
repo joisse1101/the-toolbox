@@ -63,6 +63,8 @@ The label is the heading above, or "Cover" when none but the title stands above,
 3. **Other label.** The 12 characters on both sides are equal and fit only one place in the report.
 4. Otherwise the value has no place. A place takes one value at most, and the step that comes first wins.
 
+When one step gives two values the same place, a value stored with exactly that place takes it, and otherwise neither does. Steps 2 and 3 also ask that the stored place could be told apart when the value was stored, so the entry holds how many places looked the same.
+
 After a match the stored place is updated to the current one, so that it follows small edits. A value without a place keeps its stored place, so it returns by itself when the text does. That also covers a report that was read while it was half written.
 
 Alternative: count the `[TBC]` from the top. Rejected, because one added placeholder would move every value below it onto the wrong place.
@@ -88,7 +90,7 @@ The server cannot count, because it does not know what is filled. `GET /api/docs
 `viewer/shared/docs/private-values.ts` is pure. `findPrivateValue(text, values)` returns the first match and its placeholder, longest value first, and `replacePrivateValue` writes the placeholder in its place.
 
 - A value matches when no letter, digit or underscore touches it, ignoring case. White space matches any white space, and both sides are brought to the same Unicode form (NFC) first.
-- At an end that is a Chinese, Japanese or Thai character no border is asked for, because those scripts write no spaces between words.
+- A Chinese, Japanese, Korean or Thai character needs no border and closes none, because those scripts write no spaces between words or join particles to a name.
 - The values checked are those of every listed report of the folder, because one comments file serves them all. The values of the open report come first.
 
 One function wraps the four calls that send text: add comment, change comment, add reply and change reply. It checks before it calls, so a new control cannot leave the check out. The check runs when the user chooses Save. While a text is refused it runs again on each key, and Save comes back when the value is gone. Typing does not show the message before the first Save, because a value may be part of a word that is not finished.

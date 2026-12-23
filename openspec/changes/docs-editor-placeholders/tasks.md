@@ -2,9 +2,9 @@
 
 ## 1. Values and the private-value check
 
-- [ ] 1.1 Add viewer/shared/docs/placeholder-values.ts with the format of a stored entry, its check, `resolveValues`, the counts, and one pure function per action (set, reassign, discard, clear), as "Where values are kept" and "Which value belongs to which place" in design.md say. Verify with a new test file viewer/test/shared/placeholder-values.test.ts, run with `node --test --import ./test/setup.ts test/shared/placeholder-values.test.ts` from viewer/: every scenario of "Keep a value on its place" and "Reassign or discard a value without a place", two values for one place, a place that returns, and an entry that is broken or of another version.
-- [ ] 1.2 Add viewer/shared/docs/private-values.ts. Verify with a new test file viewer/test/shared/private-values.test.ts: whole word, part of a word, letter case, a value with spaces over a line break, a value with characters that are special in a pattern, a value at the start and end of the text, a Chinese name inside a sentence, two values where one holds the other, and the replacement.
-- [ ] 1.3 Docs task: modified wiki/contributing/viewer/architecture/Logic-Layer.md (the two modules, the stored entry, how a value finds its place). Verify with `python scripts/check_docs.py`.
+- [x] 1.1 Add viewer/shared/docs/placeholder-values.ts with the format of a stored entry, its check, `resolveValues`, the counts, and one pure function per action (set, reassign, discard, clear), as "Where values are kept" and "Which value belongs to which place" in design.md say. Verify with a new test file viewer/test/shared/placeholder-values.test.ts, run with `node --test --import ./test/setup.ts test/shared/placeholder-values.test.ts` from viewer/: every scenario of "Keep a value on its place" and "Reassign or discard a value without a place", two values for one place, a place that returns, and an entry that is broken or of another version.
+- [x] 1.2 Add viewer/shared/docs/private-values.ts. Verify with a new test file viewer/test/shared/private-values.test.ts: whole word, part of a word, letter case, a value with spaces over a line break, a value with characters that are special in a pattern, a value at the start and end of the text, a Chinese name inside a sentence, two values where one holds the other, and the replacement.
+- [x] 1.3 Docs task: modified wiki/contributing/viewer/architecture/Logic-Layer.md (the two modules, the stored entry, how a value finds its place). Verify with `python scripts/check_docs.py`.
 
 ## 2. Server
 
