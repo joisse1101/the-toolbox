@@ -138,7 +138,7 @@ Code that two backlog features need goes in `viewer/frontend/src/tools/backlog/s
 
 The server sends `viewer/frontend/dist/index.html` for any path that is not under `/api/` and whose last segment has no file extension, so a reload or a bookmark on `/backlog/graph` loads the app and the router takes over. A path with an extension that has no file in `dist/` answers `404`, so a missing script or style file is not hidden behind the page. `staticTarget` in `viewer/backend/server.ts` makes this choice. The `VIEWER_DIST_DIR` environment variable points the server at another dist folder, which the static-file test uses.
 
-`viewer/frontend/src/shared/api/files.ts` is the API client. `createFileStore(kind)` gives `list`, `read`, `create`, `write`, `rename` and `openFolder`, with the backlog named without `.csv`. `viewer/frontend/src/shared/api/docs.ts` holds the Document editor's three calls and reuses the request and error handling of `files.ts`. `viewer/frontend/src/shared/style.css` holds the common styles.
+`viewer/frontend/src/shared/api/files.ts` is the API client. `createFileStore(kind)` gives `list`, `read`, `create`, `write`, `rename` and `openFolder`, with the backlog named without `.csv`. `viewer/frontend/src/shared/api/docs.ts` holds the Document editor's calls for the folder, the reports and the comments, and reuses the request and error handling of `files.ts`. `viewer/frontend/src/shared/style.css` holds the common styles.
 
 ### Design scales
 
@@ -241,7 +241,7 @@ Skill sessions use the new folder once they are restarted. The FileBar shows a n
 
 `useDocsFolder.ts` reads the linked folder and its list of reports on load, on Refresh and when the page becomes visible again. It numbers its requests and drops an older answer, so a slow read cannot undo a newer link.
 
-`useReport.ts` reads the open report, then reads it again 3 seconds after each answer while the page is visible, so two reads never overlap. An answer for a report that is no longer open is ignored. The server is polled because `fs.watch` is unreliable for editors that replace a file. What to show after a read is decided by the pure function `afterRead` in `report-reload.ts`: a failed read keeps the last text of the same report with the reason, and an unchanged answer returns the same object, so the page is not rendered again and does not scroll. `viewer/test/frontend/report-reload.test.ts` covers it.
+`useReport.ts` reads the open report, then reads it again 3 seconds after each answer while the page is visible, so two reads never overlap. Each read also gets the comments. A comments answer is dropped when a write was under way, started or ended since the read was sent, so an older answer cannot undo a saved change. An answer for a report that is no longer open is ignored. The server is polled because `fs.watch` is unreliable for editors that replace a file. What to show after a read is decided by the pure function `afterRead` in `report-reload.ts`: a failed read keeps the last text of the same report with the reason, and an unchanged answer returns the same object, so the page is not rendered again and does not scroll. `viewer/test/frontend/report-reload.test.ts` covers it.
 
 ### The open report
 
@@ -254,6 +254,18 @@ Skill sessions use the new folder once they are restarted. The FileBar shows a n
 - Only `http:`, `https:`, `mailto:` and `#` links are active, because a relative address would open the Not Found page.
 - Report headings render one level down, because the page has its own level 1 heading.
 - Each table and code block can be focused, so the keyboard can scroll one that is too wide.
+
+### Commenting on a report
+
+[Logic Layer](Logic-Layer.md#comments-on-a-report) describes the comments file and how commented text is found again. This section covers only the page.
+
+`report-text.ts` turns a report into one string of text. The same walk reads the rendered syntax tree and the page's elements, so an offset means the same place in both. `rehype-marks.ts` uses it to wrap commented text in `<mark>` while the report renders, so React stays in charge of the page.
+
+`useSelectionWatch.ts` waits until a selection in the report stops changing. `SelectionButton.tsx` then shows a Comment button beside it, and Enter does the same. It keeps its own state, so selecting never renders the report again.
+
+The comment box is rendered into one element that `use-slot-host.ts` keeps. The report puts that element below the commented block, or above the report when the text is gone. Because the element stays the same when it moves, the box keeps its state and focus.
+
+`ReportArea.tsx` holds the typed comment, replies and edits above the report and the cards, so a new read does not clear them. It has the report's name as its key, so another report starts with nothing typed. The user is asked before typed text is lost. `useOpenReport.ts` asks before another report opens, and `DocsEditorTool.tsx` asks before the folder changes. A reload or close gets the browser's own warning.
 
 ## Adding a tool
 

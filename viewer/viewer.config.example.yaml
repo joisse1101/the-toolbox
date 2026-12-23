@@ -26,6 +26,7 @@ dataDir: ./data
 #     dataDir: C:\planner-data\notes
 
 # Folder of Markdown reports the Document editor reads. Optional; the viewer writes it when you link a folder there.
-# An absolute path (not relative to this file). The viewer only reads the folder.
+# An absolute path (not relative to this file). The viewer never changes a report. When you save a comment,
+# it writes .doc-comments.json in the folder, and .gitignore when needed.
 # Rolling back: code from before this key existed refuses it as an unknown key. Delete the docsFolder line to go back.
 # docsFolder: C:\reports
