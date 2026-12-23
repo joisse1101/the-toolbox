@@ -67,6 +67,17 @@ As in the one-change run, the run commits what apply or archive leaves uncommitt
 
 To resume, fix what the summary names and run the same command again. A finished change is passed over and a blocked one is tried again. A change that was blocked after its archive needs a commit of your own on its branch before it counts as done.
 
+### Hand over a plan you agreed with Claude
+
+When you have talked a piece of work through with Claude and agree with the plan, one command can propose it and build it. Do steps 1 and 2 of "Run a change without typing each stage" first.
+
+1. In an Opus session, explore the work with Claude (for example with `/opsx:explore`) until Claude lays out the changes and you agree. Only the folders under `openspec/changes/` may hold uncommitted files.
+2. `/jois-code:take-it-away` lists the changes, their order and any decision that is still open. Answer the open ones. From then on it picks defaults and logs them.
+3. Read the summary it prints for each branch, with the logged decisions, and review the commits.
+4. Open the pull requests in the order it gives, with `/jois-git:write-pr`. The run never pushes and opens no pull request.
+
+If the session stops while the proposals are being written, run the command again: it keeps what is written. If it stops after the run started, type the `/jois-code:run changes` line that it printed.
+
 ## Build a feature from user stories
 
 Plan the stories into a slice with the story skills first. Then build, test and document the slice with these commands, in this order. The whole flow, from an idea to the PR, with what each stage writes and how to find the next command after a break, is on [Story to Code](../Story-To-Code.md).

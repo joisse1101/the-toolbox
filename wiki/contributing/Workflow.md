@@ -14,6 +14,8 @@ To carry a proposed change to a branch that is ready for review without typing e
 
 To do the same for several proposed changes, run `/jois-code:run changes <a> <b> ...`. A change names the changes it needs with a `Depends on:` line in its `proposal.md`, and the run orders them by these lines. Each change gets its own `feat/<name>` branch. A blocked change keeps its uncommitted edits in a `wip` commit on its branch, which is the one commit that the commit rule allows while checks fail.
 
+When the work is agreed in a conversation and not yet proposed, `/jois-code:take-it-away` writes the changes and starts that run (see [Command Details](toolkit/Command-Details.md)).
+
 ## Commits
 
 Commits use conventional-commit prefixes such as `feat:`, `style:` and `chore(openspec):`.

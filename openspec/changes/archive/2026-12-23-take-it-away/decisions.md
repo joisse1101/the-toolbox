@@ -1,0 +1,1 @@
+- run: archive would ask whether to sync the delta specs | sync or skip | sync | run mode answers yes

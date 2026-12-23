@@ -62,7 +62,7 @@ When the current branch is `feat/<name>` of a named change, that change's uncomm
 - **THEN** the run goes on and continues `add-b` before the others
 
 ### Requirement: Run confirms the order once
-After the checks, the run SHALL show the run order, the branch and starting point of each change, and each pair of changes without a dependency between them that hold delta specs for the same capability. It SHALL ask one yes-or-no question and SHALL create no branch until the user says yes. It SHALL NOT ask about the order again in that run.
+After the checks, the run SHALL show the run order, the branch and starting point of each change, and each pair of changes without a dependency between them that hold delta specs for the same capability. It SHALL ask one yes-or-no question and SHALL create no branch until the user says yes, and SHALL NOT ask about the order again in that run. With `--approved` as the first word after `changes`, it SHALL show the same facts, ask nothing and go on. `--approved` is not a change name.
 
 #### Scenario: User says no
 - **WHEN** the user answers no to the order
@@ -71,6 +71,10 @@ After the checks, the run SHALL show the run order, the branch and starting poin
 #### Scenario: Two changes touch one spec
 - **WHEN** `add-a` and `add-b` are independent and both hold a delta spec for `login`
 - **THEN** the question names the pair and `login` as a likely merge conflict
+
+#### Scenario: Approved start
+- **WHEN** the run is started with `changes --approved add-a add-b`
+- **THEN** it prints the order and the branches and starts `add-a` without a question
 
 ### Requirement: Run gives each change its own branch
 Each change SHALL run on `feat/<name>`. The branch SHALL start from `main` (or `master`) when the change has no unmerged dependency, and otherwise from the dependency branch that contains every other one. A change SHALL NOT be stacked on a change it does not depend on.
