@@ -66,6 +66,11 @@
   --bad-bg: #fdecea;
   --bad-border: #e57368;
 
+  /* A report's unfilled placeholder. The same in both themes: dark text on yellow. */
+  --ph-bg: #fff200;
+  --ph-text: #1c2330;
+  --ph-border: #8a4b00;
+
   --focus-ring: 2px solid var(--accent);
   --focus-offset: 2px;
   --page-max: 1600px;

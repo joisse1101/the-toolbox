@@ -7,6 +7,7 @@
 - Viewer
   - [Viewer Guide](user-guide/viewer/Viewer-Guide.md)
   - [User Flows](user-guide/viewer/User-Flows.md)
+  - [Document Editor](user-guide/viewer/Document-Editor.md)
   - [Story Skills](user-guide/viewer/Story-Skills.md)
 - Toolkit
   - [Toolkit Guide](user-guide/toolkit/Toolkit-Guide.md)
