@@ -1481,7 +1481,7 @@ def test_the_description_and_write_scope_describe_both_layouts():
 def test_a_slice_is_found_in_both_places_and_never_named_archived():
     finding = _finding()
     assert "in `slices/<slice>/` and in `slices/archived/<slice>/`" in finding
-    assert "the folder that directly holds `source.json`, never `archived`" in finding
+    assert "the folder that directly holds the file, never `archived`" in finding
     assert "such as in both `slices/<slice>/` and `slices/archived/<slice>/`, list the paths and ask which one" in finding
     assert "in `slices/<slice>/` or in `slices/archived/<slice>/`" in _step(2, 3)
 

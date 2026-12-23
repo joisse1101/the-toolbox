@@ -39,8 +39,8 @@ Tests use mock repos and mock slices in temp folders, never a real data folder.
 
 ## 6. Integration
 
-- [ ] 6.1 In a mock repo under `.scratch/` with a bare mock remote, take one mock slice through the scripts: reduce, move, commit, restore, reduce, move. Verify: `git status --porcelain` is empty at the end and `read-slice-queue.mjs` reports the slice as merged or ready
-- [ ] 6.2 Run the project's test commands for the whole change and complete any fixes the failures need. Verify: `npm run lint`, `npm run typecheck` and `npm test` in `viewer/`; `python check_toolkit.py` and `python -m pytest` in `toolkit/`; `node --test toolkit/tests/story/*.test.mjs` and `node --test toolkit/tests/protect/*.test.mjs` from the root; `python scripts/check_docs.py`
+- [x] 6.1 In a mock repo under `.scratch/` with a bare mock remote, take one mock slice through the scripts: reduce, move, commit, restore, reduce, move. Verify: `git status --porcelain` is empty at the end and `read-slice-queue.mjs` reports the slice as merged or ready
+- [x] 6.2 Run the project's test commands for the whole change and complete any fixes the failures need. Verify: `npm run lint`, `npm run typecheck` and `npm test` in `viewer/`; `python check_toolkit.py` and `python -m pytest` in `toolkit/`; `node --test toolkit/tests/story/*.test.mjs` and `node --test toolkit/tests/protect/*.test.mjs` from the root; `python scripts/check_docs.py`
 
 ## Workflow follow-up
 

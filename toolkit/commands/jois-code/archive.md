@@ -82,7 +82,7 @@ Find the slices with Glob, narrowed by the words you have:
 | one word | `**/<word>/slices/**/source.json` and `**/slices/**/<word>/source.json` | a backlog match: list its slices and ask; one slice match: say which backlog it is in and use it; several slice matches: ask which backlog; both kinds of match: ask; none: say nothing matched and ask |
 | none | `**/slices/**/source.json` | list the slices and ask |
 
-`**` also matches no folder, so each pattern finds a slice in `slices/<slice>/` and in `slices/archived/<slice>/`. The slice name is the folder that directly holds `source.json`, never `archived`.
+`**` also matches no folder, so each pattern finds a slice in `slices/<slice>/` and in `slices/archived/<slice>/`. The slice name is the folder that directly holds the file, never `archived`.
 
 The key is `source.json` and not `tasks.md`, because a slice that was reduced to its record no longer has a `tasks.md` and must still be found, so that step 2 can tell the user its date.
 
