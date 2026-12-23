@@ -2,6 +2,7 @@ import { wordDiff } from '#frontend/src/shared/lib/word-diff.ts';
 import type { Comment, Reply } from '#shared/docs/comments.ts';
 import TextEditor from './TextEditor.tsx';
 import { fieldId } from './card-ids.ts';
+import { spaceParts } from './change-parts.ts';
 import { replyEditKey } from './typed-drafts.ts';
 import type { CardControls } from './useCardControls.ts';
 import styles from './docs-editor.module.css';
@@ -12,7 +13,7 @@ function Change({ before, after }: { before: string; after: string }) {
     <div>
       <div className={styles.quote}>Change</div>
       <pre className="suggestion-value">
-        {wordDiff(before, after).map(({ text, kind }, index) => {
+        {spaceParts(wordDiff(before, after)).map(({ text, kind }, index) => {
           if (kind === 'removed') return <del key={index}>{text}</del>;
           if (kind === 'added') return <mark key={index}>{text}</mark>;
           return <span key={index}>{text}</span>;

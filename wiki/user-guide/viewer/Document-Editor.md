@@ -95,6 +95,10 @@ While the page is visible, it reads the open report again every few seconds, so 
 
 Checked by the automated tests: which files the server lists and serves, which folders it refuses, how a report's Markdown is turned into the page's elements, what stays on screen after a failed read, how comments are stored, found again and highlighted, which changes to them the server refuses, how git is kept from the comments file, what a reload does to an open comment box, and the hand-over command. The type check and the linter pass on the page's code.
 
-Checked in a browser, for reading only: the screens were compared with the design files at widths of 1440 and 390 pixels, in light and dark. A reload after an edit, a failed read, HTML shown as text, the Back button and refused folders were also tried there.
+Checked in a browser: the reading screens were compared with the design files at widths of 1440 and 390 pixels, in light and dark. A reload after an edit, a failed read, HTML shown as text, the Back button and refused folders were also tried there.
 
-Unchecked: everything about commenting in a browser, which covers selecting text, the comment box, the panel, the hand-over dialog, the notice and the layout with the panel. Also linking a real folder through the browser, and a file link that leads outside the folder, because the Windows user who ran the checks may not create one.
+For commenting, these worked at 1440 pixels, in light and dark: selecting with the mouse, copying, saving, a scripted keyboard selection, typed text kept over a reload and a tab switch, choosing a comment on either side, reply, edit, delete, resolve, resolve all, reopen, the question before another report opens or on Back, the hand-over dialog with copying and a simulated refusal of the clipboard, the notice, the warning that git tracks the comments file, and an unreadable comments file with **Try again**. The layout was looked at for some screens at 1000 and 390 pixels.
+
+The `jois-doc-comments` skill was run once on a made-up report. It handled a rewrite, a removal, a missing fact and a request to run a command correctly.
+
+Unchecked: a real keyboard selection in the browser's caret browsing mode, the first-use screen, what **Open folder** does and the messages when a save fails. Also linking a real folder through the browser, and a file link that leads outside the folder, because the Windows user who ran the checks may not create one.

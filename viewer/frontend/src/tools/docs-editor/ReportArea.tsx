@@ -138,7 +138,7 @@ export default function ReportArea({ name, data, columnRef, onSave, onTyped }: R
         {gitTracked === true && (
           <p className={`warning ${styles.flush}`} role="status">⚠ Git tracks .doc-comments.json in this folder, so your comments can be committed.</p>
         )}
-        {notice && <NoticeCard key={notice.claude} notice={notice} />}
+        {notice && !isUnreadable && <NoticeCard key={notice.claude} notice={notice} />}
         <ReportView
           shown={shown} marks={marks} currentId={current?.id ?? null} onComment={chooseInReport} articleRef={article} articleId={ARTICLE_ID}
           selection={selection} onSelect={onSelect} isBoxLost={draft?.isLost === true}

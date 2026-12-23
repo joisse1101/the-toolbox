@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { CommentDraft } from './comment-draft.ts';
 import { quoteLine } from './comment-marks.ts';
+import { scrollTo } from './scroll.ts';
 import styles from './docs-editor.module.css';
 
 interface CommentBoxProps {
@@ -18,9 +19,12 @@ interface CommentBoxProps {
 
 export default function CommentBox({ draft, gitTracked, error, isOff, onType, onSave, onCancel }: CommentBoxProps) {
   const field = useRef<HTMLTextAreaElement>(null);
-  // On opening, and again when a new selection replaces lost text. A box that just lost its text takes no focus.
+  const root = useRef<HTMLDivElement>(null);
+  // On opening, and again when a new selection replaces lost text, the field takes the focus. A box that just lost its
+  // text moves above the report, so it is brought into view and the focus stays where it is.
   useEffect(() => {
-    if (!draft.isLost) field.current?.focus();
+    if (draft.isLost) scrollTo(root.current, 'nearest');
+    else field.current?.focus();
   }, [draft.isLost]);
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -28,7 +32,7 @@ export default function CommentBox({ draft, gitTracked, error, isOff, onType, on
   };
 
   return (
-    <div className={`${styles.cbox} ${styles.commentBox}`} role="dialog" aria-label="New comment" onKeyDown={onKeyDown}>
+    <div ref={root} className={`${styles.cbox} ${styles.commentBox}`} role="dialog" aria-label="New comment" onKeyDown={onKeyDown}>
       {draft.isLost && (
         <div className="warning" role="alert">
           <strong>⚠ The report changed on disk and was reloaded.</strong> The text you selected is no longer in it. Select new text, then save. What you typed is kept.
