@@ -41,9 +41,13 @@ After you have proposed a change, one command can carry it to a branch that is r
 
 1. Turn on the verify workflow once: add verify in `openspec config profile`, then run `openspec update` from a folder that holds `openspec/`. The run starts the stages as the OpenSpec 2 skills (`openspec-apply-change`, `openspec-verify-change`, `openspec-archive-change`), falls back to the OpenSpec 1 `opsx:*` commands, and refuses to start without a verify stage.
 2. Install the run command, the commit rule and the archive guidance together: `Install-Toolkit.ps1`, then `/jois-init:opsx` in a project that uses the archive block.
-3. Start an Opus session, on a branch other than `main` or `master`.
-4. `/jois-code:run change <name>` applies the tasks, verifies the code, fixes each critical issue in up to two rounds, then archives and commits without the confirmation word.
+3. Start an Opus session, on a branch other than `main` or `master`. Only the folders under `openspec/changes/` may hold uncommitted files, unless the branch is `feat/<name>`.
+4. `/jois-code:run change <name>` applies the tasks, verifies the code, fixes each critical issue in up to two rounds, then archives.
 5. Read the branch summary it prints, review the commits, then run `/jois-git:write-pr`. The run never opens the pull request.
+
+The apply and archive stages commit their work when the guidance and the commit rule tell them to. The run commits whatever a stage leaves uncommitted, before verify and after archive, without the confirmation word, so you get commits in a project with or without that guidance. The summary names any file left uncommitted.
+
+The run stops before it starts when a file outside `openspec/changes/` is edited or untracked, because it would commit that file as the change's own. On `feat/<name>` it goes on, because those files are what a stopped run of the same change left.
 
 When it stops, fix what it names and run the same command again. It reads the change folder, so it resumes where it stopped.
 
@@ -58,6 +62,8 @@ When you have proposed several changes, one command can carry each of them to it
 5. Open the pull requests in the order it gives, dependencies first, with `/jois-git:write-pr`. The run never pushes and opens no pull request.
 
 Each change runs on `feat/<name>`. A change that gets blocked does not end the run: the changes that depend on it are skipped and the others still run. Its uncommitted edits are committed on its own branch as `chore(<name>): wip, run stopped at <stage>`, so they cannot reach another branch. Reword or squash that commit before you open a pull request.
+
+As in the one-change run, the run commits what apply or archive leaves uncommitted. After an archive, a change is blocked only when a file that is not archive's own is left over.
 
 To resume, fix what the summary names and run the same command again. A finished change is passed over and a blocked one is tried again. A change that was blocked after its archive needs a commit of your own on its branch before it counts as done.
 
