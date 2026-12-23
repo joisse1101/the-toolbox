@@ -24,10 +24,10 @@ Tests use mock repos and mock slices in temp folders, never a real data folder.
 
 ## 4. Archive and triage commands
 
-- [ ] 4.1 Change `toolkit/commands/jois-code/archive.md`: find a slice in both places, run the move script after the delete, stage both sides of the move by explicit path, commit in place when the move is refused or the script is missing, and name the new path at the end. Add the script to `allowed-tools`. Verify: updated assertions in `toolkit/tests/test_archive_command.py`
-- [ ] 4.2 Change the unchanged-rerun part of `archive.md` as design.md says: the wiki pages are checked before the delete, and both slice folders after the move. Verify: assertions on the order in `toolkit/tests/test_archive_command.py`
-- [ ] 4.3 Change `toolkit/commands/jois-code/triage.md`: find a slice in both places, say that a restore moves it, and run the move script after the restored files are removed. Add the script to `allowed-tools`. Verify: updated assertions in `toolkit/tests/test_triage_command.py`
-- [ ] 4.4 Docs task: modified `wiki/user-guide/Story-To-Code.md`, `wiki/user-guide/toolkit/Toolkit-Guide.md`, `wiki/user-guide/viewer/Story-Skills.md` and `wiki/user-guide/viewer/User-Flows.md`: where an archived slice goes, what a restore does, and the three steps for slices archived earlier (reinstall, replace the `.gitignore` block, run the move script). Verify: `python scripts/check_docs.py`
+- [x] 4.1 Change `toolkit/commands/jois-code/archive.md`: find a slice in both places, run the move script after the delete, stage both sides of the move by explicit path, commit in place when the move is refused or the script is missing, and name the new path at the end. Add the script to `allowed-tools`. Verify: updated assertions in `toolkit/tests/test_archive_command.py`
+- [x] 4.2 Change the unchanged-rerun part of `archive.md` as design.md says: the wiki pages are checked before the delete, and both slice folders after the move. Verify: assertions on the order in `toolkit/tests/test_archive_command.py`
+- [x] 4.3 Change `toolkit/commands/jois-code/triage.md`: find a slice in both places, say that a restore moves it, and run the move script after the restored files are removed. Add the script to `allowed-tools`. Verify: updated assertions in `toolkit/tests/test_triage_command.py`
+- [x] 4.4 Docs task: modified `wiki/user-guide/Story-To-Code.md`, `wiki/user-guide/toolkit/Toolkit-Guide.md`, `wiki/user-guide/viewer/Story-Skills.md` and `wiki/user-guide/viewer/User-Flows.md`: where an archived slice goes, what a restore does, and the three steps for slices archived earlier (reinstall, replace the `.gitignore` block, run the move script). Verify: `python scripts/check_docs.py`
 
 ## 5. The other commands and guidelines
 

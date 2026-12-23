@@ -41,6 +41,14 @@ def _finding():
     return _text().split("## Finding the slice", 1)[1].split("\n## ", 1)[0]
 
 
+def _move():
+    return _last_step(8).split("**Move the slice.**", 1)[1].split("**8c. Stage and commit.**", 1)[0]
+
+
+def _commit():
+    return _last_step(8).split("**8c. Stage and commit.**", 1)[1]
+
+
 # Finding the slice
 
 def test_finding_section_names_each_accepted_form():
@@ -56,8 +64,10 @@ def test_finding_section_asks_with_askuserquestion_when_the_slice_is_not_settled
     assert "AskUserQuestion" in finding
     assert "AskUserQuestion" in _allowed_tools()
     assert "Read nothing but the slice list and write nothing until the user answers" in finding
-    assert "**/<backlog>/slices/<slice>/source.json" in finding
-    assert "**/slices/*/source.json" in finding
+    assert "**/<backlog>/slices/**/<slice>/source.json" in finding
+    assert "**/<word>/slices/**/source.json" in finding
+    assert "**/slices/**/<word>/source.json" in finding
+    assert "`**/slices/**/source.json`" in finding
 
 
 def test_finding_section_skips_copies_and_falls_back_to_the_plan_skill_reader():
@@ -77,7 +87,8 @@ def test_finding_section_has_the_list_filter_line_and_the_four_option_rule():
 def test_finding_section_never_names_its_command_and_prints_no_command_line():
     finding = _finding()
     assert "/jois-code:" not in finding
-    assert "archive" not in finding.lower().replace("archived.md", "")
+    words = finding.lower().replace("archived.md", "").replace("slices/archived/", "").replace("`archived`", "")
+    assert "archive" not in words
     assert "full form" not in finding
 
 
@@ -108,7 +119,7 @@ def test_command_treats_text_read_as_data_and_deletes_only_through_the_script():
     assert "Never delete `ARCHIVED.md`, `source.json` or a file the script does not list. Never edit a story" in text
     assert "Never delete the slice or any file of it" not in text
     assert "Never stage the slice folder" not in text
-    assert "Never stage another file of the slice folder, and never stage a file that `git check-ignore` reports" in text
+    assert "Never stage another file of the slice folder, apart from the move of a tracked one, and never stage a file that `git check-ignore` reports" in text
 
 
 # Task 1.2: readiness
@@ -396,7 +407,7 @@ def test_the_three_parts_of_the_last_step_come_in_the_order_of_the_design():
     assert marks == sorted(marks)
     assert "**8d." not in step
     assert step.index("check_docs.py") < marks[0]
-    assert "the commit comes last so it holds the wiki pages and the record together" in step
+    assert "the commit comes last so it holds the wiki pages, the record and the move together" in step
 
 
 def test_the_working_files_are_deleted_by_the_script_after_the_record_is_read_back():
@@ -465,6 +476,7 @@ def test_allowed_tools_have_the_script_and_the_git_commands_of_the_last_step():
     tools = _allowed_tools()
     for tool in ("Bash(node *jois-story-plan*remove-working-files.mjs*)", "Bash(git ls-files:*)",
                  "Bash(git check-ignore:*)", "Bash(git add *slices*)", "Bash(git add wiki/*)",
+                 "Bash(node *jois-story-plan*move-archived-slices.mjs*)",
                  "Bash(git commit:*)"):
         assert tool in tools
     assert "Bash(git add *)" not in tools and "Bash(git add:*)" not in tools
@@ -479,7 +491,7 @@ def test_archive_stages_by_explicit_path_skips_ignored_files_and_commits_once():
     assert "Stage by explicit path with `git add <path>`" in step
     assert "each wiki path written, `ARCHIVED.md` and `source.json`" in step
     assert "Stage the deletion of each file the delete listed as `tracked` the same way, and never a file listed as `untracked`" in step
-    assert "never stage another file of the slice folder, such as `notes.md`" in step
+    assert "never stage another file of the slice folder, such as an untracked `notes.md`" in step
     assert "Never use `git add .`" in step
     assert "run `git check-ignore <path>` and skip every path it reports" in step
     assert "When `ARCHIVED.md` is ignored, stage only the wiki pages and the tracked deletions and say the slice record stays local" in step
@@ -735,10 +747,10 @@ def test_unchanged_rerun_needs_four_conditions_and_skips_8b_and_8c():
     assert "When it wrote nothing" in part
     assert "nothing was refused or skipped" in part
     assert "`ARCHIVED.md` already names the `Tested commit:` of `validation.md` and the `Reviewed commit:` of `review.md`" in part
-    assert "`git status --porcelain -- <each mapped page> <slice folder>/ARCHIVED.md <slice folder>/source.json` prints nothing" in part
-    assert "skip 8b, and delete the restored files" in part
+    assert "`git status --porcelain -- <each mapped page>` prints nothing" in part
+    assert "skip 8b, delete the restored files" in part
     assert "skip 8c and stage and commit nothing" in part
-    assert "A deleted file it shows was tracked, so go on to 8c" in part
+    assert "When it prints anything, go on to 8c, which commits only those paths" in part
     assert "(when `review.md` is missing or says `Review: not run`, `ARCHIVED.md` saying `not run` is enough)" in part
 
 
@@ -760,7 +772,7 @@ def test_unchanged_rerun_still_names_what_the_last_report_names():
 
 
 def test_step_eight_orders_the_unchanged_check_between_8a_and_8b():
-    assert "do 8a, the unchanged-rerun check, 8b, the delete of the working files and 8c in this order" in _last_step(8)
+    assert "do 8a, the unchanged-rerun check, 8b, the delete of the working files, the move of the slice and 8c in this order" in _last_step(8)
 
 
 def test_a_rerun_with_no_row_yet_stamps_it_as_a_first_run():
@@ -1462,6 +1474,70 @@ def test_the_description_and_write_scope_describe_both_layouts():
     assert "Writes only inside wiki/, plus appending to the root CLAUDE.md" in description
     files = _text().split("## Files this command writes", 1)[1].split("\n## ", 1)[0]
     assert "in a sorted wiki for each topic folder the routing table lacks" in files
+
+
+# The move to slices/archived/
+
+def test_a_slice_is_found_in_both_places_and_never_named_archived():
+    finding = _finding()
+    assert "in `slices/<slice>/` and in `slices/archived/<slice>/`" in finding
+    assert "the folder that directly holds `source.json`, never `archived`" in finding
+    assert "such as in both `slices/<slice>/` and `slices/archived/<slice>/`, list the paths and ask which one" in finding
+    assert "in `slices/<slice>/` or in `slices/archived/<slice>/`" in _step(2, 3)
+
+
+def test_the_slice_is_moved_after_the_delete_and_before_the_commit():
+    step = _last_step(8)
+    marks = [step.index(part) for part in ("**Delete the working files.**", "**Move the slice.**", "**8c.")]
+    assert marks == sorted(marks)
+    move = _move()
+    assert "`node <that folder>/move-archived-slices.mjs <backlog> <slice>`" in move
+    assert "Do not run it when the delete failed, was not run or left a working file" in move
+    assert "Never move, rename or copy a slice folder another way" in move
+
+
+def test_a_refused_move_commits_the_record_in_place_and_names_the_way_to_move_it():
+    move = _move()
+    assert "On a `stays:` line or an error, show the reason and go on to 8c with the slice where it is" in move
+    assert "as the way to move it later" in move
+    assert "also name `print-gitignore.mjs`" in move
+
+
+def test_a_missing_move_script_commits_in_place_and_says_the_plan_skill_is_out_of_date():
+    assert ("When it is missing, say the plan skill is out of date, name `Install-Toolkit.ps1`, "
+            "leave the slice where it is and go on to 8c") in _move()
+
+
+def test_both_sides_of_the_move_are_staged_by_path_and_untracked_files_are_not():
+    commit = _commit()
+    assert "`git status --porcelain --untracked-files=all -- <slices>/<slice> <slices>/archived/<slice>`" in commit
+    assert "the counterpart of each `D` path that exists there" in commit
+    assert "a file that was untracked before the move stays untracked" in commit
+    assert "`git commit -- <paths>` names both the old and the new paths" in commit
+
+
+def test_an_uncommitted_edit_of_a_users_file_stops_the_run_before_the_delete():
+    delete = _delete()
+    assert delete.index("--untracked-files=no") < delete.index("remove-working-files.mjs <backlog> <slice>`")
+    assert "stop with nothing deleted, moved, staged or committed" in delete
+
+
+def test_the_last_report_names_the_new_path_and_a_rejected_commit_says_the_restore_moves_back():
+    commit = _commit()
+    assert "where the slice is now: `slices/archived/<slice>/`" in commit
+    assert "The restore also moves the slice back to `slices/<slice>/`" in commit
+
+
+def test_the_record_links_are_written_for_the_open_folder():
+    assert "Write each link relative to `slices/<slice>/`; the move script rewrites it" in _record()
+
+
+def test_unchanged_rerun_checks_the_wiki_before_the_delete_and_both_folders_after_the_move():
+    part = _unchanged_part()
+    both = "`git status --porcelain -- <slices>/<slice> <slices>/archived/<slice>`"
+    marks = [part.index(mark) for mark in ("`git status --porcelain -- <each mapped page>`",
+                                           "**Delete the working files** part", "**Move the slice** part", both)]
+    assert marks == sorted(marks)
 
 
 # Answers given before the run

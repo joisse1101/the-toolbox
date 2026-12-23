@@ -21,6 +21,7 @@ ALLOWED_TOOLS = [
     "Glob",
     "Grep",
     "Bash(node *jois-story-plan*remove-working-files.mjs*)",
+    "Bash(node *jois-story-plan*move-archived-slices.mjs*)",
     "Write(**/slices/*/review-comments.md)",
     "Edit(**/slices/*/review-comments.md)",
     "Write(.scratch/**)",
@@ -290,6 +291,30 @@ def test_restored_files_are_removed_when_no_work_is_left():
     assert "Removing the restored files" in _section("Reading the comments")
 
 
+def test_slice_is_found_in_both_places():
+    finding = _section("Finding the slice")
+    assert "in `slices/<slice>/` or in `slices/archived/<slice>/`" in finding
+    assert "never `archived`" in finding
+    assert "`**/slices/**/<slice>/source.json`" in finding
+    for name in ("validation.md", "validation.partial.md", "review.md", "ARCHIVED.md"):
+        assert f"`**/slices/**/{name}`" in finding
+    assert "`**/slices/*/" not in finding
+    assert "one slice of one backlog with a folder in both places" in finding
+
+
+def test_slice_restore_says_that_it_moves_the_slice_back():
+    finding = _section("Finding the slice")
+    assert "A restore also moves a slice in `slices/archived/<slice>/` back to `slices/<slice>/`. Say so." in finding
+
+
+def test_restored_slice_is_moved_after_its_files_are_removed():
+    removing = _section("Removing the restored files")
+    move = "`node <that folder>/move-archived-slices.mjs <backlog> <slice>`"
+    assert removing.index("remove-working-files.mjs <backlog> <slice>`") < removing.index(move)
+    assert "Do not move the slice" in removing
+    assert "say why and that the next archive moves the slice" in removing
+
+
 # Login and authorship
 
 def test_user_field_is_login_on_github_and_username_on_gitlab():
@@ -513,3 +538,7 @@ def test_an_unproven_defect_claim_is_listed_apart_with_its_evidence():
 def test_a_story_reply_claims_a_proposal_only_when_one_was_written():
     replies = _section("Replies")
     assert "a story was proposed only when `jois-story-propose` wrote one in this run" in replies
+
+
+def test_a_slice_the_restore_did_not_move_is_left_in_place():
+    assert "only when the restore printed a `moved:` line" in _section("Removing the restored files")
