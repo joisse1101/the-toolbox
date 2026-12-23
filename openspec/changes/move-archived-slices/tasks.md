@@ -45,7 +45,7 @@ Tests use mock repos and mock slices in temp folders, never a real data folder.
 ## 7. Fix round 1 (from opsx:verify)
 
 - [x] 7.1 Fix: the plan skill's commit leaves the old `slices/archived/<slice>/` in git after an archived slice is planned again, so the branch holds two copies, in `toolkit/skills/jois-story-plan/SKILL.md`. Verify: an assertion in `toolkit/tests/story/plan-skill.test.mjs`, and `python scripts/check_docs.py` after `wiki/contributing/viewer/architecture/Story-Skills-Internals.md` says it
-- [ ] 7.2 Run the project's test commands and fix any failure
+- [x] 7.2 Run the project's test commands and fix any failure
 
 ## Workflow follow-up
 
