@@ -2,9 +2,9 @@
 
 ## 1. Backup and restore in the delete script
 
-- [ ] 1.1 Make `toolkit/skills/jois-story-plan/remove-working-files.mjs` copy the files to `<git common dir>/jois-slice-backups/<backlog>/<slice>/` before it deletes, delete nothing when the copy fails or there is no repository, and add `--restore` that writes only missing files. Verify with new cases in `toolkit/tests/story/remove-working-files.test.mjs` (untracked files with `designs/`, failed backup, no repository, second delete with fewer files, restore beside a newer file): `node --test <abs>/toolkit/tests/story/remove-working-files.test.mjs` passes.
-- [ ] 1.2 Change the meaning of `removed by archive` in `viewer/shared/skill-support/plans-files.ts` and `viewer/shared/guidelines/plans-files.md`, then regenerate the copies with `viewer/scripts/sync-skill-logic.ts`. Verify that no copy under `toolkit/skills/` says "cleanup mode".
-- [ ] 1.3 Docs task: modified `wiki/contributing/viewer/architecture/Data-Folder.md`. Verify with `python scripts/check_docs.py`.
+- [x] 1.1 Make `toolkit/skills/jois-story-plan/remove-working-files.mjs` copy the files to `<git common dir>/jois-slice-backups/<backlog>/<slice>/` before it deletes, delete nothing when the copy fails or there is no repository, and add `--restore` that writes only missing files. Verify with new cases in `toolkit/tests/story/remove-working-files.test.mjs` (untracked files with `designs/`, failed backup, no repository, second delete with fewer files, restore beside a newer file): `node --test <abs>/toolkit/tests/story/remove-working-files.test.mjs` passes.
+- [x] 1.2 Change the meaning of `removed by archive` in `viewer/shared/skill-support/plans-files.ts` and `viewer/shared/guidelines/plans-files.md`, then regenerate the copies with `viewer/scripts/sync-skill-logic.ts`. Verify that no copy under `toolkit/skills/` says "cleanup mode".
+- [x] 1.3 Docs task: modified `wiki/contributing/viewer/architecture/Data-Folder.md`. Verify with `python scripts/check_docs.py`.
 
 ## 2. Archive in one step
 
