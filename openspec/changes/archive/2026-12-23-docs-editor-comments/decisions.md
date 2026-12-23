@@ -1,0 +1,2 @@
+- archive: which change to archive | docs-editor-comments | docs-editor-comments | the run named it
+- archive: sync the delta specs into the main specs | sync or skip | sync | run mode syncs without asking

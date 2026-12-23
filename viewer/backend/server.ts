@@ -1,6 +1,7 @@
 // Local server for the team-lead tools: the built app from dist/ plus a CSV file API
 // restricted to the four kinds of file of a backlog folder (shared/storage/backlog-paths.ts), the data folder's lexicon and
-// suggestions files, the one-off lexicon merge and the Document editor's linked folder of reports (read only). Node built-ins only.
+// suggestions files, the one-off lexicon merge and the Document editor's linked folder: its reports, which are only read, and
+// their comments file. Node built-ins only.
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -11,6 +12,9 @@ import { writeBacklogFiles } from './storage/backlog-files.ts';
 import { startingFiles } from './storage/starting-files.ts';
 import { readMergeSources, waitingFiles, writeMerge } from './storage/lexicon-merge-files.ts';
 import { listReports, readReport } from './storage/report-files.ts';
+import {
+  changeComment, changeReply, createComment, createReply, readFolderComments, removeComment, removeReply, resolveReportComments,
+} from './storage/report-comments.ts';
 import { confineDocsFolder } from './storage/project-folders.ts';
 import { codeOf, messageOf } from './storage/errors.ts';
 import { validateInitials, readInitials, writeInitials, findConflict, defaultInitials } from '#shared/storage/backlog-initials.ts';
@@ -40,6 +44,7 @@ type Body = Record<string, unknown>;
 // An error reply: the status and code of an HttpError, and for a failed copy the copy's result.
 type ReplyError = HttpError & { detail?: object };
 type FolderDialog = (startDir: string) => Promise<string | null>;
+type FolderOpener = (folder: string) => void;
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.PORT) || 3000;
@@ -105,7 +110,7 @@ async function readJson(req: http.IncomingMessage): Promise<Body> {
   try {
     return JSON.parse(text) as Body; // see Body
   } catch {
-    throw new HttpError(400, 'Body must be JSON');
+    throw new HttpError(400, 'Body must be JSON', 'invalid-body');
   }
 }
 
@@ -297,11 +302,16 @@ async function relinkBacklogs(dataDir: string, body: Body): Promise<RelinkReply>
   return reply;
 }
 
-function openFolder(folder: string): void {
+// One replaceable function (see setFolderOpener) so tests never open a real window.
+let openFolder: FolderOpener = function openInExplorer(folder) {
   // Isolated so an `open` / `xdg-open` branch is trivial later. Arguments are an array: no shell.
   const child = spawn('explorer.exe', [folder], { detached: true, stdio: 'ignore' });
   child.on('error', () => {});
   child.unref();
+};
+
+export function setFolderOpener(fn: FolderOpener): void {
+  openFolder = fn;
 }
 
 // ---------- folder dialog ----------
@@ -729,15 +739,23 @@ function linkFolder(dir: unknown): void {
   }
 }
 
-async function sendReport(res: http.ServerResponse, encoded: string): Promise<void> {
-  let name: string;
-  try {
-    name = decodeURIComponent(encoded);
-  } catch {
-    throw new HttpError(400, 'Bad report name', 'invalid-name');
-  }
+function requireLinkedFolder(): string {
   const folder = linkedFolder();
   if (folder === null) throw new HttpError(404, 'No folder is linked', 'not-found');
+  return folder;
+}
+
+function decodeSegment(encoded: string, what: string): string {
+  try {
+    return decodeURIComponent(encoded);
+  } catch {
+    throw new HttpError(400, `Bad ${what}`, 'invalid-name');
+  }
+}
+
+async function sendReport(res: http.ServerResponse, encoded: string): Promise<void> {
+  const name = decodeSegment(encoded, 'report name');
+  const folder = requireLinkedFolder();
   try {
     send(res, 200, await readReport(folder, name));
   } catch (err) {
@@ -745,10 +763,55 @@ async function sendReport(res: http.ServerResponse, encoded: string): Promise<vo
   }
 }
 
-// /api/docs (GET: the linked folder and its reports), /api/docs/folder (PUT links a folder) and /api/docs/reports/<name>
-// (GET one report). Nothing here writes to the linked folder; the only write is the config file.
+// /api/docs/comments (GET: every comment of the linked folder, POST adds one), /api/docs/comments/resolve-addressed (POST),
+// /api/docs/comments/<id> (PATCH, DELETE), .../<id>/replies (POST) and .../<id>/replies/<reply id> (PATCH, DELETE).
+// `parts` are the path segments after `comments`. Every request but the GET needs the same-origin header.
+async function handleComments(req: http.IncomingMessage, res: http.ServerResponse, parts: string[]): Promise<void> {
+  const [first, second, third, ...rest] = parts;
+  if (rest.length || (second !== undefined && second !== 'replies')) throw new HttpError(404, 'Not found', 'not-found');
+  if (first === undefined && req.method === 'GET') return send(res, 200, readFolderComments(requireLinkedFolder()));
+
+  const isAllowed = (...methods: string[]) => {
+    if (!methods.includes(req.method ?? '')) throw new HttpError(405, 'Method not allowed');
+    requireHeader(req);
+  };
+
+  if (first === undefined) {
+    isAllowed('POST');
+    const body = await readJson(req);
+    return send(res, 200, await createComment(requireLinkedFolder(), body));
+  }
+  if (first === 'resolve-addressed' && second === undefined) {
+    isAllowed('POST');
+    const body = await readJson(req);
+    return send(res, 200, resolveReportComments(requireLinkedFolder(), body));
+  }
+  const id = decodeSegment(first, 'comment id');
+  if (second === undefined) {
+    isAllowed('PATCH', 'DELETE');
+    if (req.method === 'DELETE') return send(res, 200, removeComment(requireLinkedFolder(), id));
+    const body = await readJson(req);
+    return send(res, 200, changeComment(requireLinkedFolder(), id, body));
+  }
+  if (third === undefined) {
+    isAllowed('POST');
+    const body = await readJson(req);
+    return send(res, 200, createReply(requireLinkedFolder(), id, body));
+  }
+  const replyId = decodeSegment(third, 'reply id');
+  isAllowed('PATCH', 'DELETE');
+  if (req.method === 'DELETE') return send(res, 200, removeReply(requireLinkedFolder(), id, replyId));
+  const body = await readJson(req);
+  return send(res, 200, changeReply(requireLinkedFolder(), id, replyId, body));
+}
+
+// /api/docs (GET: the linked folder and its reports), /api/docs/folder (PUT links a folder), /api/docs/reports/<name>
+// (GET one report), /api/docs/open (POST opens the linked folder in the file explorer) and the comment routes (see
+// handleComments). Reports are only read. A change to a comment writes the comments file in the linked folder, and the
+// folder's .gitignore when git needs it.
 async function handleDocs(req: http.IncomingMessage, res: http.ServerResponse, segments: string[]): Promise<void> {
   const [, , sub, name, ...rest] = segments;
+  if (sub === 'comments') return handleComments(req, res, segments.slice(3));
   const onlyMethod = (method: string) => {
     if (req.method !== method) throw new HttpError(405, 'Method not allowed');
   };
@@ -765,6 +828,15 @@ async function handleDocs(req: http.IncomingMessage, res: http.ServerResponse, s
   if (sub === 'reports' && name !== undefined && !rest.length) {
     onlyMethod('GET');
     return sendReport(res, name);
+  }
+  if (sub === 'open' && name === undefined) {
+    onlyMethod('POST');
+    requireHeader(req);
+    // Never a path from the request. A folder that is gone is not handed to the explorer, which would show another one.
+    const folder = requireLinkedFolder();
+    if (!isFolder(folder)) throw new HttpError(404, `${folder} was not found`, 'not-found');
+    openFolder(folder);
+    return send(res, 200, { ok: true });
   }
   throw new HttpError(404, 'Not found', 'not-found');
 }

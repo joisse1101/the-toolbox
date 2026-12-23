@@ -56,6 +56,13 @@ test('the committed copies in toolkit/skills match what the sync script produces
   assert.deepEqual(drift(DEFAULT_SKILLS_DIR, out), []);
 });
 
+const BACKLOG_FILES = ['lib/backlog/model.mjs', 'lib/skill-support/resolve-data-dir.mjs', 'lib/skill-support/write-atomic.mjs', 'lib/storage/backlog-paths.mjs', 'references/product-backlog.md'];
+// The skills with no backlog logic: jois-design writes the root designs.json, so it has only the pointer checks and the guard.
+const WITHOUT_BACKLOG: Record<string, string[]> = {
+  'jois-design': ['lib/skill-support/design-pointer.mjs', 'lib/skill-support/git-ignore-guard.mjs', 'lib/skill-support/paths.mjs', 'lib/skill-support/write-atomic.mjs'],
+  'jois-doc-comments': ['lib/docs/comments.mjs', 'lib/skill-support/comments-file.mjs', 'lib/skill-support/write-atomic.mjs'],
+};
+
 test('every skill present gets its logic, support helpers and guidelines, each copy headed as generated', () => {
   const skills = temp();
   const out = temp();
@@ -63,10 +70,7 @@ test('every skill present gets its logic, support helpers and guidelines, each c
   runSync(skills, out);
   for (const skill of Object.keys(SKILLS)) {
     const files = filesUnder(path.join(out, skill));
-    // jois-design writes the root designs.json, so it has no backlog logic: only the pointer checks and the guard.
-    const expectedFiles = skill === 'jois-design'
-      ? ['lib/skill-support/design-pointer.mjs', 'lib/skill-support/git-ignore-guard.mjs', 'lib/skill-support/paths.mjs', 'lib/skill-support/write-atomic.mjs']
-      : ['lib/backlog/model.mjs', 'lib/skill-support/resolve-data-dir.mjs', 'lib/skill-support/write-atomic.mjs', 'lib/storage/backlog-paths.mjs', 'references/product-backlog.md'];
+    const expectedFiles = WITHOUT_BACKLOG[skill] ?? BACKLOG_FILES;
     for (const expected of expectedFiles) {
       assert.ok(files.includes(expected), `${skill} lacks ${expected}`);
     }

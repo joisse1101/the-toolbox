@@ -85,6 +85,11 @@ export const SKILLS: Record<string, SkillSpec> = {
     logic: [...DESIGN_POINTER, 'skill-support/paths.ts', 'skill-support/write-atomic.ts'],
     guidelines: ['design-conventions.md', 'design-loop.md'],
   },
+  'jois-doc-comments': {
+    // read-comments and write-answers (the comments rules and the file, no backlog and no guidelines)
+    logic: ['skill-support/comments-file.ts'],
+    guidelines: [],
+  },
 };
 
 // Sources are read as LF whatever the checkout converted, so the copies are the same on every machine.

@@ -1,6 +1,7 @@
 // The data shapes the server, the browser and the story skills share. Each one comes from the parser that builds it
 // (see the module named beside it); a type used by one module only stays in that module.
 
+import type { Comment } from './docs/comments.ts';
 import type { MergePlan } from './lexicon/lexicon-merge.ts';
 
 // ---------- backlog (backlog/model.ts, backlog/story-text.ts) ----------
@@ -195,6 +196,27 @@ export interface DocsReply {
 export interface ReportReply {
   name: string;
   content: string;
+}
+
+// The reply of GET /api/docs/comments and of every request that changes a comment (backend/server.ts): the comments of all
+// reports of the linked folder. `message` says why the file is `unreadable`, and `comments` is then empty. `gitTracked` is
+// set only by a write, when git tracks the comments file.
+export interface CommentsReply {
+  status: 'ok' | 'unreadable';
+  comments: Comment[];
+  message?: string;
+  gitTracked?: true;
+}
+
+// The bodies of the comment requests. POST /api/docs/comments takes a NewCommentRequest, PATCH of a comment a
+// CommentChange, POST and PATCH of a reply a ReplyRequest, and POST .../resolve-addressed a ResolveAddressedRequest.
+export type NewCommentRequest = Pick<Comment, 'report' | 'quote' | 'heading' | 'before' | 'after' | 'text'>;
+export type CommentChange = { text: string; status?: never } | { status: 'open' | 'resolved'; text?: never };
+export interface ReplyRequest {
+  text: string;
+}
+export interface ResolveAddressedRequest {
+  report: string;
 }
 
 // The body of an error reply (backend/server.ts).

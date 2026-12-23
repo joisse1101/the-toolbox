@@ -1,5 +1,5 @@
-// The reports of the Document editor's linked folder: the `.md` files that lie directly in it. Read only: nothing here
-// creates, changes or deletes a file.
+// The reports of the Document editor's linked folder: the `.md` files that lie directly in it. A report is only read:
+// nothing here creates, changes or deletes a file. The comments beside the reports are written by report-comments.ts.
 
 import fs from 'node:fs';
 import path from 'node:path';

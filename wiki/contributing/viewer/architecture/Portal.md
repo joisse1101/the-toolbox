@@ -1,6 +1,6 @@
 # Portal
 
-This page covers the viewer's server and web app, which hold two tools. The backlog portal shows and edits the backlog files in the data folder (see [Data Folder](Data-Folder.md)), and the story skills write suggestions, proposals and lexicon terms into the same files, so the portal and the skills meet only in those files. The [Document editor](#the-document-editor) shows the Markdown reports of a linked folder and only reads them.
+This page covers the viewer's server and web app, which hold two tools. The backlog portal shows and edits the backlog files in the data folder (see [Data Folder](Data-Folder.md)), and the story skills write suggestions, proposals and lexicon terms into the same files, so the portal and the skills meet only in those files. The [Document editor](#the-document-editor) shows the Markdown reports of a linked folder. It only reads the reports, and it keeps the comments on them in a file beside them.
 
 ## The server
 
@@ -40,6 +40,15 @@ The Document editor reads the Markdown reports of one folder that the user links
 | `GET /api/docs` | `{ folder, status, reports }` (`DocsReply` in `viewer/shared/types.ts`). `folder` is `null` when none is linked, `status` is `unlinked`, `ok` or `unreadable`, and `reports` is a list of `{ name }`. |
 | `PUT /api/docs/folder` | Takes `{ dir }`, checks it, saves its real path and answers as `GET /api/docs`. It needs the same-origin header (`403` without it). |
 | `GET /api/docs/reports/<name>` | `{ name, content }` (`ReportReply`). |
+| `GET /api/docs/comments` | `{ status, comments }` for all reports of the folder (`CommentsReply`). `status` is `ok` or `unreadable`; an unreadable file gives an empty list and the reason as `message`. |
+| `POST /api/docs/comments` | Takes `{ report, quote, heading, before, after, text }` and adds a comment to a listed report. |
+| `PATCH /api/docs/comments/<id>` | Takes `{ text }` or `{ status }`, where `status` is `open` or `resolved`. |
+| `DELETE /api/docs/comments/<id>` | Deletes a comment. |
+| `POST /api/docs/comments/<id>/replies` | Takes `{ text }` and adds a reply. |
+| `PATCH /api/docs/comments/<id>/replies/<reply id>` | Takes `{ text }` and changes the user's own reply. |
+| `DELETE /api/docs/comments/<id>/replies/<reply id>` | Deletes the user's own reply. |
+| `POST /api/docs/comments/resolve-addressed` | Takes `{ report }` and resolves its addressed comments. |
+| `POST /api/docs/open` | Opens the linked folder in the file explorer and answers `{ ok: true }`. It takes no path. |
 
 Another method on these paths answers `405` and another path under `/api/docs` answers `404`.
 
@@ -53,6 +62,29 @@ Another method on these paths answers `405` and another path under `/api/docs` a
 A linked folder that later cannot be opened keeps its path, and `GET /api/docs` answers `unreadable`.
 
 `viewer/backend/storage/report-files.ts` lists and reads the reports, and it never writes to the folder. A report is a file with the extension `.md`, in any letter case, directly in the folder, sorted by name. A file link counts only when its target lies inside the folder, so a link that leads outside is neither listed nor readable. A name with a path separator, or the name `..`, answers `400` (`invalid-name`), and a name that the list does not hold answers `404`.
+
+### Comment routes
+
+Every comment route except `GET /api/docs/comments`, and `POST /api/docs/open`, needs the same-origin header. `viewer/backend/storage/report-comments.ts` handles the comment requests. The rules of what may happen to a comment are in `viewer/shared/docs/comments.ts`, and the file is read and written by `viewer/shared/skill-support/comments-file.ts`, which the doc comments skill shares.
+
+A write reads the file again, changes only the comments it is about and answers as `GET /api/docs/comments`. It also sets `gitTracked: true` when git tracks the comments file. A request that fails answers one of these:
+
+| Status | Code | When |
+| --- | --- | --- |
+| `400` | `invalid-body` | The body is not a JSON object, a field is not text, a comment, reply or quote is blank, `status` is another value, or a comment `PATCH` does not hold exactly one of `text` and `status`. `before` and `after` are not refused for length but cut to 40 characters. |
+| `403` | `forbidden` | The same-origin header is missing. |
+| `404` | `not-found` | No folder is linked, the report of a new comment is not listed, or the comment or reply is gone. |
+| `409` | `comments-unreadable` | The comments file cannot be read, is not valid or leads outside the folder. The file is left as it is. |
+| `409` | `not-open` | A change to the text of a comment, or a delete, when the comment is not open. |
+| `409` | `not-yours` | A change to one of Claude's replies. |
+| `500` | `ignore-failed` | Git could not be told to ignore the file. The comment is not saved. |
+
+The viewer may write two files in the linked folder, both directly in it, and only for a change to a comment:
+
+- `.doc-comments.json` holds the comments of all reports.
+- `.gitignore` gets the line `/.doc-comments.json` when the folder lies in a git repository that neither ignores nor tracks the file.
+
+The `.gitignore` of the repository root is not changed when the linked folder lies below it, and a `.gitignore` that is a link is refused. Because git ignores the comments file, the comments are lost when the folder is deleted.
 
 ### Settings routes
 
@@ -106,7 +138,7 @@ Code that two backlog features need goes in `viewer/frontend/src/tools/backlog/s
 
 The server sends `viewer/frontend/dist/index.html` for any path that is not under `/api/` and whose last segment has no file extension, so a reload or a bookmark on `/backlog/graph` loads the app and the router takes over. A path with an extension that has no file in `dist/` answers `404`, so a missing script or style file is not hidden behind the page. `staticTarget` in `viewer/backend/server.ts` makes this choice. The `VIEWER_DIST_DIR` environment variable points the server at another dist folder, which the static-file test uses.
 
-`viewer/frontend/src/shared/api/files.ts` is the API client. `createFileStore(kind)` gives `list`, `read`, `create`, `write`, `rename` and `openFolder`, with the backlog named without `.csv`. `viewer/frontend/src/shared/api/docs.ts` holds the Document editor's three calls and reuses the request and error handling of `files.ts`. `viewer/frontend/src/shared/style.css` holds the common styles.
+`viewer/frontend/src/shared/api/files.ts` is the API client. `createFileStore(kind)` gives `list`, `read`, `create`, `write`, `rename` and `openFolder`, with the backlog named without `.csv`. `viewer/frontend/src/shared/api/docs.ts` holds the Document editor's calls for the folder, the reports and the comments, and reuses the request and error handling of `files.ts`. `viewer/frontend/src/shared/style.css` holds the common styles.
 
 ### Design scales
 
@@ -209,7 +241,7 @@ Skill sessions use the new folder once they are restarted. The FileBar shows a n
 
 `useDocsFolder.ts` reads the linked folder and its list of reports on load, on Refresh and when the page becomes visible again. It numbers its requests and drops an older answer, so a slow read cannot undo a newer link.
 
-`useReport.ts` reads the open report, then reads it again 3 seconds after each answer while the page is visible, so two reads never overlap. An answer for a report that is no longer open is ignored. The server is polled because `fs.watch` is unreliable for editors that replace a file. What to show after a read is decided by the pure function `afterRead` in `report-reload.ts`: a failed read keeps the last text of the same report with the reason, and an unchanged answer returns the same object, so the page is not rendered again and does not scroll. `viewer/test/frontend/report-reload.test.ts` covers it.
+`useReport.ts` reads the open report, then reads it again 3 seconds after each answer while the page is visible, so two reads never overlap. Each read also gets the comments. A comments answer is dropped when a write was under way, started or ended since the read was sent, so an older answer cannot undo a saved change. An answer for a report that is no longer open is ignored. The server is polled because `fs.watch` is unreliable for editors that replace a file. What to show after a read is decided by the pure function `afterRead` in `report-reload.ts`: a failed read keeps the last text of the same report with the reason, and an unchanged answer returns the same object, so the page is not rendered again and does not scroll. `viewer/test/frontend/report-reload.test.ts` covers it.
 
 ### The open report
 
@@ -222,6 +254,18 @@ Skill sessions use the new folder once they are restarted. The FileBar shows a n
 - Only `http:`, `https:`, `mailto:` and `#` links are active, because a relative address would open the Not Found page.
 - Report headings render one level down, because the page has its own level 1 heading.
 - Each table and code block can be focused, so the keyboard can scroll one that is too wide.
+
+### Commenting on a report
+
+[Logic Layer](Logic-Layer.md#comments-on-a-report) describes the comments file and how commented text is found again. This section covers only the page.
+
+`report-text.ts` turns a report into one string of text. The same walk reads the rendered syntax tree and the page's elements, so an offset means the same place in both. `rehype-marks.ts` uses it to wrap commented text in `<mark>` while the report renders, so React stays in charge of the page.
+
+`useSelectionWatch.ts` waits until a selection in the report stops changing. `SelectionButton.tsx` then shows a Comment button beside it, and Enter does the same. It keeps its own state, so selecting never renders the report again.
+
+The comment box is rendered into one element that `use-slot-host.ts` keeps. The report puts that element below the commented block, or above the report when the text is gone. Because the element stays the same when it moves, the box keeps its state and focus.
+
+`ReportArea.tsx` holds the typed comment, replies and edits above the report and the cards, so a new read does not clear them. It has the report's name as its key, so another report starts with nothing typed. The user is asked before typed text is lost. `useOpenReport.ts` asks before another report opens, and `DocsEditorTool.tsx` asks before the folder changes. A reload or close gets the browser's own warning.
 
 ## Adding a tool
 

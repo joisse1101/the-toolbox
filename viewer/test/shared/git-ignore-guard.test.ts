@@ -106,3 +106,25 @@ test('adds the newline in the file own ending when a CRLF .gitignore has no trai
   ensureIgnored(file);
   assert.equal(read(path.join(repo, '.gitignore')), 'a\r\nb\r\n/designs.json\r\n');
 });
+
+test("writes the line to the file's own folder when asked, and leaves the root .gitignore alone", () => {
+  const repo = makeRepo();
+  const dir = path.join(repo, 'reports');
+  fs.mkdirSync(dir);
+  const file = path.join(dir, '.doc-comments.json');
+  fs.writeFileSync(path.join(repo, '.gitignore'), 'node_modules\n');
+  fs.writeFileSync(path.join(dir, '.gitignore'), 'drafts');
+  assert.deepEqual(ensureIgnored(file, { inFileFolder: true }), { status: 'not-ignored', added: '/.doc-comments.json' });
+  assert.equal(read(path.join(dir, '.gitignore')), 'drafts\n/.doc-comments.json\n');
+  assert.equal(read(path.join(repo, '.gitignore')), 'node_modules\n');
+  assert.equal(checkIgnored(file), 'ignored');
+});
+
+test("refuses a .gitignore in the file's folder that is a link", () => {
+  const repo = makeRepo();
+  const outside = tempRoot();
+  // A junction needs no special right on Windows, and lstat reports it as a link.
+  fs.symlinkSync(outside, path.join(repo, '.gitignore'), 'junction');
+  assert.throws(() => ensureIgnored(path.join(repo, '.doc-comments.json'), { inFileFolder: true }), /is a link/);
+  assert.deepEqual(fs.readdirSync(outside), []);
+});

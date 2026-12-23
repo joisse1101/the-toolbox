@@ -5,8 +5,11 @@ import type { ReportEntry } from '#shared/types.ts';
 import { changeFolderId } from './DocsTabs.tsx';
 import Outline from './Outline.tsx';
 import ReportList from './ReportList.tsx';
-import ReportView from './ReportView.tsx';
+import ReportArea from './ReportArea.tsx';
+import { openCounts } from './comment-notice.ts';
 import { buildOutline } from './report-markdown.ts';
+import type { SaveState } from './useActions.ts';
+import { useOpenReport } from './useOpenReport.ts';
 import { useReport } from './useReport.ts';
 import styles from './docs-editor.module.css';
 
@@ -21,17 +24,23 @@ interface DocumentsTabProps {
   reports: ReportEntry[];
   onChangeFolder: () => void;
   onRefresh: () => void;
+  onSave: (state: SaveState) => void;
+  /** Whether a comment, reply or edit is typed and not saved. */
+  isTyping: boolean;
+  onTyped: (typed: boolean) => void;
 }
 
-// The list and outline beside the report that the address names (`?report=`).
-export default function DocumentsTab({ folder, reports, onChangeFolder, onRefresh }: DocumentsTabProps) {
+// The list and outline, the report that the address names (`?report=`), and its comments.
+export default function DocumentsTab({ folder, reports, onChangeFolder, onRefresh, onSave, isTyping, onTyped }: DocumentsTabProps) {
   const [params, setParams] = useSearchParams();
   const requested = params.get('report');
   const first = reports[0]?.name ?? null;
-  const name = requested ?? first;
+  const name = useOpenReport(requested ?? first, isTyping, setParams);
   const isListed = reports.some((report) => report.name === name);
-  const openName = isListed ? name : null;
-  const shown = useReport(openName);
+  // With typed text a report that left the folder stays open, so that the text is not lost.
+  const openName = isListed || isTyping ? name : null;
+  const data = useReport(openName);
+  const { shown, comments } = data;
   const content = shown?.content ?? null;
   const outline = useMemo(() => (content === null ? [] : buildOutline(content)), [content]);
 
@@ -59,7 +68,7 @@ export default function DocumentsTab({ folder, reports, onChangeFolder, onRefres
     if (!isNearTop(column)) column.scrollIntoView();
   }, [choice, openName, hasAnswer]);
 
-  if (first === null) {
+  if (first === null && !isTyping) {
     return (
       <section className="card">
         <EmptyState title="No Markdown files in this folder" help="The folder is linked, but it holds no .md files.">
@@ -76,18 +85,18 @@ export default function DocumentsTab({ folder, reports, onChangeFolder, onRefres
   return (
     <div className={styles.reader}>
       <aside className={styles.stack} aria-label="Documents and outline">
-        <ReportList folder={folder} reports={reports} current={openName} onChoose={(chosen) => setChoice({ name: chosen })} onChangeFolder={onChangeFolder} onRefresh={onRefresh} />
+        <ReportList folder={folder} reports={reports} current={openName} counts={openCounts(comments)} onChoose={(chosen) => setChoice({ name: chosen })} onChangeFolder={onChangeFolder} onRefresh={onRefresh} />
         <Outline entries={outline} />
       </aside>
-      <div className={`${styles.stack} ${styles.reportColumn}`} ref={reportColumn}>
-        {openName === null ? (
+      {openName === null ? (
+        <div className={`${styles.stack} ${styles.reportColumn}`} ref={reportColumn}>
           <section className="card">
             <p className={styles.flush} role="status">This report is no longer in the folder.</p>
           </section>
-        ) : (
-          <ReportView name={openName} shown={shown} />
-        )}
-      </div>
+        </div>
+      ) : (
+        <ReportArea key={openName} name={openName} data={data} columnRef={reportColumn} onSave={onSave} onTyped={onTyped} />
+      )}
     </div>
   );
 }
