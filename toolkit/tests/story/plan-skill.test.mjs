@@ -304,7 +304,8 @@ test('the skill verifies the written slice before it freezes any story', () => {
 });
 
 test('the skill reads design-index.csv itself, names the canvas from the rows, sends nothing to the writer, points a stale index to update mode and needs no Artifact tool for it', () => {
-  assert.match(body, /read `<backlog>\/design-index\.csv` and `<backlog>\/designs\.json`/);
+  assert.match(body, /look up the scope's stories in `<backlog>\/design-index\.csv` with Grep and read `<backlog>\/designs\.json`/);
+  assert.match(sectionOf(body, 'What you never open'), /the whole `user-stories\.csv` or `design-index\.csv`[^\n]*with Grep/);
   assert.match(body, /the `Canvas` of the rows/);
   assert.match(body, /Send nothing to the checker, and send no index to the writer/);
   assert.match(body, /update-index mode of `jois-story-design`/);
