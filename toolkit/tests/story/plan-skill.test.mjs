@@ -435,7 +435,7 @@ test('plan resumes from notes, brief or draft, asks no settled question again an
   assert.match(step, /\*\*A brief and no complete draft:\*\*[^\n]*read only its `## Report` section and do not run the reader again[^\n]*go on with "Draft the slice"/);
   assert.match(agentFile('slice-reader'), /a section `## Report` with parts 1 to 4 of your report/);
   assert.match(step, /\*\*A complete draft\*\*[^\n]*dispatch `slice-drafter` to account for every note/);
-  const command = (text) => /^node -e .*$/m.exec(text)[0].replace('"<plan skill folder>"', '"<skill folder>"');
+  const command = (text) => /^node .* --hashes .*$/m.exec(text)[0].replace('<plan skill folder>', '<skill folder>');
   assert.equal(command(step), command(agentFile('slice-reader')), 'the hashes are computed with the command the reader records them with');
 });
 

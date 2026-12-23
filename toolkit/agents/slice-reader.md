@@ -71,10 +71,10 @@ Write `brief.md` in the working folder. It holds every fact the drafter needs, a
 
 The main session compares these values later, to see whether the brief is out of date. Record at the top of `brief.md`:
 
-- the hash of each story in scope, computed as the slice's `source.json` computes it, with this command and no other:
+- the hash of each story in scope, computed as the slice's `source.json` computes it, with this command and no other (`epic "<Epic>"` for an Epic, `story "<Epic>" "<Feature>" "<Title>"` for a story):
 
 ```bash
-node -e "const u=require('url'),p=require('path');const[d,b,sc]=process.argv.slice(1);Promise.all(['read-diagrams.mjs','diagrams/source.js'].map(f=>import(u.pathToFileURL(p.resolve(d,f))))).then(([r,s])=>{for(const x of s.scopeStories(r.loadStories({name:b}).stories,JSON.parse(sc)))console.log(s.storyHash(x),x.code,x.title.trim())})" "<plan skill folder>" <backlog> '<scope JSON>'
+node <plan skill folder>/read-diagrams.mjs <backlog> --hashes feature "<Epic>" "<Feature>"
 ```
 
 - the commit, from `git rev-parse HEAD`, or `no repo` when that command fails

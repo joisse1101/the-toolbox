@@ -5,6 +5,9 @@
 // heading (the `format:` reason, shown as `STALE (format)` in the list); nothing is changed because of it. A diagram or the specification's prose is never
 // changed here. Usage:
 //   node <skill folder>/read-diagrams.mjs <backlog name> [--slice <slice> [--compare <folder>]]
+//   node <skill folder>/read-diagrams.mjs <backlog name> --hashes <epic|feature|story> <Epic> [<Feature> [<Title>]]
+// --hashes prints one line per story of the scope, `<hash> <id> <Title>`, with the hash source.json records, so a brief written
+// earlier can be compared with the backlog as it is now. It exits 1 when the scope holds no story.
 // --compare <folder> (with --slice) compares the stored UC-<slice>.md and tasks.md with a draft folder (see readDraft; it must lie
 // inside the current folder) and prints none of their text: the staleness and attention lines, "compare: match" or
 // "compare: differs" with one line per differing file and "##" section (for tasks.md the task id), then the canvases, copies and
@@ -22,7 +25,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { loadBacklog } from './lib/backlog/model.mjs';
-import { compareSource, applyStoriesBlock } from './diagrams/source.js';
+import { compareSource, applyStoriesBlock, scopeStories, storyHash } from './diagrams/source.js';
 import { countTasks, parseTasks } from './diagrams/tasks.js';
 import { writeAtomic } from './lib/skill-support/write-atomic.mjs';
 import { dataDirOrThrow } from './lib/skill-support/resolve-data-dir.mjs';
@@ -400,9 +403,45 @@ export function formatComparison({ slice: s, differences }) {
   ].join('\n');
 }
 
+const USAGE = `Usage: node read-diagrams.mjs <backlog name> [--slice <slice> [--compare <folder>]]
+       node read-diagrams.mjs <backlog name> --hashes <epic|feature|story> <Epic> [<Feature> [<Title>]]`;
+const SCOPE_KEYS = { epic: ['epic'], feature: ['epic', 'feature'], story: ['epic', 'feature', 'title'] };
+
+// -> the scope of `<type> <Epic> [<Feature> [<Title>]]`, or null when the type is unknown or a name is missing or left over.
+export function scopeOfArgs([type, ...names]) {
+  const keys = Object.hasOwn(SCOPE_KEYS, type ?? '') ? SCOPE_KEYS[type] : null;
+  if (!keys || names.length !== keys.length || names.some((n) => !n.trim())) return null;
+  return { type, ...Object.fromEntries(keys.map((key, i) => [key, names[i]])) };
+}
+
+// -> { ok: true, lines } with `<hash> <id> <Title>` per story of the scope, or { ok: false, errors }.
+export function hashStories({ dataDir, name, scope }) {
+  const r = loadStories({ dataDir, name });
+  if (!r.ok) return r;
+  const stories = scopeStories(r.stories, scope);
+  if (!stories.length) return { ok: false, errors: [`no story of the backlog "${name}" is in this scope`] };
+  return { ok: true, lines: stories.map((s) => `${storyHash(s)} ${s.code} ${s.title.trim()}`) };
+}
+
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 if (isMain) {
   const args = process.argv.slice(2);
+  if (args[1] === '--hashes') {
+    const scope = scopeOfArgs(args.slice(2));
+    if (!scope) {
+      console.error(USAGE);
+      process.exit(2);
+    }
+    let r;
+    try {
+      r = hashStories({ dataDir: dataDirOrThrow(), name: args[0], scope });
+    } catch (err) {
+      r = { ok: false, errors: [err.message] };
+    }
+    if (r.ok) console.log(r.lines.join('\n'));
+    else console.error(r.errors.join('\n'));
+    process.exit(r.ok ? 0 : 1);
+  }
   // -> the value after `flag`, taken out of args; undefined without the flag, '' when the value is missing.
   const take = (flag) => {
     const at = args.indexOf(flag);
@@ -413,7 +452,7 @@ if (isMain) {
   const folder = take('--compare');
   const slice = take('--slice');
   if (args.length !== 1 || slice === '' || folder === '' || (folder !== undefined && slice === undefined)) {
-    console.error('Usage: node read-diagrams.mjs <backlog name> [--slice <slice> [--compare <folder>]]');
+    console.error(USAGE);
     process.exit(2);
   }
   let result;

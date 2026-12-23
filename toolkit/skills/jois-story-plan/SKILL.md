@@ -27,6 +27,7 @@ The agents read and write the sources and the draft, so that this session stays 
 - the code of the flow
 - an archived page of the wiki
 - an artboard
+- the whole `brief.md`: read only its top and its `## Report` section
 - the whole `user-stories.csv` or `design-index.csv`, which can be large: look up the rows you need with Grep
 - the draft itself (`UC-<slice>.md` and `tasks.md` of the working folder)
 
@@ -151,10 +152,10 @@ When unfinished work exists, say what you found and go on from the last finished
 - **A brief and no complete draft:** when the brief is current, read only its `## Report` section and do not run the reader again. Ask at the checkpoint only the open decisions that the notes do not settle. When they settle all of them, the checkpoint is done: go on with "Draft the slice". When the brief has no such section, dispatch `slice-reader` again.
 - **A complete draft** (`slice.json`, document, `tasks.md`): check the brief, then dispatch `slice-drafter` to account for every note and return its report, which holds the summary you need, and go on with "Check, show, confirm". Even when the stored slice already compares as `match`, ask the question again unless this conversation holds the user's yes.
 
-**Is the brief current?** The top of `brief.md` records a hash of each story and the commit read; read only that. Compute the hashes with the command below and the commit with `git rev-parse HEAD`. When either differs, or a `[design]` note comes after the last `[plan]` note (design ran again), the reader runs again before the brief is used.
+**Is the brief current?** The top of `brief.md` records a hash of each story and the commit read; read only that. Compute the hashes with the command below (`epic "<Epic>"` for an Epic, `story "<Epic>" "<Feature>" "<Title>"` for a story) and the commit with `git rev-parse HEAD`, each from the project folder. When either differs, or a `[design]` note comes after the last `[plan]` note (design ran again), the reader runs again before the brief is used.
 
 ```bash
-node -e "const u=require('url'),p=require('path');const[d,b,sc]=process.argv.slice(1);Promise.all(['read-diagrams.mjs','diagrams/source.js'].map(f=>import(u.pathToFileURL(p.resolve(d,f))))).then(([r,s])=>{for(const x of s.scopeStories(r.loadStories({name:b}).stories,JSON.parse(sc)))console.log(s.storyHash(x),x.code,x.title.trim())})" "<skill folder>" <backlog> '<scope JSON>'
+node <skill folder>/read-diagrams.mjs <backlog> --hashes feature "<Epic>" "<Feature>"
 ```
 
 ## Find the design
