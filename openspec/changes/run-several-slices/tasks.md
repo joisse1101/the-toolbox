@@ -13,8 +13,8 @@
 
 ## 3. The queue scripts
 
-- [ ] 3.1 Write `toolkit/skills/jois-story-plan/read-slice-queue.mjs` with the states, order, starting points and `--needs` of design.md. Verify by reading it against "How a state is decided" and the first five requirements of `code-slice-queue`.
-- [ ] 3.2 Add `toolkit/tests/story/read-slice-queue.test.mjs`, which builds small git repos in a temp folder: a chain, a merged slice, a ready stack, a branch with another name, a `wip` tip, a moved branch, a cycle, two needs without a shared branch, a `TBC` decision and ignored slices. Verify that each row of the state table has a test and that no test changes the repo it reads.
+- [x] 3.1 Write `toolkit/skills/jois-story-plan/read-slice-queue.mjs` with the states, order, starting points and `--needs` of design.md. Verify by reading it against "How a state is decided" and the first five requirements of `code-slice-queue`.
+- [x] 3.2 Add `toolkit/tests/story/read-slice-queue-*.test.mjs`, which build small git repos in a temp folder: a chain, a merged slice, a ready stack, a branch with another name, a `wip` tip, a moved branch, a cycle, two needs without a shared branch, a `TBC` decision and ignored slices. Verify that each row of the state table has a test and that no test changes the repo it reads.
 - [x] 3.3 Write `wait-for-session.mjs` with the values found in 1.2, and its test with a stub `claude` program for working, waiting, ended and unknown sessions. Verify that the test ends within seconds, by passing a short poll time.
 
 ## 4. Run without a PR stage
