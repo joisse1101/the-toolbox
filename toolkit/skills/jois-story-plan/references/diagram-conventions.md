@@ -109,7 +109,7 @@ they are kept only here, healed by Title on read, and **never written in a diagr
 ## 4. The document (`UC-<slice>.md`)
 
 Sections, in this order, with these exact headings: the title line `# UC-<slice> - <name>`, a header
-table, **Stories**, `## Description`, `## Preconditions`, `## Main flow`,
+table, the `Depends on:` line, **Stories**, `## Description`, `## Preconditions`, `## Main flow`,
 `## Alternative and exception flows`, `## Postconditions`, `## Acceptance criteria`, `## Class diagram`,
 `## Data model`, `## Sequence diagrams`, `## Design decisions`, `## Interface contracts`, `## Failure responses`,
 `## Non-functional and security rules`, `## Open questions`, `## Changes to existing specs`,
@@ -122,6 +122,16 @@ table, **Stories**, `## Description`, `## Preconditions`, `## Main flow`,
   below.
 
 - The header table has `Slice`, `Scope`, `Primary actor` and `Maturity` rows.
+- The `Depends on:` line names the slices that must be built before this one: `Depends on: none`, or
+  `Depends on: <slice>, <backlog>/<slice>`. It is one plain line of its own after the header table, before the
+  first `##` heading. A bare name is a slice of the same backlog.
+  - **Write it on every draw and redraw**, and show it at the design checkpoint.
+  - **Work out the names** from the preconditions and the data model: a slice is needed when it creates a state
+    a precondition assumes, or owns a table this slice draws as a stub.
+  - **Name direct needs only.** A slice that a named slice already needs is left out, unless this slice needs it itself.
+  - The writer refuses a name that is no slice of the data folder, the slice itself and a cycle. An archived
+    slice counts as a slice. A slice that is not planned yet cannot be named, so tell the user about that need.
+  - A document written without the line stays valid and is not stale.
 - **Stories** is the generated block `<!-- stories:start -->` ... `<!-- stories:end -->`, one
   `- <id> <Title>` line per story. `read-diagrams.mjs` and `write-diagram.mjs` regenerate it from `source.json`;
   the model writes it empty (the two markers) and never edits inside.

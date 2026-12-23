@@ -7,9 +7,9 @@
 
 ## 2. The Depends on line
 
-- [ ] 2.1 Add the line to `references/diagram-conventions.md` and `SKILL.md` of `jois-story-plan` (written on every draw, shown at the design checkpoint), and its check to `diagrams/checks.js` and `write-diagram.mjs`. Bump the skill's version. Verify by reading against the `plan-stories-skill` and `diagram-writer` deltas.
-- [ ] 2.2 Add tests under `toolkit/tests/story/` for `none`, a slice of another backlog, an unknown name, the slice itself, a cycle and a document without the line. Verify that every scenario of the `diagram-writer` delta has a test.
-- [ ] 2.3 Docs task: modified wiki/user-guide/viewer/Story-Skills.md (what plan writes about needed slices). Verify: `python scripts/check_docs.py` passes.
+- [x] 2.1 Add the line to `references/diagram-conventions.md` and `SKILL.md` of `jois-story-plan` (written on every draw, shown at the design checkpoint), and its check to `diagrams/checks.js` and `write-diagram.mjs`. Bump the skill's version. Verify by reading against the `plan-stories-skill` and `diagram-writer` deltas.
+- [x] 2.2 Add tests under `toolkit/tests/story/` for `none`, a slice of another backlog, an unknown name, the slice itself, a cycle and a document without the line. Verify that every scenario of the `diagram-writer` delta has a test.
+- [x] 2.3 Docs task: modified wiki/user-guide/viewer/Story-Skills.md (what plan writes about needed slices). Verify: `python scripts/check_docs.py` passes.
 
 ## 3. The queue scripts
 
