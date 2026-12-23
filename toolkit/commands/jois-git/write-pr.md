@@ -1,7 +1,7 @@
 ---
 name: "JOIS: Write PR"
-description: Open GitHub pull requests for the commits on the current branch, grouped by concern, from the team template. Start it only when the user asks for a PR or as the PR stage of /jois-code:run; it waits for the user's confirmation word before any push and never merges.
-allowed-tools: Bash(git status:*), Bash(git branch:*), Bash(git log:*), Bash(git diff:*), Bash(git fetch:*), Bash(git ls-remote:*), Bash(git merge-base:*), Bash(git rev-parse:*), Bash(git switch:*), Bash(git cherry-pick:*), Bash(git push:*), Bash(gh repo view:*), Bash(gh pr list:*), Bash(gh pr create:*), Bash(git remote get-url:*), Bash(gh auth status:*), Bash(glab auth status:*), Bash(glab repo view:*), Bash(glab mr list:*), Bash(glab mr create:*), Skill, AskUserQuestion
+description: Open GitHub pull requests from the team template, for the commits on the current branch grouped by concern, or with `stack [<branch> ...]` one for each branch of a stack. Start it only when the user asks for a PR or as the PR stage of /jois-code:run; it waits for the user's confirmation word before any push and never merges.
+allowed-tools: Bash(git status:*), Bash(git branch:*), Bash(git log:*), Bash(git diff:*), Bash(git fetch:*), Bash(git ls-remote:*), Bash(git merge-base:*), Bash(git rev-parse:*), Bash(git switch:*), Bash(git cherry-pick:*), Bash(git push:*), Bash(git for-each-ref:*), Bash(git rev-list:*), Bash(git ls-tree:*), Bash(git show:*), Bash(git worktree list:*), Bash(git rebase:*), Bash(git range-diff:*), Bash(git cat-file:*), Bash(gh repo view:*), Bash(gh pr list:*), Bash(gh pr create:*), Bash(git remote get-url:*), Bash(gh auth status:*), Bash(glab auth status:*), Bash(glab repo view:*), Bash(glab mr list:*), Bash(glab mr create:*), Skill, AskUserQuestion
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -10,7 +10,7 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\\\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*merge)') { [Console]::Error.WriteLine('write-pr never merges: the user runs gh pr merge or glab mr merge'); exit 2 }"
 metadata:
-  version: "2.14.0"
+  version: "2.15.0"
   last_updated: "2026-12-23"
 ---
 
@@ -147,10 +147,16 @@ The two merge rows are for the user to run. The command never runs them.
    - Start with the Host section: read and classify the host, find `glab` if needed, then run the login check. Use that host's column of the Calls table for every call below.
    - Run `git branch --show-current`.
    - Get the base with the "Default branch" call.
+   - With the argument `stack`, follow the Stack mode section in place of steps 1 to 3.
    - On the base branch, carry on.
      - Its commits ahead of the remote go to new branches in step 8.
      - Step 2 stops if there are none.
-   - On any other branch, run the "Existing request" call for `<branch>`.
+   - On any other branch, first see whether it contains another unmerged local branch.
+     - Run `git fetch`, then find the branches as Finding the branches in the Stack mode section says.
+     - If it contains one, ask once with AskUserQuestion, and create nothing before the answer. Offer "Keep the branches as a stack (Recommended)" and "Group the commits by concern".
+     - To keep the branches, follow the Stack mode section as `stack` with no names. To group by concern, go on with this step.
+     - If it contains none, ask no question about a stack.
+   - Then, on any other branch, run the "Existing request" call for `<branch>`.
      - If it shows a PR, report it and stop.
    - Note uncommitted changes (`git status --short`). They are not in any PR.
 2. **Read.**
@@ -163,6 +169,7 @@ The two merge rows are for the user to run. The command never runs them.
    - If there are no commits, say so and stop.
    - Then run the Unarchived work section, before step 3.
 3. **Group by concern.**
+   - Not in stack mode, which keeps one PR per branch.
    - Make one group per logical unit of work.
    - Refactors never share a group with features.
    - Test, docs and archive commits (the wiki commit of `/jois-code:archive`) join the group they describe.
@@ -229,6 +236,7 @@ The two merge rows are for the user to run. The command never runs them.
    - "Yes" or "looks good" is not the word.
    - After any change request, present again with a new word.
 8. **Open** after the word, one group at a time, in dependency order.
+   - Stack mode opens as its Opening the stack subsection says instead.
    - On the base branch with one group, when `git merge-base --is-ancestor origin/<base> <base>` succeeds:
      - Run `git switch -c <branch>`.
      - The commits and any uncommitted changes come along.
@@ -259,6 +267,158 @@ The two merge rows are for the user to run. The command never runs them.
      - Never use `git reset`. `branch -f` leaves the working tree and uncommitted changes alone.
      - If anything failed, leave `<base>` as it is and say so.
 9. **Summarize** (below).
+
+## Stack mode
+
+Open one PR for each branch of a stack, with the branches as they are.
+
+- This section takes the place of steps 1 to 3, and of steps 7 and 8 as Presenting the stack and Opening the stack say.
+- Do not group commits by concern, and create or rename no branch.
+- An open PR on one branch does not stop the command. The other branches still get theirs.
+
+### Forms
+
+- `stack <branch> ...` takes the named branches.
+- `stack` with no names takes the current branch and every unmerged local branch whose tip it contains.
+
+### Finding the branches
+
+Below, `<base>` is the default branch.
+
+1. Do the Host section and the login check, and get `<base>` with the "Default branch" call.
+2. Run `git fetch`, so `origin/<base>` is the default branch as the host has it. Stop when `origin/<base>` does not exist. Note uncommitted changes (`git status --short`), which are not in any PR.
+3. Stop, naming it, when a named branch does not exist or is the default branch. With no names, stop the same way when the current branch is the default branch, and stop when no branch is checked out.
+4. List the candidates with `git for-each-ref --format="%(refname:short)" refs/heads`. The local `<base>` is never a member of a stack.
+5. List the user's merged requests with their last head commit.
+   - GitHub: `gh pr list --author "@me" --state merged --limit 30 --json number,headRefName,baseRefName,headRefOid`.
+   - GitLab: `glab mr list --author <user> --merged -F json`, fields `iid`, `source_branch`, `target_branch` and `sha`. Take `<user>` from `glab auth status`.
+6. A candidate is unmerged when both hold:
+   - `git merge-base --is-ancestor <branch> origin/<base>` fails.
+   - `git rev-parse <branch>` is not the last head commit of a merged request.
+
+A named branch that is not unmerged gets no PR. Name it as already merged.
+
+The base of a branch is the branch below it:
+
+- Take the other unmerged local branches whose tip it contains: `git merge-base --is-ancestor <other> <branch>` succeeds.
+- Of those, the base is the one with the highest `git rev-list --count origin/<base>..<other>`.
+- With none, the base is the default branch.
+- When a branch of the stack is at the same commit as another unmerged local branch, they cannot be ordered. Name both and stop.
+
+Run the "Existing request" call for every branch of the stack and every base.
+
+- A base that was not named and has no open PR is added to the stack, and so is its own base in the same way. Show each one as added.
+- A branch with an open PR gets no second PR. It is a base only, and nothing below it is added.
+- When `git rev-parse <branch>` of such a branch differs from `git rev-parse origin/<branch>`, hold back it and everything above it, and name `/jois-git:update-pr`.
+
+A PR based on the default branch that no other branch of the stack is based on is marked "any order".
+
+### Holding a branch back
+
+A branch that is held back gets no PR, and neither does any branch above it. Name each with the reason. Branches that are not above it keep their PRs.
+
+- **Unfinished:** `git log -1 --format=%s <branch>` holds the word `wip`, in any case.
+- **Secret scan:** step 4 blocks it. Scan the added lines of `git diff <base ref>...<branch>`.
+- **Unarchived work:** as below, when the user says to hold it back.
+
+Run "Finding it" of the Unarchived work section for each branch, reading it as Reading each branch says. When work is pending, ask once with AskUserQuestion, naming every such branch and its work in that one question. Offer "Include the branches" and "Hold them back, with the branches above them". With no answer, push and create nothing and stop. Stack mode never starts an archive, whatever the Unarchived work section says about asking and archiving. Show its `Left unarchived: <names>` line for an included branch and its `Not built` warning lines as that section says.
+
+### Reading each branch
+
+Then run steps 4 to 6 once for each branch that gets a PR, reading "group" as "branch". The head is the branch under its own name, and the base is the one found above.
+
+`<base ref>` is `origin/<base>` for a branch based on the default branch, and the lower branch otherwise. A branch that will be moved has its own `<base ref>`, which Moving a branch gives. Note `<tip>`, the commit id that `git rev-parse <branch>` prints, before anything changes a branch, and read every commit and file from that tip.
+
+- Commits: `git log --reverse --format="%h %s" <base ref>..<branch>`.
+- Size: `git diff --numstat <base ref>...<branch>`. Flag a branch over about 400 changed lines, and do not split it.
+- A branch that holds more than one concern still gets one PR. Say in the presentation that it mixes concerns.
+
+The shared sections (Unarchived work, PR body template, Author Verification) are written for one checked-out branch. Read them this way:
+
+- `origin/<base>..HEAD` becomes `<base ref>..<branch>`, and `origin/<base>...HEAD` becomes `<base ref>...<branch>`.
+- `HEAD` alone becomes `<branch>`, and `origin/<base>` in a commit check becomes `<base ref>`.
+- List files with `git ls-tree -r --name-only <branch>` in place of a glob.
+- Read a file with `git show <tip>:<path>`, never from the checked-out files.
+- Give `git show` the commit id, because Git Bash on Windows rewrites `feat/a:.plans/x` as a file path and the call fails.
+- A slice or change belongs to a PR when `git diff --name-only <base ref>...<branch>` touches its folder. A PR lists no slice or change that only its base holds.
+- A slice folder that git ignores as a whole is never touched by a diff. Such a slice belongs to the PR whose `<base ref>..<branch>` holds the commit its result file records.
+- A result file that git ignores is read from the worktree that has the branch checked out, when there is one (`git worktree list --porcelain`).
+- A `chat` run counts only for the branch that was checked out when it ran.
+- Offer to run missing tests only for the branch checked out here. For any other branch, ask what the user ran.
+
+### Moving a branch
+
+A branch built on a branch that has since been squash-merged still holds the merged commits. It is moved onto the default branch before its PR opens. `/jois-git:land` cannot do this, because it looks only at open PRs.
+
+A branch is marked for the move when all of these hold:
+
+- It has no PR.
+- Its base is the default branch.
+- It contains the last head commit of a merged request whose target was the default branch: `git merge-base --is-ancestor <commit> <branch>` succeeds.
+- That commit is not in the default branch: `git merge-base --is-ancestor <commit> origin/<base>` fails.
+
+Run `git fetch origin <commit>` once for such a commit that is missing locally (`git cat-file -e <commit>^{commit}` fails). `<old-base>` is that commit. With several, take the one with the highest `git rev-list --count origin/<base>..<commit>`. The branches above a marked branch move with it.
+
+Until the word, change nothing. Read the commits, size, files and evidence of the lowest marked branch from `<old-base>` to its old tip, so `<base ref>` is `<old-base>` and the merged commits are not listed again. Its PR is still based on the default branch. A branch above it reads from the old tip of the branch below.
+
+A branch is moved only when it was never pushed. Both must hold:
+
+- `git ls-remote --heads origin <branch>` prints nothing.
+- `git branch -r --contains <oldest>` lists nothing, where `<oldest>`, its oldest own commit, is the first line of `git rev-list --reverse <old-base>..<branch>` (for a branch above, the old tip below in place of `<old-base>`).
+
+Hold back a marked branch and every branch above it in these cases, and say why:
+
+- The branch was pushed. Never force-push it here. Print these commands for the user to run, and run none of them:
+  1. `git fetch`
+  2. `git rebase --onto origin/<base> <old-base> <branch>`
+  3. `git push --force-with-lease origin <branch>`
+- The working tree has uncommitted changes (`git status --short` prints a line), because a rebase needs a clean tree.
+- `git worktree list --porcelain` shows the branch checked out in another worktree. Name the worktree.
+
+### Presenting the stack
+
+This takes the place of step 7. Show everything in one message, in this order:
+
+1. A table of the PRs, lowest first, with the columns order, head, base, size and warnings.
+2. The branches held back, each with its reason.
+3. The open PRs that are reused.
+4. The branches that were added.
+5. The branches that will be moved, each with its old base and old tip.
+6. Each PR as step 7 shows it: title, base, head, body, size, warnings, whether it needs tests, and the source tags. Add the warning lines of the Unarchived work section and any uncommitted changes.
+
+Name one confirmation word for the whole stack, moves included, as step 7 says. Say: "Reply with <word> to open these PRs, or tell me what to change." Then end the turn and call no tool. Before that word, push nothing, create nothing and move no branch. After any change request, show the whole stack again with a new word. When no PR is left to open, say why and ask for no word.
+
+The body of a moved branch says so in Author Verification: `- **Moved:** the tests ran at <tested commit>, before the branch was moved onto <base>. The commits are unchanged.`
+
+### Opening the stack
+
+This takes the place of step 8, and starts only after the word. Note the current branch with `git branch --show-current`, or the commit with `git rev-parse HEAD` when none is checked out. Then take one branch at a time, the lowest first:
+
+1. Move it, when it is marked or sits above a moved branch (below).
+2. Run `git push -u origin <branch>`, with no switch.
+3. Run the "Create" call with the base, head, title and body file. Write the body file as step 8 says. On GitLab, add `--remove-source-branch=false` to each request that another one is based on.
+
+To move a branch:
+
+1. Run `git rebase --onto origin/<base> <old-base> <branch>`. For a branch above a moved one, run `git rebase --onto <new tip below> <old tip below> <branch>`.
+2. On a conflict, run `git rebase --abort`.
+3. Note the new tip with `git rev-parse <branch>`.
+4. Run `git range-diff <old-base>..<old tip> origin/<base>..<new tip>`. For a branch above, run `git range-diff <old tip below>..<old tip> <new tip below>..<new tip>`.
+5. The move is unchanged only when every pair is `=`, the number of pairs equals `git rev-list --count` of the old range and that number is at least 1.
+6. On a conflict or a changed pair, put the branch back: run `git switch --detach` when it is checked out, then `git branch -f <branch> <old tip>`. Hold back it and every branch above it, and say why.
+
+A later run cannot tell where a restored branch sat once the branch below has moved. So for such a branch, also print `git rebase --onto <branch below> <old tip below> <branch>` for the user to run before the command is run again.
+
+At the end, switch back to the branch or commit noted above. Stack mode resets no branch.
+
+### When a step fails
+
+- A refused push or a failed "Create" call opens nothing above that branch.
+- Branches that are not above it go on.
+- When the failed branch was moved, still move the branches above it, and push none of them. They then stay on top of it for the next run.
+- The summary lists the PRs opened and the branches not opened, each with its reason.
+
+A rerun continues from what is open on the host. A branch with an open PR is reused. A branch that was pushed and has no PR just gets its PR. The summary's merge-order rules apply to the whole stack: list each reused PR too, and give it "Merge, branch kept" when another PR is based on it.
 
 ## Final summary
 

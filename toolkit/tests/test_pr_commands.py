@@ -484,3 +484,188 @@ def test_write_pr_summary_points_to_land_for_the_restack():
     summary = _text("write-pr.md").split("\n## Final summary\n", 1)[1].split("\n## Guidelines\n", 1)[0]
 
     assert "`/jois-git:land` restacks it after a base PR merges" in summary
+
+
+def _verification_section(name):
+    return _text(name).split("\n## Author Verification\n", 1)[1]
+
+
+def test_both_commands_share_the_same_author_verification_section():
+    assert _verification_section("write-pr.md") == _verification_section("update-pr.md")
+
+
+def _stack_mode():
+    return _text("write-pr.md").split("\n## Stack mode\n", 1)[1].split("\n## Final summary\n", 1)[0]
+
+
+def test_stack_mode_sits_between_the_steps_and_the_final_summary():
+    text = _text("write-pr.md")
+
+    assert text.index("\n## Steps\n") < text.index("\n## Stack mode\n") < text.index("\n## Final summary\n")
+
+
+def test_stack_mode_opens_one_pr_per_branch_and_never_groups_cuts_or_renames():
+    stack = _stack_mode()
+
+    assert "Open one PR for each branch of a stack, with the branches as they are." in stack
+    assert "Do not group commits by concern, and create or rename no branch." in stack
+    assert "`stack <branch> ...` takes the named branches." in stack
+    assert "`stack` with no names takes the current branch and every unmerged local branch whose tip it contains." in stack
+    assert "A branch that holds more than one concern still gets one PR." in stack
+    assert "Say in the presentation that it mixes concerns." in stack
+    assert "when a named branch does not exist or is the default branch" in stack
+
+
+def test_stack_mode_is_offered_on_a_stacked_branch_before_the_open_pr_stop():
+    check = _step("write-pr.md", 1, 2)
+
+    assert "first see whether it contains another unmerged local branch" in check
+    assert "ask once with AskUserQuestion, and create nothing before the answer" in check
+    assert '"Keep the branches as a stack (Recommended)"' in check
+    assert "If it contains none, ask no question about a stack." in check
+    assert "With the argument `stack`, follow the Stack mode section in place of steps 1 to 3." in check
+    assert check.index("AskUserQuestion") < check.index("If it shows a PR, report it and stop.")
+
+
+def test_stack_mode_bases_each_pr_on_the_branch_below_it():
+    stack = _stack_mode()
+
+    for command in [
+        '`git for-each-ref --format="%(refname:short)" refs/heads`',
+        "`git merge-base --is-ancestor <branch> origin/<base>` fails",
+        "`git merge-base --is-ancestor <other> <branch>` succeeds",
+        "`git rev-list --count origin/<base>..<other>`",
+    ]:
+        assert command in stack
+    assert "is not the last head commit of a merged request" in stack
+    assert "The local `<base>` is never a member of a stack." in stack
+    assert "With none, the base is the default branch." in stack
+    assert "they cannot be ordered. Name both and stop." in stack
+    assert "A base that was not named and has no open PR is added to the stack" in stack
+    assert "Show each one as added." in stack
+    assert 'is marked "any order"' in stack
+
+
+def test_stack_mode_reuses_a_branch_that_has_an_open_pr():
+    stack = _stack_mode()
+
+    assert "A branch with an open PR gets no second PR. It is a base only" in stack
+    assert "differs from `git rev-parse origin/<branch>`, hold back it and everything above it" in stack
+    assert "`/jois-git:update-pr`" in stack
+    assert "An open PR on one branch does not stop the command." in stack
+
+
+def test_stack_mode_holds_back_a_branch_that_is_not_ready_and_those_above_it():
+    stack = _stack_mode()
+
+    assert "A branch that is held back gets no PR, and neither does any branch above it." in stack
+    assert "Name each with the reason." in stack
+    assert "`git log -1 --format=%s <branch>` holds the word `wip`" in stack
+    assert "**Secret scan:** step 4 blocks it." in stack
+    assert "ask once with AskUserQuestion, naming every such branch and its work" in stack
+    assert '"Hold them back, with the branches above them"' in stack
+    assert "Stack mode never starts an archive" in stack
+
+
+def test_stack_mode_reads_the_evidence_from_each_branch():
+    stack = _stack_mode()
+
+    for rule in [
+        "read every commit and file from that tip",
+        "`origin/<base>..HEAD` becomes `<base ref>..<branch>`",
+        "`git ls-tree -r --name-only <branch>`",
+        "`git show <tip>:<path>`, never from the checked-out files",
+        "Git Bash on Windows rewrites `feat/a:.plans/x` as a file path",
+        "when `git diff --name-only <base ref>...<branch>` touches its folder",
+        "A PR lists no slice or change that only its base holds.",
+        "A result file that git ignores is read from the worktree that has the branch checked out",
+        "Note `<tip>`, the commit id that `git rev-parse <branch>` prints, before anything changes a branch",
+    ]:
+        assert rule in stack
+
+
+def test_stack_mode_attributes_a_wholly_ignored_slice_folder_by_its_recorded_commit():
+    assert (
+        "A slice folder that git ignores as a whole is never touched by a diff. "
+        "Such a slice belongs to the PR whose `<base ref>..<branch>` holds the commit its result file records."
+    ) in _stack_mode()
+
+
+def _stack_part(heading):
+    return _stack_mode().split(f"\n### {heading}\n", 1)[1].split("\n### ", 1)[0]
+
+
+def test_one_word_opens_the_whole_stack_and_nothing_happens_before_it():
+    presenting = _stack_part("Presenting the stack")
+
+    assert "Show everything in one message" in presenting
+    assert "columns order, head, base, size and warnings" in presenting
+    assert "Name one confirmation word for the whole stack, moves included" in presenting
+    assert "Before that word, push nothing, create nothing and move no branch." in presenting
+    assert "show the whole stack again with a new word" in presenting
+
+
+def test_stack_mode_pushes_and_creates_lowest_first_without_a_switch():
+    opening = _stack_part("Opening the stack")
+
+    assert "starts only after the word" in opening
+    assert "one branch at a time, the lowest first" in opening
+    assert "`git push -u origin <branch>`, with no switch" in opening
+    assert 'the "Create" call' in opening
+    assert "`--remove-source-branch=false` to each request that another one is based on" in opening
+
+
+def test_an_unpublished_branch_is_marked_read_and_moved_only_when_never_pushed():
+    moving = _stack_part("Moving a branch")
+
+    assert "whose target was the default branch" in moving
+    assert "`git merge-base --is-ancestor <commit> origin/<base>` fails" in moving
+    assert "`git fetch origin <commit>` once" in moving
+    assert "`git ls-remote --heads origin <branch>` prints nothing" in moving
+    assert "`git branch -r --contains <oldest>` lists nothing" in moving
+    assert "Never force-push it here." in moving
+    assert "`git push --force-with-lease origin <branch>`" in moving
+    assert "the branch checked out in another worktree. Name the worktree." in moving
+    assert "because a rebase needs a clean tree" in moving
+
+
+def test_a_move_that_is_not_unchanged_restores_the_old_tip():
+    opening = _stack_part("Opening the stack")
+
+    assert "`git rebase --onto origin/<base> <old-base> <branch>`" in opening
+    assert "`git rebase --abort`" in opening
+    assert "every pair is `=`" in opening
+    assert "that number is at least 1" in opening
+    assert "`git branch -f <branch> <old tip>`" in opening
+
+
+def test_a_moved_branch_body_says_the_tests_ran_before_the_move():
+    presenting = _stack_part("Presenting the stack")
+
+    assert "before the branch was moved onto <base>. The commits are unchanged." in presenting
+
+
+def test_a_failed_step_stops_the_stack_above_it_and_a_rerun_continues():
+    failing = _stack_part("When a step fails")
+
+    assert "opens nothing above that branch" in failing
+    assert "Branches that are not above it go on." in failing
+    assert "lists the PRs opened and the branches not opened" in failing
+    assert "A branch with an open PR is reused." in failing
+    assert "A branch that was pushed and has no PR just gets its PR." in failing
+
+
+def test_the_grouping_and_opening_steps_exempt_stack_mode():
+    assert "Not in stack mode, which keeps one PR per branch." in _step("write-pr.md", 3, 4)
+    assert "Stack mode opens as its Opening the stack subsection says instead." in _step("write-pr.md", 8, 9)
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        "git for-each-ref:*", "git rev-list:*", "git ls-tree:*", "git show:*", "git worktree list:*",
+        "git rebase:*", "git range-diff:*", "git cat-file:*",
+    ],
+)
+def test_write_pr_allows_the_git_commands_of_stack_mode(entry):
+    assert entry in _allowed_tools("write-pr.md")
