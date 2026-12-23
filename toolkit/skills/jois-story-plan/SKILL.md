@@ -148,7 +148,7 @@ Notes marked `Status: finished` belong to a finished slice. Use their decisions 
 When unfinished work exists, say what you found and go on from the last finished step:
 
 - **Notes only:** go on with "Find the design".
-- **A brief and no complete draft:** dispatch `slice-reader` again for the outline, with a current `brief.md` among its sources, and ask only what the notes do not settle.
+- **A brief and no complete draft:** when the brief is current, read only its `## Report` section and do not run the reader again. Ask at the checkpoint only the open decisions that the notes do not settle. When they settle all of them, the checkpoint is done: go on with "Draft the slice". When the brief has no such section, dispatch `slice-reader` again.
 - **A complete draft** (`slice.json`, document, `tasks.md`): check the brief, then dispatch `slice-drafter` to account for every note and return its report, which holds the summary you need, and go on with "Check, show, confirm". Even when the stored slice already compares as `match`, ask the question again unless this conversation holds the user's yes.
 
 **Is the brief current?** The top of `brief.md` records a hash of each story and the commit read; read only that. Compute the hashes with the command below and the commit with `git rev-parse HEAD`. When either differs, or a `[design]` note comes after the last `[plan]` note (design ran again), the reader runs again before the brief is used.

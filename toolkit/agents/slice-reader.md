@@ -65,6 +65,7 @@ Write `brief.md` in the working folder. It holds every fact the drafter needs, a
 - the proposed tables, when the slice stores data
 - the record for staleness, as "The staleness record" says
 - every file you read
+- last, a section `## Report` with parts 1 to 4 of your report, word for word, so a resumed run can show the outline without you
 
 ## The staleness record
 
