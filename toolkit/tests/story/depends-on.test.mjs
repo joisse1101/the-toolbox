@@ -16,9 +16,10 @@ const { readDiagrams, formatDiagrams } = await plan.load('read-diagrams.mjs');
 const withLine = (document, line) => document.replace('**Stories**', `${line}\n\n**Stories**`);
 const filesWith = (line) => fixtureFiles().map((f) => (f.name === 'UC-streaks.md' ? { name: f.name, content: withLine(f.content, line) } : f));
 
-// Another slice of the data folder: its document holds only a header, or it is archived and has no document.
-function putSlice(dataDir, backlog, slice, { line, archived = false } = {}) {
-  const dir = path.join(slicesPath(dataDir, backlog), slice);
+// Another slice of the data folder: its document holds only a header, or it is archived and has no document. A moved one
+// sits in slices/archived/.
+function putSlice(dataDir, backlog, slice, { line, archived = false, moved = false } = {}) {
+  const dir = path.join(slicesPath(dataDir, backlog), ...(moved ? ['archived'] : []), slice);
   fs.mkdirSync(dir, { recursive: true });
   if (archived) fs.writeFileSync(path.join(dir, 'ARCHIVED.md'), '# Archived\n');
   else fs.writeFileSync(path.join(dir, `UC-${slice}.md`), `# UC-${slice}\n\n${line ? `${line}\n\n` : ''}## Description\nMock.\n`);
@@ -65,6 +66,29 @@ test('write: a slice of the same backlog and one of another backlog are accepted
 test('write: an archived slice without its document counts as a slice', async () => {
   const dataDir = setup();
   putSlice(dataDir, 'sample', 'accounts', { archived: true });
+  const r = await checkDiagram(input(dataDir, 'Depends on: accounts'));
+  assert.equal(r.ok, true, r.errors?.join('\n'));
+});
+
+test('write: a moved slice of this backlog and one of another count as slices', async () => {
+  const dataDir = setup();
+  otherBacklog(dataDir);
+  putSlice(dataDir, 'sample', 'accounts', { archived: true, moved: true });
+  putSlice(dataDir, 'mock-billing', 'invoices', { archived: true, moved: true });
+  const r = await writeDiagram(input(dataDir, 'Depends on: accounts, mock-billing/invoices'));
+  assert.equal(r.ok, true, r.errors?.join('\n'));
+});
+
+test('write: "archived" is no slice that a line can name', async () => {
+  const dataDir = setup();
+  putSlice(dataDir, 'sample', 'accounts', { archived: true, moved: true });
+  await assertRefused(dataDir, 'Depends on: archived', /names "archived", which is not a slice/);
+});
+
+test('write: a named slice with two copies is still a known name', async () => {
+  const dataDir = setup();
+  putSlice(dataDir, 'sample', 'accounts', { archived: true });
+  putSlice(dataDir, 'sample', 'accounts', { archived: true, moved: true });
   const r = await checkDiagram(input(dataDir, 'Depends on: accounts'));
   assert.equal(r.ok, true, r.errors?.join('\n'));
 });

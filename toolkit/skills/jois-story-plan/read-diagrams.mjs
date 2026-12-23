@@ -1,5 +1,5 @@
-// How the jois-story-plan skill reads slices. A slice is the folder <data folder>/<backlog>/slices/<slice>/ (see
-// references/diagram-conventions.md). Reading compares the slice's source.json with the backlog as it is now: a story whose ID
+// How the jois-story-plan skill reads slices. A slice is the folder <data folder>/<backlog>/slices/<slice>/, or
+// slices/archived/<slice>/ once it is archived (see slice-folders.mjs and references/diagram-conventions.md). Reading compares the slice's source.json with the backlog as it is now: a story whose ID
 // shifted is found again by Title and its ID is repaired in source.json and in the specification's generated story list; a
 // changed, missing or new story makes the slice stale and is only reported, and so does a specification with no "## Data model"
 // heading (the `format:` reason, shown as `STALE (format)` in the list); nothing is changed because of it. A diagram or the specification's prose is never
@@ -34,8 +34,9 @@ import { parseDesigns, resolveCanvas } from './lib/skill-support/design-index.mj
 
 import { backlogDir, backlogFile, slicesDir } from './lib/storage/backlog-paths.mjs';
 import { GUIDELINES_DIR, shown } from './lib/skill-support/paths.mjs';
+import { SLICE_NAME, slicePath, listSlices } from './slice-folders.mjs';
 
-export const SLICE_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export { SLICE_NAME, slicePath, listSlices };
 export const SOURCE_FILE = 'source.json';
 const TASKS_FILE = 'tasks.md';
 const DESIGNS_FILE = 'designs.json';
@@ -71,16 +72,6 @@ export function loadStories({ dataDir = dataDirOrThrow(), name }) {
   }
   return { ...f, stories: loadBacklog(csv, { initials: initialsOf(dataDir, f.file) }).stories };
 }
-
-// The slice folders of a backlog, and the path of one slice (null when the name is not a slug).
-export function listSlices(dir) {
-  try {
-    return fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && SLICE_NAME.test(e.name)).map((e) => e.name).sort();
-  } catch {
-    return [];
-  }
-}
-export const slicePath = (dir, slice) => (SLICE_NAME.test(slice ?? '') ? path.join(dir, slice) : null);
 
 // { files: { name: text } for every file of a slice folder except source.json, source: parsed source.json or null, sourceError }.
 export function readSliceFolder(sliceDir) {
@@ -265,12 +256,18 @@ function readOne({ sliceDir, slice, base, stories, dataDir, withFiles }) {
 export function readDiagrams({ dataDir = dataDirOrThrow(), name, slice }) {
   const r = loadStories({ dataDir, name });
   if (!r.ok) return r;
-  const names = slice === undefined ? listSlices(r.dir) : [slice];
   if (slice !== undefined) {
-    const sliceDir = slicePath(r.dir, slice);
-    if (!sliceDir || !fs.existsSync(sliceDir)) return { ok: false, errors: [`There is no slice "${slice}" in ${r.base}/slices. Slices: ${listSlices(r.dir).join(', ') || 'none yet'}.`] };
+    const found = slicePath(r.dir, slice);
+    if (found?.error) return { ok: false, errors: [found.error] };
+    if (!found || !fs.existsSync(found.dir)) return { ok: false, errors: [`There is no slice "${slice}" in ${r.base}/slices. Slices: ${listSlices(r.dir).join(', ') || 'none yet'}.`] };
   }
-  const slices = names.map((s) => readOne({ sliceDir: path.join(r.dir, s), slice: s, base: r.base, stories: r.stories, dataDir, withFiles: slice !== undefined }));
+  const names = slice === undefined ? listSlices(r.dir) : [slice];
+  const slices = names.map((s) => {
+    const { dir, error } = slicePath(r.dir, s);
+    // One slice with two copies is reported in its own line, so that the rest of the list is still read.
+    if (error) return { slice: s, error };
+    return readOne({ sliceDir: dir, slice: s, base: r.base, stories: r.stories, dataDir, withFiles: slice !== undefined });
+  });
   return { ok: true, file: r.file, base: r.base, slices };
 }
 

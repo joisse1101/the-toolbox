@@ -10,9 +10,9 @@ Tests use mock repos and mock slices in temp folders, never a real data folder.
 
 ## 2. Finding a slice in both places
 
-- [ ] 2.1 Add `toolkit/skills/jois-story-plan/slice-folders.mjs` with the reserved name, the lookup (existing folder, open path for a new slice, error when both exist) and the list without `archived`. Make `read-diagrams.mjs` take `slicePath` and `listSlices` from it, and handle the two-copies error in `read-diagrams.mjs`, `read-slice-terms.mjs`, `remove-working-files.mjs` and `write-diagram.mjs`. Verify: a new `toolkit/tests/story/slice-folders.test.mjs` covers open, archived, both, neither and the list
-- [ ] 2.2 Make the slice writer refuse the name `archived`, and let its `Depends on:` check know slices in both places. Verify: `node --test toolkit/tests/story/depends-on.test.mjs toolkit/tests/story/write-diagram-draft.test.mjs` with new cases
-- [ ] 2.3 Make `read-slice-queue.mjs` accept both paths on every branch it reads and in the working folder. Verify: new cases in `toolkit/tests/story/read-slice-queue-states.test.mjs` for a moved slice on the default branch, a record moved only on the build branch, and a need on a moved slice
+- [x] 2.1 Add `toolkit/skills/jois-story-plan/slice-folders.mjs` with the reserved name, the lookup (existing folder, open path for a new slice, error when both exist) and the list without `archived`. Make `read-diagrams.mjs` take `slicePath` and `listSlices` from it, and handle the two-copies error in `read-diagrams.mjs`, `read-slice-terms.mjs`, `remove-working-files.mjs` and `write-diagram.mjs`. Verify: a new `toolkit/tests/story/slice-folders.test.mjs` covers open, archived, both, neither and the list
+- [x] 2.2 Make the slice writer refuse the name `archived`, and let its `Depends on:` check know slices in both places. Verify: `node --test toolkit/tests/story/depends-on.test.mjs toolkit/tests/story/write-diagram-draft.test.mjs` with new cases
+- [x] 2.3 Make `read-slice-queue.mjs` accept both paths on every branch it reads and in the working folder. Verify: new cases in `toolkit/tests/story/read-slice-queue-states.test.mjs` for a moved slice on the default branch, a record moved only on the build branch, and a need on a moved slice
 
 ## 3. Moving a slice
 

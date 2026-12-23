@@ -70,9 +70,15 @@ function readSliceNeeds(dataDir) {
   for (const backlog of listBacklogs(dataDir)) {
     const root = slicesDir(dataDir, backlog);
     for (const slice of listSlices(root)) {
-      const document = path.join(root, slice, `UC-${slice}.md`);
+      const { dir, error } = slicePath(root, slice);
+      // Two copies: the name is known, and its needs are left out because neither document is the one to read.
+      if (error) {
+        needs.set(`${backlog}/${slice}`, []);
+        continue;
+      }
+      const document = path.join(dir, `UC-${slice}.md`);
       if (fs.existsSync(document)) needs.set(`${backlog}/${slice}`, readDependsOn(fs.readFileSync(document, 'utf8')) ?? []);
-      else if (fs.existsSync(path.join(root, slice, ARCHIVED_FILE))) needs.set(`${backlog}/${slice}`, []);
+      else if (fs.existsSync(path.join(dir, ARCHIVED_FILE))) needs.set(`${backlog}/${slice}`, []);
     }
   }
   return needs;
@@ -134,8 +140,10 @@ async function prepare({ dataDir = dataDirOrThrow(), guidelinesDir = GUIDELINES_
   const loaded = loadStories({ dataDir, name });
   if (!loaded.ok) return loaded;
   const errors = [];
-  const sliceDir = slicePath(loaded.dir, slice);
-  if (!sliceDir || path.dirname(sliceDir) !== loaded.dir) return { ok: false, errors: [`The slice name "${slice}" must be a lowercase slug (letters, digits and hyphens); nothing outside ${loaded.base}/slices can be written.`] };
+  const found = slicePath(loaded.dir, slice);
+  if (!found) return { ok: false, errors: [`The slice name "${slice}" must be a lowercase slug (letters, digits and hyphens); nothing outside ${loaded.base}/slices can be written.`] };
+  if (found.error) return { ok: false, errors: [found.error] };
+  const sliceDir = found.dir;
 
   const cleaned = cleanScope(rawScope);
   if (cleaned.error) return { ok: false, errors: [cleaned.error] };
@@ -277,7 +285,7 @@ export async function writeDiagram(input) {
     ...carried.reset.map((t) => `\nreset: task ${t.id} "${t.title}" was ticked and is unticked again because a criterion it names changed`),
     ...carried.dropped.map((t) => `\ndropped: task ${t.id} "${t.title}" was ticked and is no longer in ${TASKS_FILE}`),
   ].join('');
-  return { ok: true, changed: true, written, leftover, reset: carried.reset, dropped: carried.dropped, pruned, slice, base: loaded.base, text: `Wrote the slice "${slice}" to ${loaded.base}/slices/${slice}/ (${written.join(', ')}); ${Object.keys(files).length} files and ${SOURCE_FILE}.${note}${prunedNote}${taskLines}` };
+  return { ok: true, changed: true, written, leftover, reset: carried.reset, dropped: carried.dropped, pruned, slice, base: loaded.base, text: `Wrote the slice "${slice}" to ${loaded.base}/slices/${path.relative(loaded.dir, sliceDir).replace(/\\/g, '/')}/ (${written.join(', ')}); ${Object.keys(files).length} files and ${SOURCE_FILE}.${note}${prunedNote}${taskLines}` };
 }
 
 // The slice sent as JSON on standard input.

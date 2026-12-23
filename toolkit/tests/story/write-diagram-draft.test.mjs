@@ -110,3 +110,32 @@ test('refuses a draft folder that does not exist and a --draft with no folder', 
   assert.equal(noValue.status, 2);
   assert.match(noValue.stderr, /Usage: .*--draft <folder>/);
 });
+
+test('refuses the slice name "archived" as reserved, with and without --check, and writes nothing', () => {
+  const files = fixtureFiles().map((f) => (f.name === 'UC-streaks.md' ? { ...f, name: 'UC-archived.md' } : f));
+  const p = draftProject({ sliceJson: { ...SLICE_JSON, slice: 'archived' }, files });
+
+  for (const flags of [[], ['--check']]) {
+    const r = write(p, ['--draft', DRAFT, ...flags]);
+
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /The slice name "archived" is reserved/);
+    assert.equal(fs.existsSync(p.sliceRoot), false);
+  }
+});
+
+test('refuses a slice that has a folder in both places, naming both, and writes nothing', () => {
+  const p = draftProject();
+  const moved = path.join(p.sliceRoot, 'archived', 'streaks');
+  fs.mkdirSync(p.sliceDir, { recursive: true });
+  fs.mkdirSync(moved, { recursive: true });
+  fs.writeFileSync(path.join(p.sliceDir, 'tasks.md'), '# Tasks\n');
+  fs.writeFileSync(path.join(moved, 'ARCHIVED.md'), '# Archived\n');
+
+  const r = write(p, ['--draft', DRAFT]);
+
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /has a folder in both places/);
+  assert.ok(r.stderr.includes(path.join('slices', 'streaks')) && r.stderr.includes(path.join('slices', 'archived', 'streaks')), r.stderr);
+  assert.deepEqual([fs.readdirSync(p.sliceDir), fs.readdirSync(moved)], [['tasks.md'], ['ARCHIVED.md']]);
+});

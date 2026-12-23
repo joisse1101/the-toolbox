@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import path from 'node:path';
 import { git, write, commit, dir, tasks, record, archive, onBranch, repo, shared, buildWorktree, working, read, slice, names } from './helpers/slice-queue-repo.mjs';
 
@@ -151,4 +152,108 @@ test('uncommitted edits in the build worktree put that slice first, and it is no
   assert.equal(slice(result, 'export').uncommittedInBuildWorktree, true);
   assert.deepEqual(result.buildWorktree.uncommitted, ['src/half.ts']);
   assert.deepEqual(names(result), ['export', 'catalogue']);
+});
+
+// Moves a slice's folder to slices/archived/ on the current branch and commits.
+function move(root, name) {
+  fs.mkdirSync(path.join(root, dir('archived')), { recursive: true });
+  git(root, 'mv', dir(name), dir(`archived/${name}`));
+  commit(root, `docs(wiki): move habits/${name}`);
+}
+
+test('a slice moved to the archived folder on the default branch is merged', () => {
+  const root = repo();
+  archive(root, 'catalogue');
+  move(root, 'catalogue');
+
+  const result = read(root, { names: ['habits'] });
+
+  assert.deepEqual(result.errors, []);
+  assert.equal(slice(result, 'catalogue').state, 'merged');
+  assert.deepEqual(result.slices.map((s) => s.slice).sort(), ['catalogue', 'export', 'search']);
+  assert.deepEqual(names(result), ['export', 'search']);
+});
+
+test('a record moved only on the build branch is one slice, ready on that branch', () => {
+  const root = repo('catalogue');
+  git(root, 'switch', '-q', 'feat/catalogue');
+  move(root, 'catalogue');
+  git(root, 'switch', '-q', 'main');
+
+  const result = read(root, { names: ['habits'] });
+
+  assert.deepEqual(result.errors, []);
+  assert.equal(slice(result, 'catalogue').state, 'ready');
+  assert.equal(slice(result, 'catalogue').branch, 'feat/catalogue');
+  assert.deepEqual(slice(result, 'catalogue').ready.validation, { run: 'full', claims: '3 met, 0 not met, 0 could not test' });
+  assert.equal(slice(result, 'search').startFrom, 'feat/catalogue');
+  assert.equal(result.slices.length, 3);
+});
+
+test('a need on a moved slice is met', () => {
+  const root = repo();
+  archive(root, 'catalogue');
+  move(root, 'catalogue');
+
+  const result = read(root, { names: ['habits/search'] });
+
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(slice(result, 'search').needs.names, ['habits/catalogue']);
+  assert.equal(slice(result, 'search').state, 'can start');
+  assert.deepEqual(names(result), ['search']);
+});
+
+test('a branch that holds a slice in both places is an error that names both paths', () => {
+  const root = repo('catalogue');
+  onBranch(root, 'mock-work', { [`${dir('archived/search')}/ARCHIVED.md`]: record('0'.repeat(40)) });
+
+  const result = read(root, { names: ['habits'] });
+
+  assert.deepEqual(result.errors.map((e) => e.kind), ['two-copies']);
+  assert.ok(result.errors[0].message.includes(`${dir('search')} and ${dir('archived/search')}, on: mock-work.`), result.errors[0].message);
+  assert.equal(slice(result, 'search').state, 'blocked');
+  assert.deepEqual(result.order, []);
+});
+
+test('two copies of a slice that was not asked for are a warning, and the order is still given', () => {
+  const root = repo('catalogue');
+  onBranch(root, 'mock-work', { [`${dir('archived/search')}/ARCHIVED.md`]: record('0'.repeat(40)) });
+
+  const result = read(root, { names: ['habits/export'] });
+
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.warnings.length, 1);
+  assert.ok(result.warnings[0].includes(`${dir('search')} and ${dir('archived/search')}, on: mock-work.`), result.warnings[0]);
+  assert.deepEqual(names(result), ['export']);
+});
+
+test('two copies of a needed slice are an error, also when the need is ready', () => {
+  const root = repo('catalogue');
+  onBranch(root, 'mock-work', { [`${dir('archived/catalogue')}/ARCHIVED.md`]: record('0'.repeat(40)) });
+
+  const result = read(root, { names: ['habits/search'] });
+
+  assert.deepEqual(result.errors.map((e) => e.kind), ['two-copies']);
+  assert.deepEqual(result.order, []);
+});
+
+test('two copies on the default branch are not read as merged', () => {
+  const root = repo();
+  write(root, `${dir('archived/catalogue')}/ARCHIVED.md`, record('0'.repeat(40)));
+  commit(root, 'docs: a bad merge');
+
+  const result = read(root, { names: ['habits/catalogue'] });
+
+  assert.deepEqual(result.errors.map((e) => e.kind), ['two-copies']);
+  assert.equal(slice(result, 'catalogue').state, 'blocked');
+});
+
+test('two copies in the working folder are an error', () => {
+  const root = repo();
+  write(root, `${dir('archived/export')}/ARCHIVED.md`, record('0'.repeat(40)));
+
+  const result = read(root, { names: ['habits'] });
+
+  assert.deepEqual(result.errors.map((e) => e.kind), ['two-copies']);
+  assert.match(result.errors[0].message, /on: the working folder\./);
 });

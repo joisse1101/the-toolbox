@@ -46,6 +46,14 @@ When a slice has a folder in both places, a script SHALL change nothing, name bo
 - **WHEN** `slices/streaks/` and `slices/archived/streaks/` both exist and the move script runs for `streaks`
 - **THEN** it moves nothing and names both paths
 
+#### Scenario: Leftover folder after a pull
+- **WHEN** git moved a slice to `slices/archived/streaks/` and `slices/streaks/` still holds only local files, with no `source.json`, `tasks.md` or `ARCHIVED.md`
+- **THEN** the leftover folder is not a copy, and the slice is found in `slices/archived/streaks/`
+
+#### Scenario: Two copies on an unrelated branch
+- **WHEN** a slice that the user did not ask for has both folders on some branch and the slice queue is read
+- **THEN** the queue warns, names both paths and still orders the slices asked for
+
 ### Requirement: The name archived is reserved
 The slice writer SHALL refuse a slice named `archived` and say that the name is reserved.
 

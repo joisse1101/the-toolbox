@@ -52,9 +52,10 @@ const filesInside = (sliceDir, rel) => fs.readdirSync(path.join(sliceDir, rel), 
 function findSlice({ dataDir, name, slice }) {
   const f = diagramsFolder({ dataDir, name });
   if (!f.ok) return f;
-  const sliceDir = slicePath(f.dir, slice);
-  if (!sliceDir) return { ok: false, errors: [`The slice name "${slice}" must be a lowercase slug (letters, digits and hyphens).`] };
-  return { ok: true, base: f.base, sliceDir };
+  const found = slicePath(f.dir, slice);
+  if (!found) return { ok: false, errors: [`The slice name "${slice}" must be a lowercase slug (letters, digits and hyphens).`] };
+  if (found.error) return { ok: false, errors: [found.error] };
+  return { ok: true, base: f.base, sliceDir: found.dir };
 }
 
 // The slice's backup folder inside git's common folder, or null when the slice folder is in no git repository.
