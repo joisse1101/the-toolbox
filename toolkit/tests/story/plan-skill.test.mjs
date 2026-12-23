@@ -13,21 +13,33 @@ const storyChanges = fs.readFileSync(new URL('../../../viewer/shared/guidelines/
 test('the skill is named jois-story-plan, versioned, and allows only its seven scripts, the init script and the file tools', () => {
   const meta = frontmatter(skill);
   assert.equal(meta.name, 'jois-story-plan');
-  assert.match(body, /metadata:\n  version: "1\.21\.0"\n  last_updated: "2026-12-22"/);
+  assert.match(body, /metadata:\n  version: "1\.22\.0"\n  last_updated: "2026-12-23"/);
   assert.deepEqual(meta['allowed-tools'].split(/,\s*/).sort(), [
-    'Artifact', 'AskUserQuestion', 'Bash(git add *slices*)', 'Bash(git branch --show-current:*)', 'Bash(git check-ignore:*)', 'Bash(git commit:*)', 'Bash(git rev-parse:*)', 'Bash(git switch -c:*)', 'Bash(node *bundle-artboard.mjs*)', 'Bash(node *check-design-index.mjs*)', 'Bash(node *init-plans.mjs*)', 'Bash(node *read-context-map.mjs*)', 'Bash(node *read-diagrams.mjs*)', 'Bash(node *write-context-map.mjs*)', 'Bash(node *write-diagram.mjs*)', 'Bash(node *write-freeze.mjs*)', 'Glob', 'Grep', 'Read', 'Skill', 'mcp__claude-artifacts__read_file',
+    'Artifact', 'AskUserQuestion', 'Bash(cp *.scratch/artifacts/*)', 'Bash(cp *designs/*)', 'Bash(git add *slices*)', 'Bash(git branch --show-current:*)', 'Bash(git check-ignore:*)', 'Bash(git commit:*)', 'Bash(git rev-parse:*)', 'Bash(git switch -c:*)', 'Bash(mkdir -p *.scratch/artifacts*)', 'Bash(mkdir -p *designs*)', 'Bash(node *bundle-artboard.mjs*)', 'Bash(node *check-design-index.mjs*)', 'Bash(node *init-plans.mjs*)', 'Bash(node *read-context-map.mjs*)', 'Bash(node *read-diagrams.mjs*)', 'Bash(node *write-context-map.mjs*)', 'Bash(node *write-diagram.mjs*)', 'Bash(node *write-freeze.mjs*)', 'Glob', 'Grep', 'Read', 'Skill', 'Write', 'mcp__claude-artifacts__list_files', 'mcp__claude-artifacts__read_file',
   ]);
 });
 
-test('the design copies step names both read tools, saves no copy with only the replacement tool, and reports a missing tool only with neither', () => {
-  const meta = frontmatter(skill);
-  assert.ok(meta['allowed-tools'].split(/,\s*/).includes('mcp__claude-artifacts__read_file'), 'the replacement read tool is allowed');
+test('the design copies step saves copies with either tool set: download first, write without the wrapper tag second, and reports a missing tool only with neither', () => {
   const step = /## Save the design copies([\s\S]*?)\n## Verify before the freeze/.exec(body)[1];
   assert.match(step, /With the `Artifact` tool, read each stem/);
-  assert.match(step, /`mcp__claude-artifacts__read_file` with the canvas link \(without any `#artboard-\.\.\.` part\) as `slug`/);
-  assert.match(step, /only `mcp__claude-artifacts__read_file`[\s\S]*saves no copy/);
-  assert.match(step, /A session with neither tool cannot read a board/);
+  assert.match(step, /use the replacement tools[\s\S]*with the canvas link \(without any `#artboard-\.\.\.` part\) as `slug`/);
+  assert.match(step, /`mcp__claude-artifacts__list_files`[\s\S]*`mcp__claude-artifacts__read_file` with the same `slug` and `paths`/);
+  assert.match(step, /`cp "<printed path>" \.scratch\/artifacts\/<name>`[\s\S]*`<stem>\.dc\.html`[\s\S]*`bundle\.css`/);
+  assert.match(step, /refused[\s\S]*saves no file[\s\S]*`Write` tool[\s\S]*never the tag/);
+  assert.match(step, /copy each board file of step 1, downloaded or written, with `cp \.scratch\/artifacts\/<stem>\.dc\.html <slice folder>\/designs\/<stem>\.dc\.html`/);
+  assert.match(step, /save the copies of the others, report that artboard with the reason and carry on/);
+  assert.match(step, /A session with neither the `Artifact` tool nor `mcp__claude-artifacts__read_file` cannot read a board/);
   assert.match(step, /Report a missing tool only when the session has neither/);
+  assert.doesNotMatch(body, /saves no copy|has no [Ww]rite tool|no write tool/);
+});
+
+test('the question names the artboards the yes will copy and the end of the run lists copies saved and missed, only with Design lines', () => {
+  const question = /## Check, show, confirm([\s\S]*?)\n## Write and read back/.exec(body)[1];
+  assert.match(question, /When a task has a `Design:` line, also name in that reply each artboard the yes will copy into the slice's `designs\/` folder/);
+  assert.match(question, /With no `Design` line, say nothing about design copies/);
+  const close = /\*\*Close the run\.\*\*([\s\S]*)$/.exec(body)[1];
+  assert.match(close, /When the slice's tasks have `Design` lines[\s\S]*lists each copy saved, by path, and each artboard with no copy, with its reason/);
+  assert.match(close, /With no `Design` line, it says nothing about design copies/);
 });
 
 test('every script the skill names exists in the skill folder, and none of its own scripts imports outside it', () => {
