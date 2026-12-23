@@ -8,9 +8,9 @@
 
 ## 2. Archive in one step
 
-- [ ] 2.1 In `toolkit/commands/jois-code/archive.md`, add `## Scope`, `## Decisions made without review` and the validation commands to `ARCHIVED.md`; delete with the script after the record is read back, in the unchanged rerun too; stage the tracked deletions; name the restore command on a reduced slice and on a rejected commit; remove the cleanup mode from the description, Modes, Rules and body, and bump the version. Update `toolkit/tests/test_archive_command.py` and verify it passes.
-- [ ] 2.2 Change the cleanup wording in `apply.md` and `validate.md` to say archive removes the files. Verify that `toolkit/tests/test_validate_command.py` passes.
-- [ ] 2.3 Docs task: modified `wiki/user-guide/viewer/User-Flows.md`, `wiki/user-guide/viewer/Story-Skills.md` and `wiki/contributing/toolkit/Task-Agent.md`. Verify with `python scripts/check_docs.py`.
+- [x] 2.1 In `toolkit/commands/jois-code/archive.md`, add `## Scope`, `## Decisions made without review` and the validation commands to `ARCHIVED.md`; delete with the script after the record is read back, in the unchanged rerun too; stage the tracked deletions; name the restore command on a reduced slice and on a rejected commit; remove the cleanup mode from the description, Modes, Rules and body, and bump the version. Update `toolkit/tests/test_archive_command.py` and verify it passes.
+- [x] 2.2 Change the cleanup wording in `apply.md` and `validate.md` to say archive removes the files. Verify that `toolkit/tests/test_validate_command.py` passes.
+- [x] 2.3 Docs task: modified `wiki/user-guide/viewer/User-Flows.md`, `wiki/user-guide/viewer/Story-Skills.md` and `wiki/contributing/toolkit/Task-Agent.md`. Verify with `python scripts/check_docs.py`.
 
 ## 3. PR commands, run, triage and land
 

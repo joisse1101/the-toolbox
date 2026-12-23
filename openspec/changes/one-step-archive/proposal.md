@@ -54,3 +54,4 @@ Wiki pages:
 - modified `wiki/contributing/toolkit/Command-Details.md`
 - modified `wiki/contributing/toolkit/Task-Agent.md`
 - modified `wiki/contributing/viewer/architecture/Data-Folder.md`
+- modified `wiki/contributing/viewer/architecture/Story-Skills-Internals.md`
