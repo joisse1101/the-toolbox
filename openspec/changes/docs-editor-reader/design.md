@@ -90,3 +90,60 @@ The answers are written into this file under "Experiment results". A failed answ
 - [Uppercase HTML such as `<BR>` is highlighted as a placeholder] → Accepted, because it is rare and does no harm in a reader.
 - [Two new dependencies bring many small packages] → They run only in the browser, and the lockfile pins them.
 - [Polling reads a half-written file] → The next read, 3 seconds later, corrects it.
+
+## Experiment results
+
+All four questions have a positive answer, on the condition that Pandoc is not run with its default reader. The tests used Pandoc 3.9 (from `pypandoc_binary` 1.17) and LibreOffice 25.2.7.2 on Windows, on made-up reports. What the viewer's own renderer does with the edge cases below is assumed from how `remark` works and was not tested.
+
+### 1. Reader options that keep the placeholders
+
+Use this command:
+
+```
+pandoc report.md -f markdown-raw_html-native_divs-native_spans-tex_math_dollars-yaml_metadata_block -t docx -o report.docx
+```
+
+It kept `<DEV1>`-style placeholders in sentences, headings, nested lists, numbered lists, task lists, table cells, quotes and alone on a line. A tag alone on a line did not swallow the Markdown below it.
+
+| Reader | Result on the main report (32 placeholders) |
+| --- | --- |
+| `markdown` (default) | 13 found, most named ones dropped as HTML |
+| `markdown-raw_html` | all 32, in order |
+| `gfm` | 19 found |
+| `gfm-raw_html` | accepted without error, but still 19 |
+
+`-raw_html` alone is not enough for every name. It lost `<DIV>` and `<SPAN>x</SPAN>` until `native_divs` and `native_spans` were also off. `tex_math_dollars` turned `$<MATH>$` into an equation, and a YAML block at the top dropped its `owner: <HIDDEN>` line until `yaml_metadata_block` was off.
+
+Tables survived, and task lists kept their two checkbox symbols. A single line break became a space. The Markdown reader also differs from GitHub-style Markdown: without a blank line before them, a list, a heading or a quote stays part of the paragraph above. Adding `+lists_without_preceding_blankline-blank_before_header-blank_before_blockquote` fixed that in the test, and `-smart` kept quotes and `--` as typed. These extra options are not needed to keep placeholders.
+
+The "Pandoc with its default settings" decision above therefore has to allow reader options. Custom script rules and a Word template are still not needed.
+
+### 2. Order and number in the Word file
+
+The Word file matched on the main report: 32 placeholders, same order, headings and nested lists included. It does not match in these cases, so `docs-editor-generate` has to handle each one.
+
+| Case | What the Word file holds | What the fill must do |
+| --- | --- | --- |
+| Code span or code block | the placeholder, in a `VerbatimChar` run or a `SourceCode` paragraph | skip it |
+| Link text | the placeholder, inside `w:hyperlink` | skip it |
+| Image whose file is missing | the alt text as ordinary text | decide whether the reader counts it |
+| Footnote | the placeholder in `word/footnotes.xml`, not in `document.xml` | read that part and order it by where the note is referenced or defined |
+| A line `[TBC]: address` | every `[TBC]` becomes a link with the text `TBC` | nothing, if the reader treats the line as a link definition too |
+
+Heading placeholders also appear, in lower case, in bookmark names such as `plan-for-tbc-owned-by-owner`. The fill changes only text, so a bookmark never receives a value.
+
+### 3. Placeholder split over several pieces
+
+Yes. Pandoc itself did not split any placeholder over several runs (a run is a piece of text with one formatting). The test split `<SPLIT_ME>` by hand into bold, italic and underlined runs with a spelling mark between them. The fill joins the `w:t` texts of a paragraph, finds the placeholders, puts each value into the first piece and empties the other pieces.
+
+All 32 values, including one with `&`, `<`, `>` and quotes, read back in place. Paragraph and run formatting stayed unchanged, the value took the first piece's formatting, and `word/document.xml` was the only part that changed. The script used Python's DOM, which keeps the XML prefixes, so the same steps map to `DOMParser` and `XMLSerializer` in the browser. LibreOffice opened the filled file. Microsoft Word was not tried.
+
+### 4. PDF without a window
+
+Yes. This command made the PDF, with a timeout set by the caller:
+
+```
+soffice.exe --headless --norestore -env:UserInstallation=file:///<folder>/lo-profile --convert-to pdf --outdir <out> report.docx
+```
+
+All 32 values were in the PDF's text in order, and the page showed the headings, lists, checkboxes and table. The first run, on a new profile folder, also printed `Entity: line 1: parser error : Document is empty` while still exiting with 0 and writing both PDFs. It did not come back on the next run, and its cause was not found.

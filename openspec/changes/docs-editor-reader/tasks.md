@@ -2,9 +2,9 @@
 
 ## 1. Experiment
 
-- [ ] 1.1 In `.scratch/docs-editor-spike/` create a `.venv` with `pypandoc_binary` and a made-up report that holds `[TBC]` and named placeholders in sentences, headings, nested lists, table cells and alone on a line. Convert it to Word and find the reader options that keep every placeholder. Verify by listing the text of the Word file and comparing it with the report.
-- [ ] 1.2 With a throwaway script, compare the order and number of placeholders in the report and the Word file, then fill made-up values, including into a placeholder split over several pieces of text. Verify that the filled file reads back with each value in its place and that LibreOffice, run without a window and with its profile folder inside the spike folder, turns it into a PDF.
-- [ ] 1.3 Write the answers to the four questions, with the exact Pandoc and LibreOffice options, into design.md under "Experiment results", then remove `.scratch/docs-editor-spike/`. Verify that each of the four questions has an answer and that `openspec validate docs-editor-reader --strict` passes.
+- [x] 1.1 In `.scratch/docs-editor-spike/` create a `.venv` with `pypandoc_binary` and a made-up report that holds `[TBC]` and named placeholders in sentences, headings, nested lists, table cells and alone on a line. Convert it to Word and find the reader options that keep every placeholder. Verify by listing the text of the Word file and comparing it with the report.
+- [x] 1.2 With a throwaway script, compare the order and number of placeholders in the report and the Word file, then fill made-up values, including into a placeholder split over several pieces of text. Verify that the filled file reads back with each value in its place and that LibreOffice, run without a window and with its profile folder inside the spike folder, turns it into a PDF.
+- [x] 1.3 Write the answers to the four questions, with the exact Pandoc and LibreOffice options, into design.md under "Experiment results", then remove `.scratch/docs-editor-spike/`. Verify that each of the four questions has an answer and that `openspec validate docs-editor-reader --strict` passes.
 
 ## 2. Linked folder on the server
 
