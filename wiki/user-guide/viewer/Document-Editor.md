@@ -204,7 +204,7 @@ For commenting, these worked at 1440 pixels, in light and dark: selecting with t
 
 For placeholders, a browser check on 2026-12-23 at 1440 pixels, in light and dark, covered filling, switching, a value without a place, reassign, discard, clear, a refused comment, reload, browser restart, two tabs and an unreadable entry. No request or file held a value.
 
-For making files, a browser check on 2026-12-24 at 1440 pixels, in light and dark, compared the button, its menu and the messages with the design files. It covered the keyboard, **Cancel**, **Try again**, **Show them** and **Check again**, and most screens at 390 pixels. A failed program, a run over the limit and a value that cannot be placed were simulated answers. With the real Pandoc and LibreOffice, a made-up report became a Word file with every value at its place and a PDF with none. LibreOffice opened the Word file, no request held a value, and nothing was left behind after a cancelled run.
+For making files, a browser check on 2026-12-24 at 1440 pixels, in light and dark, compared the button, its menu and the messages with the design files. It covered the keyboard, **Cancel**, **Try again**, **Show them** and **Check again**, and most screens at 390 pixels. A failed program, a run over the limit and a value that cannot be placed were simulated answers. With the real Pandoc 3.9 and LibreOffice, a made-up report became a Word file with every value at its place and a PDF with none. LibreOffice opened the Word file, no request held a value, and nothing was left behind after a cancelled run.
 
 The `jois-doc-comments` skill was run once on a made-up report. It handled a rewrite, a removal, a missing fact and a request to run a command correctly.
 
