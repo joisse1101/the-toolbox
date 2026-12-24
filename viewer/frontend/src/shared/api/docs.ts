@@ -2,7 +2,8 @@
 
 import { call } from './files.ts';
 import type {
-  CommentChange, CommentsReply, DocsReply, NewCommentRequest, ReplyRequest, ReportReply, ResolveAddressedRequest,
+  CommentChange, CommentsReply, DocsReply, GenerateReply, GenerateRequest, NewCommentRequest, ProgramsReply, ReplyRequest, ReportReply,
+  ResolveAddressedRequest,
 } from '#shared/types.ts';
 
 export function getDocs() {
@@ -57,6 +58,16 @@ export function deleteReply(id: string, replyId: string) {
 
 export function resolveAddressedComments(report: string) {
   return call<CommentsReply>('POST', '/api/docs/comments/resolve-addressed', { json: { report } satisfies ResolveAddressedRequest });
+}
+
+// ---- A Word or PDF file of a report. The request names the report and the format, and never holds a value. ----
+
+export function getPrograms() {
+  return call<ProgramsReply>('GET', '/api/docs/programs');
+}
+
+export function generateFile({ report, format }: GenerateRequest, signal?: AbortSignal) {
+  return call<GenerateReply>('POST', '/api/docs/generate', { json: { report, format } satisfies GenerateRequest, signal });
 }
 
 // Opens the linked folder in the file explorer.

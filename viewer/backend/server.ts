@@ -1,7 +1,7 @@
 // Local server for the team-lead tools: the built app from dist/ plus a CSV file API
 // restricted to the four kinds of file of a backlog folder (shared/storage/backlog-paths.ts), the data folder's lexicon and
 // suggestions files, the one-off lexicon merge and the Document editor's linked folder: its reports, which are only read, and
-// their comments file. Node built-ins only.
+// their comments file. A report is made into a Word or PDF file by Pandoc and LibreOffice. Node built-ins only.
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -16,6 +16,8 @@ import {
   changeComment, changeReply, createComment, createReply, readFolderComments, removeComment, removeReply, resolveReportComments,
 } from './storage/report-comments.ts';
 import { confineDocsFolder } from './storage/project-folders.ts';
+import { generateFile } from './storage/generate-report.ts';
+import { findProgram } from './storage/programs.ts';
 import { codeOf, messageOf } from './storage/errors.ts';
 import { validateInitials, readInitials, writeInitials, findConflict, defaultInitials } from '#shared/storage/backlog-initials.ts';
 import { PLANS_DIR, KINDS, BACKLOG_FILE, backlogDir, backlogFile, lexiconFile, lexiconSuggestionsFile, listBacklogs, detectOlderLayout } from '#shared/storage/backlog-paths.ts';
@@ -26,7 +28,9 @@ import {
   ROOT, loadConfig, saveConfig, configPath, confineDir, confineCodeBase, checkFolder, checkCodeBase, initFolders, initCodeBase, copyData, copyToCodeBase, planCopy, migrateOlderLayout,
 } from './storage/project-config.ts';
 import type { ConfigChanges } from './storage/project-config.ts';
-import type { ApiError, DocsReply, LexiconMergeStatus, RelinkReply } from '#shared/types.ts';
+import type {
+  ApiError, DocsReply, GenerateFormat, GenerateReply, LexiconMergeStatus, ProgramStatus, ProgramsReply, ProjectConfig, RelinkReply,
+} from '#shared/types.ts';
 
 // The config is read when paths.ts loads. Run as the server, a bad config ends the process with the message that names the key.
 let paths: typeof import('./storage/paths.ts');
@@ -713,12 +717,16 @@ async function handleProject(req: http.IncomingMessage, res: http.ServerResponse
 
 // ---------- Document editor ----------
 
-function linkedFolder(): string | null {
+function docsConfig(): ProjectConfig {
   try {
-    return loadConfig({ file: configPath() }).docsFolder;
+    return loadConfig({ file: configPath() });
   } catch (err) {
     throw new HttpError(500, messageOf(err), 'config-invalid');
   }
+}
+
+function linkedFolder(): string | null {
+  return docsConfig().docsFolder;
 }
 
 async function docsReply(): Promise<DocsReply> {
@@ -805,9 +813,53 @@ async function handleComments(req: http.IncomingMessage, res: http.ServerRespons
   return send(res, 200, changeReply(requireLinkedFolder(), id, replyId, body));
 }
 
+// GET /api/docs/programs: searches again on each request, so a program installed meanwhile is found.
+function programsReply(): ProgramsReply {
+  const config = docsConfig();
+  const status = (program: Parameters<typeof findProgram>[0]): ProgramStatus => {
+    const { path: found, key } = findProgram(program, config);
+    return { found: found !== null, key };
+  };
+  return { pandoc: status('pandoc'), libreOffice: status('libreOffice') };
+}
+
+function requireProgram(program: Parameters<typeof findProgram>[0], label: string, code: string, config: ProjectConfig): string {
+  const { path: found, key } = findProgram(program, config);
+  if (found !== null) return found;
+  const why = key ? ` The config key ${key} names no program.` : '';
+  throw new HttpError(409, `${label} was not found.${why}`, code);
+}
+
+// POST /api/docs/generate: { report, format }. Checks the body, then the programs, then runs; a refused request runs
+// nothing. Closing the request stops the run. The report is read once, and that text comes back with the file, because the
+// page places its values by it.
+async function generate(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
+  const stopped = new AbortController();
+  // Before the first await, so that no close is missed.
+  res.once('close', () => {
+    if (!res.writableFinished) stopped.abort();
+  });
+  requireHeader(req);
+  const body: unknown = await readJson(req);
+  const { report, format } = (typeof body === 'object' && body !== null ? body : {}) as Body;
+  if (typeof report !== 'string') throw new HttpError(400, 'report must be text.', 'invalid-body');
+  if (format !== 'docx' && format !== 'pdf') throw new HttpError(400, 'format must be docx or pdf.', 'invalid-body');
+  const folder = requireLinkedFolder();
+  const { content } = await readReport(folder, report).catch((err: unknown) => {
+    throw mapFsError(err, report);
+  });
+  const config = docsConfig();
+  const pandoc = requireProgram('pandoc', 'Pandoc', 'no-pandoc', config);
+  const libreOffice = format === 'pdf' ? requireProgram('libreOffice', 'LibreOffice', 'no-libreoffice', config) : null;
+  const file = await generateFile({ content, format: format as GenerateFormat, pandoc, libreOffice, signal: stopped.signal });
+  const reply: GenerateReply = { content, file: file.toString('base64') };
+  send(res, 200, reply);
+}
+
 // /api/docs (GET: the linked folder and its reports), /api/docs/folder (PUT links a folder), /api/docs/reports/<name>
-// (GET one report), /api/docs/open (POST opens the linked folder in the file explorer) and the comment routes (see
-// handleComments). Reports are only read. A change to a comment writes the comments file in the linked folder, and the
+// (GET one report), /api/docs/open (POST opens the linked folder in the file explorer), /api/docs/programs (GET says which
+// programs that make files are found), /api/docs/generate (POST makes a Word or PDF file of a report) and the comment
+// routes (see handleComments). Reports are only read. A change to a comment writes the comments file in the linked folder, and the
 // folder's .gitignore when git needs it.
 async function handleDocs(req: http.IncomingMessage, res: http.ServerResponse, segments: string[]): Promise<void> {
   const [, , sub, name, ...rest] = segments;
@@ -828,6 +880,14 @@ async function handleDocs(req: http.IncomingMessage, res: http.ServerResponse, s
   if (sub === 'reports' && name !== undefined && !rest.length) {
     onlyMethod('GET');
     return sendReport(res, name);
+  }
+  if (sub === 'programs' && name === undefined) {
+    onlyMethod('GET');
+    return send(res, 200, programsReply());
+  }
+  if (sub === 'generate' && name === undefined) {
+    onlyMethod('POST');
+    return generate(req, res);
   }
   if (sub === 'open' && name === undefined) {
     onlyMethod('POST');

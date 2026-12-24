@@ -4,18 +4,20 @@ import { useConfirm } from '#frontend/src/shared/hooks/useConfirm.ts';
 import type { ReportText, TextRange } from '#shared/docs/find-quote.ts';
 import type { Place } from '#shared/docs/placeholder-values.ts';
 import CommentBox from './CommentBox.tsx';
-import { NoticeCard, UnreadableComments } from './CommentMessages.tsx';
 import CommentPanel from './CommentPanel.tsx';
+import GenerateButton from './GenerateButton.tsx';
+import GenerateCards from './GenerateCards.tsx';
 import HandoverDialog from './HandoverDialog.tsx';
 import PlaceholderPanel from './PlaceholderPanel.tsx';
 import ReportHeader from './ReportHeader.tsx';
+import ReportNotices from './ReportNotices.tsx';
 import ReportView from './ReportView.tsx';
 import SidePanel from './SidePanel.tsx';
 import { cardId } from './card-ids.ts';
 import type { PanelTab } from './card-ids.ts';
 import { draftRange } from './comment-draft.ts';
 import { placeComments } from './comment-marks.ts';
-import { lostText } from './placeholder-fields.ts';
+import { unfilledNote } from './generate-messages.ts';
 import { createPrivateGuard, valuesToCheck } from './private-guard.ts';
 import { buildReportText } from './report-markdown.ts';
 import { scrollTo } from './scroll.ts';
@@ -24,6 +26,7 @@ import { useActions } from './useActions.ts';
 import type { ShownSaveState } from './useActions.ts';
 import { useCardControls } from './useCardControls.ts';
 import { useCommentDraft } from './useCommentDraft.ts';
+import { useGenerate } from './useGenerate.ts';
 import { usePlaceholders } from './usePlaceholders.ts';
 import type { useReport } from './useReport.ts';
 import { useTextDrafts } from './useTextDrafts.ts';
@@ -57,7 +60,7 @@ interface ReportAreaProps {
 // The open report with its comments and placeholders: the report column and the side panel. Give it `key={name}`, so that another report
 // starts with nothing typed, chosen or shown.
 export default function ReportArea({ folder, name, reportNames, places, data, columnRef, onSave, onTyped }: ReportAreaProps) {
-  const { shown, comments, commentsError, gitTracked, notice, dismissNotice, refresh, write } = data;
+  const { shown, comments, gitTracked, dismissNotice, write } = data;
   const content = shown?.content ?? null;
   const reportText = useMemo(() => (content === null ? null : buildReportText(content)), [content]);
   const isUnreadable = comments?.status === 'unreadable';
@@ -77,6 +80,7 @@ export default function ReportArea({ folder, name, reportNames, places, data, co
   const [isHanding, setIsHanding] = useState(false);
   const [panelTab, setPanelTab] = useState<PanelTab>('comments');
   const placeholders = usePlaceholders(folder, name, places);
+  const generate = useGenerate(folder, name, placeholders.fields, () => setPanelTab('placeholders'));
   const article = useRef<HTMLElement | null>(null);
 
   const { draft } = box;
@@ -154,7 +158,6 @@ export default function ReportArea({ folder, name, reportNames, places, data, co
 
   const commentCount = reportComments && !isUnreadable ? cardsOf(reportComments, controls.drafts, showResolved).length : null;
   const unfilled = placeholders.fields?.filter((field) => field.typed === null).length ?? null;
-  const lostCount = placeholders.unplaced.length;
 
   return (
     <>
@@ -162,16 +165,10 @@ export default function ReportArea({ folder, name, reportNames, places, data, co
         <ReportHeader
           name={name} open={open} isUnreadable={isUnreadable} unfilled={unfilled}
           view={placeholders.view} onView={placeholders.choose} onHandOver={handOver}
+          generate={<GenerateButton generate={generate} note={unfilledNote(placeholders.fields)} />}
         />
-        {lostCount > 0 && (
-          <div className="warning" role="status"><strong>⚠ The file changed on disk.</strong> {lostText(lostCount)} See the Placeholders panel.</div>
-        )}
-        {isUnreadable && <UnreadableComments detail={comments?.message} onRetry={refresh} />}
-        {commentsError !== null && <p className={`warning ${styles.flush}`} role="status">The comments could not be read. {commentsError}</p>}
-        {gitTracked === true && (
-          <p className={`warning ${styles.flush}`} role="status">⚠ Git tracks .doc-comments.json in this folder, so your comments can be committed.</p>
-        )}
-        {notice && !isUnreadable && <NoticeCard key={notice.claude} notice={notice} />}
+        <GenerateCards generate={generate} />
+        <ReportNotices data={data} lostCount={placeholders.unplaced.length} />
         <ReportView
           shown={shown} marks={marks} values={placeholders.shownValues} isAsWritten={placeholders.view === 'placeholders'} currentId={current?.id ?? null} onComment={chooseInReport} articleRef={article} articleId={ARTICLE_ID}
           selection={selection} onSelect={onSelect} isBoxLost={draft?.isLost === true}

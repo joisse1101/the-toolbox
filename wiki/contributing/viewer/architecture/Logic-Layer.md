@@ -122,6 +122,26 @@ A named value belongs to every place of its name. A `[TBC]` has no name, and cou
 
 A place takes one value, and an earlier step wins it. When one step gives two values the same place, a value stored with exactly that place takes it, and otherwise neither does. A value without a place keeps its stored place, so it returns when the text does, also after the report was read while it was half written.
 
+### Values in a Word file
+
+The server makes a Word file from the report as written, and the browser writes the values into it, so no value leaves the browser. Pandoc made that file from the Markdown with its own reader, so its placeholders are not always those the viewer shows. An image's description adds text, for example, and a construct that Pandoc reads differently can lose a `[TBC]`. So a value lands on its own place or nowhere. The rules are in `viewer/shared/docs/match-places.ts`, which is pure.
+
+Both sides describe a placeholder by the 12 letters and digits before it and after it, taken from the whole text with the other placeholders left out. Nothing else counts, because white space, quotes, list marks and cell borders differ between the two programs. Footnotes come last on both sides.
+
+| Side | Where the text comes from |
+| --- | --- |
+| Report | `report-words.ts`: the rendered text without footnote numbers, the links back and the footnotes' heading, and with each image's description |
+| Word file | `fill-word.ts`: the paragraphs of `word/document.xml`, then of `word/footnotes.xml` | <!-- docs-check: ignore -->
+
+A named value goes to every place of its name in the Word file, and to none when the file holds the name less often than the report. A `[TBC]` is matched in this order:
+
+1. **By order**, when both sides hold the same number of `[TBC]`. A pair that agrees on both sides counts when the file has as many places with those words as the report. A pair that agrees on one side only counts when neither of the two shares a side with any other place, because a place that only one text holds would shift the order.
+2. **By words**, for every other place. The words on both sides must fit one place of the file, and no other `[TBC]` of the report may have them.
+
+Two report places never take the same Word place. A value without a place is reported as `fewer` (a name), `missing` or `alike`, and the page asks before it downloads the file without it. Only filled places are reported.
+
+`fill-word.ts` in the Document editor tool looks for placeholders only outside `w:hyperlink`, outside runs with the code styles `VerbatimChar` and those ending in `Tok` (highlighted code), and outside paragraphs with the style `SourceCode`. It joins the text of a paragraph, so a placeholder split over several runs is found, puts the value into the first piece and takes the rest out of the others. Characters that XML does not allow are left out of a value. It writes only the parts that changed, and every other part of the zip keeps its bytes. The caller passes the functions that read and write XML, which are `DOMParser` and `XMLSerializer` in the browser and `@xmldom/xmldom` in the tests. `generate-result.ts` turns the outcome into the texts of the page, and no value is written into them. <!-- docs-check: ignore -->
+
 ### Refusing a private value
 
 `viewer/shared/docs/private-values.ts` has `findPrivateValue(text, values)`, which returns the first match with the value it belongs to, or `null`, and `replacePrivateValue(text, match)`, which writes the placeholder in every place of that value. The longest value is looked for first, and of equally long ones the one given first. A match inside `[TBC]` or inside a placeholder of the given values is not counted, because a value such as `lead` would otherwise refuse the `<LEAD>` that replaced it.

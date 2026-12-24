@@ -103,3 +103,15 @@ textarea.refused { border-color: var(--bad-border); }
 .selectionButton { position: absolute; z-index: 1; margin-top: var(--space-1); max-width: 100%; box-shadow: var(--shadow-2); user-select: none; }
 
 .command { margin: 0 0 var(--space-2); padding: var(--space-2); white-space: pre-wrap; overflow-wrap: anywhere; font: var(--text-sm)/1.5 ui-monospace, Consolas, monospace; background: var(--bg); border: 1px dashed var(--border); border-radius: var(--radius); user-select: all; }
+
+/* Making a file. The menu keeps its static top, under the buttons, and hangs from the right edge of the header's card, so
+   that it stays inside the card at any width. */
+.headCard { position: relative; }
+.split { display: inline-flex; gap: 2px; }
+.menu { position: absolute; z-index: 10; right: var(--space-3); width: min(340px, calc(100% - 2 * var(--space-3))); margin-top: var(--space-1); gap: var(--space-3); box-shadow: var(--shadow-3); }
+.menu[hidden] { display: none; }
+.menuItem { text-align: left; }
+.cardText { flex: 1 1 0; min-width: 0; max-width: 75ch; overflow-wrap: anywhere; }
+.breakWords { overflow-wrap: anywhere; }
+.reasons { margin: 0; padding-left: var(--space-5); overflow-wrap: anywhere; }
+.output { max-height: 240px; overflow: auto; margin: 0; padding: var(--space-2); white-space: pre-wrap; overflow-wrap: anywhere; font: var(--text-xs)/1.5 ui-monospace, Consolas, monospace; color: var(--text); background: var(--bg); border: 1px dashed var(--border); border-radius: var(--radius); }

@@ -136,6 +136,8 @@ export interface ProjectConfig {
   codeBase: string | null;
   dataDir: string;
   docsFolder: string | null; // the folder of reports linked in the Document editor
+  pandocPath: string | null; // the programs that make Word and PDF files, when the config names them
+  libreOfficePath: string | null;
   projects: SavedProject[];
   activeProject: number;
   configPath: string;
@@ -219,6 +221,41 @@ export interface ReplyRequest {
 }
 export interface ResolveAddressedRequest {
   report: string;
+}
+
+// The reply of GET /api/docs/programs (backend/server.ts): whether each program that makes a file was found. `key` is the
+// config key when the path it holds names no program.
+export interface ProgramStatus {
+  found: boolean;
+  key: 'pandocPath' | 'libreOfficePath' | null;
+}
+export interface ProgramsReply {
+  pandoc: ProgramStatus;
+  libreOffice: ProgramStatus;
+}
+
+// The body and the reply of POST /api/docs/generate (backend/server.ts). `content` is the report's text that was used and
+// `file` the made file in base64.
+export type GenerateFormat = 'docx' | 'pdf';
+export interface GenerateRequest {
+  report: string;
+  format: GenerateFormat;
+}
+export interface GenerateReply {
+  content: string;
+  file: string;
+}
+
+// The codes of a refused or failed request to make a file.
+export type GenerateCode = 'no-pandoc' | 'no-libreoffice' | 'busy' | 'failed' | 'timeout';
+
+// The error reply with the code `failed`: which program failed, its exit code (null when it did not start or was ended by a
+// signal) and the last of its messages.
+export interface GenerateFailure extends ApiError {
+  code: 'failed';
+  program: 'Pandoc' | 'LibreOffice';
+  exitCode: number | null;
+  messages: string;
 }
 
 // The body of an error reply (backend/server.ts).

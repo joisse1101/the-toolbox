@@ -30,3 +30,10 @@ dataDir: ./data
 # it writes .doc-comments.json in the folder, and .gitignore when needed.
 # Rolling back: code from before this key existed refuses it as an unknown key. Delete the docsFolder line to go back.
 # docsFolder: C:\reports
+
+# The programs the Document editor uses to make a Word file (Pandoc) and a PDF (LibreOffice). Optional: without these keys
+# the viewer looks on PATH and in the usual install folders. An absolute path to the program itself (on Windows the .exe).
+# A path that names no program makes it count as missing: the viewer then does not search. The page cannot change them.
+# Rolling back: code from before these keys existed refuses them as unknown keys. Delete the two lines to go back.
+# pandocPath: C:\tools\pandoc\pandoc.exe
+# libreOfficePath: C:\Program Files\LibreOffice\program\soffice.exe
