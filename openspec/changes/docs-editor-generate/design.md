@@ -106,7 +106,7 @@ Alternatives: replace text in the XML with patterns, which breaks on split place
 | --- | --- | --- |
 | Button and menu | `docs-generate-menu-default-desktop.html` | No Script settings link. The PDF note says "PDF, keeps the placeholders" without naming a script |
 | LibreOffice missing | `docs-generate-menu-nopdf-desktop.html` | Names LibreOffice and its key in place of the rule |
-| Building | `docs-generate-run-running-desktop.html` | "Pandoc is building …" or "LibreOffice is building …" in place of "Your script" |
+| Building | `docs-generate-run-running-desktop.html` | "Pandoc is building …" or "LibreOffice is building …" in place of "Your script". For a PDF it adds "This can take 30 seconds." |
 | Downloaded | `docs-generate-run-done-desktop.html` | None |
 | Program failed | `docs-generate-run-error-desktop.html` | Names the program, no command line and no Script settings link |
 | Values not placed | `docs-generate-fill-error-desktop.html` | "The Word file" in place of "the file your script made". The sentence that placeholders stay highlighted is left out, because Pandoc does not highlight them |

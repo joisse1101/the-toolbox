@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FocusEvent, KeyboardEvent } from 'react';
+import type { FocusEvent } from 'react';
 import { CHECK_PDF_ID, GENERATE_ID, GENERATE_MENU_ID, MORE_GENERATE_ID, PDF_ID } from './card-ids.ts';
 import { missingText } from './generate-messages.ts';
 import type { Generate } from './useGenerate.ts';
@@ -33,19 +33,24 @@ export default function GenerateButton({ generate, note }: GenerateButtonProps) 
     const outside = (event: PointerEvent) => {
       if (event.target instanceof Node && !root.current?.contains(event.target)) setIsOpen(false);
     };
+    // On the document, because a click on the menu's text leaves the focus outside it.
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setIsOpen(false);
+      focus(MORE_GENERATE_ID);
+    };
     document.addEventListener('pointerdown', outside);
-    return () => document.removeEventListener('pointerdown', outside);
-  }, [isShown]);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [isShown, focus]);
 
   const choose = (format: 'docx' | 'pdf') => {
     setIsOpen(false);
     void generate.start(format);
-  };
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || !isShown) return;
-    event.preventDefault();
-    setIsOpen(false);
-    focus(MORE_GENERATE_ID);
   };
   // Only a move to another control closes it: a button that goes away, or a click on plain text, has no such target.
   const onBlur = (event: FocusEvent) => {
@@ -57,7 +62,7 @@ export default function GenerateButton({ generate, note }: GenerateButtonProps) 
   };
 
   return (
-    <div ref={root} onKeyDown={onKeyDown} onBlur={onBlur}>
+    <div ref={root} onBlur={onBlur}>
       <span className={styles.split}>
         <button
           type="button" className="primary" id={GENERATE_ID} disabled={isRunning || isMissing || isUnknown}
