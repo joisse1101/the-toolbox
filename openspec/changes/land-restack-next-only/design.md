@@ -41,12 +41,14 @@ A PR whose base is another open PR is never marked, even though it still holds c
 
 ### Find the old base with two rules
 
-For a landing, the rules are tried in this order:
+For a landing, both rules are applied and the result nearest the tip wins:
 
-1. **Shared commit.** `git merge-base <last-head> <branch>`, when it is not an ancestor of `origin/<default>`. It is exact, and covers a base that was never rebased.
+1. **Shared commit.** `git merge-base <last-head> <branch>`, when it is not an ancestor of `origin/<default>`. It covers a base that was never rebased.
 2. **Same author line.** The commit nearest the tip in `origin/<default>..<branch>` whose author email, author date and subject equal those of a commit in `origin/<default>..<last-head>`. A rebase keeps all three, also when a commit's content changes.
 
-When the PR's base is the default branch, more than one landing can match. The result nearest the tip wins, because it lies above the commits of all lower landings.
+One rule alone is not enough. When PR 2 was amended but never restacked, it still shares PR 1's commit with PR 3, so the first rule stops at PR 1's commit, below PR 2's old one. The second rule finds PR 2's old commit.
+
+When the PR's base is the default branch, more than one landing can match. The result nearest the tip wins there too, because it lies above the commits of all lower landings.
 
 Alternatives considered:
 

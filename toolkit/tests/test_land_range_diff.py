@@ -1,4 +1,4 @@
-"""Runs real git on temporary local repos to show what land's range-diff check sees.
+"""Runs real git on temporary local repos to show what land's range-diff check and old-base rules see.
 
 Everything lives under pytest's tmp_path: a bare remote, a stack of three commits and a squash merge
 of the base commit on the remote's default branch. No test touches a network or a real host.
@@ -7,6 +7,7 @@ of the base commit on the remote's default branch. No test touches a network or 
 import re
 import subprocess
 from pathlib import Path
+from typing import NamedTuple
 
 import pytest
 
@@ -336,3 +337,180 @@ def test_a_second_run_on_a_landed_stack_finds_nothing_to_do(stack):
     assert not is_ancestor(work, old_a, "origin/feat/c")
     assert git(work, "rev-list", "--count", f"origin/{DEFAULT}..origin/feat/b") == "1"
     assert git(work, "rev-list", "--count", "origin/feat/b..origin/feat/c") == "1"
+
+
+# old base: the rules of the `## Old base` section of land.md and update-pr.md
+
+
+class Landing(NamedTuple):
+    last_head: str
+    merge_commit: str
+
+
+def author_lines(work: Path, head: str) -> list[tuple[str, str]]:
+    """(sha, "email|author date|subject") of each commit not on the default branch, tip first."""
+    log = git(work, "log", "--format=%H|%ae|%at|%s", f"origin/{DEFAULT}..{head}")
+    return [tuple(line.split("|", 1)) for line in log.splitlines()]
+
+
+def shared_commit(work: Path, branch: str, landing: Landing) -> str | None:
+    result = subprocess.run(
+        ["git", "merge-base", landing.last_head, branch], cwd=work, capture_output=True, text=True
+    )
+    shared = result.stdout.strip()
+    if not shared or is_ancestor(work, shared, f"origin/{DEFAULT}"):
+        return None
+    return shared
+
+
+def same_author_line(work: Path, branch: str, landing: Landing) -> str | None:
+    merged = {line for _, line in author_lines(work, landing.last_head)}
+    return next((sha for sha, line in author_lines(work, branch) if line in merged), None)
+
+
+def find_old_base(work: Path, branch: str, landings: list[Landing]) -> str | None:
+    """The result nearest the tip of both rules, over the landings the branch does not already hold."""
+    candidates = {
+        rule(work, branch, landing)
+        for landing in landings
+        if not is_ancestor(work, landing.merge_commit, branch)
+        for rule in (shared_commit, same_author_line)
+    }
+    newest_first = git(work, "rev-list", f"origin/{DEFAULT}..{branch}").splitlines()
+    return next((sha for sha in newest_first if sha in candidates), None)
+
+
+def untraced_commits(work: Path, old_base: str, landings: list[Landing]) -> list[str]:
+    merged = {line for landing in landings for _, line in author_lines(work, landing.last_head)}
+    return [
+        sha
+        for sha, line in author_lines(work, old_base)
+        if line not in merged and not any(is_ancestor(work, sha, landing.last_head) for landing in landings)
+    ]
+
+
+def landing_of_a(work: Path) -> Landing:
+    return Landing(git(work, "rev-parse", "origin/feat/a"), git(work, "rev-parse", f"origin/{DEFAULT}"))
+
+
+def restack_b(work: Path) -> None:
+    git(work, "switch", "feat/b")
+    git(work, "rebase", "--onto", f"origin/{DEFAULT}", "origin/feat/a", "feat/b")
+
+
+def squash_merge(work: Path, branch: str, subject: str) -> Landing:
+    last_head = git(work, "rev-parse", branch)
+    git(work, "switch", DEFAULT)
+    git(work, "merge", "--squash", branch)
+    git(work, "commit", "-m", subject)
+    git(work, "push", "origin", DEFAULT)
+    return Landing(last_head, git(work, "rev-parse", "HEAD"))
+
+
+def test_a_base_never_rebased_gives_the_last_shared_commit(stack):
+    work = stack["work"]
+
+    old_base = find_old_base(work, "feat/b", [landing_of_a(work)])
+
+    assert old_base == git(work, "rev-parse", "feat/a")
+
+
+def test_a_base_restacked_earlier_gives_its_commit_from_before_the_restack(stack):
+    work = stack["work"]
+    earlier = landing_of_a(work)
+    restack_b(work)
+    landing = squash_merge(work, "feat/b", "feat: b (#2)")
+
+    old_base = find_old_base(work, "feat/c", [landing])
+
+    assert old_base == git(work, "rev-parse", "origin/feat/b")
+    assert untraced_commits(work, old_base, [earlier, landing]) == []
+
+
+def test_a_base_that_gained_a_commit_gives_its_last_commit_the_branch_holds(stack):
+    work = stack["work"]
+    restack_b(work)
+    commit_file(work, "fix.txt", "fix\n", "fix: review comment")
+    landing = squash_merge(work, "feat/b", "feat: b (#2)")
+
+    old_base = find_old_base(work, "feat/c", [landing])
+
+    assert old_base == git(work, "rev-parse", "origin/feat/b")
+
+
+def test_a_base_whose_commit_content_changed_is_found_by_its_author_line(stack):
+    work = stack["work"]
+    restack_b(work)
+    (work / "b.txt").write_text(BODY.replace("line 9", "line 9 edited"), encoding="utf-8")
+    git(work, "add", "b.txt")
+    git(work, "commit", "--amend", "--no-edit")
+    landing = squash_merge(work, "feat/b", "feat: b (#2)")
+
+    old_base = find_old_base(work, "feat/c", [landing])
+
+    assert old_base == git(work, "rev-parse", "origin/feat/b")
+
+
+def test_a_base_amended_without_a_restack_gives_its_old_commit_not_the_lower_one(stack):
+    work = stack["work"]
+    git(work, "switch", "feat/b")
+    (work / "b.txt").write_text(BODY.replace("line 9", "line 9 edited"), encoding="utf-8")
+    git(work, "add", "b.txt")
+    git(work, "commit", "--amend", "--no-edit")
+    landing = squash_merge(work, "feat/b", "feat: b (#2)")
+
+    old_base = find_old_base(work, "feat/c", [landing])
+
+    assert old_base == git(work, "rev-parse", "origin/feat/b")
+
+
+def test_with_the_base_on_the_default_branch_the_result_nearest_the_tip_wins(stack):
+    work = stack["work"]
+    earlier = landing_of_a(work)
+    restack_b(work)
+    landing = squash_merge(work, "feat/b", "feat: b (#2)")
+
+    # the host moved feat/c to the default branch, so every landing is tried
+    old_base = find_old_base(work, "feat/c", [earlier, landing])
+
+    assert old_base == git(work, "rev-parse", "origin/feat/b")
+
+
+def test_an_already_restacked_branch_gets_no_old_base(stack):
+    work = stack["work"]
+    landing = landing_of_a(work)
+    restack_b(work)
+
+    old_base = find_old_base(work, "feat/b", [landing])
+
+    assert is_ancestor(work, landing.merge_commit, "feat/b")
+    assert old_base is None
+
+
+def test_a_branch_that_holds_nothing_of_the_merged_request_has_no_old_base(stack):
+    work = stack["work"]
+    restack_b(work)
+    landing = squash_merge(work, "feat/b", "feat: b (#2)")
+    git(work, "switch", "-c", "feat/d", "origin/feat/a")
+    commit_file(work, "d.txt", "d\n", "feat: d")
+
+    old_base = find_old_base(work, "feat/d", [landing])
+
+    assert old_base is None
+
+
+def test_an_untraced_commit_below_the_old_base_is_named(stack):
+    work = stack["work"]
+    earlier = landing_of_a(work)
+    restack_b(work)
+    landing = squash_merge(work, "feat/b", "feat: b (#2)")
+    git(work, "switch", "-c", "feat/d", "origin/feat/a")
+    own = commit_file(work, "own.txt", "own\n", "feat: never merged")
+    git(work, "cherry-pick", "origin/feat/b")
+    copied_b = git(work, "rev-parse", "HEAD")
+    commit_file(work, "d.txt", "d\n", "feat: d")
+
+    old_base = find_old_base(work, "feat/d", [landing])
+
+    assert old_base == copied_b
+    assert untraced_commits(work, old_base, [earlier, landing]) == [own]

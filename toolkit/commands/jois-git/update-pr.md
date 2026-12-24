@@ -1,7 +1,7 @@
 ---
 name: "JOIS: Update PR"
 description: Bring the open PR of the current branch up to date - restack after its base PR merged, push new commits, refresh the title and body. Start it only when the user asks or from /jois-code:run; never merges.
-allowed-tools: Bash(git status:*), Bash(git branch:*), Bash(git log:*), Bash(git diff:*), Bash(git fetch:*), Bash(git ls-remote:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(git rebase:*), Bash(git push:*), Bash(gh repo view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(git remote get-url:*), Bash(gh auth status:*), Bash(glab auth status:*), Bash(glab repo view:*), Bash(glab mr list:*), Bash(glab mr create:*), Bash(glab mr view:*), Bash(glab mr update:*), Skill, AskUserQuestion
+allowed-tools: Bash(git status:*), Bash(git branch:*), Bash(git log:*), Bash(git diff:*), Bash(git fetch:*), Bash(git ls-remote:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(git cat-file:*), Bash(git rev-list:*), Bash(git rebase:*), Bash(git push:*), Bash(gh repo view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(git remote get-url:*), Bash(gh auth status:*), Bash(glab auth status:*), Bash(glab repo view:*), Bash(glab mr list:*), Bash(glab mr create:*), Bash(glab mr view:*), Bash(glab mr update:*), Skill, AskUserQuestion
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -260,6 +260,65 @@ The two merge rows are for the user to run. The command never runs them.
     - On GitLab, add this warning:
       - A project can delete the source branch when a merge request merges, by default.
       - Say to untick "Delete source branch" on a merge request that another one is based on, and on any branch the user will reuse.
+
+## Old base
+
+The old base is the last commit of the request's branch that belongs to a merged request. A restack moves only the commits above it.
+
+### Terms
+
+- A landing is a request merged into `<default>`.
+- Its `<last-head>` is its last head commit on the host.
+- Its `<merge-commit>` is its merge or squash commit on the host.
+- Both commits of each landing must exist locally.
+  - Check each with `git cat-file -e <sha>^{commit}`.
+  - When one is missing, run `git fetch origin <sha>` once.
+  - When it is still missing, there is no certain answer (below).
+
+### Already restacked
+
+- When `git merge-base --is-ancestor <merge-commit> <branch>` succeeds, the branch already holds that landing.
+- Leave such a landing out of the rules below.
+- When it is the landing of the request's base branch, do no rebase and no push.
+  - Only change the base, when the base is still the merged branch.
+
+### Finding it
+
+For a landing, apply both rules and take the result nearest the tip.
+
+- One rule alone is not enough, because a base that was amended but never restacked still shares a lower request's commit, below its own old one.
+
+The two rules:
+
+- **Shared commit.**
+   - Run `git merge-base <last-head> <branch>`.
+   - Use the result unless `git merge-base --is-ancestor <result> origin/<default>` succeeds.
+- **Same author line.**
+   - Run `git log --format="%H|%ae|%at|%s" origin/<default>..<branch>`.
+   - Run `git log --format="%H|%ae|%at|%s" origin/<default>..<last-head>`.
+   - The result is the commit of the branch nearest the tip whose email, author date and subject all equal those of a commit of the landing.
+   - A rebase keeps all three.
+
+Which landings to use:
+
+- When the request's base is the merged branch, use that branch's landing.
+- When the request's base is `<default>`, because the host changed it, apply the rules to every landing that is not left out and take the result nearest the tip.
+
+### Tracing the commits below it
+
+- Run `git rev-list origin/<default>..<old-base>`.
+- Every commit listed must pass one of these:
+  - `git merge-base --is-ancestor <commit> <last-head>` succeeds for some landing.
+  - Its email, author date and subject equal those of a commit of some landing, as in the Same author line rule.
+- A commit that passes neither is untraced, so stop and name it.
+
+### No certain answer
+
+- There is none when the rules find no old base, a commit is untraced, or a landing's commit cannot be fetched.
+- Change nothing for that request.
+- Show `git log --oneline origin/<default>..<branch>`.
+- Ask for the last commit that belongs to the merged request.
+- A restack from a commit the user names always needs the confirmation word, even when range-diff shows it unchanged.
 
 ## PR body template
 

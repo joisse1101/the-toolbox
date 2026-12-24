@@ -2,10 +2,10 @@
 
 ## 1. Shared old-base rules
 
-- [ ] 1.1 Add the `## Old base` section after `## Steps` in `toolkit/commands/jois-git/land.md`: the two rules, the choice nearest the tip, the already-restacked test on the merge commit, the trace of every commit below the old base, and the stop with a question. Verify: the section states each rule of design.md with its git command.
-- [ ] 1.2 Copy the section word for word into `toolkit/commands/jois-git/update-pr.md`, after `## Steps`. Verify: `git diff --no-index` of the two sections is empty.
-- [ ] 1.3 Make `toolkit/check_toolkit.py` compare the `Old base` section of `land.md` and `update-pr.md`, beside the existing `SHARED_PR_SECTIONS` check, and add a test that a changed copy is reported. Verify: `python check_toolkit.py` in `toolkit/` passes, and the new test fails when the check is removed.
-- [ ] 1.4 Add real-git tests to `toolkit/tests/test_land_range_diff.py` for the old base: a base never rebased, a base restacked earlier, a base that gained a commit, a base whose commit content changed, an already restacked branch, no match, and an untraced commit below the old base. Verify: each scenario of the two added requirements in `specs/pr-stack-landing/spec.md` has a test.
+- [x] 1.1 Add the `## Old base` section after `## Steps` in `toolkit/commands/jois-git/land.md`: the two rules, the choice nearest the tip, the already-restacked test on the merge commit, the trace of every commit below the old base, and the stop with a question. Verify: the section states each rule of design.md with its git command.
+- [x] 1.2 Copy the section word for word into `toolkit/commands/jois-git/update-pr.md`, after `## Steps`. Verify: `git diff --no-index` of the two sections is empty.
+- [x] 1.3 Make `toolkit/check_toolkit.py` compare the `Old base` section of `land.md` and `update-pr.md`, beside the existing `SHARED_PR_SECTIONS` check, and add a test that a changed copy is reported. Verify: `python check_toolkit.py` in `toolkit/` passes, and the new test fails when the check is removed.
+- [x] 1.4 Add real-git tests to `toolkit/tests/test_land_range_diff.py` for the old base: a base never rebased, a base restacked earlier, a base that gained a commit, a base whose commit content changed, an already restacked branch, no match, and an untraced commit below the old base. Verify: each scenario of the two added requirements in `specs/pr-stack-landing/spec.md` has a test.
 
 ## 2. Land restacks the next PR only
 
