@@ -193,14 +193,13 @@ def test_nothing_merged_changes_nothing():
 
 # 2.3 restack and check
 
-def test_restack_runs_base_to_top_with_rebase_onto():
-    steps = _steps()
+def test_every_restack_rebases_onto_the_default_branch():
+    restack = _step(4)
 
-    assert "Restack, base to top" in steps
-    assert "git rebase --onto <target> <old-base> <branch>" in steps
-    assert "`<target>` is `origin/<default>`" in steps
-    assert "git rebase --onto <new-head-below> <old-head-below> <branch>" in steps
-    assert "Its new head is the new base and its old head is the old base" in steps
+    assert "git rebase --onto origin/<default> <old-base> <branch>" in restack
+    assert "Run steps 4 to 6 for one marked request before you touch the next" in restack
+    for gone in ("<new-head-below>", "<old-head-below>", "<target>", "base to top"):
+        assert gone not in _steps(), gone
 
 
 def test_range_diff_compares_old_and_new_commits():
@@ -221,23 +220,38 @@ def test_unchanged_restack_is_pushed_with_the_lease_and_no_word():
 
     assert "Unchanged restack, with no word" in steps
     assert "git push --force-with-lease=<branch>:<old-head> origin <new-head>:refs/heads/<branch>" in steps
-    assert 'run the "Change target" call to `<default>`' in steps
+
+
+def test_the_base_changes_before_the_push():
+    publish = _step(6)
+
+    change = publish.index('First run the "Change target" call to `<default>`')
+    assert change < publish.index("Then run `git push --force-with-lease")
+    assert "Skip it when the base already is `<default>`" in publish
+    assert "When it fails, do not push" in publish
+    assert "can start no CI run" in publish
+
+
+def test_a_failed_push_puts_the_base_back():
+    publish = _step(6)
+
+    assert 'run "Change target" back to the old base branch, only when this run changed it' in publish
+    assert "When the call back fails too, report that as well" in publish
 
 
 def test_changed_restack_waits_for_a_new_confirmation_word():
     steps = _steps()
 
-    assert "Changed restack, with a new word" in steps
-    assert "publish nothing for that branch" in steps
+    assert "Changed restack, or an `<old-base>` the user named, with a new word" in steps
+    assert "publish nothing for that branch, so its base does not change either" in steps
     assert "Name a common confirmation word that differs from your previous prompt's" in steps
-    assert "A request above a waiting request is not published before the lower one" in steps
 
 
-def test_a_conflict_aborts_the_rebase_and_stops_the_branches_above():
-    steps = _steps()
+def test_a_conflict_aborts_the_rebase_and_stops_only_that_request():
+    restack = _step(4)
 
-    assert "run `git rebase --abort`" in steps
-    assert "stop for that chain" in steps
+    assert "run `git rebase --abort`" in restack
+    assert "stop for that request" in restack
 
 
 def test_a_moved_remote_makes_the_lease_fail_and_stops():
@@ -270,6 +284,15 @@ def test_summary_names_what_was_restacked_pushed_and_kept_and_the_loop_line():
     assert "List what was restacked, what was pushed" in steps
     assert "what was kept and why" in steps
     assert "`/loop <interval> /jois-git:land`" in steps
+
+
+def test_summary_names_the_old_base_the_kept_commits_and_the_waiting_requests():
+    summary = _step(9)
+
+    assert "give its `<old-base>` and the commits it kept" in summary
+    assert "git log --oneline <old-base>..<old-head>" in summary
+    assert "List the waiting requests" in summary
+    assert "also shows the changes of the requests below it, or a conflict" in summary
 
 
 # 3.1 tidy local branches
@@ -361,35 +384,44 @@ def test_an_empty_range_diff_is_never_unchanged_and_the_count_must_match():
     assert "An empty range-diff is never unchanged" in check
 
 
-def test_a_branch_that_no_longer_holds_the_old_base_is_not_rebased_again():
+def test_an_already_restacked_branch_is_not_rebased_again():
     restack = _step(4)
 
-    assert "git merge-base --is-ancestor <old-base> <branch>" in restack
-    assert "Skip the rebase, the check and the push" in restack
-    assert 'Only run the "Change target" call' in restack
+    assert 'apply "Already restacked" of the Old base section' in restack
+    assert "do no rebase, no check and no push" in restack
+    assert 'Only run the "Change target" call to `<default>`' in restack
 
 
-def test_a_chain_stop_puts_every_unpublished_branch_back():
+def test_a_stop_puts_back_only_that_branch():
     publish = _step(6)
 
-    assert "Stopping a chain" in publish
-    assert "every request of the chain that is not published yet, the stopped one and every one above it" in publish
+    assert "stops only that request" in publish
     assert "git switch --detach" in publish
     assert "git branch -f <branch> <old-head>" in publish
+    assert "The other marked requests go on" in publish
     assert "makes the same stop" in publish
 
 
-def test_requests_are_processed_one_at_a_time_base_to_top():
-    assert "run steps 4 to 6 for one request before you touch the one above it" in _step(4)
-    assert "Publish each request right after its check" in _step(6)
+def test_a_request_on_an_open_request_waits_and_is_never_marked():
+    listing = _step(2)
+
+    assert "A request whose base is the head branch of another open request is never marked" in listing
+    assert "List it as waiting for that request" in listing
+    assert "part of the same restack" not in listing
 
 
 def test_a_request_whose_base_was_retargeted_by_the_host_is_also_marked():
     listing = _step(2)
 
-    assert "GitHub already retargeted to `<default>`" in listing
-    assert "git merge-base --is-ancestor <last-head-commit> <branch>" in listing
-    assert "`<old-base>` of a marked request is the last head commit of the landing that marked it" in listing
+    assert "Its base branch is `<default>`, because the host changed it" in listing
+    assert "git merge-base --is-ancestor <merge-commit> <branch>" in listing
+    assert "`git merge-base <last-head> <branch>` is not an ancestor of `origin/<default>`" in listing
+    assert "<last-head-commit>" not in listing
+
+
+@pytest.mark.parametrize("field", ["mergeCommit", "squash_commit_sha", "merge_commit_sha"])
+def test_each_host_lists_the_merge_commit_of_a_landing(field):
+    assert field in _step(2)
 
 
 def test_only_a_merge_into_the_default_branch_is_a_landing_and_a_reused_branch_is_skipped():
@@ -400,11 +432,11 @@ def test_only_a_merge_into_the_default_branch_is_a_landing_and_a_reused_branch_i
     assert "No open request has the same head branch name" in listing
 
 
-def test_old_base_comes_from_the_host_and_must_exist_locally():
+def test_old_base_comes_from_the_old_base_section():
     plan = _step(3)
 
+    assert "Find `<old-base>` by the Old base section" in plan
     assert "not `origin/<base>`" in plan
-    assert "git cat-file -e <old-base>^{commit}" in plan
-    assert "git fetch origin <old-base>" in plan
-    assert "stop for that chain and say the commit could not be fetched" in plan
+    assert "Stop for that request only when the local `<branch>` tip is not `<old-head>`" in plan
+    assert "It needs the confirmation word" in plan
     assert "git rev-parse origin/<base>" not in plan

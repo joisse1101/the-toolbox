@@ -398,6 +398,23 @@ def test_shared_pr_check_is_skipped_when_a_command_is_absent(tmp_path):
     assert _problems(tmp_path) == []
 
 
+def _restack_command(rules):
+    return f"---\n{HIDDEN}\n{VERSION}\n---\n## Steps\nown steps\n\n## Old base\n{rules}\n"
+
+
+def test_a_changed_copy_of_the_old_base_section_is_reported(tmp_path):
+    _toolkit_tree(tmp_path)
+    _write(tmp_path, "commands/jois-git/land.md", _restack_command("same"))
+    _write(tmp_path, "commands/jois-git/update-pr.md", _restack_command("changed"))
+
+    problems = _problems(tmp_path)
+
+    assert problems == [
+        "commands/jois-git/land.md and commands/jois-git/update-pr.md: "
+        "section 'Old base' differs; keep it identical in both"
+    ]
+
+
 def _skill_tree(root, name="jois-story-demo"):
     _toolkit_tree(root)
     _write(root, f"skills/{name}/SKILL.md", f"---\nname: {name}\n{VERSION}\n---\nSkill\n")

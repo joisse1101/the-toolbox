@@ -10,7 +10,8 @@ Checks:
   3. `metadata.version` and `metadata.last_updated` on every skill, rule, agent and jois-git, jois-init, jois-code, jois-docs or jois-story command
   4. every slash command carries `disable-model-invocation: true`, except those in
      MODEL_STARTABLE_COMMANDS
-  5. the PR body template and Author Verification sections of write-pr and update-pr match
+  5. the PR body template and Author Verification sections of write-pr and update-pr match, and so
+     do the Old base sections of land and update-pr
   6. every agent declares `tools` (an omitted list inherits every tool)
   7. a skill may hold scripts, `lib/`, `references/` and a `package.json`; a `package.json` needs a
      `package-lock.json` beside it, and no script imports a file outside its skill folder
@@ -33,6 +34,7 @@ CODE_SCOPED_RULES = (
     "jois-code-quality.md",
 )
 SHARED_PR_SECTIONS = ("PR body template", "Author Verification")
+SHARED_RESTACK_SECTIONS = ("Old base",)
 # `/jois-code:review` starts validate through the Skill tool, `/jois-code:apply` starts review the
 # same way, `/jois-code:run` starts apply, archive, write-pr and update-pr the same way, and
 # `/jois-code:take-it-away` starts run and run-slices. The Skill tool refuses a command with
@@ -297,18 +299,28 @@ def _h2_section(text: str, title: str) -> str | None:
     return "\n".join(body).strip() if found else None
 
 
+def _section_differences(root: Path, first_name: str, second_name: str, titles: tuple[str, ...]) -> list[str]:
+    """The `titles` sections of two jois-git commands that differ; nothing when a command is absent."""
+    commands = root / "commands" / "jois-git"
+    first, second = commands / first_name, commands / second_name
+    if not (first.is_file() and second.is_file()):
+        return []
+    first_text, second_text = first.read_text(encoding="utf-8"), second.read_text(encoding="utf-8")
+    return [
+        f"{_rel(root, first)} and {_rel(root, second)}: section '{title}' differs; keep it identical in both"
+        for title in titles
+        if _h2_section(first_text, title) != _h2_section(second_text, title)
+    ]
+
+
 def _check_shared_pr_sections(root: Path) -> list[str]:
     """write-pr and update-pr each carry the PR body rules; they must not drift apart."""
-    commands = root / "commands" / "jois-git"
-    write, update = commands / "write-pr.md", commands / "update-pr.md"
-    if not (write.is_file() and update.is_file()):
-        return []
-    write_text, update_text = write.read_text(encoding="utf-8"), update.read_text(encoding="utf-8")
-    return [
-        f"{_rel(root, write)} and {_rel(root, update)}: section '{title}' differs; keep it identical in both"
-        for title in SHARED_PR_SECTIONS
-        if _h2_section(write_text, title) != _h2_section(update_text, title)
-    ]
+    return _section_differences(root, "write-pr.md", "update-pr.md", SHARED_PR_SECTIONS)
+
+
+def _check_shared_restack_sections(root: Path) -> list[str]:
+    """land and update-pr each carry the old-base rules; they must not drift apart."""
+    return _section_differences(root, "land.md", "update-pr.md", SHARED_RESTACK_SECTIONS)
 
 
 def _check_template_scripts_tested(root: Path) -> list[str]:
@@ -366,6 +378,7 @@ def check_toolkit(root: Path) -> list[str]:
         + _check_versions(root)
         + _check_commands_hidden(root)
         + _check_shared_pr_sections(root)
+        + _check_shared_restack_sections(root)
         + _check_agents_have_tools(root)
         + _check_skill_packages(root)
         + _check_skill_imports(root)

@@ -67,7 +67,16 @@ It brings the open PR (or GitLab merge request) of the current branch up to date
 
 After it reads the PR's commits, it runs the same check for unarchived work as write-pr, with the same question, warning lines and stops. When you archive first, the archive commit is added before any restack, so the restack rebases it with the rest.
 
-This restack covers only the current branch. When it offers one, the presentation notes that `/jois-git:land` restacks a whole stack at once.
+This restack covers only the current branch. When it offers one, the presentation notes that `/jois-git:land` restacks a stack, one PR after each merge.
+
+The restack follows the same rules as [land](#jois-gitland):
+
+- The old base comes from the [old-base rules](#the-old-base). The `## Old base` section is copied word for word from land, and `python toolkit/check_toolkit.py` fails when the two copies differ.
+- When the rules give no certain answer, it offers no restack, changes nothing and asks for the last commit of the merged PR.
+- A branch that already holds the merge commit is not rebased. Only the PR's base changes, and waiting commits are pushed plainly.
+- The commits and the size it presents are counted from the old base.
+
+The order is the rebase, the base change, then `git push --force-with-lease=<branch>:<old-head>`. The base changes first because a push while the PR still conflicts with its old base can start no CI run. When the push fails, it puts the PR's base back and the local branch back where it was.
 
 One confirmation word covers everything it will do, listed first. It pushes plainly, except the `--force-with-lease` push of a restack you confirmed. It never uses `--force`, never renames or deletes a branch, and never merges (the same hook as write-pr, covering `gh` and `glab`). Its summary carries the same GitLab "Delete source branch" warning. With no open PR it says so and points to `/jois-git:write-pr`.
 
@@ -79,9 +88,28 @@ It is also a single file, so the body template and verification sections are cop
 
 It brings a stack of squash-merged PRs up to date after a merge. A squash merge makes new commits on the default branch, so a branch cannot tell by itself that its base PR merged. The command asks the host instead: a PR is marked for restack when its base branch is not the default branch and the PR with that head has merged. It uses the same host check, `gh` and `glab` calls and GitLab wording as write-pr. It declares `disable-model-invocation: true`, carries the same merge-blocking hook, and never merges.
 
-It first runs `git fetch` and stops on a dirty working tree. A landing counts only when the merged PR's base was the default branch and no open PR reuses its head name. A PR is also marked when GitHub already retargeted it to the default branch after deleting the merged branch, which the command sees because the PR's branch still holds the merged PR's last head commit. That commit, read from the host, is the `<old-base>`. The command then works one PR at a time from the lowest marked PR upward: it rebases with `git rebase --onto <target> <old-base> <branch>`, checks the result and publishes it before it touches the PR above, which is rebased onto the branch below it. A branch that no longer holds the old base was already restacked, so it is only retargeted. On a conflict it runs `git rebase --abort`; at the first conflict, wait or failed lease it stops that chain and puts every unpublished branch of it back to its old head with `git branch -f`, so the next run meets the same state.
+It first runs `git fetch` and stops on a dirty working tree. A landing counts only when the merged PR's base was the default branch and no open PR reuses its head name. A PR is marked when its base is the head branch of a landing. It is also marked when the host already changed its base to the default branch after deleting the merged branch, and the PR still shares with a landing a commit that is not on the default branch.
 
-Each restack is checked with `git range-diff`, which pairs the commits before and after and marks each pair. `=` means the same patch, and `!`, `<` or `>` mean a changed, dropped or added commit. The restack counts as unchanged only when every pair is `=` and the number of pairs equals `git rev-list --count <old-base>..<old-head>`, so an empty range-diff is never unchanged. When it is unchanged, the PR's changes did not move, so the command pushes without the confirmation word, using `--force-with-lease=<branch>:<old-head>`. The lease makes the push fail if someone else pushed to the branch, instead of overwriting it. It then retargets the lowest PR to the default branch. When any pair differs, it shows the range-diff, puts the branch back as it was, and asks for a confirmation word. It never uses `--force` without the lease, and its hook also blocks a push with `-f`, `--delete`, `-d` or a refspec that starts with `+` or a colon. The commit rule allows this one push exception (see [Rules](../../user-guide/toolkit/Rules.md)).
+#### Only the PR directly above
+
+A PR whose base PR is still open is never marked. It is listed as waiting and left as it is, because the next merge would make a restack of it useless and its CI run and tokens would be thrown away. Until its turn, its page also shows the changes of the PRs below it, and may show a conflict.
+
+Each marked PR is independent. The command rebases it with `git rebase --onto origin/<default> <old-base> <branch>`, checks the result and publishes it before it touches the next one. On a conflict it runs `git rebase --abort`. A conflict, a wait or a failed publish stops only that PR, and its branch goes back to its old head with `git branch -f`, so the next run meets the same state.
+
+#### The old base
+
+The old base is the last commit of the PR's branch that belongs to the merged PR. The `## Old base` section of the command holds the rules, and `python toolkit/check_toolkit.py` fails when its copy in update-pr differs. Two rules apply to a landing, and the result nearest the tip wins:
+
+- **Shared commit:** the merge base of the landing's last head and the branch, when it is not on the default branch.
+- **Same author line:** the newest commit of the branch whose author email, author date and subject equal those of a commit of the landing.
+
+The second rule is needed because the merged PR may have been rebased or edited after the upper PR was built on it, and a rebase keeps those three fields. A branch that already holds the landing's merge commit was restacked before, so it is only given the new base.
+
+The rebase drops everything below the old base, and range-diff does not see that. So every commit below the old base must belong to a landing. When one does not, or no rule finds an old base, the command changes nothing for that PR, lists the branch's commits and asks you. A restack from a commit you name always needs the confirmation word.
+
+#### Check and publish
+
+Each restack is checked with `git range-diff`, which pairs the commits before and after and marks each pair. `=` means the same patch, and `!`, `<` or `>` mean a changed, dropped or added commit. The restack counts as unchanged only when every pair is `=` and the number of pairs equals `git rev-list --count <old-base>..<old-head>`, so an empty range-diff is never unchanged. When it is unchanged, the PR's changes did not move, so the command pushes without the confirmation word, using `--force-with-lease=<branch>:<old-head>`. The lease makes the push fail if someone else pushed to the branch, instead of overwriting it. The command changes the PR's base to the default branch before the push, because a push while the PR still conflicts with its old base can start no CI run. When the push fails, it puts the base back. When any pair differs, it shows the range-diff, changes neither the base nor the remote branch, puts the local branch back as it was, and asks for a confirmation word. It never uses `--force` without the lease, and its hook also blocks a push with `-f`, `--delete`, `-d` or a refspec that starts with `+` or a colon. The commit rule allows this one push exception (see [Rules](../../user-guide/toolkit/Rules.md)).
 
 Then it switches back to the branch you started on, so that nothing below runs on a PR branch, and tidies up. None of it loses unpublished work:
 
@@ -89,7 +117,7 @@ Then it switches back to the branch you started on, so that nothing below runs o
 - A local branch whose PR merged is deleted with `git branch -D` only when its tip equals the PR's last head commit on the host. A squash-merged branch is never an ancestor, so `git branch -d` would refuse it. A branch with extra local commits is kept and named.
 - It never deletes a remote branch, because deleting a base branch closes the requests based on it on GitLab.
 
-A run with nothing merged changes nothing and only reads, so it is safe to repeat. It touches no slice, because archive reduces a slice before its PR opens. To watch for a merge, type `/loop <interval> /jois-git:land` yourself. Claude cannot start the command on its own, but `/loop` sends it as a typed prompt. The summary lists what was restacked, what was pushed with its lease, and what was kept and why.
+A run with nothing merged changes nothing and only reads, so it is safe to repeat. It touches no slice, because archive reduces a slice before its PR opens. To watch for a merge, type `/loop <interval> /jois-git:land` yourself. Claude cannot start the command on its own, but `/loop` sends it as a typed prompt. The summary lists what was restacked, with the old base and the commits kept, what was pushed with its lease, what was kept and why, and which PRs are waiting.
 
 ### /jois-git:write-issue
 
