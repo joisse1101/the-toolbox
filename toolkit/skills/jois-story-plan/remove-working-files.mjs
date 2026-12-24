@@ -4,7 +4,9 @@
 // Before it deletes, it copies the files to <git common dir>/jois-slice-backups/<backlog>/<slice>/, which git never tracks or
 // pushes and which every worktree shares. It deletes nothing when the copy fails or the slice folder is in no git repository.
 // The copy writes over what is there and never removes an older file from the backup. --restore writes the backed-up files that
-// are missing from the slice folder, leaves the ones that are there, and fails when there is no backup.
+// are missing from the slice folder, leaves the ones that are there, and fails when there is no backup. A slice in
+// slices/archived/ is moved back to slices/ before the files are restored, because it is open work again; without a backup
+// nothing moves.
 // It refuses unless the slice folder holds ARCHIVED.md, deletes only UC-<slice>.md, tasks.md, review.md, validation.md, validation.partial.md, decisions.md and
 // review-comments.md (written by /jois-code:triage) and the designs/ folder (the artboard copies saved by jois-story-plan, removed
 // recursively), and prints each file with `tracked` or `untracked` (from `git ls-files`, so the reader knows which a delete can be undone from git)
@@ -15,13 +17,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { diagramsFolder, slicePath, SOURCE_FILE } from './read-diagrams.mjs';
+import { diagramsFolder, slicePath, SOURCE_FILE, DESIGNS_DIR } from './read-diagrams.mjs';
+import { ARCHIVED_DIR, moveSlice } from './slice-folders.mjs';
 import { dataDirOrThrow } from './lib/skill-support/resolve-data-dir.mjs';
+import { shown } from './lib/skill-support/paths.mjs';
 
-const ARCHIVED_FILE = 'ARCHIVED.md';
-const DESIGNS_DIR = 'designs';
+export const ARCHIVED_FILE = 'ARCHIVED.md';
 const BACKUPS_DIR = 'jois-slice-backups';
-const workingFiles = (slice) => [`UC-${slice}.md`, 'tasks.md', 'review.md', 'validation.md', 'validation.partial.md', 'decisions.md', 'review-comments.md'];
+export const workingFiles = (slice) => [`UC-${slice}.md`, 'tasks.md', 'review.md', 'validation.md', 'validation.partial.md', 'decisions.md', 'review-comments.md'];
 
 // Whether git tracks the file. A folder outside any repository, or a failing git, counts as untracked.
 function isTracked(sliceDir, name) {
@@ -52,9 +55,10 @@ const filesInside = (sliceDir, rel) => fs.readdirSync(path.join(sliceDir, rel), 
 function findSlice({ dataDir, name, slice }) {
   const f = diagramsFolder({ dataDir, name });
   if (!f.ok) return f;
-  const sliceDir = slicePath(f.dir, slice);
-  if (!sliceDir) return { ok: false, errors: [`The slice name "${slice}" must be a lowercase slug (letters, digits and hyphens).`] };
-  return { ok: true, base: f.base, sliceDir };
+  const found = slicePath(f.dir, slice);
+  if (!found) return { ok: false, errors: [`The slice name "${slice}" must be a lowercase slug (letters, digits and hyphens).`] };
+  if (found.error) return { ok: false, errors: [found.error] };
+  return { ok: true, base: f.base, slicesRoot: f.dir, sliceDir: found.dir };
 }
 
 // The slice's backup folder inside git's common folder, or null when the slice folder is in no git repository.
@@ -78,20 +82,33 @@ function backUp(sliceDir, backupDir, fileNames) {
 // Whether anything is at the path, so that a restore never writes over it.
 const exists = (file) => fs.lstatSync(file, { throwIfNoEntry: false }) !== undefined;
 
+// An archived folder goes back to slices/ -> { ok: true, sliceDir, moved: line | null } | { ok: false, errors }.
+function reopen({ slicesRoot, sliceDir }, dataDir, slice) {
+  if (path.dirname(sliceDir) !== path.join(slicesRoot, ARCHIVED_DIR)) return { ok: true, sliceDir, moved: null };
+  const move = moveSlice(slicesRoot, slice, 'open');
+  if (!move.ok) return { ok: false, errors: move.errors.map((e) => `Nothing was restored: ${e}`) };
+  return { ok: true, sliceDir: move.to, moved: `moved: ${shown(dataDir, move.from)} -> ${shown(dataDir, move.to)}` };
+}
+
 // -> { ok: true, restored: [name], kept: [name], text } | { ok: false, errors }. Writes only files missing from the slice folder.
 export function restoreWorkingFiles({ dataDir = dataDirOrThrow(), name, slice }) {
   const found = findSlice({ dataDir, name, slice });
   if (!found.ok) return found;
-  const { base, sliceDir } = found;
-  if (!isDir(sliceDir)) return { ok: false, errors: [`Nothing was restored: there is no slice folder ${sliceDir}.`] };
-  const backupDir = backupFolder(sliceDir, base, slice);
-  if (!backupDir) return { ok: false, errors: [`Nothing was restored: ${sliceDir} is in no git repository, so it has no backup.`] };
+  const { base, sliceDir: foundDir } = found;
+  if (!isDir(foundDir)) return { ok: false, errors: [`Nothing was restored: there is no slice folder ${foundDir}.`] };
+  const backupDir = backupFolder(foundDir, base, slice);
+  if (!backupDir) return { ok: false, errors: [`Nothing was restored: ${foundDir} is in no git repository, so it has no backup.`] };
   const names = isDir(backupDir) ? fs.readdirSync(backupDir).sort().flatMap((n) => (isDir(path.join(backupDir, n)) ? filesInside(backupDir, n) : [n])) : [];
   if (names.length === 0) return { ok: false, errors: [`Nothing was restored: there is no backup of ${base}/${slice} in ${backupDir}.`] };
 
+  // Only now, with a backup known to exist, so a restore that cannot happen moves nothing.
+  const reopened = reopen(found, dataDir, slice);
+  if (!reopened.ok) return reopened;
+  const { sliceDir, moved } = reopened;
+
   const restored = [];
   const kept = [];
-  const lines = [];
+  const lines = moved ? [moved] : [];
   const failures = [];
   for (const file of names) {
     const target = path.join(sliceDir, file);

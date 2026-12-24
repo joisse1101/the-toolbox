@@ -3,7 +3,7 @@ name: "JOIS: Run"
 description: "Start only when the user asks or from /jois-code:take-it-away. Carry planned work to committed branches: `slice <backlog>/<slice>` (build to PR; `--no-pr` stops after archive), `change <name>` or `changes <name> ...` (OpenSpec apply, verify, archive). Never pushes, opens a PR or merges without the user's word"
 allowed-tools: Skill, Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Write(**/openspec/changes/*/tasks.md), Edit(**/openspec/changes/*/tasks.md), Write(**/openspec/changes/*/decisions.md), Edit(**/openspec/changes/*/decisions.md), Write(**/openspec/changes/archive/*/decisions.md), Edit(**/openspec/changes/archive/*/decisions.md), Bash(git status:*), Bash(git rev-parse:*), Bash(git branch --show-current:*), Bash(git log:*), Bash(git diff:*), Bash(git switch:*), Bash(git restore --source=*), Bash(git add:*), Bash(git commit:*), Bash(git merge-base:*), Bash(git ls-tree:*), Bash(git worktree list:*), Bash(openspec validate:*), Bash(openspec list:*), Bash(node *jois-story-plan*read-diagrams.mjs*), AskUserQuestion
 metadata:
-  version: "1.9.0"
+  version: "1.10.0"
   last_updated: "2026-12-23"
 ---
 
@@ -46,9 +46,11 @@ Never guess. When the argument does not name exactly one slice, ask the user wit
 
 Find the slices with Glob, narrowed by the words you have:
 
-- Backlog and slice: `**/<backlog>/slices/<slice>/tasks.md` and `**/<backlog>/slices/<slice>/ARCHIVED.md`. One matching folder is the slice.
-- One word: `**/<word>/slices/*/tasks.md`, `**/<word>/slices/*/ARCHIVED.md`, `**/slices/<word>/tasks.md` and `**/slices/<word>/ARCHIVED.md`. A backlog match lists its slices and asks. A slice match in one backlog uses it. Several matches, or both kinds, ask. None says nothing matched and asks.
-- No word: `**/slices/*/tasks.md` and `**/slices/*/ARCHIVED.md`, list the slices and ask.
+- Backlog and slice: `**/<backlog>/slices/**/<slice>/tasks.md` and `**/<backlog>/slices/**/<slice>/ARCHIVED.md`. One matching folder is the slice.
+- One word: `**/<word>/slices/**/tasks.md`, `**/<word>/slices/**/ARCHIVED.md`, `**/slices/**/<word>/tasks.md` and `**/slices/**/<word>/ARCHIVED.md`. A backlog match lists its slices and asks. A slice match in one backlog uses it. Several matches, or both kinds, ask. None says nothing matched and asks.
+- No word: `**/slices/**/tasks.md` and `**/slices/**/ARCHIVED.md`, list the slices and ask.
+
+`**` also matches no folder, so each pattern finds a slice in `slices/<slice>/` and in `slices/archived/<slice>/`. The slice name is the folder that directly holds the file, never `archived`. When one slice of a backlog matches in both places, list the two paths and ask which one.
 
 Drop first every match whose path holds `.trees/`, `.scratch/`, `node_modules/`, `test/`, `tests/` or `sample/`. Use them only when nothing else is left, then list their paths and ask which one.
 
@@ -56,11 +58,11 @@ When the search finds nothing and the argument named a backlog, run `read-diagra
 
 AskUserQuestion shows at most four options plus free text. When more than four slices qualify, print them all as plain text first and offer the first three by name plus the free-text answer.
 
-Once the slice is settled, announce its backlog and name. A slice is the folder `<backlog>/slices/<slice>/`.
+Once the slice is settled, announce its backlog and name. A slice is the folder `<backlog>/slices/<slice>/`, or `<backlog>/slices/archived/<slice>/` once archive has moved it.
 
 ## Before the first stage
 
-1. **Reduced slice.** A folder that holds `ARCHIVED.md` and no `tasks.md` is reduced to its record. Read the `Tested commit` row of the `## Validation` table of `ARCHIVED.md` and check it as "Pick the stage" says. When it is current, skip steps 2 to 4, because a reduced slice has no plan to check, do step 5, then start the PR stage as the loop says. When it is not current, or there is no tested commit, say the slice was archived and its working files are gone, name the restore command `node <plan skill folder>/remove-working-files.mjs <backlog> <slice> --restore` (the folder found as step 2 says), run no stage and stop.
+1. **Reduced slice.** A folder that holds `ARCHIVED.md` and no `tasks.md` is reduced to its record, in `slices/<slice>/` or in `slices/archived/<slice>/`. Read the `Tested commit` row of the `## Validation` table of `ARCHIVED.md` and check it as "Pick the stage" says. When it is current, skip steps 2 to 4, because a reduced slice has no plan to check, do step 5, then start the PR stage as the loop says. When it is not current, or there is no tested commit, say the slice was archived and its working files are gone, name the restore command `node <plan skill folder>/remove-working-files.mjs <backlog> <slice> --restore` (the folder found as step 2 says), run no stage and stop.
 2. **Plan skill.** Look for `read-diagrams.mjs` in `~/.claude/skills/jois-story-plan/` and in this project's `.claude/skills/jois-story-plan/`. When it is in neither, say the plan skill is not installed, name `Install-Toolkit.ps1` and stop.
 3. **Stale check.** Run `node <that folder>/read-diagrams.mjs <backlog> --slice <slice>` and read the whole output. When it says `STALE`, has a `changed:`, `missing:`, `new:`, `ambiguous:` or `format:` line, or fails, run no stage, name each story by its Title, say the slice must be redrawn with `jois-story-plan` and stop. For a `format:` line there is no story to name: say the slice has no `## Data model` section because it predates it, and must be redrawn with `jois-story-plan`. A `healed:` line alone does not stop the run.
 4. **Artifact tool.** Read the `copies:` section of the step 3 output. Check that this session has the `Artifact` tool or `mcp__claude-artifacts__read_file` only when that section reports a `no copy` artboard. When it has neither, run no stage and name each artboard with `no copy`, and say that apply and validate need one of the two tools to open those artboards, so the run needs an interactive session. A session with only `mcp__claude-artifacts__read_file` does not stop. A slice with no `copies:` section, or whose artboards all have a copy, needs no such tool.
@@ -85,7 +87,7 @@ Repeat these steps. Count the fix rounds of this run as you go, and start at zer
 
    The review row comes first because a comment from a reviewer is newer than every record in the folder. The file may be missing, and then the row never holds. Before you use the table, check `review-comments.md` for a story-change entry with the status `open` or `proposed`. When there is one, stop as the Stops section says and start no stage, because a fix would be built for stories that are about to change. A new-scope entry starts no fix and stops nothing.
 
-   A record's commit is current when it equals `git rev-parse HEAD`, or when `git merge-base --is-ancestor <commit> HEAD` succeeds and `git diff --name-only <commit> HEAD` lists only paths under `wiki/`, the root `CLAUDE.md`, this slice's own `ARCHIVED.md`, `source.json` or `tasks.md`, or deletions of the slice's own working files and `designs/` copies, as `git diff --name-only --diff-filter=D <commit> HEAD` lists them. A `CLAUDE.md` in a subfolder counts as a change. An edit to a `designs/` copy or to a working file other than `tasks.md` counts as a change.
+   A record's commit is current when it equals `git rev-parse HEAD`, or when `git merge-base --is-ancestor <commit> HEAD` succeeds and `git diff --name-only <commit> HEAD` lists only paths under `wiki/`, the root `CLAUDE.md`, this slice's own `ARCHIVED.md`, `source.json` or `tasks.md`, or deletions of the slice's own working files and `designs/` copies, as `git diff --name-only --diff-filter=D <commit> HEAD` lists them; the slice's own files are those in `slices/<slice>/` and in `slices/archived/<slice>/`, and a file that only moved between the two counts too, such as the user's own `notes.md`. A `CLAUDE.md` in a subfolder counts as a change. An edit to a `designs/` copy or to a working file other than `tasks.md` counts as a change.
 
    The write-pr row comes before the stale-validation row on purpose: once `ARCHIVED.md` records the tested commit, the run goes on to the PR. Archive's own commit moves `HEAD` but changes no code, so it does not make the validation out of date.
 

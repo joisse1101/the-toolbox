@@ -45,7 +45,7 @@ test('git status lists exactly the committed and user decides files of a mock .p
       // A committed folder row lists its clean copy only; the raw copy is ignored.
       .map((row) => (row.path.endsWith('/') ? `${mockPath(row)}${FOLDER_CLEAN_COPY}` : mockPath(row))).sort();
     assert.deepEqual(listed, expected);
-    assert.equal(expected.length, 11);
+    assert.equal(expected.length, 13);
     assert.ok(listed.includes('.plans/b1/slices/s1/designs/a.html'), 'a.html in designs/ is untracked and not ignored');
     assert.ok(!listed.includes('.plans/b1/slices/s1/designs/c.dc.html'), 'c.dc.html in designs/ is ignored');
     const ignored = spawnSync('git', ['check-ignore', '--quiet', '.plans/b1/slices/s1/designs/c.dc.html'], { cwd: repo });

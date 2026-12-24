@@ -69,7 +69,7 @@ def test_an_openspec_change_still_gives_its_tasks_md_results(name):
 def test_author_verification_reads_the_slice_result_files(name):
     sources = _sources_section(name)
 
-    assert "Glob `**/slices/*/validation.md`, `**/slices/*/validation.partial.md` and `**/slices/*/review.md`" in sources
+    assert "Glob `**/slices/**/validation.md`, `**/slices/**/validation.partial.md` and `**/slices/**/review.md`" in sources
     assert "`Tested commit:` in a validation file, `Reviewed commit:` in `review.md`" in sources
 
 
@@ -120,7 +120,7 @@ def test_bullets_are_tagged_with_the_slice_file_they_came_from(name):
 def test_a_reduced_slice_gives_its_evidence_from_archived_md(name):
     sources = _sources_section(name)
 
-    assert "glob `**/slices/*/ARCHIVED.md`" in sources
+    assert "glob `**/slices/**/ARCHIVED.md`" in sources
     assert "| `ARCHIVED.md` |" in sources
     assert "holds no current `validation.md` and no current `review.md`" in sources
     assert "(tested commit, run, claim counts)" in sources

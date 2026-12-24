@@ -2,7 +2,7 @@
 name: "JOIS: Triage"
 description: "Measure the review comments on the PR of a slice against its frozen stories and the project's rules, sort each one as a bug, a quality issue, a story change or new scope, each with evidence, record them in review-comments.md, draft stories for a story change or new scope through jois-story-propose, and draft one reply per comment that is posted only after the user types a confirmation word. Takes an optional PR number. For a slice that archive reduced to its record, restores the working files from their backup first and removes them again when nothing is left to fix. Never merges, pushes, commits, edits code or resolves a thread"
 disable-model-invocation: true
-allowed-tools: Skill, Read, Glob, Grep, Bash(node *jois-story-plan*remove-working-files.mjs*), Write(**/slices/*/review-comments.md), Edit(**/slices/*/review-comments.md), Write(.scratch/**), AskUserQuestion, Bash(git branch --show-current:*), Bash(git remote get-url:*), Bash(git merge-base:*), Bash(gh api:*), Bash(gh pr view:*), Bash(gh pr list:*), Bash(gh auth status:*), Bash(glab api:*), Bash(glab mr view:*), Bash(glab mr list:*), Bash(glab auth status:*)
+allowed-tools: Skill, Read, Glob, Grep, Bash(node *jois-story-plan*remove-working-files.mjs*), Bash(node *jois-story-plan*move-archived-slices.mjs*), Write(**/slices/*/review-comments.md), Edit(**/slices/*/review-comments.md), Write(.scratch/**), AskUserQuestion, Bash(git branch --show-current:*), Bash(git remote get-url:*), Bash(git merge-base:*), Bash(gh api:*), Bash(gh pr view:*), Bash(gh pr list:*), Bash(gh auth status:*), Bash(glab api:*), Bash(glab mr view:*), Bash(glab mr list:*), Bash(glab auth status:*)
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -11,7 +11,7 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if (([Console]::In.ReadToEnd() | ConvertFrom-Json).tool_input.command -match '(gh|glab)(\.exe)?[\x22\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*(merge(?!_requests)|resolveReviewThread|resolved=true|(-X|--method)[\s=]*(DELETE|PATCH|PUT)\b))') { [Console]::Error.WriteLine('triage never merges, resolves a thread or deletes'); exit 2 }"
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
   last_updated: "2026-12-23"
 ---
 
@@ -27,7 +27,7 @@ This command writes one file in the slice folder:
 
 - `review-comments.md`: one entry per sorted comment
 
-It writes no other file in the slice folder itself and never stages this one. For a reduced slice, `remove-working-files.mjs` brings the slice's working files back and removes them again (see Finding the slice and Removing the restored files). Each reply body goes to the one file `.scratch/triage-reply.md`, outside the slice folder, overwritten for each reply. `/jois-code:archive` removes it with the other working files when it runs, after a local backup, and `/jois-code:apply` in fix mode marks an entry `fixed` in it. The lifecycle of each file is in [the file table](../../skills/jois-story-plan/references/plans-files.md).
+It writes no other file in the slice folder itself and never stages this one. For a reduced slice, `remove-working-files.mjs` brings the slice's working files back and removes them again, and `move-archived-slices.mjs` moves the folder back to the archived slices (see Finding the slice and Removing the restored files). Each reply body goes to the one file `.scratch/triage-reply.md`, outside the slice folder, overwritten for each reply. `/jois-code:archive` removes it with the other working files when it runs, after a local backup, and `/jois-code:apply` in fix mode marks an entry `fixed` in it. The lifecycle of each file is in [the file table](../../skills/jois-story-plan/references/plans-files.md).
 
 ## Never
 
@@ -101,13 +101,15 @@ The argument is an optional PR number. Start with the Host section: read and cla
    - With a PR number, run the "View" call for it. Compare its head branch (`headRefName`, on GitLab `source_branch`) with `git branch --show-current`. When they differ, say which branch the PR is on and that it must be checked out first, read no comment and stop.
    - Without one, run `git branch --show-current` and the "Open request of the branch" call. When there is none, say There is no open PR, read no comment and stop.
 2. **Find the slice.**
+   - A slice is in `slices/<slice>/` or in `slices/archived/<slice>/`. Its name is the folder that directly holds its files, never `archived`.
    - Read the PR body's Scope subsection. Each block in it is headed by the slice name, as `/jois-git:write-pr` writes it. The slice names of those blocks are the matches.
-   - When the body has no Scope subsection or no block, fall back to the slice folders whose commits are on the branch. Glob `**/slices/*/validation.md`, `**/slices/*/validation.partial.md`, `**/slices/*/review.md` and `**/slices/*/ARCHIVED.md` from the project root. Drop every path that holds `.trees/`, `.scratch/`, `node_modules/`, `test/`, `tests/` or `sample/` unless nothing else is left. Read the header of each file (`Tested commit:` in a validation file, `Reviewed commit:` in `review.md`, the matching row of `ARCHIVED.md`). Keep a file when `git merge-base --is-ancestor <commit> HEAD` succeeds and `git merge-base --is-ancestor <commit> origin/<base>` fails.
+   - Find the folder of each match with Glob `**/slices/**/<slice>/source.json`, which covers both places.
+   - When the body has no Scope subsection or no block, fall back to the slice folders whose commits are on the branch. Glob `**/slices/**/validation.md`, `**/slices/**/validation.partial.md`, `**/slices/**/review.md` and `**/slices/**/ARCHIVED.md` from the project root. Drop every path that holds `.trees/`, `.scratch/`, `node_modules/`, `test/`, `tests/` or `sample/` unless nothing else is left. Read the header of each file (`Tested commit:` in a validation file, `Reviewed commit:` in `review.md`, the matching row of `ARCHIVED.md`). Keep a file when `git merge-base --is-ancestor <commit> HEAD` succeeds and `git merge-base --is-ancestor <commit> origin/<base>` fails.
 3. **Settle one slice.**
    - One match is the slice. Announce its backlog, its name and the PR.
-   - Two or more matches: ask which one with AskUserQuestion, and read no comment until the user answers.
+   - Two or more matches: ask which one with AskUserQuestion, and read no comment until the user answers. This includes one slice of one backlog with a folder in both places.
    - No match: say no slice was found for the PR, read no comment and stop.
-4. **Reduced slice.** When the slice folder holds `ARCHIVED.md` and no `tasks.md`, archive has reduced it to its record (`ARCHIVED.md` and `source.json`, beside any file of the user's own). Restore the working files before you read a comment or `review-comments.md`, because a reduced slice has no stories to measure a comment against.
+4. **Reduced slice.** When the slice folder holds `ARCHIVED.md` and no `tasks.md`, archive has reduced it to its record (`ARCHIVED.md` and `source.json`, beside any file of the user's own). Restore the working files before you read a comment or `review-comments.md`, because a reduced slice has no stories to measure a comment against. A restore also moves a slice in `slices/archived/<slice>/` back to `slices/<slice>/`. Say so.
    - Look for `remove-working-files.mjs` in `~/.claude/skills/jois-story-plan/` and in this project's `.claude/skills/jois-story-plan/`. Search that script with Grep for `jois-slice-backups`. When the script or the word is missing, the installed copy is an older one that deletes without a backup: do not run it, say the plan skill is out of date, name `Install-Toolkit.ps1`, write nothing and stop.
    - Run `node <that folder>/remove-working-files.mjs <backlog> <slice> --restore`.
    - When it prints `Nothing was restored:`, such as when there is no backup on this machine, say the working files are gone, show the line, write nothing and stop.
@@ -201,7 +203,11 @@ This applies only when this run restored a reduced slice. Do it once the run owe
 
 - When an entry of `review-comments.md` is `open` or `proposed`, or a reply still waits for the confirmation word, keep the files and say the next archive removes them.
 - Otherwise run `node <that folder>/remove-working-files.mjs <backlog> <slice>`, with no flag. It backs the files up first, so the entries of this round are kept in the backup. Say the slice is reduced to its record again.
-- When the script fails, show its error and say the files it did not delete stay. Never delete them another way.
+- When the script fails, show its error and say the files it did not delete stay. Never delete them another way. Do not move the slice.
+- After the files are removed, and only when the restore printed a `moved:` line, run `node <that folder>/move-archived-slices.mjs <backlog> <slice>`. Otherwise the slice was in `slices/<slice>/` before, and a move would leave an uncommitted change that this command never commits. A `moved:` line means the slice is back in `slices/archived/<slice>/`.
+- When it prints `stays:` or an error, say why and that the next archive moves the slice.
+- When the script is missing, say the plan skill is out of date, name `Install-Toolkit.ps1` and leave the slice where it is.
+- Never move, rename or copy a slice folder another way.
 
 ## Next step
 

@@ -344,7 +344,7 @@ After the read-back of a written slice matches, `jois-story-plan` SHALL dispatch
 - **THEN** plan says verify was not run, freezes nothing, and asks whether to freeze without it
 
 ### Requirement: Plan commits the plan files after the freeze
-After a slice is written, read back, verified and its stories frozen, `jois-story-plan` SHALL commit the slice's plan files without asking, staged by explicit path, with the message `docs(plans): plan <backlog>/<slice>`. It SHALL print the short hash and the files, SHALL say it leaves `user-stories.csv` to the user, and SHALL NOT push or stage any other file. On `main`, `master` or a detached HEAD it SHALL first create a feature branch as the `jois-git-commit-hygiene` rule says.
+After a slice is written, read back, verified and its stories frozen, `jois-story-plan` SHALL commit the slice's plan files without asking, by explicit path, as `docs(plans): plan <backlog>/<slice>`. It SHALL print the short hash and the files, SHALL say it leaves `user-stories.csv` to the user, and SHALL NOT push or stage any other file but the move of an archived slice. On `main`, `master` or a detached HEAD it SHALL first create a feature branch as the `jois-git-commit-hygiene` rule says.
 
 #### Scenario: Plan commits
 - **WHEN** a slice with two clean copies and `design-system.css` is frozen on branch `feat/streaks`
@@ -365,6 +365,10 @@ After a slice is written, read back, verified and its stories frozen, `jois-stor
 #### Scenario: Early stop commits nothing
 - **WHEN** the write is rejected, the read-back does not match, or a critical finding blocks the freeze
 - **THEN** plan commits nothing
+
+#### Scenario: Archived slice planned again
+- **WHEN** the slice was in `slices/archived/<slice>/` and git tracks it there
+- **THEN** the same commit holds `ARCHIVED.md` in `slices/<slice>/` and the deletion of each tracked file in `slices/archived/<slice>/`, so the branch holds one copy
 
 ### Requirement: Plan commits only clean design copies
 When plan commits, it SHALL stage the slice's clean bundled design copies and the deletion of a copy that a re-plan pruned and git tracks. It SHALL NOT stage a `.dc.html` copy, a raw copy, or a copy that the bundle script flagged. When git still ignores `designs/` because the project's `.gitignore` block is older, it SHALL stage no copy, and SHALL say the block is older and print the line that re-includes the folder.

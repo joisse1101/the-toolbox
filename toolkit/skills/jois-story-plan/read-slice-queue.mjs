@@ -16,10 +16,18 @@ import { pathToFileURL } from 'node:url';
 import { dataDirOrThrow, PLANS_DIR } from './lib/skill-support/resolve-data-dir.mjs';
 import { readDependsOn } from './diagrams/document.js';
 import * as queue from './diagrams/slice-queue.js';
+import { ARCHIVED_DIR, listSlices, slicePath, slicePlaces } from './slice-folders.mjs';
 
 export const BUILD_WORKTREE = '.trees/slice-queue';
 const REASONS_DIR = '.scratch/slice-queue';
-const SLICE_PATH = /^([^/]+)\/slices\/([a-z0-9]+(?:-[a-z0-9]+)*)\/(tasks\.md|ARCHIVED\.md)$/;
+const SLICE_PATH = /^([^/]+)\/slices\/(?:archived\/)?([a-z0-9]+(?:-[a-z0-9]+)*)\/(?:tasks\.md|ARCHIVED\.md)$/;
+
+// The key of the slice whose tasks.md or record a path of the data folder is, or null.
+function keyOfPath(file) {
+  const m = SLICE_PATH.exec(file);
+  // slices/archived/tasks.md is no slice: "archived" is the folder of the moved ones.
+  return m && m[2] !== ARCHIVED_DIR ? `${m[1]}/${m[2]}` : null;
+}
 
 const git = (cwd, args, input) => execFileSync('git', args, { cwd, input, maxBuffer: 256 * 1024 * 1024, stdio: ['pipe', 'pipe', 'pipe'] });
 const gitText = (cwd, args, input) => git(cwd, args, input).toString('utf8');
@@ -94,14 +102,18 @@ function defaultBranch({ branches, remote, originHead }) {
   return null;
 }
 
-// The text of many `<ref>:<path>` objects with two git calls -> Map spec -> text (absent when missing).
-function readBlobs(cwd, specs) {
-  const found = new Map();
+// Many `<ref>:<path>` objects with two git calls -> { blobs: Map spec -> text, trees: Set of the specs that are folders }.
+// A missing object is in neither.
+function readObjects(cwd, specs) {
+  const blobs = new Map();
+  const trees = new Set();
+  const found = { blobs, trees };
   if (specs.length === 0) return found;
   const shaOf = new Map();
   gitText(cwd, ['cat-file', '--batch-check'], `${specs.join('\n')}\n`).split('\n').forEach((line, i) => {
-    const m = /^([0-9a-f]{40,}) blob \d+$/.exec(line);
-    if (m) shaOf.set(specs[i], m[1]);
+    const m = /^([0-9a-f]{40,}) (blob|tree) \d+$/.exec(line);
+    if (m?.[2] === 'blob') shaOf.set(specs[i], m[1]);
+    else if (m) trees.add(specs[i]);
   });
   const shas = [...new Set(shaOf.values())];
   if (shas.length === 0) return found;
@@ -114,21 +126,30 @@ function readBlobs(cwd, specs) {
     texts.set(sha, out.toString('utf8', end + 1, end + 1 + size));
     at = end + 1 + size + 1;
   }
-  for (const [spec, sha] of shaOf) found.set(spec, texts.get(sha));
+  for (const [spec, sha] of shaOf) blobs.set(spec, texts.get(sha));
   return found;
 }
 
+// The slices of the working folder -> [{ key, taskFiles: [the places whose tasks.md is there], twoCopies: boolean }].
 function workingTreeSlices(dataDir) {
-  const dirs = (dir) => {
-    try {
-      return fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
-    } catch {
-      return [];
-    }
-  };
-  return dirs(dataDir).flatMap((backlog) => dirs(path.join(dataDir, backlog, 'slices'))
-    .filter((slice) => fs.existsSync(path.join(dataDir, backlog, 'slices', slice, 'tasks.md')))
-    .map((slice) => `${backlog}/${slice}`));
+  let backlogs = [];
+  try {
+    backlogs = fs.readdirSync(dataDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
+  } catch {
+    return [];
+  }
+  return backlogs.flatMap((backlog) => {
+    const root = path.join(dataDir, backlog, 'slices');
+    return listSlices(root).map((slice) => {
+      const { open, archived } = slicePlaces(root, slice);
+      const moved = [[open, ''], [archived, `${ARCHIVED_DIR}/`]].filter(([dir]) => fs.existsSync(path.join(dir, 'tasks.md')));
+      return {
+        key: `${backlog}/${slice}`,
+        taskFiles: moved.map(([, at]) => `${backlog}/slices/${at}${slice}/tasks.md`),
+        twoCopies: !!slicePath(root, slice).error,
+      };
+    });
+  });
 }
 
 function ignoredPaths(cwd, paths) {
@@ -184,29 +205,32 @@ export function readSliceQueue({ cwd = process.cwd(), dataDir = dataDirOrThrow({
     const buildWorktree = readBuildWorktree(cwd, listSessions, warnings);
     return { defaultBranch: null, dataFolder: data, buildWorktree, slices: [], order: [], readyStack: [], conflicts: [], overlaps: [], errors, warnings };
   }
-  const fileOf = (key, file) => {
+  // The two folders a slice can have, as paths of the repository.
+  const foldersOf = (key) => {
     const [backlog, slice] = key.split('/');
-    return `${data}/${backlog}/slices/${slice}/${file}`;
+    return [`${data}/${backlog}/slices/${slice}`, `${data}/${backlog}/slices/${ARCHIVED_DIR}/${slice}`];
   };
+  // Two copies are never chosen between: key -> where both folders are (branch names and working folders).
+  const doubled = new Map();
+  const reportDoubled = (key, where) => doubled.set(key, [...(doubled.get(key) ?? []), where]);
 
   // The slices of the default branch: with a task list, or reduced to their record.
-  const onDefault = new Map();
-  for (const file of gitText(cwd, ['ls-tree', '-r', '-z', '--name-only', '--full-tree', base.ref, '--', data]).split('\0')) {
-    const m = SLICE_PATH.exec(file.slice(data.length + 1));
-    if (!m) continue;
-    const key = `${m[1]}/${m[2]}`;
-    onDefault.set(key, { ...onDefault.get(key), [m[3]]: true });
-  }
-  const known = new Set(onDefault.keys());
+  const known = new Set(gitText(cwd, ['ls-tree', '-r', '-z', '--name-only', '--full-tree', base.ref, '--', data]).split('\0')
+    .map((file) => keyOfPath(file.slice(data.length + 1))).filter(Boolean));
 
   // Slices that only the working folder or another branch holds: their plans have not reached the default branch.
-  const elsewhere = new Set(workingTreeSlices(dataDir).filter((key) => !known.has(key)));
-  const ignored = ignoredPaths(cwd, [...elsewhere].map((key) => fileOf(key, 'tasks.md').slice(prefix.length)));
+  const inWorkingFolder = workingTreeSlices(dataDir);
+  for (const entry of inWorkingFolder.filter((e) => e.twoCopies)) reportDoubled(entry.key, 'the working folder');
+  const taskFilesOf = new Map(inWorkingFolder.filter((e) => e.taskFiles.length && !known.has(e.key)).map((e) => [e.key, e.taskFiles]));
+  const elsewhere = new Set(taskFilesOf.keys());
+  // Only the files that are there are asked about: an older .gitignore block ignores the archived folder, where no plan is.
+  const taskPaths = [...taskFilesOf.values()].flat().map((file) => `${data}/${file}`.slice(prefix.length));
+  const ignored = ignoredPaths(cwd, taskPaths);
   if (ignored.length) fail('ignored', `The slices are git-ignored (${ignored.join(', ')}). They must be tracked in git, because the build worktree does not hold ignored files.`);
   const logged = gitText(cwd, ['log', '-z', '--name-only', '--format=', '--branches', '--not', base.ref, '--', `:(top)${data}`]);
   for (const file of logged.split('\0')) {
-    const m = SLICE_PATH.exec(file.trim().slice(data.length + 1));
-    if (m && !known.has(`${m[1]}/${m[2]}`)) elsewhere.add(`${m[1]}/${m[2]}`);
+    const key = keyOfPath(file.trim().slice(data.length + 1));
+    if (key && !known.has(key)) elsewhere.add(key);
   }
 
   // The names asked for.
@@ -224,16 +248,31 @@ export function readSliceQueue({ cwd = process.cwd(), dataDir = dataDirOrThrow({
 
   // What each branch holds, and what each slice's document says.
   const branches = [...refs.branches.values()];
+  const refNames = new Map([[base.ref, base.name], ...branches.map((b) => [b.ref, b.name])]);
   const specs = [];
+  // Each path is asked for in both folders, and each folder for itself, so that the number of git calls stays the same.
+  const want = (ref, key, file) => specs.push(...foldersOf(key).map((folder) => `${ref}:${folder}/${file}`));
   for (const key of known) {
     const slice = key.split('/')[1];
-    specs.push(`${base.ref}:${fileOf(key, `UC-${slice}.md`)}`, `${base.ref}:${fileOf(key, 'tasks.md')}`);
-    for (const b of branches) specs.push(`${b.ref}:${fileOf(key, 'tasks.md')}`, `${b.ref}:${fileOf(key, 'ARCHIVED.md')}`);
+    for (const ref of refNames.keys()) specs.push(...foldersOf(key).map((folder) => `${ref}:${folder}`));
+    want(base.ref, key, `UC-${slice}.md`);
+    for (const ref of refNames.keys()) {
+      want(ref, key, 'tasks.md');
+      want(ref, key, 'ARCHIVED.md');
+    }
     const own = refs.branches.get(queue.featBranch(key));
-    if (own) specs.push(`${own.ref}:${fileOf(key, 'decisions.md')}`);
+    if (own) want(own.ref, key, 'decisions.md');
   }
-  const blobs = readBlobs(cwd, specs);
-  const read = (ref, key, file) => blobs.get(`${ref}:${fileOf(key, file)}`) ?? null;
+  const { blobs, trees } = readObjects(cwd, specs);
+  const heldFolders = (ref, key) => foldersOf(key).filter((folder) => trees.has(`${ref}:${folder}`));
+  for (const key of known) {
+    for (const [ref, name] of refNames) if (heldFolders(ref, key).length > 1) reportDoubled(key, name);
+  }
+  // A ref that holds both folders answers nothing about the slice.
+  const read = (ref, key, file) => {
+    const held = heldFolders(ref, key);
+    return held.length === 1 ? blobs.get(`${ref}:${held[0]}/${file}`) ?? null : null;
+  };
   const documentOf = (key) => read(base.ref, key, `UC-${key.split('/')[1]}.md`) ?? '';
 
   const added = new Map();
@@ -262,8 +301,8 @@ export function readSliceQueue({ cwd = process.cwd(), dataDir = dataDirOrThrow({
   build.slice = buildSlices.find((key) => requested.has(key)) ?? buildSlices[0] ?? null;
 
   // Which slices are merged or ready.
-  const merged = new Set([...known].filter((key) => onDefault.get(key)['ARCHIVED.md'] && !onDefault.get(key)['tasks.md']));
   const holdsRecord = (b, key) => read(b.ref, key, 'ARCHIVED.md') !== null && read(b.ref, key, 'tasks.md') === null;
+  const merged = new Set([...known].filter((key) => holdsRecord(base, key)));
   const ready = new Map();
   const wipRecord = new Map();
   for (const key of known) {
@@ -306,7 +345,12 @@ export function readSliceQueue({ cwd = process.cwd(), dataDir = dataDirOrThrow({
     const [backlog, slice] = key.split('/');
     const own = refs.branches.get(queue.featBranch(key));
     const reasonFile = build.exists ? readText(path.join(build.path, REASONS_DIR, `${backlog}--${slice}.txt`)) : null; // written empty when the slice starts again
-    const uncommittedAnswers = build.branch === queue.featBranch(key) ? readText(path.join(build.path, fileOf(key, 'decisions.md'))) : null;
+    let uncommittedAnswers = null;
+    if (build.branch === queue.featBranch(key)) {
+      const inBuild = slicePath(path.join(build.path, data, backlog, 'slices'), slice);
+      if (inBuild.error) reportDoubled(key, 'the build worktree');
+      else uncommittedAnswers = readText(path.join(inBuild.dir, 'decisions.md'));
+    }
     const answers = queue.answeredQuestions(own && read(own.ref, key, 'decisions.md'), uncommittedAnswers);
     const openDecisions = merged.has(key) || ready.has(key) ? [] : queue.tbcDecisions(documentOf(key)).filter((d) => !queue.isAnswered(d, answers));
     const need = needsMap.get(key);
@@ -318,7 +362,7 @@ export function readSliceQueue({ cwd = process.cwd(), dataDir = dataDirOrThrow({
       working: build.working && build.branch === queue.featBranch(key),
       checkedOutIn: own?.worktree && normal(own.worktree) !== normal(build.path) ? { branch: own.name, path: own.worktree } : null,
       moreTicked: tickedElsewhere(key),
-      reasonFile: (reasonFile ?? '').trim(),
+      reasonFile: doubled.has(key) ? 'it has a folder in both places' : (reasonFile ?? '').trim(),
       wipRecord: wipRecord.get(key),
       unmet,
       needsMissing: need.source === 'missing',
@@ -399,6 +443,16 @@ export function readSliceQueue({ cwd = process.cwd(), dataDir = dataDirOrThrow({
       }
     }
     slices.get(key).ready = { base: baseOf(key), ...record, movedAfterTest };
+  }
+
+  // Two copies stop the run only for a slice it touches: one asked for, one in the build worktree, or one that these need,
+  // merged and ready needs included.
+  const touched = new Set([...scope, build.slice].filter(Boolean));
+  for (const key of touched) for (const need of needsMap.get(key)?.names ?? []) if (known.has(need)) touched.add(need);
+  for (const [key, where] of doubled) {
+    const message = `${key} has a folder in both places, ${foldersOf(key).join(' and ')}, on: ${where.join(', ')}. Keep one of them.`;
+    if (touched.has(key)) fail('two-copies', message);
+    else warnings.push(message);
   }
 
   const branchNames = new Map();

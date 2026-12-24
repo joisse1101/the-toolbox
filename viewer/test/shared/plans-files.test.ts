@@ -28,6 +28,10 @@ const EXPECTED_PLANS_BLOCK = `# planner data: committed files only (printed by j
 !.plans/*/slices/*/tasks.md
 !.plans/*/slices/*/designs/
 .plans/*/slices/*/designs/*.dc.html
+!.plans/*/slices/archived/*/
+.plans/*/slices/archived/*/*
+!.plans/*/slices/archived/*/ARCHIVED.md
+!.plans/*/slices/archived/*/source.json
 `;
 
 const root = path.resolve('some', 'project');
@@ -37,7 +41,10 @@ test('the rows hold the paths and lifecycles of the spec', () => {
     'user-stories.csv', '<data folder>/lexicon.csv', 'backlog.json', 'context-map.json', 'context-map.md',
     'design-index.csv',
     'slices/<slice>/ARCHIVED.md', 'slices/<slice>/source.json',
+    'slices/archived/<slice>/ARCHIVED.md', 'slices/archived/<slice>/source.json',
   ]);
+  assert.equal(PLANS_FILES.find((row) => row.path === 'slices/archived/<slice>/ARCHIVED.md')?.writer, '/jois-code:archive');
+  assert.equal(PLANS_FILES.find((row) => row.path === 'slices/archived/<slice>/source.json')?.writer, '/jois-code:archive');
   assert.deepEqual(lifecycleOf('slices/<slice>/designs/'), ['committed', 'removed by archive']);
   assert.deepEqual(pathsWith('local'), [
     'designs.json', 'user-stories/proposals.csv', 'user-stories/review.csv', 'user-stories/review.csv.decided', '<data folder>/lexicon-suggestions.csv',
@@ -48,7 +55,7 @@ test('the rows hold the paths and lifecycles of the spec', () => {
     'slices/<slice>/decisions.md', 'slices/<slice>/review-comments.md',
   ]);
   assert.deepEqual(pathsWith('committed, removed by archive'), ['slices/<slice>/designs/']);
-  assert.equal(PLANS_FILES.length, 21);
+  assert.equal(PLANS_FILES.length, 23);
   assert.deepEqual(lifecycleOf('slices/<slice>/tasks.md'), ['user decides', 'removed by archive']);
 });
 
@@ -79,7 +86,9 @@ test('no line ignores a folder without its /*', () => {
   // A folder that is re-included with `!x/` is ignored first through its parent's `/*`.
   for (const line of lines.filter((l) => l.startsWith('!') && l.endsWith('/'))) {
     const parent = line.slice(1).replace(/[^/]*\/$/, '');
-    assert.ok(parent === '' || lines.includes(`${parent}*`), `${line} has no ignore of its parent's contents`);
+    // `slices/archived/` is one of the folders under `slices/`, so `slices/*/*` is the line that ignores its contents.
+    const ignore = `${parent.replace(/\/slices\/archived\/$/, '/slices/*/')}*`;
+    assert.ok(parent === '' || lines.includes(ignore), `${line} has no ignore of its parent's contents`);
   }
 });
 

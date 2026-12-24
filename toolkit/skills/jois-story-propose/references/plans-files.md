@@ -29,6 +29,8 @@ This page lists every file the story skills, the `jois-code` commands and the pl
 | `slices/<slice>/decisions.md` | /jois-code:run, /jois-code:apply and /jois-code:archive (run mode) | local, removed by archive |
 | `slices/<slice>/review-comments.md` | /jois-code:triage, /jois-code:apply (fix mode marks entries fixed) | local, removed by archive |
 | `slices/<slice>/designs/` | jois-story-plan | committed, removed by archive |
+| `slices/archived/<slice>/ARCHIVED.md` | /jois-code:archive | committed |
+| `slices/archived/<slice>/source.json` | /jois-code:archive | committed |
 
 ## The lifecycles
 
@@ -39,6 +41,8 @@ This page lists every file the story skills, the `jois-code` commands and the pl
 `user decides` files are the slice's plan: the use-case file and the task list. The block re-includes them so a plain `git add` works, and they show as untracked until the user commits them or leaves them out.
 
 `removed by archive` files are working files: they are deleted when `/jois-code:archive` runs, after a local backup. Archive deletes them in the same run, once `ARCHIVED.md` holds their summary. The backup is `<git common dir>/jois-slice-backups/<backlog>/<slice>/`, a folder that git never tracks or pushes and that every worktree shares, so it outlives the delete but not the clone. `node <jois-story-plan folder>/remove-working-files.mjs <backlog> <slice> --restore` writes back the files that are missing from the slice folder. `slices/<slice>/designs/` is a folder row: it holds the copies of the design artboards that plan saved for the slice, one file per `Design` stem, and archive deletes the folder with the files in it. The folder is `committed`: the block re-includes it (`!.plans/*/slices/*/designs/`), so the clean copies go to git with the plan and reach the reviewer and the validate checkout. The block then ignores `designs/*.dc.html`, because a flagged or raw copy can carry an artifact link, so `.dc.html` copies stay local and never reach git. A reduced slice keeps only `ARCHIVED.md` and `source.json`.
+
+`slices/archived/<slice>/` is the folder of an archived slice. The block re-includes its `ARCHIVED.md` and `source.json` and ignores every other file in it.
 
 ## Printing the block
 

@@ -222,7 +222,7 @@ def test_command_writes_no_review_md_for_a_pr_or_change_target():
 
 def test_command_never_guesses_the_slice_folder():
     step = _step(7, 8)
-    assert "Glob `**/<backlog>/slices/<slice>/tasks.md`" in step
+    assert "Glob `**/<backlog>/slices/**/<slice>/tasks.md`" in step
     for part in (".trees/", ".scratch/", "node_modules/", "test/", "tests/", "sample/"):
         assert f"`{part}`" in step
     assert "a reduced slice, which has no `tasks.md`" in step

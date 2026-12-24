@@ -65,6 +65,16 @@ The rules are in `toolkit/skills/jois-story-plan/references/diagram-conventions.
 
 `remove-working-files.mjs` is also owned by the plan skill and left out of its `allowed-tools`, because `/jois-code:archive` runs it to [back up and delete](Data-Folder.md#backup-of-removed-working-files) a slice's working files.
 
+### Where a slice lives, and the move
+
+A slice is in `slices/<slice>/`, or in `slices/archived/<slice>/` once it is archived and reduced to its record, so that `slices/` lists only open work. `slice-folders.mjs` is the one module that knows both places. It holds the lookup, the list, the reserved name `archived` and the move. `ARCHIVED.md` says what is archived, never the folder.
+
+The move renames the folder in one step and writes the relative links of `ARCHIVED.md` again from the new folder, so that each still opens the same file. URLs, `#anchor` links, links to files of the slice itself and links in inline or fenced code keep their bytes, and so do the line endings. When the links cannot be written, the folder is renamed back. An empty folder at the target is removed first. A target that holds any file stops the move, because folders are never merged.
+
+`move-archived-slices.mjs <backlog> [<slice>] [--check]` moves reduced slices to `slices/archived/<slice>/`. `/jois-code:archive` runs it for the slice it archived, and the user runs it without a slice, once, for the slices archived by an earlier version. Like the two scripts above, it is not in the plan skill's `allowed-tools`. A slice stays, with its reason, when it has no `ARCHIVED.md`, still holds a working file or `designs/`, or git would ignore at the new place a file it does not ignore now. The last happens with a `.gitignore` block of an earlier version, and `print-gitignore.mjs` prints the present one. `--check` prints `would move:` lines and changes nothing. The script never stages or commits.
+
+A slice goes back to `slices/` when it is open work again. `remove-working-files.mjs <backlog> <slice> --restore` moves it after it has found the backup and before it restores the files, so with no backup nothing moves. `write-diagram.mjs` moves it before it writes, and moves nothing with `--check` or when it refuses the input. Neither move checks `.gitignore`, because every version of the block re-includes the open place. Git can still track files at the archived place after such a move. The plan skill therefore commits the move back with the plan files, so the branch holds one copy.
+
 ### Agents and working files
 
 The plan skill's main session asks every question and runs the write, the freeze and the commit. It does not open the diagram conventions, the reading and drafting rules, an older slice, the code of the flow, an archived page, an artboard or the draft. Three agents in `toolkit/agents/` do that work, and each is described in its own file:

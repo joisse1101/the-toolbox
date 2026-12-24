@@ -17,6 +17,7 @@ RULE_SENTENCES = [
     ("jois-git/write-pr.md", "git diff --name-only <commit> HEAD"),
     ("jois-git/update-pr.md", "git diff --name-only <commit> HEAD"),
 ]
+SLICE_FOLDERS = ("`slices/<slice>/`", "`slices/archived/<slice>/`")
 SLICE_FILES = re.compile(r"`ARCHIVED\.md`, `source\.json` (and|or) `tasks\.md`")
 
 
@@ -35,6 +36,8 @@ def test_the_current_commit_rule_names_every_ignored_path(name, phrase):
     assert "`wiki/`" in sentence
     assert "`CLAUDE.md`" in sentence
     assert SLICE_FILES.search(sentence)
+    assert all(folder in sentence for folder in SLICE_FOLDERS)
+    assert "moved between the two" in sentence
     assert "deletions of the slice's own working files and `designs/` copies" in sentence
 
 

@@ -48,6 +48,8 @@ export const PLANS_FILES: PlansFile[] = [
   { path: 'slices/<slice>/decisions.md', writer: '/jois-code:run, /jois-code:apply and /jois-code:archive (run mode)', lifecycle: ['local', 'removed by archive'] },
   { path: 'slices/<slice>/review-comments.md', writer: '/jois-code:triage, /jois-code:apply (fix mode marks entries fixed)', lifecycle: ['local', 'removed by archive'] },
   { path: 'slices/<slice>/designs/', writer: 'jois-story-plan', lifecycle: ['committed', 'removed by archive'] },
+  { path: 'slices/archived/<slice>/ARCHIVED.md', writer: '/jois-code:archive', lifecycle: ['committed'] },
+  { path: 'slices/archived/<slice>/source.json', writer: '/jois-code:archive', lifecycle: ['committed'] },
 ];
 
 // The start of a row's path when the file sits directly in the data folder, not in a backlog folder.
@@ -64,6 +66,8 @@ const kept = (row: PlansFile): boolean => (isFolder(row)
   : row.lifecycle.includes('committed') || row.lifecycle.includes('user decides'));
 // Raw and flagged board copies are saved as `<stem>.dc.html` (they can carry artifact links), so git ignores them inside a committed folder.
 const RAW_COPY_PATTERN = '*.dc.html';
+// Archived slices sit one level deeper than open ones, so their rows get their own lines in the block.
+const ARCHIVED_PREFIX = 'slices/archived/';
 
 export const BLOCK_COMMENT = '# planner data: committed files only (printed by jois-story-plan/print-gitignore.mjs)';
 
@@ -79,7 +83,8 @@ export function gitignoreBlock({ dataDir, root }: { dataDir: string; root: strin
   if (base === null) return null;
   const shared = PLANS_FILES.filter((row) => kept(row) && inDataFolder(row));
   const direct = PLANS_FILES.filter((row) => kept(row) && !inDataFolder(row) && !row.path.startsWith('slices/'));
-  const inSlices = PLANS_FILES.filter((row) => kept(row) && row.path.startsWith('slices/'));
+  const inSlices = PLANS_FILES.filter((row) => kept(row) && row.path.startsWith('slices/') && !row.path.startsWith(ARCHIVED_PREFIX));
+  const inArchived = PLANS_FILES.filter((row) => kept(row) && row.path.startsWith(ARCHIVED_PREFIX));
   const lines = [
     BLOCK_COMMENT,
     // Each folder level ignores its contents (`x/*`), never the folder, so a file below can still be re-included.
@@ -96,6 +101,10 @@ export function gitignoreBlock({ dataDir, root }: { dataDir: string; root: strin
     `${base}/*/slices/*/*`,
     ...inSlices.map((row) => `!${base}/*/${pattern(row.path)}`),
     ...inSlices.filter(isFolder).map((row) => `${base}/*/${pattern(row.path)}${RAW_COPY_PATTERN}`),
+    // Last, because a later line wins: these undo the re-includes above for everything in an archived slice's folder but its rows.
+    `!${base}/*/${ARCHIVED_PREFIX}*/`,
+    `${base}/*/${ARCHIVED_PREFIX}*/*`,
+    ...inArchived.map((row) => `!${base}/*/${pattern(row.path)}`),
   ];
   return `${lines.join('\n')}\n`;
 }

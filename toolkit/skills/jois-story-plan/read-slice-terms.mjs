@@ -168,9 +168,10 @@ export function formatTerms({ epic, terms, skipped, total, storyCount, glossaryN
 export function readSliceTerms({ dataDir = dataDirOrThrow(), name, slice, glossaryPath }) {
   const r = loadStories({ dataDir, name });
   if (!r.ok) return r;
-  const sliceDir = slicePath(r.dir, slice);
-  if (!sliceDir) return { ok: false, errors: [`The slice name "${slice}" must be a lowercase slug (letters, digits and hyphens).`] };
-  const sourceFile = path.join(sliceDir, SOURCE_FILE);
+  const place = slicePath(r.dir, slice);
+  if (!place) return { ok: false, errors: [`The slice name "${slice}" must be a lowercase slug (letters, digits and hyphens).`] };
+  if (place.error) return { ok: false, errors: [place.error] };
+  const sourceFile = path.join(place.dir, SOURCE_FILE);
   let source;
   try {
     source = JSON.parse(fs.readFileSync(sourceFile, 'utf8'));

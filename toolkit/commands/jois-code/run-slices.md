@@ -3,7 +3,7 @@ name: "JOIS: Run Slices"
 description: "Start only when the user asks or from /jois-code:take-it-away. Build planned slices one after another to committed branches, each in a fresh session: `[<backlog> | <backlog>/<slice> ...]`, or `status`. Never pushes or opens a PR"
 allowed-tools: Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Write(**/.scratch/slice-queue/*), Bash(node *jois-story-plan*read-slice-queue.mjs*), Bash(node *jois-story-plan*wait-for-session.mjs*), Bash(git remote), Bash(git fetch:*), Bash(git check-ignore:*), Bash(git log:*), Bash(git ls-tree:*), Bash(git ls-files:*), Bash(git worktree list:*), Bash(git worktree add --detach:*), Bash(git -C *slice-queue* status:*), Bash(git -C *slice-queue* switch:*), Bash(git -C *slice-queue* add -- *), Bash(git -C *slice-queue* commit -m *), Bash(cp *.env* *slice-queue*), Bash(claude agents:*), Bash(claude --bg:*), Bash(MSYS_NO_PATHCONV=1 claude --bg:*), Bash(claude stop:*), PowerShell(Push-Location:*), PowerShell(Pop-Location), PowerShell(claude --bg:*), PowerShell(claude stop:*), AskUserQuestion
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
   last_updated: "2026-12-23"
 ---
 
@@ -96,7 +96,7 @@ When `uncommitted` is not empty, `order` puts `buildWorktree.slice` first, and i
 
 Read the queue again before each start. Take the first slice of `order` that this run has not tried. Pass over one that needs a slice which is neither merged nor ready, one with an open decision that `answers.md` does not answer, and a new one that "New plans" does not add.
 
-1. **Record without a finish.** When `branchExists`, `feat/<slice>` holds `ARCHIVED.md` and no `tasks.md` (`git ls-tree --name-only feat/<slice> -- <dataFolder>/<backlog>/slices/<slice>/`) and its newest subject says `wip` (`git log -1 --format=%s feat/<slice>`), start no session. Say the user finishes that branch with a commit of their own.
+1. **Record without a finish.** When `branchExists`, `feat/<slice>` holds `ARCHIVED.md` and no `tasks.md`, in either place of the slice (`git ls-tree --name-only feat/<slice> -- <dataFolder>/<backlog>/slices/<slice>/ <dataFolder>/<backlog>/slices/archived/<slice>/`) and its newest subject says `wip` (`git log -1 --format=%s feat/<slice>`), start no session. Say the user finishes that branch with a commit of their own.
 2. **Branch.** A resumed slice with uncommitted edits is on it already. Otherwise run `git -C "<build>" switch feat/<slice>` when `branchExists`, and `git -C "<build>" switch --no-track -c feat/<slice> <startFrom>` when not. A refused switch, or a `missingFromBranch` that is not empty (the user must rebase the branch), blocks the slice.
 3. **Answers.** For each answer of this slice in `answers.md` that the file does not hold yet, add one line to `<build>/<dataFolder>/<backlog>/slices/<slice>/decisions.md`, keeping what is there:
 

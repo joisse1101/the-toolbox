@@ -74,9 +74,9 @@ test('every file the skills and commands say they write is a row of the table', 
 test('the check fails when a row is removed', () => {
   const names = [...writerNames(), ...sectionNames()];
   for (const row of PLANS_FILES) {
-    const rest = PLANS_FILES.filter((other) => other !== row);
     const base = row.path.split('/').pop();
-    // A name still covered by another row (none today) would not need the removed row.
+    // Rows of one file name cover each other (an open slice and an archived one), so they are removed together.
+    const rest = PLANS_FILES.filter((other) => other.path.split('/').pop() !== base);
     if (names.some((name) => name === row.path || name === base)) {
       assert.ok(missing(rest, names).length > 0, `removing ${row.path} left every name covered`);
     }
@@ -96,7 +96,7 @@ test('the printed .gitignore block re-includes exactly the committed and user-de
   const { gitignoreBlock } = await import(`${planUrl}/lib/skill-support/plans-files.mjs`);
   const block = gitignoreBlock({ dataDir: path.join(TOOLKIT, '.plans'), root: TOOLKIT });
   assert.ok(block, 'no block printed');
-  const reIncluded = block.split('\n').filter((line) => line.startsWith('!') && line.includes('/*/slices/*/') && !line.endsWith('/'));
+  const reIncluded = block.split('\n').filter((line) => line.startsWith('!') && line.includes('/*/slices/') && !line.endsWith('/'));
   const expected = PLANS_FILES.filter(
     (row) => row.path.startsWith('slices/') && !row.path.endsWith('/') && (row.lifecycle.includes('committed') || row.lifecycle.includes('user decides')),
   ).map((row) => `!.plans/*/${row.path.replace(/<slice>/g, '*')}`);

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // "A gitignore block is printed from the table": print-gitignore.mjs prints it and writes nothing, and every skill's
 // init-plans.mjs prints it after its "Created" line. The scripts run from the skill folders themselves (no Mermaid needed).
@@ -103,6 +103,51 @@ test('the block shows the clean copies in designs/ of a mock slice, hides the .d
     assert.deepEqual(listed, ['.plans/mock-backlog/slices/mock-slice/designs/mock-b.html', '.plans/mock-backlog/slices/mock-slice/tasks.md']);
     assert.match(printed.stdout, /^!\.plans\/\*\/slices\/\*\/designs\/$/m);
     assert.match(printed.stdout, /^\.plans\/\*\/slices\/\*\/designs\/\*\.dc\.html$/m);
+  } finally {
+    fs.rmSync(cwd, { recursive: true });
+  }
+});
+
+test('the block shows only ARCHIVED.md and source.json of an archived slice and leaves an open slice as it was', async () => {
+  const { PLANS_FILES } = await import(pathToFileURL(path.join(SKILLS, 'jois-story-plan', 'lib', 'skill-support', 'plans-files.mjs')));
+  // Under the OS temp folder for the same reason as above.
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'print-gitignore-archived-'));
+  try {
+    const git = (...args) => spawnSync('git', args, { cwd, encoding: 'utf8' });
+    assert.equal(git('init', '--quiet').status, 0);
+    const slices = path.join(cwd, '.plans', 'mock-backlog', 'slices');
+    const write = (rel) => {
+      const file = path.join(slices, ...rel.split('/'));
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, 'x\n');
+    };
+    // One file of every row of an open slice (a folder row gets a clean and a raw copy), and a file with no row.
+    const openRows = PLANS_FILES.map((row) => row.path).filter((p) => p.startsWith('slices/<slice>/'));
+    for (const rowPath of openRows) {
+      const rel = rowPath.slice('slices/'.length).replace(/<slice>/g, 'mock-slice');
+      for (const file of rel.endsWith('/') ? [`${rel}mock-a.html`, `${rel}mock-b.dc.html`] : [rel]) write(file);
+    }
+    write('mock-slice/notes.md');
+    for (const name of ['ARCHIVED.md', 'source.json', 'notes.md', 'tasks.md', 'designs/mock-a.html']) write(`archived/streaks/${name}`);
+    const printed = run(PRINT, cwd);
+    assert.equal(printed.status, 0, printed.stderr);
+    const block = lf(printed.stdout);
+    const listed = (gitignore) => {
+      fs.writeFileSync(path.join(cwd, '.gitignore'), gitignore);
+      const status = git('status', '--porcelain', '--untracked-files=all');
+      assert.equal(status.status, 0, status.stderr);
+      return status.stdout.split('\n').filter(Boolean).map((line) => line.slice(3))
+        .filter((file) => file !== '.gitignore').map((file) => file.replace('.plans/mock-backlog/slices/', '')).sort();
+    };
+    const now = listed(block);
+    assert.deepEqual(now.filter((file) => file.startsWith('archived/')), ['archived/streaks/ARCHIVED.md', 'archived/streaks/source.json']);
+    const open = (files) => files.filter((file) => file.startsWith('mock-slice/'));
+    assert.deepEqual(open(now), ['ARCHIVED.md', 'UC-mock-slice.md', 'designs/mock-a.html', 'source.json', 'tasks.md']
+      .map((file) => `mock-slice/${file}`).sort());
+    // The earlier block is the printed one without the lines of the archived level.
+    const earlier = block.split('\n').filter((line) => !line.includes('/slices/archived/')).join('\n');
+    assert.notEqual(earlier, block);
+    assert.deepEqual(open(now), open(listed(earlier)));
   } finally {
     fs.rmSync(cwd, { recursive: true });
   }

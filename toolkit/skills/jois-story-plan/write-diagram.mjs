@@ -11,6 +11,8 @@
 // structural checks (diagrams/checks.js) and Mermaid's own parser on every diagram as the write, and writes nothing; --repo says
 // the skill read the repo, which lifts the limits of a slice without one. The stories come as { id, title } pairs and the story
 // hashes are computed here, never taken from the caller. Without the Mermaid packages (see parse-mermaid.mjs) it refuses.
+// A slice in slices/archived/ is moved back to slices/ before it is written, because it is open work again. A refused input
+// and --check move nothing.
 // A write also deletes each file of <slice>/designs/ whose stem (the name up to its first dot) no Design line of the written tasks.md
 // names, and nothing else (design-system.css is kept); --check deletes nothing.
 // The data folder is the .plans folder in the current folder (see lib/skill-support/resolve-data-dir.mjs).
@@ -27,6 +29,7 @@ import { readDependsOn } from './diagrams/document.js';
 import { describeParseError, writeAtomic } from './lib/skill-support/write-atomic.mjs';
 import { loadStories, slicePath, readSliceFolder, readDraft, readConventions, scopeText, designStems, listSlices, SOURCE_FILE, DESIGNS_DIR } from './read-diagrams.mjs';
 import { parseMermaid, mermaidMissing } from './parse-mermaid.mjs';
+import { ARCHIVED_DIR, moveSlice } from './slice-folders.mjs';
 import { dataDirOrThrow } from './lib/skill-support/resolve-data-dir.mjs';
 import { backlogDir, listBacklogs, slicesDir } from './lib/storage/backlog-paths.mjs';
 import { shown } from './lib/skill-support/paths.mjs';
@@ -70,9 +73,15 @@ function readSliceNeeds(dataDir) {
   for (const backlog of listBacklogs(dataDir)) {
     const root = slicesDir(dataDir, backlog);
     for (const slice of listSlices(root)) {
-      const document = path.join(root, slice, `UC-${slice}.md`);
+      const { dir, error } = slicePath(root, slice);
+      // Two copies: the name is known, and its needs are left out because neither document is the one to read.
+      if (error) {
+        needs.set(`${backlog}/${slice}`, []);
+        continue;
+      }
+      const document = path.join(dir, `UC-${slice}.md`);
       if (fs.existsSync(document)) needs.set(`${backlog}/${slice}`, readDependsOn(fs.readFileSync(document, 'utf8')) ?? []);
-      else if (fs.existsSync(path.join(root, slice, ARCHIVED_FILE))) needs.set(`${backlog}/${slice}`, []);
+      else if (fs.existsSync(path.join(dir, ARCHIVED_FILE))) needs.set(`${backlog}/${slice}`, []);
     }
   }
   return needs;
@@ -134,8 +143,10 @@ async function prepare({ dataDir = dataDirOrThrow(), guidelinesDir = GUIDELINES_
   const loaded = loadStories({ dataDir, name });
   if (!loaded.ok) return loaded;
   const errors = [];
-  const sliceDir = slicePath(loaded.dir, slice);
-  if (!sliceDir || path.dirname(sliceDir) !== loaded.dir) return { ok: false, errors: [`The slice name "${slice}" must be a lowercase slug (letters, digits and hyphens); nothing outside ${loaded.base}/slices can be written.`] };
+  const found = slicePath(loaded.dir, slice);
+  if (!found) return { ok: false, errors: [`The slice name "${slice}" must be a lowercase slug (letters, digits and hyphens); nothing outside ${loaded.base}/slices can be written.`] };
+  if (found.error) return { ok: false, errors: [found.error] };
+  const sliceDir = found.dir;
 
   const cleaned = cleanScope(rawScope);
   if (cleaned.error) return { ok: false, errors: [cleaned.error] };
@@ -217,11 +228,19 @@ function pruneDesigns(sliceDir, tasksText) {
 
 const sameStories = (a, b) => JSON.stringify(a?.stories ?? null) === JSON.stringify(b?.stories ?? null) && JSON.stringify(a?.scope ?? null) === JSON.stringify(b?.scope ?? null);
 
+// An archived slice goes back to slices/ -> { ok: true, sliceDir, note } | { ok: false, errors }.
+function reopen(slicesRoot, sliceDir, slice) {
+  if (path.dirname(sliceDir) !== path.join(slicesRoot, ARCHIVED_DIR)) return { ok: true, sliceDir, note: '' };
+  const move = moveSlice(slicesRoot, slice, 'open');
+  if (!move.ok) return move;
+  return { ok: true, sliceDir: move.to, note: ` The slice was moved back from slices/${ARCHIVED_DIR}/${slice}/.` };
+}
+
 // Writes the slice. -> { ok: true, changed, written, leftover, slice, base, text } | { ok: false, errors, text }.
 export async function writeDiagram(input) {
   const p = await prepare(input);
   if (!p.ok) return { ...p, text: problemsText(p.errors) };
-  const { loaded, sliceDir, slice, scope, inScope, existing } = p;
+  const { loaded, slice, scope, inScope, existing } = p;
   const keepDrawnAt = existing?.source?.drawnAt;
   const source = buildSource(inScope, scope, keepDrawnAt ?? p.now());
   const files = { ...p.files };
@@ -241,12 +260,21 @@ export async function writeDiagram(input) {
   files[TASKS_FILE] = carried.text;
   const sourceText = `${JSON.stringify(source, null, 2)}\n`;
 
+  // Every check that can refuse the input is behind us, so the slice may move now.
+  const reopened = reopen(loaded.dir, p.sliceDir, slice);
+  if (!reopened.ok) return { ...reopened, text: problemsText(reopened.errors) };
+  const { sliceDir, note: movedNote } = reopened;
+  const failed = (errors) => {
+    const all = movedNote ? [...errors, movedNote.trim()] : errors;
+    return { ok: false, errors: all, text: problemsText(all) };
+  };
+
   const unchanged = existing && sameStories(existing.source, source) && Object.entries(files).every(([f, text]) => existing.files[f]?.replace(/\r\n/g, '\n') === text);
   const leftover = existing ? Object.keys(existing.files).filter((f) => !(f in files)) : [];
   if (unchanged) {
     const pruned = pruneDesigns(sliceDir, files[TASKS_FILE]);
     const prunedNote = pruned.length ? ` Deleted the design copies no Design line names: ${pruned.join(', ')}.` : '';
-    return { ok: true, changed: false, written: [], leftover, pruned, slice, base: loaded.base, text: `Nothing changed: the slice "${slice}" already holds exactly these files.${prunedNote}` };
+    return { ok: true, changed: false, written: [], leftover, pruned, slice, base: loaded.base, text: `Nothing changed: the slice "${slice}" already holds exactly these files.${prunedNote}${movedNote}` };
   }
 
   fs.mkdirSync(sliceDir, { recursive: true });
@@ -260,14 +288,13 @@ export async function writeDiagram(input) {
     const err = writeAtomic(sliceDir, SOURCE_FILE, sourceText);
     if (err) failures.push(err);
   }
-  if (failures.length) return { ok: false, errors: failures, text: problemsText(failures) };
+  if (failures.length) return failed(failures);
 
   // The read-back: the folder must hold exactly what was sent.
   const back = readSliceFolder(sliceDir);
   const missing = [...Object.keys(files).filter((f) => back.files[f] !== files[f]), ...(JSON.stringify(back.source) === JSON.stringify(source) ? [] : [SOURCE_FILE])];
   if (missing.length) {
-    const errors = [`The folder does not hold what was sent after the write: ${missing.join(', ')}.`];
-    return { ok: false, errors, text: problemsText(errors) };
+    return failed([`The folder does not hold what was sent after the write: ${missing.join(', ')}.`]);
   }
   const written = [...Object.keys(files).filter((f) => existing?.files[f] !== files[f]), ...(sameStories(existing?.source, source) ? [] : [SOURCE_FILE])];
   const note = leftover.length ? ` Files in the folder that were not sent and were left as they are: ${leftover.join(', ')}.` : '';
@@ -277,7 +304,7 @@ export async function writeDiagram(input) {
     ...carried.reset.map((t) => `\nreset: task ${t.id} "${t.title}" was ticked and is unticked again because a criterion it names changed`),
     ...carried.dropped.map((t) => `\ndropped: task ${t.id} "${t.title}" was ticked and is no longer in ${TASKS_FILE}`),
   ].join('');
-  return { ok: true, changed: true, written, leftover, reset: carried.reset, dropped: carried.dropped, pruned, slice, base: loaded.base, text: `Wrote the slice "${slice}" to ${loaded.base}/slices/${slice}/ (${written.join(', ')}); ${Object.keys(files).length} files and ${SOURCE_FILE}.${note}${prunedNote}${taskLines}` };
+  return { ok: true, changed: true, written, leftover, reset: carried.reset, dropped: carried.dropped, pruned, slice, base: loaded.base, text: `Wrote the slice "${slice}" to ${loaded.base}/slices/${path.relative(loaded.dir, sliceDir).replace(/\\/g, '/')}/ (${written.join(', ')}); ${Object.keys(files).length} files and ${SOURCE_FILE}.${note}${prunedNote}${movedNote}${taskLines}` };
 }
 
 // The slice sent as JSON on standard input.

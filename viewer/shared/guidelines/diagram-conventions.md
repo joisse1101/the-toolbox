@@ -46,7 +46,8 @@ and nothing checks it. A database participant is `infra`.
 ## 2. Slice layout
 
 A slice is the folder `<data folder>/<backlog>/slices/<slice>/`, `<backlog>` being the backlog's folder
-name:
+name. Once `/jois-code:archive` has reduced a slice to its record, the slice may sit in
+`<data folder>/<backlog>/slices/archived/<slice>/` instead. Both places hold slices:
 
 | File | Content |
 |---|---|
@@ -54,7 +55,8 @@ name:
 | `UC-<slice>.md` | the one document: the specification (section 4) and every diagram, each in a `mermaid` fence |
 | `tasks.md` | the build tasks of the slice (section 10), written with the document in the same write |
 
-`<slice>` is a lowercase slug of the Epic, Feature or story Title (letters, digits, hyphens). A slice
+`<slice>` is a lowercase slug of the Epic, Feature or story Title (letters, digits, hyphens). The name
+`archived` is reserved and names no slice. A slice
 holds no other diagram file.
 
 `source.json` holds `{scope, stories, drawnAt}`: `scope` is `{type: "epic" | "feature" | "story", epic,

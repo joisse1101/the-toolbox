@@ -326,3 +326,59 @@ test('another subfolder is named, kept whole and not entered', () => {
     cleanup(p);
   }
 });
+
+// The slice reduced, then moved to slices/archived/ as move-archived-slices.mjs leaves it.
+function movedSlice(p) {
+  assert.equal(run(p, ['habits', 'streaks']).status, 0);
+  const archived = path.join(path.dirname(p.sliceDir), 'archived', 'streaks');
+  fs.mkdirSync(path.dirname(archived), { recursive: true });
+  fs.renameSync(p.sliceDir, archived);
+  return archived;
+}
+
+test('--restore moves an archived slice back to slices/ and restores its files there', () => {
+  const p = project();
+  try {
+    const before = names(p);
+    const archived = movedSlice(p);
+    const result = run(p, ['habits', 'streaks', '--restore']);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^moved: habits\/slices\/archived\/streaks -> habits\/slices\/streaks$/m);
+    assert.match(result.stdout, /^restored: tasks\.md$/m);
+    assert.deepEqual(names(p), before);
+    assert.equal(fs.existsSync(archived), false);
+  } finally {
+    cleanup(p);
+  }
+});
+
+test('--restore with no backup moves nothing', () => {
+  const p = project();
+  try {
+    const archived = movedSlice(p);
+    fs.rmSync(backupDir(p), { recursive: true });
+    const result = run(p, ['habits', 'streaks', '--restore']);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /^Nothing was restored: there is no backup of habits\/streaks in /);
+    assert.deepEqual(fs.readdirSync(archived).sort(), ['ARCHIVED.md', 'source.json']);
+    assert.equal(fs.existsSync(p.sliceDir), false);
+  } finally {
+    cleanup(p);
+  }
+});
+
+test('--restore moves nothing over a leftover folder that holds a file', () => {
+  const p = project();
+  try {
+    const archived = movedSlice(p);
+    fs.mkdirSync(p.sliceDir);
+    fs.writeFileSync(path.join(p.sliceDir, 'decisions.md'), 'local\n');
+    const result = run(p, ['habits', 'streaks', '--restore']);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /^Nothing was restored: streaks was not moved: .* already holds decisions\.md/);
+    assert.deepEqual(names(p), ['decisions.md']);
+    assert.deepEqual(fs.readdirSync(archived).sort(), ['ARCHIVED.md', 'source.json']);
+  } finally {
+    cleanup(p);
+  }
+});
