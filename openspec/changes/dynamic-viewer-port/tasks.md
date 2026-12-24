@@ -14,4 +14,4 @@
 
 ## 3. Integration
 
-- [ ] 3.1 Run the project's test commands for the whole change and complete any fixes the failures need. Verify: `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` from `viewer/`, and `python scripts/check_docs.py` from the root, all exit with code 0.
+- [x] 3.1 Run the project's test commands for the whole change and complete any fixes the failures need. Verify: `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` from `viewer/`, and `python scripts/check_docs.py` from the root, all exit with code 0.
