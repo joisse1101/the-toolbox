@@ -6,3 +6,6 @@
 - take-it-away: zip library | fflate, or own code on DecompressionStream | fflate | one small library without dependencies is less code to keep right
 - take-it-away: opening another report during a run | keep running, or cancel | cancel | the result would show under the wrong report
 - take-it-away: time limit of a run | none, 1 or 2 minutes | 2 minutes | LibreOffice's first start on a new profile is slow
+- run: a name inside an image's description | leave it as written, or fill it | filled and counted | the design gives a name's value to every place of that name in the Word file
+- archive: which change to archive | the active changes | docs-editor-generate | it was named in the argument
+- archive: sync the delta specs into the main specs | sync or skip | sync | the run syncs without asking
