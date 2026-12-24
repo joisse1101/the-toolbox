@@ -33,7 +33,8 @@ None.
 - Commands: `toolkit/commands/jois-git/land.md` and `toolkit/commands/jois-git/update-pr.md`.
 - Tests: `toolkit/tests/test_land_command.py`, `toolkit/tests/test_land_range_diff.py` and `toolkit/tests/test_pr_commands.py`.
 - Check script: `toolkit/check_toolkit.py` compares the shared old-base section of the two commands.
-- No CI workflow, hook, allowed tool or commit rule changes. The one push exception in `jois-git-commit-hygiene` stays as it is.
+- Allowed tools: `update-pr` gains `git cat-file`, `git rev-list` and `git switch`, which the old-base rules and the put-back need. `land` gains none.
+- No CI workflow, hook or commit rule changes. The one push exception in `jois-git-commit-hygiene` stays as it is.
 - The new behaviour reaches the user's sessions only after they reinstall the two commands.
 
 Wiki pages:

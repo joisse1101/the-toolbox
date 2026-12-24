@@ -466,9 +466,95 @@ def test_update_pr_points_to_land_and_restacks_one_branch():
     text = _text("update-pr.md")
 
     assert "disable-model-invocation" not in _frontmatter("update-pr.md")
-    assert "`/jois-git:land` restacks a whole stack" in _step("update-pr.md", 3, 4)
-    assert "`/jois-git:land` restacks the PRs above this one" in _step("update-pr.md", 8, 9)
+    assert "`/jois-git:land` restacks a stack, one PR after each merge" in _step("update-pr.md", 3, 4)
+    assert "`/jois-git:land` restacks a stack, one PR after each merge" in _step("update-pr.md", 8, 9)
     assert "`git rebase --onto origin/<default> <old-base> <branch>`" in text
+
+
+def test_update_pr_restacks_only_after_the_base_pr_merged_and_its_branch_is_left():
+    restack = _step("update-pr.md", 3, 4)
+
+    assert "shows a merged PR into the default branch" in restack
+    assert "`git ls-remote --heads origin <old-base-branch>` still finds the branch" in restack
+    assert "A base that has an open PR, or no PR, is left alone." in restack
+
+
+def test_update_pr_finds_the_old_base_by_the_shared_section_from_the_merged_prs():
+    restack = _step("update-pr.md", 3, 4)
+
+    assert (
+        '`gh pr list --author "@me" --state merged --limit 30 --json number,headRefName,baseRefName,headRefOid,mergeCommit`'
+    ) in restack
+    assert "`squash_commit_sha` and `merge_commit_sha`" in restack
+    assert "find `<old-base>` by the Old base section" in restack
+    assert "When the branch holds its merge commit, there is no rebase." in restack
+
+
+def test_update_pr_offers_no_restack_without_a_certain_old_base():
+    restack = _step("update-pr.md", 3, 4)
+
+    assert (
+        "offer no restack, change nothing, ask for the last commit of the merged PR and end the turn"
+    ) in restack
+    assert "When the user names a commit, use it as `<old-base>`" in restack
+
+
+def test_update_pr_counts_the_commits_and_size_of_a_restack_from_the_old_base():
+    reading = _step("update-pr.md", 4, 5)
+
+    assert '`git log --reverse --format="%h %s" <old-base>..HEAD`' in reading
+    assert "`git diff --numstat <old-base>..HEAD`" in reading
+    assert "Read every `origin/<base>` in the later steps and sections" in reading
+
+
+def test_update_pr_presents_the_restack_in_order_and_names_the_old_base():
+    presenting = _step("update-pr.md", 8, 9)
+    restack = next(line for line in presenting.splitlines() if "The restack, if any:" in line)
+
+    assert restack.index("git rebase --onto") < restack.index('"Change target"') < restack.index("--force-with-lease")
+    assert "the old base commit `<old-base>` with its subject, and how it was found" in presenting
+
+
+def test_update_pr_changes_the_base_before_the_lease_push():
+    applying = _step("update-pr.md", 9, 10)
+
+    rebase = applying.index("`git rebase --onto origin/<default> <old-base> <branch>`")
+    retarget = applying.index('run the "Change target" call to `<default>`')
+    push = applying.index("`git push --force-with-lease=<branch>:<old-head> origin <branch>`")
+    assert rebase < retarget < push
+    assert "When it fails, do not push: put the branch back" in applying
+
+
+def test_update_pr_puts_the_base_and_the_branch_back_when_the_push_fails():
+    applying = _step("update-pr.md", 9, 10)
+
+    assert 'When the push fails, run "Change target" back to `<old-base-branch>`, put the branch back' in applying
+    assert "When the call back fails too, report that as well." in applying
+    assert "`git branch -f <branch> <head-before>`" in applying
+    assert "git switch:*" in _allowed_tools("update-pr.md")
+
+
+def test_update_pr_aborts_a_conflicting_rebase_before_any_base_change():
+    applying = _step("update-pr.md", 9, 10)
+    conflict = next(line for line in applying.splitlines() if "On a conflict" in line)
+
+    assert "`git rebase --abort`, leave the branch as it was, report the conflict and stop" in conflict
+    assert applying.index(conflict) < applying.index('"Change target"')
+
+
+def test_update_pr_names_the_old_base_branch_apart_from_the_old_base_commit():
+    summary = _step("update-pr.md", 10, 11)
+
+    assert "`git push origin --delete <old-base-branch>`" in summary
+    assert "<old-base>" not in summary
+    assert "- Never delete the old base branch." in _text("update-pr.md")
+
+
+def test_update_pr_never_reopens_a_pr_that_its_deleted_base_closed():
+    check = _step("update-pr.md", 1, 2)
+
+    assert "closed by the host when its base branch was deleted" in check
+    assert "say it cannot be reopened and to use `/jois-git:write-pr`, then stop" in check
 
 
 def test_write_pr_bases_an_independent_group_on_the_default_branch():

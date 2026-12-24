@@ -1,7 +1,7 @@
 ---
 name: "JOIS: Update PR"
 description: Bring the open PR of the current branch up to date - restack after its base PR merged, push new commits, refresh the title and body. Start it only when the user asks or from /jois-code:run; never merges.
-allowed-tools: Bash(git status:*), Bash(git branch:*), Bash(git log:*), Bash(git diff:*), Bash(git fetch:*), Bash(git ls-remote:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(git cat-file:*), Bash(git rev-list:*), Bash(git rebase:*), Bash(git push:*), Bash(gh repo view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(git remote get-url:*), Bash(gh auth status:*), Bash(glab auth status:*), Bash(glab repo view:*), Bash(glab mr list:*), Bash(glab mr create:*), Bash(glab mr view:*), Bash(glab mr update:*), Skill, AskUserQuestion
+allowed-tools: Bash(git status:*), Bash(git branch:*), Bash(git log:*), Bash(git diff:*), Bash(git fetch:*), Bash(git ls-remote:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(git cat-file:*), Bash(git rev-list:*), Bash(git rebase:*), Bash(git switch:*), Bash(git push:*), Bash(gh repo view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(git remote get-url:*), Bash(gh auth status:*), Bash(glab auth status:*), Bash(glab repo view:*), Bash(glab mr list:*), Bash(glab mr create:*), Bash(glab mr view:*), Bash(glab mr update:*), Skill, AskUserQuestion
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -10,8 +10,8 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\\\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*merge)') { [Console]::Error.WriteLine('update-pr never merges: the user runs gh pr merge or glab mr merge'); exit 2 }"
 metadata:
-  version: "1.14.0"
-  last_updated: "2026-12-23"
+  version: "1.15.0"
+  last_updated: "2026-12-24"
 ---
 
 # Update PR
@@ -32,7 +32,7 @@ Bring the open PR of this branch up to date.
   - The user merges.
 - Never rebase, push or edit the PR before the user types the confirmation word.
 - Never use `--force`.
-  - `--force-with-lease` is allowed only for the push of a restack that the presentation showed and the user confirmed.
+  - `--force-with-lease=<branch>:<old-head>` is the only force form, and only for the push of a restack that the presentation showed and the user confirmed.
 - Never rename the branch.
 - Never delete the old base branch.
 - Never run a command the user has not agreed to.
@@ -165,18 +165,37 @@ The two merge rows are for the user to run. The command never runs them.
      - If it shows commits the local branch lacks, say so and stop. The user reconciles them.
    - Commits to push: `git log --reverse --format="%h %s" origin/<branch>..HEAD`.
 3. **Restack?**
-   - It applies only when the PR's base branch is not the default branch.
+   - It applies only when the PR's base branch is not the default branch. Below, that base branch is `<old-base-branch>`.
    - It applies when both of these hold:
-     - The "Existing request" call for `<base>`, listing merged requests (on GitLab add `--merged`), shows a merged PR into the default branch.
-     - `git ls-remote --heads origin <base>` still finds the base branch.
+     - The "Existing request" call for `<old-base-branch>`, listing merged requests (on GitLab add `--merged`), shows a merged PR into the default branch.
+     - `git ls-remote --heads origin <old-base-branch>` still finds the branch.
    - A base that has an open PR, or no PR, is left alone.
    - When it applies, the new base is `origin/<default>`.
    - Otherwise the new base is `origin/` plus the PR's base branch.
-   - This restacks only the current branch. `/jois-git:land` restacks a whole stack.
+   - When it applies, list the landings that the Old base section needs.
+     - List the user's merged requests with their head branch, base branch, last head commit and merge commit.
+       - GitHub: `gh pr list --author "@me" --state merged --limit 30 --json number,headRefName,baseRefName,headRefOid,mergeCommit`. The merge commit is `mergeCommit.oid`.
+       - GitLab: `glab mr list --author <user> --merged -F json`, fields `iid`, `source_branch`, `target_branch`, `sha`, `squash_commit_sha` and `merge_commit_sha`. The merge commit is `squash_commit_sha`, or `merge_commit_sha` when that is empty. Take `<user>` from `glab auth status`.
+     - Read the same fields for the merged PR of `<old-base-branch>`, which another user may have opened.
+     - Count a merged request as a landing only when its base branch was `<default>` and no open request has the same head branch name.
+   - Note two commits.
+     - `<old-head>` is `git rev-parse origin/<branch>`, the remote head that the push expects.
+     - `<head-before>` is `git rev-parse HEAD`, where a failed restack puts the branch back. It may hold commits that are not pushed yet.
+   - Apply "Already restacked" of the Old base section to the landing of `<old-base-branch>`.
+     - When the branch holds its merge commit, there is no rebase. Only the base changes, plus a plain push when commits are waiting.
+   - Otherwise find `<old-base>` by the Old base section, for that same landing. It names a commit, never a branch.
+   - When that section gives no certain answer, do as it says: offer no restack, change nothing, ask for the last commit of the merged PR and end the turn.
+     - When the user names a commit, use it as `<old-base>` and go on with step 4.
+   - This restacks only the current branch. `/jois-git:land` restacks a stack, one PR after each merge.
 4. **Read the PR's commits.**
-   - Run `git log --reverse --format="%h %s" origin/<new-base>..HEAD`.
-   - Then run `git diff --numstat origin/<new-base>...HEAD`.
-   - After a restack these are the commits that remain.
+   - With a rebase to do:
+     - Run `git log --reverse --format="%h %s" <old-base>..HEAD`.
+     - Then run `git diff --numstat <old-base>..HEAD`.
+     - These are the commits the restack keeps.
+     - Read every `origin/<base>` in the later steps and sections, the Unarchived work section included, as `<old-base>`.
+   - Otherwise:
+     - Run `git log --reverse --format="%h %s" origin/<new-base>..HEAD`.
+     - Then run `git diff --numstat origin/<new-base>...HEAD`.
    - If there are no commits, say so and stop.
    - Scan the added lines.
      - Block, naming the file, on a secret or credential, an `.env*` file, a `*.pem` or `*.key` file, or build output.
@@ -215,9 +234,12 @@ The two merge rows are for the user to run. The command never runs them.
    - The new body drops that text unless the user says to keep it.
 8. **Present and stop.**
    - Show, in this order, what will happen after the word:
-     - The restack, if any: `git rebase --onto origin/<default> <old-base> <branch>`, `git push --force-with-lease`, the "Change target" call to `<default>` (`gh pr edit <n> --base <default>`, or on GitLab `glab mr update <n> --target-branch <default>`).
-     - When there is a restack, a note that `/jois-git:land` restacks the PRs above this one, and a whole stack at once.
-     - Otherwise the push, if any: the commits a plain `git push` sends.
+     - The restack, if any: `git rebase --onto origin/<default> <old-base> <branch>`, then the "Change target" call to `<default>` (`gh pr edit <n> --base <default>`, or on GitLab `glab mr update <n> --target-branch <default>`), then `git push --force-with-lease=<branch>:<old-head> origin <branch>`.
+     - With that restack, the old base commit `<old-base>` with its subject, and how it was found: the shared commit, the same author line, or named by the user.
+     - With that restack, that a failed base change or push puts the base and the branch back.
+     - A base change alone, when the branch is already restacked: the "Change target" call to `<default>`.
+     - With either, a note that `/jois-git:land` restacks a stack, one PR after each merge, so the PRs above this one wait for their turn.
+     - With no rebase, the push, if any: the commits a plain `git push` sends.
      - Whether the PR needs tests and why, in one line, so the author can reply that it does.
      - The title (old and new, or "unchanged") and the body diff.
      - The size.
@@ -234,11 +256,16 @@ The two merge rows are for the user to run. The command never runs them.
 9. **Apply** after the word, in this order, stopping at the first failure.
    - Restack:
      - Run `git rebase --onto origin/<default> <old-base> <branch>`.
+     - When it refuses to start, for example because of uncommitted changes, report why and stop before the base change. Nothing has changed.
      - On a conflict, run `git rebase --abort`, leave the branch as it was, report the conflict and stop.
-     - Then run `git push --force-with-lease`.
-     - Then run the "Change target" call to `<default>`.
-     - This push sends the new commits too.
-   - No restack and commits to push:
+     - Then run the "Change target" call to `<default>`. When it fails, do not push: put the branch back, report the failure and stop.
+     - Then run `git push --force-with-lease=<branch>:<old-head> origin <branch>`. This push sends the new commits too.
+     - When the push fails, run "Change target" back to `<old-base-branch>`, put the branch back, report the failure and stop. When the call back fails too, report that as well.
+     - The base changes first because a push while the PR still conflicts with its old base can start no CI run.
+     - To put the branch back, run `git switch --detach`, then `git branch -f <branch> <head-before>`, then `git switch <branch>`.
+   - Base change alone, when the branch is already restacked:
+     - Run the "Change target" call to `<default>`. When it fails, report it and stop.
+   - No rebase and commits to push:
      - Run a plain `git push`.
      - If it is rejected, report it and stop. Never force.
    - Body:
@@ -256,7 +283,7 @@ The two merge rows are for the user to run. The command never runs them.
       - Use "Merge, branch deleted" (`gh pr merge <n> -s -d`, or on GitLab `glab mr merge <n> --squash --remove-source-branch`).
       - Use "Merge, branch kept" (`gh pr merge <n> -s`, or on GitLab `glab mr merge <n> --squash`) without the branch-deleting option when another PR is based on this branch, because deleting its branch closes that PR.
     - After a restack, remind the user that the old base branch is still on `origin`.
-      - `git push origin --delete <old-base>` removes it.
+      - `git push origin --delete <old-base-branch>` removes it.
     - On GitLab, add this warning:
       - A project can delete the source branch when a merge request merges, by default.
       - Say to untick "Delete source branch" on a merge request that another one is based on, and on any branch the user will reuse.

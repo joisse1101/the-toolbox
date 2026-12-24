@@ -17,11 +17,11 @@
 
 ## 3. Update-pr follows the same rules
 
-- [ ] 3.1 Change steps 3 and 4 of `update-pr.md`: find `<old-base>` by the Old base section, list the merged PRs it needs, and on a restack read the commits and the size from `<old-base>..HEAD`. Verify: the steps match "Update-pr finds the old base by the rules of land".
-- [ ] 3.2 Change steps 8 to 10 of `update-pr.md`: name the old base, change the base before the push, put the base and the branch back when the push fails, call the branch `<old-base-branch>`, and say in steps 3 and 8 that `/jois-git:land` restacks a stack one PR after each merge. Raise `metadata.version` and `last_updated`. Verify: `<old-base>` names only a commit in the file.
-- [ ] 3.3 Update `toolkit/tests/test_pr_commands.py` for the order of the two calls, the put-back, the commit range and the branch name. Verify: each scenario of `specs/toolkit-skills/spec.md` that the command text can show has an assertion.
-- [ ] 3.4 Docs task: modified `wiki/contributing/toolkit/Command-Details.md` (the `/jois-git:update-pr` section: the shared rules, the order, and the copied section that the check compares) and modified `wiki/user-guide/Story-To-Code.md` (the sentence on what `/jois-git:land` moves after a merge). Verify: `python scripts/check_docs.py`.
-- [ ] 3.5 Run the project's test commands for the whole change and fix what fails. Verify: `cd toolkit; python check_toolkit.py; python -m pytest`, `node --test toolkit/tests/story/*.test.mjs`, `node --test toolkit/tests/protect/*.test.mjs`, and `npm run lint`, `npm run typecheck` and `npm test` in `viewer/` all exit with code 0.
+- [x] 3.1 Change steps 3 and 4 of `update-pr.md`: find `<old-base>` by the Old base section, list the merged PRs it needs, and on a restack read the commits and the size from `<old-base>..HEAD`. Verify: the steps match "Update-pr finds the old base by the rules of land".
+- [x] 3.2 Change steps 8 to 10 of `update-pr.md`: name the old base, change the base before the push, put the base and the branch back when the push fails, call the branch `<old-base-branch>`, and say in steps 3 and 8 that `/jois-git:land` restacks a stack one PR after each merge. Raise `metadata.version` and `last_updated`. Verify: `<old-base>` names only a commit in the file.
+- [x] 3.3 Update `toolkit/tests/test_pr_commands.py` for the order of the two calls, the put-back, the commit range and the branch name. Verify: each scenario of `specs/toolkit-skills/spec.md` that the command text can show has an assertion.
+- [x] 3.4 Docs task: modified `wiki/contributing/toolkit/Command-Details.md` (the `/jois-git:update-pr` section: the shared rules, the order, and the copied section that the check compares) and modified `wiki/user-guide/Story-To-Code.md` (the sentence on what `/jois-git:land` moves after a merge). Verify: `python scripts/check_docs.py`.
+- [x] 3.5 Run the project's test commands for the whole change and fix what fails. Verify: `cd toolkit; python check_toolkit.py; python -m pytest`, `node --test toolkit/tests/story/*.test.mjs`, `node --test toolkit/tests/protect/*.test.mjs`, and `npm run lint`, `npm run typecheck` and `npm test` in `viewer/` all exit with code 0.
 
 ## Workflow follow-up
 

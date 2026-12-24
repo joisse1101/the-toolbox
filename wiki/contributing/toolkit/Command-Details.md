@@ -67,7 +67,16 @@ It brings the open PR (or GitLab merge request) of the current branch up to date
 
 After it reads the PR's commits, it runs the same check for unarchived work as write-pr, with the same question, warning lines and stops. When you archive first, the archive commit is added before any restack, so the restack rebases it with the rest.
 
-This restack covers only the current branch. When it offers one, the presentation notes that `/jois-git:land` restacks a whole stack at once.
+This restack covers only the current branch. When it offers one, the presentation notes that `/jois-git:land` restacks a stack, one PR after each merge.
+
+The restack follows the same rules as [land](#jois-gitland):
+
+- The old base comes from the [old-base rules](#the-old-base). The `## Old base` section is copied word for word from land, and `python toolkit/check_toolkit.py` fails when the two copies differ.
+- When the rules give no certain answer, it offers no restack, changes nothing and asks for the last commit of the merged PR.
+- A branch that already holds the merge commit is not rebased. Only the PR's base changes, and waiting commits are pushed plainly.
+- The commits and the size it presents are counted from the old base.
+
+The order is the rebase, the base change, then `git push --force-with-lease=<branch>:<old-head>`. The base changes first because a push while the PR still conflicts with its old base can start no CI run. When the push fails, it puts the PR's base back and the local branch back where it was.
 
 One confirmation word covers everything it will do, listed first. It pushes plainly, except the `--force-with-lease` push of a restack you confirmed. It never uses `--force`, never renames or deletes a branch, and never merges (the same hook as write-pr, covering `gh` and `glab`). Its summary carries the same GitLab "Delete source branch" warning. With no open PR it says so and points to `/jois-git:write-pr`.
 
