@@ -10,7 +10,7 @@ export const PROGRAMS = { docx: 'Pandoc', pdf: 'LibreOffice' } as const;
 export const runningText = (name: string, format: GenerateFormat): string =>
   format === 'docx'
     ? `${PROGRAMS.docx} is building ${name}. Your values are added by the browser as it downloads.`
-    : `${PROGRAMS.pdf} is building ${name}. The PDF keeps its placeholders, so no values are added. This can take 30 seconds.`;
+    : `${PROGRAMS.pdf} is building ${name}. The PDF keeps its placeholders, so no values are added. This can take a minute.`;
 
 export const PDF_DONE = 'The PDF keeps its placeholders. No values were added.';
 

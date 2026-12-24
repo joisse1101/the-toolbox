@@ -68,6 +68,16 @@ test('a Word file gets the values that are held when it arrives', async (t) => {
   assert.equal(made.result?.downloaded.filled, '1 value filled in (1 place).');
 });
 
+test('the message counts a name in an image description, which the file fills too', async (t) => {
+  const content = 'Ask <DEV1> today.\n\n![Chart by <DEV1>](https://example.com/a.png)\n\nCost: [TBC]';
+  answer(t, replyOf(wordFile('Ask <DEV1> today.', 'Chart by <DEV1>', 'Cost: [TBC]'), content));
+
+  const made = await run(entryOf({ '<DEV1>': 'alice' }));
+
+  assert.equal(textOf(made.bytes), 'Ask alice today.Chart by aliceCost: [TBC]');
+  assert.equal(made.result?.downloaded.filled, '1 value filled in (2 places).');
+});
+
 test('values that cannot be read leave the file as it came', async (t) => {
   const bytes = wordFile('Ask <DEV1> today.', 'Cost: [TBC]');
   answer(t, replyOf(bytes));

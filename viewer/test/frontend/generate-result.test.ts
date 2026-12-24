@@ -16,7 +16,7 @@ const places = placesOf(
 const values = ['jdoe', 'alice', 'alice', 'carol', 'carol', 'MOCK 1,200', null, null];
 
 test('says how many values were filled at how many places, and which placeholders remain', () => {
-  const result = generateResultOf(places, values, []);
+  const result = generateResultOf(places, values, [], 6);
 
   assert.deepEqual(result, {
     downloaded: {
@@ -28,8 +28,8 @@ test('says how many values were filled at how many places, and which placeholder
 });
 
 test('one of each is said in the singular, and nothing remains when all are filled', () => {
-  assert.deepEqual(generateResultOf(placesOf('<LEAD>'), ['carol'], []).downloaded, { filled: '1 value filled in (1 place).', remaining: null });
-  assert.deepEqual(generateResultOf(placesOf('<LEAD>'), [null], []).downloaded, {
+  assert.deepEqual(generateResultOf(placesOf('<LEAD>'), ['carol'], [], 1).downloaded, { filled: '1 value filled in (1 place).', remaining: null });
+  assert.deepEqual(generateResultOf(placesOf('<LEAD>'), [null], [], 0).downloaded, {
     filled: 'No values were added.',
     remaining: '1 placeholder remains: <LEAD>.',
   });
@@ -41,7 +41,7 @@ test('names each value that could not be placed once, with the reason, and count
     { index: 2, reason: 'fewer' },
     { index: 0, reason: 'alike' },
     { index: 5, reason: 'missing' },
-  ]);
+  ], 2);
 
   assert.deepEqual(result.notPlaced, {
     title: 'Nothing was downloaded. 3 values could not be placed safely in the Word file.',
@@ -61,7 +61,7 @@ test('names each value that could not be placed once, with the reason, and count
 test('no text holds a value', () => {
   const unplaced = places.map((_, index) => ({ index, reason: 'missing' as const })).slice(0, 6);
 
-  const texts = JSON.stringify([generateResultOf(places, values, unplaced), generateResultOf(places, values, [])]);
+  const texts = JSON.stringify([generateResultOf(places, values, unplaced, 0), generateResultOf(places, values, [], 6)]);
 
   for (const value of values) if (value) assert.ok(!texts.includes(value), `holds ${value}`);
 });

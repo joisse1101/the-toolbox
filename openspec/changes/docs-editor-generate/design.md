@@ -86,7 +86,7 @@ When two `[TBC]` of the report have the same words around them, step 3 places ne
 
 Only letters and digits are compared, because the two programs differ in white space, quotes and list marks. Placeholders next to a place are left out of the comparison on both sides, so that a filled neighbor does not matter. Only filled places are checked, so a report without values always downloads.
 
-The last three rows of the table "Order and number in the Word file" in the experiment results are settled by this. An image's description may add a `[TBC]` to the file, which step 3 handles. Footnotes are read from their own part and come last on both sides. A line `[TBC]: address` turns every `[TBC]` into a link on both sides.
+The last three rows of the table "Order and number in the Word file" in the experiment results are settled by this. An image's description may add a `[TBC]` to the file, which step 3 handles. A name in a description gets its value like every other place of that name, and the message counts the places filled in the file. Footnotes are read from their own part and come last on both sides. A line `[TBC]: address` turns every `[TBC]` into a link on both sides.
 
 ### Changing the Word file
 
@@ -106,7 +106,7 @@ Alternatives: replace text in the XML with patterns, which breaks on split place
 | --- | --- | --- |
 | Button and menu | `docs-generate-menu-default-desktop.html` | No Script settings link. The PDF note says "PDF, keeps the placeholders" without naming a script |
 | LibreOffice missing | `docs-generate-menu-nopdf-desktop.html` | Names LibreOffice and its key in place of the rule |
-| Building | `docs-generate-run-running-desktop.html` | "Pandoc is building …" or "LibreOffice is building …" in place of "Your script". For a PDF it adds "This can take 30 seconds." |
+| Building | `docs-generate-run-running-desktop.html` | "Pandoc is building …" or "LibreOffice is building …" in place of "Your script". For a PDF it adds "This can take a minute." |
 | Downloaded | `docs-generate-run-done-desktop.html` | None |
 | Program failed | `docs-generate-run-error-desktop.html` | Names the program, no command line and no Script settings link |
 | Values not placed | `docs-generate-fill-error-desktop.html` | "The Word file" in place of "the file your script made". The sentence that placeholders stay highlighted is left out, because Pandoc does not highlight them |

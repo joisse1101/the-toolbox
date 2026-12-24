@@ -46,10 +46,11 @@ export interface XmlTools<D extends XmlDocument> {
   serialize(document: D): string;
 }
 
+/** `filledPlaces` counts the places of the file that got a value. A name in an image's description is one of them. */
 export type FillResult =
-  | { ok: true; bytes: Uint8Array }
+  | { ok: true; bytes: Uint8Array; filledPlaces: number }
   /** `unplaced` counts in the report's places. `withoutThem` is the file with all other values. */
-  | { ok: false; unplaced: UnplacedPlace[]; withoutThem: Uint8Array };
+  | { ok: false; unplaced: UnplacedPlace[]; withoutThem: Uint8Array; filledPlaces: number };
 
 export class WordFileError extends Error {
   constructor(reason: string, options?: ErrorOptions) {
@@ -227,7 +228,7 @@ export function fillWord<D extends XmlDocument>(
   values: readonly (string | null | undefined)[],
 ): FillResult {
   const written = places.map((_, index) => (values[index] ?? '').replace(NOT_ALLOWED, ''));
-  if (!written.some(Boolean)) return { ok: true, bytes };
+  if (!written.some(Boolean)) return { ok: true, bytes, filledPlaces: 0 };
 
   const parts = unzip(bytes);
   if (!parts[DOCUMENT]) throw new WordFileError(`it has no ${DOCUMENT}`);
@@ -247,5 +248,6 @@ export function fillWord<D extends XmlDocument>(
   changed.forEach(write);
   const rewritten = textParts.filter((part) => part.paragraphs.some((pieces) => pieces.some((piece) => changed.has(piece))));
   const filled = zip(parts, Object.fromEntries(rewritten.map((part) => [part.name, writePart(part, xml)])));
-  return unplaced.length === 0 ? { ok: true, bytes: filled } : { ok: false, unplaced, withoutThem: filled };
+  const filledPlaces = sources.filter((source) => source !== null).length;
+  return unplaced.length === 0 ? { ok: true, bytes: filled, filledPlaces } : { ok: false, unplaced, withoutThem: filled, filledPlaces };
 }

@@ -84,7 +84,7 @@ When the same placeholder returns and is unfilled, the value is on it again by i
 The button and its menu are in the report's header. The downloaded file has the report's name with `.docx` or `.pdf` in place of `.md`, and it is made from the report as it is on disk at that moment. The report itself is not changed.
 
 1. Choose **Generate Word** for a Word file with your values. To get a PDF, choose the arrow beside it, then **PDF, keeps the placeholders**.
-2. Wait while the page says which program is building the file. **Cancel** stops it. A PDF can take 30 seconds, and a run that is not finished after 2 minutes is stopped.
+2. Wait while the page says which program is building the file. **Cancel** stops it. A PDF can take a minute, and a run that is not finished after 2 minutes is stopped.
 3. Read the message about the download. It says how many values were filled in at how many places and which placeholders remain. **Show them** opens the **Placeholders** tab.
 
 A Word file always gets your values, also while the page shows placeholders. A value you type while the file is being built still counts. The values are added by the browser after the file has arrived, so they are never sent to the server. A placeholder without a value stays as written, and the menu says how many there are.
@@ -93,7 +93,7 @@ A PDF keeps its placeholders, and no value is added to it. For a PDF with your v
 
 What a file holds differs from the page in two ways:
 
-- An image appears as its description, and nothing that a report names is read from your computer or fetched from the network.
+- An image appears as its description. A name such as `<DEV1>` in it gets its value, and a `[TBC]` in it stays. Nothing that a report names is read from your computer or fetched from the network.
 - A placeholder inside code or inside the text of a link stays as written, as on the page.
 
 The files look as Pandoc styles them, not as the page does.

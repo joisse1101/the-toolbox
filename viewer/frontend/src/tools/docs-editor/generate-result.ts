@@ -32,28 +32,27 @@ const counted = (count: number, word: string): string => `${count} ${word}${coun
 const listed = (labels: string[]): string => (labels.length === 2 ? labels.join(' and ') : labels.join('; '));
 
 /**
- * `places` are those of the report, `values` the value given for each one, and `unplaced` what `fillWord` could not place.
+ * `places` are those of the report, `values` the value given for each one, `unplaced` what `fillWord` could not place, and
+ * `filledPlaces` how many places of the file it filled, which can be more than the report has.
  * A name counts as one value and one placeholder, however many places it has.
  */
 export function generateResultOf(
   places: readonly Place[],
   values: readonly (string | null | undefined)[],
   unplaced: readonly UnplacedPlace[],
+  filledPlaces: number,
 ): GenerateResult {
   const labels = displayLabels(places);
   const reasons = new Map(unplaced.map(({ index, reason }) => [index, reason]));
   const filled = new Set<string>();
   const remaining = new Set<string>();
   const failed = new Map<string, string>();
-  let filledPlaces = 0;
 
   labels.forEach((label, index) => {
     const reason = reasons.get(index);
     if (reason) failed.set(label, REASONS[reason]);
-    if (values[index] && !reason) {
-      filled.add(label);
-      filledPlaces += 1;
-    } else remaining.add(label);
+    if (values[index] && !reason) filled.add(label);
+    else remaining.add(label);
   });
 
   const left = [...remaining];

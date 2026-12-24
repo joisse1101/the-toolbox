@@ -59,6 +59,6 @@ export async function makeFile<D extends XmlDocument>({ report, format, signal, 
   const entry = readValues();
   const values = entry ? resolveValues(places, entry).values.map((value) => value?.value ?? null) : [];
   const filled = fillWord(bytes, xml, wordPlacesOf(reply.content), values);
-  const result = generateResultOf(places, values, filled.ok ? [] : filled.unplaced);
+  const result = generateResultOf(places, values, filled.ok ? [] : filled.unplaced, filled.filledPlaces);
   return { ...made, bytes: filled.ok ? filled.bytes : filled.withoutThem, result };
 }
