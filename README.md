@@ -25,13 +25,13 @@ The docs live in the wiki under `wiki/`. Start at [Home](wiki/Home.md).
 ```
 cd viewer        # package.json and node_modules live here
 npm install      # once
-npm start        # builds if needed, runs the server, opens http://localhost:3000/
-npm start -- --dev   # server + Vite dev server with hot reload (http://localhost:5173/)
+npm start        # builds if needed, runs the server, opens http://localhost:3000/ or the next free port
+npm start -- --dev   # server + Vite dev server with hot reload (http://localhost:5173/ or the next free port)
 ```
 
-Options after `--`: `--build` forces a rebuild, `--no-open` skips opening the browser. Set `PORT` to use another port. The server listens on `127.0.0.1` only. Stop everything with Ctrl+C. The backlog tool is at `/backlog` (the old `/backlog-portal/` address redirects there).
+Options after `--`: `--build` forces a rebuild, `--no-open` skips opening the browser. When port 3000 is taken, the viewer starts on the next free port and prints its address. Set `PORT` to use one exact port; the viewer does not start when it is taken. The server listens on `127.0.0.1` only. Stop everything with Ctrl+C. The backlog tool is at `/backlog` (the old `/backlog-portal/` address redirects there).
 
-You can still run the pieces yourself: `npm run build`, `node viewer/backend/server.ts`, `npm run dev` (needs the server running; it proxies `/api`).
+You can still run the pieces yourself: `npm run build`, `node viewer/backend/server.ts`, `npm run dev` (needs the server running; it proxies `/api` to `PORT` or 3000, so set the same `PORT` for both).
 
 ## Quick start
 

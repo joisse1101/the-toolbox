@@ -18,6 +18,7 @@ import {
 import { confineDocsFolder } from './storage/project-folders.ts';
 import { generateFile } from './storage/generate-report.ts';
 import { findProgram } from './storage/programs.ts';
+import { listenOnFreePort, FIRST_PORT } from './listen.ts';
 import { codeOf, messageOf } from './storage/errors.ts';
 import { validateInitials, readInitials, writeInitials, findConflict, defaultInitials } from '#shared/storage/backlog-initials.ts';
 import { PLANS_DIR, KINDS, BACKLOG_FILE, backlogDir, backlogFile, lexiconFile, lexiconSuggestionsFile, listBacklogs, detectOlderLayout } from '#shared/storage/backlog-paths.ts';
@@ -50,8 +51,6 @@ type ReplyError = HttpError & { detail?: object };
 type FolderDialog = (startDir: string) => Promise<string | null>;
 type FolderOpener = (folder: string) => void;
 
-const HOST = '127.0.0.1';
-const PORT = Number(process.env.PORT) || 3000;
 // Built by `npm run build`. VIEWER_DIST_DIR points the server at another folder (the static-file test uses a temp one).
 const DIST_DIR = process.env.VIEWER_DIST_DIR ? path.resolve(process.env.VIEWER_DIST_DIR) : path.join(import.meta.dirname, '..', 'frontend', 'dist');
 const MAX_BODY = 10 * 1024 * 1024;
@@ -1158,13 +1157,20 @@ export const server = http.createServer(async (req, res) => {
 });
 
 if (import.meta.main) {
-  server.listen(PORT, HOST, () => {
-    console.log(`Toolbox running at http://localhost:${PORT}/`);
+  try {
+    const { port, firstTaken } = await listenOnFreePort(server, { portValue: process.env.PORT });
+    console.log(`Toolbox running at http://localhost:${port}/`);
+    if (firstTaken) console.log(`Port ${FIRST_PORT} is in use.`);
     const { projectName } = loadConfig({ file: configPath() });
     if (projectName) console.log(`Project: ${projectName}`);
     console.log(`Data folder: ${getDataDir()}`);
     if (!fs.existsSync(DIST_DIR)) console.log('The app has not been built yet. Run `npm run build` first.');
     const hint = legacyDataHint();
     if (hint) console.log(hint);
-  });
+    // Only a start script that opened a message channel is told; `process.send` is absent otherwise.
+    process.send?.({ port });
+  } catch (err) {
+    console.error(`Cannot start: ${messageOf(err)}`);
+    process.exit(1);
+  }
 }

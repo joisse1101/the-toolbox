@@ -10,7 +10,19 @@ This page covers the viewer's server and web app, which hold two tools. The back
 
 The server listens on `127.0.0.1` and accepts the hosts `localhost` and `127.0.0.1`; any other Host answers `403`. The browser keeps what a page stores per address, so pages open on `localhost` only, which is what `npm start` opens. A `GET` or `HEAD` for a page address on `127.0.0.1` answers `302` to `http://localhost`, with the port of the request's Host header and the same path and query, and `Cache-Control: no-store`, so the browser does not remember the redirect. It comes before the check that the app is built. The API and built files are not redirected, so a script that calls the API keeps working.
 
-Another `PORT`, and the Vite development server on port 5173, are other addresses to the browser, so each keeps its own stored data.
+Another port, whether `PORT` names it or the server picked it, and the Vite development server (port 5173 or a later one) are other addresses to the browser, so each keeps its own stored data.
+
+### The port
+
+The process that listens chooses the port, so nothing can take it between the choice and the use. `viewer/backend/listen.ts` holds the choice, and `server.ts` calls it only when it runs as the program.
+
+With `PORT` unset or empty, the server tries ports 3000 to 3019 in order and then asks the system for any free port. Counting up means that repeated clashes land on the same few addresses, where the browser finds what it stored there. With `PORT` set, only that port is tried, and a value that is not a whole number from 1 to 65535 stops the server, because another address was not asked for.
+
+A port counts as taken when another program accepts a connection on it at `127.0.0.1` or `::1` within 500 ms, or when listening on it at `127.0.0.1` fails with `EADDRINUSE` or `EACCES` (Windows reserves some port ranges). The connection check is needed because listening on `127.0.0.1` can succeed beside a program that listens on all addresses, which `localhost` in a browser could then reach. Any other listen error stops the server.
+
+Once it listens, the server prints its address, and says that port 3000 is in use when that is why it took another one. A process that started it with a Node message channel is also sent `{ port }`, so it does not have to work the port out or read it from the printed text; `viewer/scripts/start.ts` does this, and waits for the message before it starts Vite or opens the browser. When the server cannot listen, it prints `Cannot start:` with the reason and exits with code 1.
+
+A second start does not look for a running copy and does not stop one. Two copies can therefore serve the same data folder, and then the last save of a file wins, because the file API has no version check. The same is true of two browser tabs.
 
 ### File API
 

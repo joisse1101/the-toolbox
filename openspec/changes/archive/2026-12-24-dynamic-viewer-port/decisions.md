@@ -1,0 +1,2 @@
+- archive: Which change should be archived? | the active changes | dynamic-viewer-port | the run named it
+- archive: Sync the delta specs into the main specs? | sync now, archive without syncing, cancel | sync now | run mode syncs without asking; it creates the new main spec viewer-startup

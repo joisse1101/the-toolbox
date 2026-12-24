@@ -9,9 +9,9 @@ Run the `npm` commands from `viewer/`, which holds `package.json`, `package-lock
 ```
 cd viewer
 npm install
-npm start            # unified: build if needed + server + open browser (-- --dev for hot reload)
+npm start            # unified: build if needed + server + open browser at the port the server picked (-- --dev for hot reload)
 npm run build        # vite build -> viewer/frontend/dist/ (required after any change to viewer/frontend/ or viewer/shared/ before the server shows it)
-node viewer/backend/server.ts    # serves viewer/frontend/dist/ + CSV API on 127.0.0.1:3000 (PORT env to change; VIEWER_DIST_DIR serves another dist folder; the data folder comes from `viewer/viewer.config.yaml`, or the file `VIEWER_CONFIG` names)
+node viewer/backend/server.ts    # serves viewer/frontend/dist/ + CSV API on 127.0.0.1:3000, or the next free port when it is taken (PORT env sets one exact port; VIEWER_DIST_DIR serves another dist folder; the data folder comes from `viewer/viewer.config.yaml`, or the file `VIEWER_CONFIG` names)
 npm run dev          # Vite dev server with HMR; proxies /api to the backend, so run both
 npm run lint         # ESLint over viewer/ and toolkit/ (zone rules, typescript-eslint, React hooks); run from the repo root by the script
 npm run typecheck    # tsc in check-only mode, strict, over the three tsconfigs (see below)

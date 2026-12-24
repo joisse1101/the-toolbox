@@ -39,15 +39,17 @@ Run these from the `viewer/` folder (found in `viewer/package.json`):
 
 - `npm start` builds when needed, starts the server and opens the browser. Pass `-- --dev` for hot reload, `-- --build` to force a rebuild and `-- --no-open` to skip the browser (found in README.md).
 - `npm run build` builds the frontend with Vite.
-- `npm run dev` starts the Vite dev server. The README says it needs the server running because it proxies `/api` (found in README.md).
+- `npm run dev` starts the Vite dev server. It needs the server running because it proxies `/api` (found in `viewer/frontend/vite.config.ts`).
 
-The README says the server listens on `127.0.0.1` only, on port 3000 unless the `PORT` environment variable is set (found in README.md).
+The server listens on `127.0.0.1` only. With `PORT` unset it uses port 3000, or the next free one when that is taken, and prints the address. A set `PORT` is used exactly, and the server does not start when it is taken (see [Portal](viewer/architecture/Portal.md#the-port)).
+
+`npm run dev` does not learn which port the server picked: it sends API requests to `PORT`, or to 3000, where another copy of the viewer may be answering. When you run the two commands yourself, set the same `PORT` for both. `npm start -- --dev` connects them for you.
 
 ## Checked and unchecked
 
 Read: `.github/workflows/ci.yml`, `viewer/package.json`, `toolkit/requirements.txt`, .gitignore and README.md. No command was run while drafting.
 
 - Unchecked: that each command succeeds on a clean machine.
-- Unchecked: the `npm start` options, the port and the `127.0.0.1` binding, which come from README.md and not from a command that was run.
+- Unchecked: the `--build` option of `npm start`, which comes from README.md and not from a command that was run.
 - Unchecked: other operating systems. The CI runs on Ubuntu.
 - Unchecked: Python versions other than 3.12 and Node versions other than 24, because no version file pins them.
