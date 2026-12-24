@@ -28,9 +28,9 @@
 
 ## 5. Integration
 
-- [ ] 5.1 Start the viewer with a temp config on a made-up folder under .scratch/ and check the pages with the ui-reviewer agent at 1440 px against the seven files named in group 4, and at 390 px for the stacked layout. Tell it the differences that design.md records, and fix what it finds. Use a `pandocPath` that does not exist for the missing state. Verify by the agent's report.
+- [x] 5.1 Start the viewer with a temp config on a made-up folder under .scratch/ and check the pages with the ui-reviewer agent at 1440 px against the seven files named in group 4, and at 390 px for the stacked layout. Tell it the differences that design.md records, and fix what it finds. Use a `pandocPath` that does not exist for the missing state. Verify by the agent's report.
 - [x] 5.2 Generate a Word file and a PDF with the real programs through the running viewer, with `pandocPath` set to the Pandoc in `.scratch/pandoc/.venv/` (create it with `python -m venv` and `pip install pypandoc_binary` when it is missing). Use a made-up report with every case of the table "Order and number in the Word file" in the archived reader design, filled values and a remote image. Verify by turning the Word file back into text with Pandoc that each value is at its place and code is unchanged, that LibreOffice opens it, that the PDF holds the placeholders and no value, and that the folder and the system's temp folder hold nothing new.
-- [ ] 5.3 Run the project's own test commands for the whole change and complete any fixes the failures need. Verify with `npm run build`, `npm run typecheck`, `npm run lint` and `npm test` from viewer/, `python check_toolkit.py` and `python -m pytest` from toolkit/, `node --test "toolkit/tests/story/*.test.mjs"`, and `python scripts/check_docs.py`.
+- [x] 5.3 Run the project's own test commands for the whole change and complete any fixes the failures need. Verify with `npm run build`, `npm run typecheck`, `npm run lint` and `npm test` from viewer/, `python check_toolkit.py` and `python -m pytest` from toolkit/, `node --test "toolkit/tests/story/*.test.mjs"`, and `python scripts/check_docs.py`.
 
 ## Workflow follow-up
 

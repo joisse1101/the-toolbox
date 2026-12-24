@@ -56,8 +56,11 @@ export function useGenerate(folder: string, report: string, fields: PlaceholderF
       show({ status: 'done', made });
     } catch (error) {
       if (controller.signal.aborted) return;
-      if (error instanceof FileApiError && (error.code === 'no-pandoc' || error.code === 'no-libreoffice')) void checkPrograms();
-      if (error instanceof FileApiError && error.code === 'no-pandoc') {
+      const isProgramMissing = error instanceof FileApiError && (error.code === 'no-pandoc' || error.code === 'no-libreoffice');
+      // Waited for, because the focus goes to the card that the answer brings.
+      const found = isProgramMissing ? await checkPrograms() : null;
+      if (controller.signal.aborted) return;
+      if (found?.pandoc.found === false) {
         // The card about the missing program says it.
         const hadFocus = document.activeElement?.id === RUN_ACTION_ID;
         setRun({ status: 'idle' });

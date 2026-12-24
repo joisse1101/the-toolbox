@@ -20,7 +20,7 @@ export default function GenerateCards({ generate }: { generate: Generate }) {
   return (
     <>
       {found?.pandoc.found === false && (
-        <div className={card}>
+        <div className={card} role="status">
           <div className={styles.cardText}>
             <strong>Pandoc is not installed</strong>
             <br />

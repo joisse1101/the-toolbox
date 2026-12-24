@@ -20,8 +20,8 @@ function set(next: Programs) {
   listeners.forEach((listener) => listener());
 }
 
-/** Asks the server again. Only the answer to the last question counts. */
-export async function checkPrograms(): Promise<void> {
+/** Asks the server again and gives what is known then. Only the answer to the last question counts. */
+export async function checkPrograms(): Promise<ProgramsReply | null> {
   asked += 1;
   const question = asked;
   isAsking = true;
@@ -31,9 +31,10 @@ export async function checkPrograms(): Promise<void> {
   } catch {
     next = { found: programs.found, isFailed: true };
   }
-  if (question !== asked) return;
+  if (question !== asked) return programs.found;
   isAsking = false;
   set(next);
+  return next.found;
 }
 
 function subscribe(listener: () => void) {
