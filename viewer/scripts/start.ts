@@ -1,21 +1,24 @@
 // One command to run the app:  npm start [-- --dev] [-- --build] [-- --no-open]
-//   (default)  builds viewer/frontend/dist when it is missing or older than the sources, then runs the server and opens the browser
-//   --dev      runs the server plus the Vite dev server (hot reload) and opens the Vite page
+//   (default)  builds viewer/frontend/dist when it is missing or older than the sources, then runs the server and opens the browser once it listens
+//   --dev      runs the server, then the Vite dev server (hot reload) with its API requests sent to that server, and opens the Vite page
 //   --build    forces a rebuild first
 //   --no-open  does not open the browser
-// PORT is passed through to the server; the data folder comes from viewer/viewer.config.yaml (see wiki/contributing/viewer/architecture/Data-Folder.md). Ctrl+C stops everything.
+// The server chooses its port (PORT, else the first free one from 3000) and reports it here; the data folder comes from viewer/viewer.config.yaml (see wiki/contributing/viewer/architecture/Data-Folder.md). Ctrl+C stops everything.
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import type { ChildProcess } from 'node:child_process';
+import type { ChildProcess, SpawnOptions } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { isPortHeld } from '#backend/listen.ts';
+import type { ListenResult } from '#backend/listen.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const args = new Set(process.argv.slice(2));
 const dev = args.has('--dev');
-const port = Number(process.env.PORT) || 3000;
+const open = !args.has('--no-open');
 const VITE_PORT = 5173;
+const VITE_PORT_COUNT = 20;
 const viteBin = path.join(ROOT, 'node_modules', 'vite', 'bin', 'vite.js');
 const viteConfig = path.join(ROOT, 'frontend', 'vite.config.ts');
 
@@ -48,13 +51,14 @@ if (!dev && (args.has('--build') || needsBuild())) {
 }
 
 const children: ChildProcess[] = [];
-const run = (label: string, script: string, scriptArgs: string[]) => {
-  const child = spawn(process.execPath, [script, ...scriptArgs], { cwd: ROOT, stdio: 'inherit' });
+const run = (label: string, script: string, scriptArgs: string[], options: SpawnOptions = {}) => {
+  const child = spawn(process.execPath, [script, ...scriptArgs], { cwd: ROOT, stdio: 'inherit', ...options });
   child.on('exit', (code) => {
     console.log(`${label} stopped${code ? ` (exit ${code})` : ''}.`);
     stop(code ?? 0);
   });
   children.push(child);
+  return child;
 };
 
 let stopping = false;
@@ -67,10 +71,30 @@ function stop(code = 0) {
 process.on('SIGINT', () => stop());
 process.on('SIGTERM', () => stop());
 
-run('The server', path.join(ROOT, 'backend', 'server.ts'), []);
-if (dev) run('The Vite dev server', viteBin, ['--config', viteConfig, '--port', String(VITE_PORT), '--strictPort']);
-
-if (!args.has('--no-open')) {
-  const url = dev ? `http://localhost:${VITE_PORT}/` : `http://localhost:${port}/`;
-  setTimeout(() => spawn('cmd', ['/c', 'start', '', url], { stdio: 'ignore', detached: true }).unref(), 1500);
+// Vite binds one address of `localhost`, so by itself it shares a port that another program holds on a different one.
+async function findVitePort(): Promise<number> {
+  let port = VITE_PORT;
+  while (port < VITE_PORT + VITE_PORT_COUNT - 1 && await isPortHeld(port)) port++;
+  return port;
 }
+
+// 'ipc' opens the message channel on which the server sends the port it listens on.
+const server = run('The server', path.join(ROOT, 'backend', 'server.ts'), [], { stdio: ['inherit', 'inherit', 'inherit', 'ipc'] });
+
+// Vite and the browser both need that port. A server that does not start sends nothing, so neither happens.
+server.once('message', (message) => {
+  const { port } = message as Pick<ListenResult, 'port'>;
+  if (dev) {
+    findVitePort().then((vitePort) => {
+      if (stopping) return;
+      // PORT points Vite's /api proxy at this server. Vite still moves on if the port is taken by now, so only it knows which page to open.
+      const viteArgs = ['--config', viteConfig, '--port', String(vitePort), ...(open ? ['--open'] : [])];
+      run('The Vite dev server', viteBin, viteArgs, { env: { ...process.env, PORT: String(port) } });
+    }).catch((err: unknown) => {
+      console.error(`Cannot start the Vite dev server: ${String(err)}`);
+      stop(1);
+    });
+  } else if (open) {
+    spawn('cmd', ['/c', 'start', '', `http://localhost:${port}/`], { stdio: 'ignore', detached: true }).unref();
+  }
+});

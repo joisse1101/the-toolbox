@@ -8,7 +8,9 @@ A **backlog** is one folder of the data folder that holds a `user-stories.csv`. 
 
 ## Run the portal
 
-Run the commands from `viewer/`, which holds `package.json` and `node_modules/`. `npm install` once, then `npm start`: it builds the page if needed, starts the server on `127.0.0.1:3000` (set `PORT` to change it) and opens the browser. `npm start -- --dev` runs the Vite development server with hot reload instead. After you change anything under `viewer/frontend/src/` or `viewer/shared/`, run `npm run build` before the server shows the change.
+Run the commands from `viewer/`, which holds `package.json` and `node_modules/`. `npm install` once, then `npm start`: it builds the page if needed, starts the server on `127.0.0.1:3000` and opens the browser. `npm start -- --dev` runs the Vite development server with hot reload instead. After you change anything under `viewer/frontend/src/` or `viewer/shared/`, run `npm run build` before the server shows the change.
+
+When port 3000 is taken, for example by a viewer that is already running, the new copy starts on the next free port, says that port 3000 is in use, and opens the browser there. The other program keeps running. The browser keeps stored data, such as [placeholder values](Document-Editor.md#where-values-are-kept), separately for each port, so what you typed on port 3000 does not show on another one. Set `PORT` to choose the port yourself: the viewer then uses that one only, and stops with a message when it is taken.
 
 The server serves the folder named by `dataDir` in `viewer/viewer.config.yaml`, or by `codeBase` (then `<code base>/.plans`). Without a config file the folder is `viewer/data/`. The file `VIEWER_CONFIG` names, when set, is read instead of the config file. You can switch the folder from the Settings tab without editing the config by hand.
 

@@ -60,7 +60,7 @@ Values are kept in this browser's storage on this computer. They are not sent to
 A value belongs to the folder's path and the report's name, and to the browser and the address you use. Values seem to vanish when:
 
 - you use another browser or browser profile, or a private window that was closed,
-- you open the viewer on another `PORT`, or on the Vite development server (port 5173),
+- you open the viewer on another port, whether `PORT` names it or the viewer picked it because port 3000 was taken, or on the Vite development server (port 5173 or a later one),
 - the report is renamed or the folder is moved. Rename it back to see them again,
 - you clear the browser's data for `localhost`.
 

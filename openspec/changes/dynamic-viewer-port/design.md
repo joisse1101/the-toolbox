@@ -47,7 +47,7 @@ Alternative: listening for a moment on `0.0.0.0` and `::` as a test. It may rais
 On the `{ port }` message `start.ts` opens `http://localhost:<port>/`, and the fixed wait goes away. If the server exits first, the existing exit handler ends the command with the server's code, so no page opens.
 
 ### Development mode
-`start.ts` starts Vite only after the `{ port }` message, with `PORT` set to that port in Vite's environment, so the existing proxy setting works unchanged. It drops `--strictPort`, so Vite moves to the next free port itself, and passes `--open` unless `--no-open` is given, because only Vite knows the port it ended on.
+`start.ts` starts Vite only after the `{ port }` message, with `PORT` set to that port in Vite's environment, so the existing proxy setting works unchanged. Vite binds only one of the addresses of `localhost`, so it starts beside a program that holds its port on another one, such as `127.0.0.1` only, and a browser could then reach that program. So `start.ts` first passes over held ports with the server's connection check ("When a port is taken"), trying at most 20 from 5173, and gives Vite the result as `--port`. It drops `--strictPort`, so Vite still moves on when the port is taken in between, and passes `--open` unless `--no-open` is given, because only Vite knows the port it ended on.
 
 ### Tests
 `listen.test.ts` covers the choice with real throwaway listeners on ports the system gives. `server-start.test.ts` starts the real server without `PORT`; it first tries to hold port 3000 itself and accepts that something else may hold it already, so it never depends on the machine and never stops another program. `start.ts` opens a browser and starts Vite, so it is checked by running it and not by an automated test.
