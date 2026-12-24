@@ -42,6 +42,7 @@ export default function ReplyView({ comment, reply, controls }: { comment: Comme
     return (
       <TextEditor
         id={fieldId(key)} label="Edit reply" value={draft.text} original={draft.original} saveLabel="Save changes" error={controls.errors[key]}
+        refusal={controls.refusalOf(key, 'reply')}
         onType={(value) => controls.type(key, value)} onSave={() => controls.saveReplyEdit(comment.id, reply.id)}
         onCancel={() => controls.cancelReplyEdit(comment.id, reply.id)}
       />

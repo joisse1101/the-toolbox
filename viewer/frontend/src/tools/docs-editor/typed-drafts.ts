@@ -9,6 +9,8 @@ export interface TextDraft {
   /** The comment, and the reply being edited, as they were when the box opened, to show them if they are deleted. */
   comment: Comment;
   reply?: Reply;
+  /** A save was refused for a private value, so the text is checked as it is typed. */
+  isRefused?: boolean;
 }
 
 export type TextDrafts = Readonly<Record<string, TextDraft>>;

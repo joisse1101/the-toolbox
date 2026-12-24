@@ -14,10 +14,11 @@ export function useCommentDraft(name: string, reportText: ReportText | null) {
     setDraft((before) => (before ? draftAfterSelection(before, text, range) : openDraft(name, text, range)));
   }, [name]);
   const type = useCallback((text: string) => setDraft((before) => before && { ...before, text }), []);
+  const refuse = useCallback(() => setDraft((before) => before && { ...before, isRefused: true }), []);
   /** Closes the box. With `sent`, only while it still holds that text. */
   const close = useCallback((sent?: string) => {
     setDraft((before) => (sent === undefined || before?.text === sent ? null : before));
   }, []);
 
-  return { draft: checked, select, type, close };
+  return { draft: checked, select, type, refuse, close };
 }

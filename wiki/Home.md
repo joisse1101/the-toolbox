@@ -10,7 +10,7 @@ Welcome. This wiki holds the docs for this project, one page per topic. The proj
 
 - [Viewer Guide](user-guide/viewer/Viewer-Guide.md)
 - [User Flows](user-guide/viewer/User-Flows.md)
-- [Document Editor](user-guide/viewer/Document-Editor.md): link a folder of Markdown reports, read them and comment on them
+- [Document Editor](user-guide/viewer/Document-Editor.md): link a folder of Markdown reports, read them, comment on them and fill their placeholders
 - [Story Skills](user-guide/viewer/Story-Skills.md)
 
 ### Toolkit

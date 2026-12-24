@@ -1,7 +1,6 @@
 import EmptyState from '#frontend/src/shared/ui/EmptyState.tsx';
 import type { Comment } from '#shared/docs/comments.ts';
 import CommentCard from './CommentCard.tsx';
-import { PANEL_HEADING_ID } from './card-ids.ts';
 import { cardsOf } from './typed-drafts.ts';
 import { RESOLVE_ALL_KEY } from './useCardControls.ts';
 import type { CardControls } from './useCardControls.ts';
@@ -50,16 +49,10 @@ function PanelBody({ comments, lost, currentId, showResolved, onShowResolved, on
   );
 }
 
-// The open report's comments beside it, in number order.
+// The open report's comments, in number order.
 export default function CommentPanel(props: CommentPanelProps) {
-  const { comments, isUnreadable, controls, showResolved } = props;
-  const shown = comments && !isUnreadable ? cardsOf(comments, controls.drafts, showResolved).length : null;
-  return (
-    <aside className={`card ${styles.stack} ${styles.panel}`} aria-label="Side panel">
-      <h2 className={styles.flush} id={PANEL_HEADING_ID} tabIndex={-1}>{shown === null ? 'Comments' : `Comments (${shown})`}</h2>
-      {isUnreadable && <EmptyState title="Comments unavailable" help="Fix the file, then try again." />}
-      {!isUnreadable && comments === null && <p className="muted" role="status">Reading the comments…</p>}
-      {!isUnreadable && comments !== null && <PanelBody {...props} comments={comments} />}
-    </aside>
-  );
+  const { comments, isUnreadable } = props;
+  if (isUnreadable) return <EmptyState title="Comments unavailable" help="Fix the file, then try again." />;
+  if (comments === null) return <p className="muted" role="status">Reading the comments…</p>;
+  return <PanelBody {...props} comments={comments} />;
 }

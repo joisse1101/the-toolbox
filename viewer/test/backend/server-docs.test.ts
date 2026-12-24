@@ -6,6 +6,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { tempConfig } from '../helpers/temp-config.ts';
+import type { DocsReply } from '#shared/types.ts';
 
 // Mock data only: temp folders of made-up reports and a temp config, never the real one.
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'server-docs-test-'));
@@ -55,9 +56,11 @@ test('linking a folder saves it and lists its reports, leaving the data folder a
   const before = snapshot();
   const res = await link(reports);
   assert.equal(res.status, 200);
+  const linked = await res.json() as DocsReply;
+  assert.ok(linked.reports.every((r) => /^\d+-\d+$/.test(r.stamp)), JSON.stringify(linked.reports));
   const expected = { folder: fs.realpathSync.native(reports), status: 'ok', reports: [{ name: 'B.MD' }, { name: 'week.md' }] };
-  assert.deepEqual(await res.json(), expected);
-  assert.deepEqual(await docs(), expected);
+  assert.deepEqual({ ...linked, reports: linked.reports.map(({ name }) => ({ name })) }, expected);
+  assert.deepEqual(await docs(), linked);
   assert.match(config(), /^docsFolder: /m);
   assert.equal((await (await fetch(`${origin}/api/project`)).json()).dataDir, dataDir);
 

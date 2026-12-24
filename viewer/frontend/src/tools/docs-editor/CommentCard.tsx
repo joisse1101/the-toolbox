@@ -37,7 +37,7 @@ export default function CommentCard({ comment, isGone, isCurrent, isLost, onChoo
       {edit ? (
         <TextEditor
           id={fieldId(editKey(id))} label={`Edit comment ${number}`} value={edit.text} original={edit.original} saveLabel="Save changes"
-          error={controls.errors[editKey(id)]} onType={(value) => controls.type(editKey(id), value)}
+          error={controls.errors[editKey(id)]} refusal={controls.refusalOf(editKey(id), 'comment')} onType={(value) => controls.type(editKey(id), value)}
           onSave={() => controls.saveEdit(id)} onCancel={() => controls.cancelEdit(id)}
         />
       ) : <p className={styles.body}>{comment.text}</p>}
@@ -49,7 +49,7 @@ export default function CommentCard({ comment, isGone, isCurrent, isLost, onChoo
       {reply && (
         <TextEditor
           id={fieldId(replyKey(id))} label={`Reply to comment ${number}`} value={reply.text} original={reply.original} saveLabel="Save reply"
-          error={controls.errors[replyKey(id)]} note={status === 'open' ? undefined : 'Saving a reply reopens this comment. Hand over again to send it to Claude.'}
+          error={controls.errors[replyKey(id)]} refusal={controls.refusalOf(replyKey(id), 'reply')} note={status === 'open' ? undefined : 'Saving a reply reopens this comment. Hand over again to send it to Claude.'}
           onType={(value) => controls.type(replyKey(id), value)} onSave={() => controls.saveReply(id)} onCancel={() => controls.cancelReply(id)}
         />
       )}

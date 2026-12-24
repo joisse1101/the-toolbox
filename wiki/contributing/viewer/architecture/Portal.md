@@ -1,10 +1,16 @@
 # Portal
 
-This page covers the viewer's server and web app, which hold two tools. The backlog portal shows and edits the backlog files in the data folder (see [Data Folder](Data-Folder.md)), and the story skills write suggestions, proposals and lexicon terms into the same files, so the portal and the skills meet only in those files. The [Document editor](#the-document-editor) shows the Markdown reports of a linked folder. It only reads the reports, and it keeps the comments on them in a file beside them.
+This page covers the viewer's server and web app, which hold two tools. The backlog portal shows and edits the backlog files in the data folder (see [Data Folder](Data-Folder.md)), and the story skills write suggestions, proposals and lexicon terms into the same files, so the portal and the skills meet only in those files. The [Document editor](#the-document-editor) shows the Markdown reports of a linked folder. It only reads the reports, keeps the comments on them in a file beside them, and keeps the values of their placeholders in the browser.
 
 ## The server
 
 `viewer/backend/server.ts` uses only Node built-ins (no Express). It serves `viewer/frontend/dist/`, a small CSV file API and the [Document editor routes](#document-editor-routes).
+
+### One address for pages
+
+The server listens on `127.0.0.1` and accepts the hosts `localhost` and `127.0.0.1`; any other Host answers `403`. The browser keeps what a page stores per address, so pages open on `localhost` only, which is what `npm start` opens. A `GET` or `HEAD` for a page address on `127.0.0.1` answers `302` to `http://localhost`, with the port of the request's Host header and the same path and query, and `Cache-Control: no-store`, so the browser does not remember the redirect. It comes before the check that the app is built. The API and built files are not redirected, so a script that calls the API keeps working.
+
+Another `PORT`, and the Vite development server on port 5173, are other addresses to the browser, so each keeps its own stored data.
 
 ### File API
 
@@ -37,7 +43,7 @@ The Document editor reads the Markdown reports of one folder that the user links
 
 | Route | Answer |
 | --- | --- |
-| `GET /api/docs` | `{ folder, status, reports }` (`DocsReply` in `viewer/shared/types.ts`). `folder` is `null` when none is linked, `status` is `unlinked`, `ok` or `unreadable`, and `reports` is a list of `{ name }`. |
+| `GET /api/docs` | `{ folder, status, reports }` (`DocsReply` in `viewer/shared/types.ts`). `folder` is `null` when none is linked, `status` is `unlinked`, `ok` or `unreadable`, and `reports` is a list of `{ name, stamp }`. `stamp` is made of the file's size and time of change, so a new one says that the file changed. |
 | `PUT /api/docs/folder` | Takes `{ dir }`, checks it, saves its real path and answers as `GET /api/docs`. It needs the same-origin header (`403` without it). |
 | `GET /api/docs/reports/<name>` | `{ name, content }` (`ReportReply`). |
 | `GET /api/docs/comments` | `{ status, comments }` for all reports of the folder (`CommentsReply`). `status` is `ok` or `unreadable`; an unreadable file gives an empty list and the reason as `message`. |
@@ -136,7 +142,7 @@ The linter (`npm run lint`, rules in `viewer/eslint.config.mjs`) enforces three 
 
 Code that two backlog features need goes in `viewer/frontend/src/tools/backlog/shared/`, so a tab can be moved or removed alone. `app/` may import tools, because the routes there mount them.
 
-The server sends `viewer/frontend/dist/index.html` for any path that is not under `/api/` and whose last segment has no file extension, so a reload or a bookmark on `/backlog/graph` loads the app and the router takes over. A path with an extension that has no file in `dist/` answers `404`, so a missing script or style file is not hidden behind the page. `staticTarget` in `viewer/backend/server.ts` makes this choice. The `VIEWER_DIST_DIR` environment variable points the server at another dist folder, which the static-file test uses.
+On `localhost` (see [One address for pages](#one-address-for-pages)) the server sends `viewer/frontend/dist/index.html` for any path that is not under `/api/` and whose last segment has no file extension, so a reload or a bookmark on `/backlog/graph` loads the app and the router takes over. A path with an extension that has no file in `dist/` answers `404`, so a missing script or style file is not hidden behind the page. `staticTarget` in `viewer/backend/server.ts` makes this choice. The `VIEWER_DIST_DIR` environment variable points the server at another dist folder, which the static-file test uses.
 
 `viewer/frontend/src/shared/api/files.ts` is the API client. `createFileStore(kind)` gives `list`, `read`, `create`, `write`, `rename` and `openFolder`, with the backlog named without `.csv`. `viewer/frontend/src/shared/api/docs.ts` holds the Document editor's calls for the folder, the reports and the comments, and reuses the request and error handling of `files.ts`. `viewer/frontend/src/shared/style.css` holds the common styles.
 
@@ -265,7 +271,29 @@ Skill sessions use the new folder once they are restarted. The FileBar shows a n
 
 The comment box is rendered into one element that `use-slot-host.ts` keeps. The report puts that element below the commented block, or above the report when the text is gone. Because the element stays the same when it moves, the box keeps its state and focus.
 
+The side panel is `SidePanel.tsx`, with a Comments and a Placeholders tab built from `TabList.tsx`. Both tab panels stay, so typed text survives a change of tab. Choosing a highlight in the report opens the Comments tab.
+
 `ReportArea.tsx` holds the typed comment, replies and edits above the report and the cards, so a new read does not clear them. It has the report's name as its key, so another report starts with nothing typed. The user is asked before typed text is lost. `useOpenReport.ts` asks before another report opens, and `DocsEditorTool.tsx` asks before the folder changes. A reload or close gets the browser's own warning.
+
+### Placeholders and values
+
+[Logic Layer](Logic-Layer.md) describes a stored entry and how a value finds its place. This section covers only the page. No value goes into a request, the address, the title or a log.
+
+| Module | What it does |
+| --- | --- |
+| `values-store.ts` | Reads and writes one `localStorage` entry per report, on a storage that is passed in. It keeps a refused write in memory, and never overwrites an unreadable entry |
+| `useValuesStore.ts` | The page's store. It computes again after a change here or a `storage` event from another tab |
+| `usePlaceholders.ts` | The open report's fields, unplaced values, shown values and actions. It holds the choice of the switch until the page is loaded again |
+| `placeholder-fields.ts` | The fields, the start of the switch and the texts of the counts. Pure |
+| `PlaceholderPanel.tsx`, `PlaceholderField.tsx`, `UnplacedValues.tsx`, `ViewSwitch.tsx` | The tab's content and the switch |
+| `unfilled-counts.ts`, `useUnfilledCounts.ts` | The unfilled counts of the listed reports |
+| `private-guard.ts`, `RefusalMessage.tsx` | The check of a typed text against the values, the four requests that send one, and the message of a refusal |
+
+`private-guard.ts` is the only module of the tool that imports the requests which add or change a comment or reply, and a test fails when another one does. It reads the values from the store at each check. A box also asks it before it sends, so a refused text starts no save and the header shows no save state. A box that was refused once is checked on each render until it closes.
+
+The stored places are brought up to date only when a new text of the report has been read, not when the entry changes. Otherwise two browser tabs that hold different texts would write the entry in turns.
+
+For the counts, a report is read when the list gives it a new `stamp`, at most four at a time, and only its places are kept. The open report counts from its polled text, and is read once more after another one opens. A failed read shows no count and is not repeated for the same stamp.
 
 ## Adding a tool
 

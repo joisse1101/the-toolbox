@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import type { ReportText, TextRange } from '#shared/docs/find-quote.ts';
 import SelectionButton from './SelectionButton.tsx';
 import { ReportMarkdown } from './report-markdown.ts';
-import type { ReportMark } from './report-markdown.ts';
+import type { ReportMark, ShownValues } from './report-markdown.ts';
 import type { ShownReport } from './report-reload.ts';
 import { useSlotHost } from './use-slot-host.ts';
 import styles from './docs-editor.module.css';
@@ -11,6 +11,10 @@ import styles from './docs-editor.module.css';
 interface ReportViewProps {
   shown: ShownReport | null;
   marks: readonly ReportMark[];
+  /** The values to show; left out, the placeholders show as written. */
+  values?: ShownValues;
+  /** Show the placeholders as written, also those that have a value. */
+  isAsWritten: boolean;
   currentId: string | null;
   onComment: (id: string) => void;
   /** The comment box, when one is open. */
@@ -24,7 +28,7 @@ interface ReportViewProps {
 }
 
 // What went wrong with the last read, and the rendered text with the commented parts highlighted.
-export default function ReportView({ shown, marks, currentId, onComment, box, isBoxLost, selection, onSelect, articleRef, articleId }: ReportViewProps) {
+export default function ReportView({ shown, marks, values, isAsWritten, currentId, onComment, box, isBoxLost, selection, onSelect, articleRef, articleId }: ReportViewProps) {
   const content = shown?.content ?? null;
   const error = shown?.error ?? null;
   const { host, slotRef } = useSlotHost();
@@ -37,7 +41,7 @@ export default function ReportView({ shown, marks, currentId, onComment, box, is
       {content !== null && (
         <div className={styles.sheetArea}>
           <article ref={articleRef} id={articleId} tabIndex={-1} className={styles.sheet} aria-label="Rendered Markdown">
-            <ReportMarkdown content={content} marks={marks} currentId={currentId} onComment={onComment} slotRef={slotRef} />
+            <ReportMarkdown content={content} marks={marks} currentId={currentId} onComment={onComment} slotRef={slotRef} values={values} isAsWritten={isAsWritten} />
           </article>
           <SelectionButton root={articleRef} box={host} mode={selection} onComment={onSelect} />
         </div>

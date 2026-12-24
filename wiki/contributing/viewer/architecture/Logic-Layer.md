@@ -93,6 +93,41 @@ Only an open comment can be edited or deleted. A user's reply opens the comment 
 
 Runs of white space count as one space. The search looks for Claude's last `change.after`, else for `quote`, and an empty `after` means the place is lost. A place counts when the 12 characters before it or after it equal the stored ones. A text of five words or more that occurs exactly once counts without that. Of several places, the one with the most matching neighbor characters wins, then one under the same heading, then the first. The neighbor check keeps a short word from jumping to a look-alike, at the cost that a short quote is lost when the words on both sides of it change.
 
+### Values for placeholders
+
+`viewer/shared/docs/placeholder-values.ts` holds the private values that the user types for a report's placeholders. It is pure: the caller keeps the stored text and passes every id. A **place** is one placeholder at one position in a report, with its offsets in the report's text. The place of a `[TBC]` also has the heading above it, a label, up to 40 characters on each side and the number of places that share its heading and label.
+
+`resolveValues(places, entry)` returns the value of each place, the values without a place, and the entry with its stored places brought up to date. It returns the very entry it was given when nothing changed, so the caller neither renders nor saves again. `countUnfilled`, `countValues` and `privateValuesOf` read an entry. The actions `setValue`, `reassignValue`, `discardValue` and `clearValues` each return a new entry, or the same one when they change nothing. `setValue` removes a value that holds only white space, and `reassignValue` takes only a value without a place and an unfilled place.
+
+One report has one stored entry, `{ "version": 1, "named": [...], "tbc": [...] }`. `readEntry(text)` refuses an entry of another version or with a wrong part as a whole, so the caller can leave it unchanged. `formatEntry` writes it.
+
+| Field | Meaning |
+| --- | --- |
+| `named[].name` | The placeholder as written, such as `<LEAD>` |
+| `named[].value`, `tbc[].value` | The value as typed. Outer white space is left out where it is used |
+| `named[].places` | How many places the name filled when last seen |
+| `tbc[].id` | Made by the caller |
+| `tbc[].place.heading`, `label`, `before`, `after` | Where the `[TBC]` was |
+| `tbc[].place.shared` | How many places had that heading and label |
+| `tbc[].place.alike`, `order` | How many of those also had the same words on both sides, and which one of them it was |
+| `tbc[].place.inReport` | How many places in the whole report had the same words on both sides |
+
+### Which value belongs to which place
+
+A named value belongs to every place of its name. A `[TBC]` has no name, and counting them from the top would move every value below an added one. So each value is matched by what surrounds it, and it gets no place when that does not tell for certain. The words on both sides are compared over 12 characters each, with runs of white space as one space. The steps run in this order for all values:
+
+1. **Same label.** One place has the stored heading and label, and only one had them when the value was stored.
+2. **Look-alikes.** Several places share the label, so the words on both sides must fit one place only. Places that could not be told apart keep their order, but only while there are as many of them as before.
+3. **Other label.** The words on both sides fit one place in the whole report, and fitted one when the value was stored.
+
+A place takes one value, and an earlier step wins it. When one step gives two values the same place, a value stored with exactly that place takes it, and otherwise neither does. A value without a place keeps its stored place, so it returns when the text does, also after the report was read while it was half written.
+
+### Refusing a private value
+
+`viewer/shared/docs/private-values.ts` has `findPrivateValue(text, values)`, which returns the first match with the value it belongs to, or `null`, and `replacePrivateValue(text, match)`, which writes the placeholder in every place of that value. The longest value is looked for first, and of equally long ones the one given first. A match inside `[TBC]` or inside a placeholder of the given values is not counted, because a value such as `lead` would otherwise refuse the `<LEAD>` that replaced it.
+
+A match ignores letter case, lets any white space stand for white space, and compares both texts in the Unicode form NFC. No letter, digit, underscore or combining mark may touch it. Chinese, Japanese, Korean and Thai characters are an exception on both sides of the border: such a character at the end of a value needs none, and such a character next to a value does not count as touching it. Those scripts write no spaces between words or, in Korean, join particles to a name, so a Latin name inside a Chinese sentence is found too.
+
 ## Storage modules
 
 The storage code is described on [Data Folder](Data-Folder.md): `viewer/shared/storage/file-name.ts`, `viewer/shared/storage/backlog-paths.ts`, `viewer/backend/storage/paths.ts`, `viewer/backend/storage/project-config.ts` and `viewer/backend/storage/project-folders.ts`.

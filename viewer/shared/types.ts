@@ -181,10 +181,12 @@ export interface LexiconMergeReply {
 }
 
 // The reply of GET /api/docs and PUT /api/docs/folder (backend/server.ts): the linked folder (`null` when none is linked) and
-// its reports, sorted by name. `reports` is empty unless `status` is `ok`.
+// its reports, sorted by name. `reports` is empty unless `status` is `ok`. A report's `stamp` is made of the file's size
+// and time of change: a new stamp says that the file is to be read again.
 export type DocsStatus = 'unlinked' | 'ok' | 'unreadable';
 export interface ReportEntry {
   name: string;
+  stamp: string;
 }
 export interface DocsReply {
   folder: string | null;

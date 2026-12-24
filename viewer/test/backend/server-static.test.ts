@@ -2,6 +2,7 @@ import type { AddressInfo } from 'node:net';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -20,14 +21,28 @@ process.env.VIEWER_DIST_DIR = dist;
 const { server, staticTarget } = await import('#backend/server.ts');
 
 let origin: string;
+let port: number;
 test.before(async () => {
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-  origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  ({ port } = server.address() as AddressInfo);
+  origin = `http://127.0.0.1:${port}`;
 });
 test.after(() => {
   server.close();
   fs.rmSync(dist, { recursive: true });
 });
+
+// fetch cannot set the Host header, so a request that names its host is made with http. A redirect is not followed.
+type Reply = { status: number; headers: http.IncomingHttpHeaders; body: string };
+function ask(url: string, host = `localhost:${port}`, method = 'GET'): Promise<Reply> {
+  return new Promise((resolve, reject) => {
+    http.request({ port, host: '127.0.0.1', path: url, method, headers: { Host: host } }, (res) => {
+      let body = '';
+      res.setEncoding('utf8').on('data', (chunk: string) => { body += chunk; });
+      res.on('end', () => resolve({ status: res.statusCode!, headers: res.headers, body }));
+    }).on('error', reject).end();
+  });
+}
 
 test('staticTarget: api under /api/, file with an extension in the last segment, app otherwise', () => {
   assert.equal(staticTarget('/api/nothing'), 'api');
@@ -41,13 +56,48 @@ test('staticTarget: api under /api/, file with an extension in the last segment,
 });
 
 test('reload on a tab address: 200 with index.html (GET and HEAD)', async () => {
-  const res = await fetch(`${origin}/backlog/graph`);
+  const res = await ask('/backlog/graph');
   assert.equal(res.status, 200);
-  assert.equal(await res.text(), INDEX);
-  const head = await fetch(`${origin}/backlog/graph`, { method: 'HEAD' });
+  assert.equal(res.body, INDEX);
+  const head = await ask('/backlog/graph', `localhost:${port}`, 'HEAD');
   assert.equal(head.status, 200);
-  assert.equal(await head.text(), '');
-  assert.equal((await fetch(`${origin}/`)).status, 200);
+  assert.equal(head.body, '');
+  assert.equal((await ask('/')).status, 200);
+});
+
+test('a page on 127.0.0.1 is sent to localhost with the same port, path and query (GET and HEAD)', async () => {
+  for (const method of ['GET', 'HEAD']) {
+    for (const url of ['/', '/docs-editor?report=week%201.md&x=a%2Fb', '/backlog/graph', '//example.com', '//example.com/x?y=1']) {
+      const res = await ask(url, `127.0.0.1:${port}`, method);
+      assert.equal(res.status, 302, `${method} ${url}`);
+      assert.equal(res.headers.location, `http://localhost:${port}${url}`);
+      assert.equal(new URL(res.headers.location!).host, `localhost:${port}`, 'the redirect never leaves localhost');
+      assert.equal(res.headers['cache-control'], 'no-store');
+      assert.equal(res.body, '');
+    }
+  }
+  assert.equal((await ask('/docs-editor', '127.0.0.1:4321')).headers.location, 'http://localhost:4321/docs-editor', 'the port of the Host header');
+  assert.equal((await ask('/docs-editor', '127.0.0.1')).headers.location, 'http://localhost/docs-editor');
+});
+
+test('the API and a built file are answered on 127.0.0.1 and on localhost without a redirect', async () => {
+  for (const host of [`127.0.0.1:${port}`, `localhost:${port}`]) {
+    for (const [url, status] of [['/assets/app.js', 200], ['/index.html', 200], ['/assets/missing.js', 404], ['/api/docs', 200], ['/api/nothing', 404], ['/api', 404]] as [string, number][]) {
+      const res = await ask(url, host);
+      assert.equal(res.status, status, `${host} ${url}`);
+      assert.equal(res.headers.location, undefined);
+    }
+  }
+});
+
+test('another host is refused and not redirected', async () => {
+  const res = await ask('/docs-editor', 'example.com');
+  assert.equal(res.status, 403);
+  assert.equal(res.headers.location, undefined);
+});
+
+test('a page request with another method is not redirected', async () => {
+  assert.equal((await ask('/docs-editor', `127.0.0.1:${port}`, 'POST')).status, 405);
 });
 
 test('missing asset: 404', async () => {

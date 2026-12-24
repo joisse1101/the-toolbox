@@ -63,7 +63,7 @@ An address that matches no tool or tab SHALL show the viewer's own Not Found pag
 - **THEN** the address becomes `/backlog` and the backlog tool is shown
 
 ### Requirement: The server serves the app for every page address
-For a GET or HEAD request, the server SHALL send `index.html` when the path is not under `/api/`, names no built file, and its last segment has no file extension. It SHALL answer 404 for an unknown `/api/` route and for a missing path whose last segment has a file extension.
+For a GET or HEAD request on the host `localhost`, the server SHALL send `index.html` when the path is not under `/api/`, names no built file, and its last segment has no file extension. It SHALL answer 404 for an unknown `/api/` route and for a missing path whose last segment has a file extension.
 
 #### Scenario: Reload on a tab address
 - **WHEN** the browser requests `/backlog/graph`
@@ -98,3 +98,14 @@ The viewer SHALL show the Document editor at `/docs-editor`. Its Documents and S
 #### Scenario: Unknown address below the tool
 - **WHEN** the user opens `/docs-editor/nonsense`
 - **THEN** the Not Found page is shown with a link to `/`
+
+### Requirement: Pages open on one address
+The server SHALL answer a request for a page on the host `127.0.0.1` with a redirect to the same path, query and port on `localhost`, so that what the browser keeps for the viewer is always found again. Requests for `/api/` routes and for built files SHALL be answered on either host.
+
+#### Scenario: Page on 127.0.0.1
+- **WHEN** the browser requests `http://127.0.0.1:3000/docs-editor?report=week.md`
+- **THEN** it is sent to `http://localhost:3000/docs-editor?report=week.md`
+
+#### Scenario: API on 127.0.0.1
+- **WHEN** a request for `/api/docs` arrives on the host `127.0.0.1`
+- **THEN** it is answered without a redirect
