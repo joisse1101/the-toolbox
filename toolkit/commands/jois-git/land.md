@@ -1,6 +1,6 @@
 ---
 name: "JOIS: Land"
-description: Bring a stack of squash-merged PRs up to date after a merge - restack every PR above the merged one, check each restack with range-diff, tidy local branches. Manual only; never merges.
+description: Bring a stack of squash-merged PRs up to date after a merge - restack each PR directly above a merged one, check each restack with range-diff, tidy local branches. Manual only; never merges.
 disable-model-invocation: true
 allowed-tools: Bash(git status:*), Bash(git fetch:*), Bash(git rebase:*), Bash(git range-diff:*), Bash(git rev-parse:*), Bash(git rev-list:*), Bash(git log:*), Bash(git merge-base:*), Bash(git ls-remote:*), Bash(git push:*), Bash(git merge:*), Bash(git branch:*), Bash(git switch:*), Bash(git cat-file:*), Bash(git remote get-url:*), Bash(gh repo view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(gh auth status:*), Bash(glab auth status:*), Bash(glab repo view:*), Bash(glab mr list:*), Bash(glab mr view:*), Bash(glab mr update:*)
 hooks:
@@ -11,15 +11,16 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\\\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*merge)|git(\.exe)?\s+push\b.*(--force(?!-with-lease=)|\s-[a-zA-Z]*[fd]|--delete|\s[+:]\S)') { [Console]::Error.WriteLine('land never merges (the user runs gh pr merge or glab mr merge) and never pushes with --force without a lease, with --delete, with -f or -d, or with a refspec that starts with + or a colon'); exit 2 }"
 metadata:
-  version: "1.2.0"
-  last_updated: "2026-12-23"
+  version: "1.3.0"
+  last_updated: "2026-12-24"
 ---
 
 # Land
 
 Bring a stack of squash-merged PRs up to date after a merge.
 
-- A restack moves each PR above a merged one onto the default branch.
+- A restack moves each PR directly above a merged one onto the default branch.
+- A PR higher up waits until the PR below it has merged, so its CI runs only on commits that will merge.
 - A range-diff check decides whether a restack needs the user's confirmation word.
 - A tidy-up then moves local `<default>` and deletes merged local branches.
 - A run with nothing merged only reads, so `/loop <interval> /jois-git:land` can run it on a timer.
@@ -104,53 +105,52 @@ The two merge rows are for the user to run. The command never runs them.
    - List the user's open requests with their number, head branch, base branch and head commit.
      - GitHub: `gh pr list --author "@me" --state open --json number,headRefName,baseRefName,headRefOid`.
      - GitLab: `glab mr list --author <user> -F json`, fields `iid`, `source_branch`, `target_branch` and `sha`. Take `<user>` from `glab auth status`.
-   - List the user's merged requests the same way, with their head branch, base branch and last head commit.
-     - GitHub: `gh pr list --author "@me" --state merged --limit 30 --json number,headRefName,baseRefName,headRefOid`.
-     - GitLab: `glab mr list --author <user> --merged -F json`, fields `iid`, `source_branch`, `target_branch` and `sha`.
+   - List the user's merged requests the same way, with their head branch, base branch, last head commit and merge commit.
+     - GitHub: `gh pr list --author "@me" --state merged --limit 30 --json number,headRefName,baseRefName,headRefOid,mergeCommit`. The merge commit is `mergeCommit.oid`.
+     - GitLab: `glab mr list --author <user> --merged -F json`, fields `iid`, `source_branch`, `target_branch`, `sha`, `squash_commit_sha` and `merge_commit_sha`. The merge commit is `squash_commit_sha`, or `merge_commit_sha` when that is empty.
    - Count a merged request as a landing only when both hold:
      - Its base branch was `<default>`. A request merged into another feature branch is not a landing.
      - No open request has the same head branch name. That name was reused for new work.
    - Build each chain of bases: a request whose base branch is the head branch of another open request sits above it.
+   - A request whose base is the head branch of another open request is never marked. List it as waiting for that request.
+   - Fetch each landing's `<last-head>` and `<merge-commit>` as the Old base section says.
    - A request is marked for restack when either holds:
      - Its base branch is the head branch of a landing, so its base PR has merged on the host.
-     - Its branch contains the last head commit of a landing (`git merge-base --is-ancestor <last-head-commit> <branch>`, run only when that commit exists locally). This covers a base that GitHub already retargeted to `<default>` when it deleted the merged branch, and a request above a restack that has not finished.
-   - `<old-base>` of a marked request is the last head commit of the landing that marked it.
-   - A request above a marked one is part of the same restack.
-   - Merged means merged on the host. A squash merge makes new commits, so `git merge-base --is-ancestor` says nothing about it, and only the last head commit of the landing is tested that way.
+     - Its base branch is `<default>`, because the host changed it, and it still shares a commit with a landing. That is so when, for some landing whose merge commit the branch does not hold (`git merge-base --is-ancestor <merge-commit> <branch>` fails), the result of `git merge-base <last-head> <branch>` is not an ancestor of `origin/<default>`.
+   - When a landing's commit cannot be fetched, leave that landing out of the second test and name it in the summary.
+   - Merged means merged on the host. A squash merge makes new commits, so `git merge-base --is-ancestor` on a request's last head cannot say whether it merged.
    - When no request is marked, say that nothing merged, that nothing changes and that no push was made. Then skip to step 7. The tidy-up of step 8 acts only when there is something to tidy, so the run costs reads only.
 3. **Plan.**
-   - Order each marked chain from the lowest request to the highest.
-   - For each request note `<old-head>`, which is `git rev-parse origin/<branch>`.
-   - Stop for that request, and for every request above it, when the local `<branch>` tip is not `<old-head>`. Say it has unpublished or missing commits.
-   - `<old-base>` is the last head commit of the landing that marked the request (step 2), not `origin/<base>`.
-     - It must exist locally: `git cat-file -e <old-base>^{commit}`.
-     - When it is missing, run `git fetch origin <old-base>` once. When it is still missing, stop for that chain and say the commit could not be fetched.
-4. **Restack, base to top, one request at a time.** Go through each chain from the lowest request upward, and run steps 4 to 6 for one request before you touch the one above it.
-   - First run `git merge-base --is-ancestor <old-base> <branch>`. When it fails, the branch no longer contains the old base, so an earlier run already rebased and pushed it. Skip the rebase, the check and the push. Only run the "Change target" call of step 6 when its base is still a merged branch, and go on to the next request.
-   - Lowest marked request, or a request whose branch below was not rebased in this run: run `git rebase --onto <target> <old-base> <branch>`. `<target>` is `origin/<default>`, or `origin/<base>` when its base is an open request's branch.
-   - A request above a branch that was rebased in this run: run `git rebase --onto <new-head-below> <old-head-below> <branch>`. Its new head is the new base and its old head is the old base.
-   - On a conflict run `git rebase --abort`, report the conflict and stop for that chain (see "Stopping a chain" in step 6), because the requests above depend on it.
+   - Take the marked requests one by one. Each is independent, because its base PR has merged.
+   - For each note `<old-head>`, which is `git rev-parse origin/<branch>`.
+   - Stop for that request only when the local `<branch>` tip is not `<old-head>`. Say it has unpublished or missing commits.
+   - Find `<old-base>` by the Old base section. It is not `origin/<base>`.
+   - When that section gives no certain answer, do as it says for that request and ask in the summary. When the user names a commit, use it as `<old-base>` and run steps 4 to 6 for that request. It needs the confirmation word.
+4. **Restack, one request at a time.** Run steps 4 to 6 for one marked request before you touch the next.
+   - First apply "Already restacked" of the Old base section to the landing of the request's base branch. When the branch holds its merge commit, do no rebase, no check and no push. Only run the "Change target" call to `<default>` when the base is still the merged branch, and go on to the next request.
+   - Otherwise run `git rebase --onto origin/<default> <old-base> <branch>`.
+   - On a conflict run `git rebase --abort`, report the conflict and stop for that request (see "Stopping a request" in step 6).
    - Note `<new-head>` as `git rev-parse HEAD`.
 5. **Check with range-diff.**
-   - Run `git range-diff <old-base>..<old-head> origin/<default>..<new-head>`. For a request above a branch rebased in this run, replace `origin/<default>` by that branch's new head and `<old-base>` by that branch's old head.
+   - Run `git range-diff <old-base>..<old-head> origin/<default>..<new-head>`.
    - Read the status column of each pair.
      - `=` means the same patch.
      - `!` means a changed commit, `<` a dropped one and `>` an added one.
    - The restack is unchanged only when every pair shows `=`, the number of `=` pairs equals `git rev-list --count <old-base>..<old-head>` and that number is at least 1. An empty range-diff is never unchanged. Any `!`, `<` or `>` makes it changed.
-6. **Publish.** Publish each request right after its check, base to top.
+6. **Publish.** Publish each request right after its check.
    - Unchanged restack, with no word:
-     - Run `git push --force-with-lease=<branch>:<old-head> origin <new-head>:refs/heads/<branch>`.
-     - If the lease fails because the remote head is no longer `<old-head>`, report it and stop the chain (see below).
-     - When its base is a merged branch, run the "Change target" call to `<default>`. A request above keeps its base. When the call fails, report it and go on: the next run finds the base still merged, skips the rebase (step 4) and retries only the call.
-   - Changed restack, with a new word:
-     - Show the range-diff and publish nothing for that branch.
-     - Stop the chain (see below).
-     - Name a common confirmation word that differs from your previous prompt's, say "Reply with <word> to push this restack, or tell me what to change." and end the turn after the summary of step 9.
-     - After the word, redo steps 4 to 6 for that request and push it with the same lease form.
-   - A request above a waiting request is not published before the lower one. It waits, and the same stop shows again on the next run until the user answers, because step 2 marks it again.
-   - Stopping a chain: at the first wait, lease failure or conflict, stop that chain.
-     - Put back every request of the chain that is not published yet, the stopped one and every one above it, as it was: run `git switch --detach` when it is checked out, then `git branch -f <branch> <old-head>`.
-     - Requests already published below it stay as pushed. The next run meets the same state and makes the same stop.
+     - First run the "Change target" call to `<default>`. Skip it when the base already is `<default>`. When it fails, do not push, stop for that request and report the failure.
+     - Then run `git push --force-with-lease=<branch>:<old-head> origin <new-head>:refs/heads/<branch>`.
+     - If the lease fails because the remote head is no longer `<old-head>`, or the push fails for another reason, run "Change target" back to the old base branch, only when this run changed it. Then stop for that request and report it. When the call back fails too, report that as well.
+     - The base changes first because a push while the PR still conflicts with its old base can start no CI run.
+   - Changed restack, or an `<old-base>` the user named, with a new word:
+     - Show the range-diff and publish nothing for that branch, so its base does not change either.
+     - Stop for that request.
+     - Name a common confirmation word that differs from your previous prompt's, say "Reply with <word> to push this restack, or tell me what to change." and end the turn after the summary of step 9. One word covers every restack shown.
+     - After the word, redo steps 4 to 6 for that request and publish it as an unchanged restack.
+   - Stopping a request: a conflict, a wait, a failed base change or a failed push stops only that request.
+     - Put only its branch back as it was: run `git switch --detach` when it is checked out, then `git branch -f <branch> <old-head>`.
+     - The other marked requests go on. The next run meets the same state and makes the same stop.
 7. **Return.** Switch back to the branch noted in step 1 when it still exists, so that nothing after this step runs on a PR branch. Do this before the tidy-up.
 8. **Tidy local branches.**
    - Move local `<default>` only when `origin/<default>` is a fast-forward of it.
@@ -162,7 +162,9 @@ The two merge rows are for the user to run. The command never runs them.
      - When the tip differs, the branch holds local commits that were never pushed. Keep it and name it.
      - Never delete the branch noted in step 1. Never delete a remote branch.
 9. **Summarize.**
-   - List what was restacked, what was pushed (each push with its lease and old head), and what was kept and why: a conflict, a moved remote, a changed pair waiting for the word, a diverged `<default>`, a branch with unpublished commits.
+   - List what was restacked, what was pushed (each push with its lease and old head), and what was kept and why: a conflict, a moved remote, a failed base change, a changed pair waiting for the word, an old base that is not certain, a diverged `<default>`, a branch with unpublished commits.
+   - For each restack, give its `<old-base>` and the commits it kept (`git log --oneline <old-base>..<old-head>`).
+   - List the waiting requests, each with the request it waits for. Say that until its turn its page also shows the changes of the requests below it, or a conflict.
    - When nothing merged, say so in one line and that nothing changed.
    - Give the watcher line: `/loop <interval> /jois-git:land`. The user types it, and each run costs only reads when nothing merged.
    - Give the merge command for the user to run when a request is ready, and run none: `gh pr merge <n> -s` or on GitLab `glab mr merge <n> --squash`.

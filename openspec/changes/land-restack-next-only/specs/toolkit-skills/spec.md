@@ -28,6 +28,17 @@ default branch from the old base with `git rebase --onto`, retarget the PR to th
 - **WHEN** PR 32 was retargeted to `main` and the push then fails
 - **THEN** the command SHALL retarget PR 32 back to `feat/a`, put the local branch back and report the failure
 
+### Requirement: Update-pr points to land for a stack
+The `update-pr` command SHALL keep its restack of the single current branch, and SHALL say, where it offers a restack, that `/jois-git:land` restacks a stack, one PR after each merge. Its front matter SHALL NOT declare `disable-model-invocation: true`, as the PR update command requirement says.
+
+#### Scenario: Flag removed
+- **WHEN** the front matter of `update-pr.md` is read
+- **THEN** it SHALL NOT carry `disable-model-invocation: true`
+
+#### Scenario: Pointer shown on a restack
+- **WHEN** `update-pr` finds that the current PR needs a restack
+- **THEN** its presentation SHALL mention `/jois-git:land` for the PRs above it
+
 ## ADDED Requirements
 
 ### Requirement: A failed update restack leaves the branch as it was
