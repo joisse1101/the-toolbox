@@ -2,7 +2,7 @@
 
 ## 1. Bundle script
 
-- [ ] 1.1 In `toolkit/skills/jois-story-plan/bundle-artboard.mjs`, add `--canvas <name>` as D1 of design.md says: it names the stylesheet and every copied canvas file, a name outside lowercase words joined by hyphens exits 2, and it is refused with `--scan-only`. Update the header comment and the usage text. Add a test in `toolkit/tests/story/bundle-artboard.test.mjs` for each scenario of "The bundle script can name the canvas in its file names", with two made-up canvases bundled into one folder and the content of each copy checked. Verify: `node --test toolkit/tests/story/bundle-artboard.test.mjs` passes.
+- [x] 1.1 In `toolkit/skills/jois-story-plan/bundle-artboard.mjs`, add `--canvas <name>` as D1 of design.md says: it names the stylesheet and every copied canvas file, a name outside lowercase words joined by hyphens exits 2, and it is refused with `--scan-only`. Update the header comment and the usage text. Add a test in `toolkit/tests/story/bundle-artboard.test.mjs` for each scenario of "The bundle script can name the canvas in its file names", with two made-up canvases bundled into one folder and the content of each copy checked. Verify: `node --test toolkit/tests/story/bundle-artboard.test.mjs` passes.
 
 ## 2. Plan and its reader
 

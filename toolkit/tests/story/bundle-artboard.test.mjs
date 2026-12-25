@@ -579,3 +579,87 @@ test('--files is wrong usage with --scan-only or without a folder', () => {
     w.cleanup();
   }
 });
+
+// ---- a canvas name in the file names ----
+
+// A made-up canvas under `root`: its design system stylesheet, its canvas files and one board that links both. -> the arguments to bundle it
+function mockCanvas(root, name) {
+  const dir = path.join(root, name);
+  const written = {
+    'ds.css': `.${name}-ds{}`,
+    'files/app/tokens.css': `.${name}-tokens{}`,
+    [`${name}-desktop.dc.html`]: `<x-dc><helmet><link rel="stylesheet" href="/_blob/${name}hash"><link rel="stylesheet" href="app/tokens.css"></helmet></x-dc>`,
+  };
+  for (const [file, text] of Object.entries(written)) {
+    fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
+    fs.writeFileSync(path.join(dir, file), text);
+  }
+  return [path.join(dir, `${name}-desktop.dc.html`), '--css', path.join(dir, 'ds.css'), '--files', path.join(dir, 'files')];
+}
+
+test('two canvases bundled into one folder keep their own files, and each board links only those of its canvas', () => {
+  const w = workspace();
+  try {
+    for (const name of ['mock-a', 'mock-b']) {
+      const r = run(...mockCanvas(w.root, name), '--out', w.out, '--canvas', name);
+      assert.equal(r.status, 0, r.stdout + r.stderr);
+      assert.ok(r.stdout.includes(`wrote 1 board and design-system.${name}.css to ${w.out}`), r.stdout);
+    }
+    assert.deepEqual(fs.readdirSync(w.out).sort(), ['design-system.mock-a.app-tokens.css', 'design-system.mock-a.css', 'design-system.mock-b.app-tokens.css', 'design-system.mock-b.css', 'mock-a-desktop.html', 'mock-b-desktop.html']);
+    for (const name of ['mock-a', 'mock-b']) {
+      assert.equal(read(w, `design-system.${name}.css`), `.${name}-ds{}`);
+      assert.equal(read(w, `design-system.${name}.app-tokens.css`), `.${name}-tokens{}`);
+      const links = [...read(w, `${name}-desktop.html`).matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+      assert.deepEqual(links, [`./design-system.${name}.css`, `./design-system.${name}.app-tokens.css`]);
+    }
+  } finally {
+    w.cleanup();
+  }
+});
+
+test('a canvas name that is not lowercase words joined by hyphens, or is missing, writes nothing and exits 2', () => {
+  const w = workspace();
+  try {
+    for (const bad of [['Mock/A'], ['mock.a'], ['mock--a'], ['-mock'], [''], []]) {
+      const r = run(STATIC, '--css', CSS, '--out', w.out, '--canvas', ...bad);
+      assert.equal(r.status, 2, `${JSON.stringify(bad)}: ${r.stdout}${r.stderr}`);
+    }
+    assert.equal(run('--scan-only', w.root, '--canvas', 'mock-a').status, 2);
+    const direct = bundleArtboards({ boards: [STATIC], css: CSS, out: w.out, canvasName: 'Mock/A' });
+    assert.equal(direct.ok, false);
+    assert.match(direct.errors.join(' '), /Mock\/A is not a canvas name/);
+    assert.equal(fs.existsSync(w.out), false);
+  } finally {
+    w.cleanup();
+  }
+});
+
+test('with no canvas name the files are named as before', () => {
+  const w = workspace();
+  try {
+    const r = run(...mockCanvas(w.root, 'mock-a'), '--out', w.out);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.ok(r.stdout.includes(`wrote 1 board and design-system.css to ${w.out}`), r.stdout);
+    assert.deepEqual(fs.readdirSync(w.out).sort(), ['design-system.app-tokens.css', 'design-system.css', 'mock-a-desktop.html']);
+    assert.match(read(w, 'mock-a-desktop.html'), /href="\.\/design-system\.css"/);
+  } finally {
+    w.cleanup();
+  }
+});
+
+test('a canvas file that would take the name of the stylesheet exits 1, names both and writes nothing', () => {
+  for (const [extra, sheet] of [[[], 'design-system.css'], [['--canvas', 'mock-a'], 'design-system.mock-a.css']]) {
+    const w = workspace();
+    try {
+      const board = path.join(w.root, 'mock-board-desktop.dc.html');
+      fs.writeFileSync(board, '<x-dc><link rel="stylesheet" href="css"></x-dc>');
+      fs.writeFileSync(path.join(w.root, 'css'), 'body{}');
+      const r = run(board, '--css', CSS, '--out', w.out, ...extra);
+      assert.equal(r.status, 1, r.stdout + r.stderr);
+      assert.ok(r.stderr.includes(`The design system stylesheet and css would both be written as ${sheet}`), r.stderr);
+      assert.equal(fs.existsSync(w.out), false);
+    } finally {
+      w.cleanup();
+    }
+  }
+});

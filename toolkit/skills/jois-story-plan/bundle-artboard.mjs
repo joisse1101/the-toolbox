@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 // Makes saved artboards open on their own. A board saved from a canvas loads a support script and a stylesheet from paths that exist
 // only on the canvas host, leaves its {{prop}} holes unfilled and links to its sibling boards as <stem>.dc.html. Usage:
-//   node <skill folder>/bundle-artboard.mjs <board.dc.html>... --css <stylesheet> --out <folder> [--files <folder>]
+//   node <skill folder>/bundle-artboard.mjs <board.dc.html>... --css <stylesheet> --out <folder> [--files <folder>] [--canvas <name>]
+// --canvas names the canvas the boards come from, so that two canvases can share one <out>: the stylesheet is then written as
+// design-system.<name>.css and each canvas file as design-system.<name>.<path with - for />, wherever this text says design-system.css
+// or design-system.<path>. A name is lowercase words of letters and digits joined by single hyphens.
 // For each board it writes <out>/<stem>.html: the support script and the text/x-dc script are dropped, the <x-dc> and <helmet> tags are
 // dropped with their contents kept, the stylesheet link points at ./design-system.css, each {{prop}} hole is filled with the default of
 // that prop (keys starting with $ are not props) and each href="<stem>.dc.html" becomes href="<stem>.html". The stylesheet is copied once
@@ -10,7 +13,7 @@
 // looked for at that path from the board's own folder, or with --files only from that folder, for every board. It is copied once, as
 // bytes, to <out>/design-system.<path with - for />, and the reference is rewritten to the copy. A path that leaves the folder it is
 // looked for in is never read, a script is never copied, and two paths that
-// give one name are an input error. Each copied stylesheet is scanned like the boards, from <out>; references inside it are not
+// give one name, or a path that gives the stylesheet's own name, are an input error. Each copied stylesheet is scanned like the boards, from <out>; references inside it are not
 // followed. A canvas file that is not saved is printed once over all boards as "missing canvas file: project/<path>". For a board that
 // loads a script of the canvas, "<stem>.html: components not shown: <names>" names the components of its <x-import> tags.
 // Per board it prints the holes it could not fill and whether scripted behaviour was dropped (a script that
@@ -40,6 +43,9 @@ import { pathToFileURL } from 'node:url';
 
 export const CSS_NAME = 'design-system.css';
 const COPY_PREFIX = 'design-system.'; // what the name of every copied canvas file starts with
+const CANVAS_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/; // it becomes part of a file name
+// The file name of the stylesheet, with or without a canvas name.
+const sheetName = (canvasName) => (canvasName === undefined ? CSS_NAME : `${COPY_PREFIX}${canvasName}.css`);
 
 const decodeAttr = (s) => s.replace(/&quot;/g, '"').replace(/&#0?39;|&#x27;|&apos;/gi, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const stemOf = (file) => path.basename(file).replace(/(\.dc)?\.html?$/i, '');
@@ -246,7 +252,7 @@ export function scanFolder(folder) {
 }
 
 // Bundles one board. -> { html, unfilled: [names], scripted: boolean, blobs: [hashes], scripts: [src] }
-export function bundleBoard(raw) {
+export function bundleBoard(raw, canvasName) {
   let html = raw.replace(/\r\n/g, '\n');
   const blobs = blobHashes(html);
   const scripts = otherScripts(html);
@@ -255,7 +261,7 @@ export function bundleBoard(raw) {
   const scripted = script ? hasLogic(script[1]) : false;
   html = html
     .replace(/<script\b([^>]*)>\s*<\/script>\n?/gi, (tag, attrs) => (isSupportScript(attrs) ? '' : tag))
-    .replace(/<link\b([^>]*)>/gi, (tag, attrs) => (attrValue(attrs, 'href')?.startsWith('/_blob/') ? `<link rel="stylesheet" href="./${CSS_NAME}">` : tag))
+    .replace(/<link\b([^>]*)>/gi, (tag, attrs) => (attrValue(attrs, 'href')?.startsWith('/_blob/') ? `<link rel="stylesheet" href="./${sheetName(canvasName)}">` : tag))
     .replace(new RegExp(SCRIPT.source, 'gi'), '')
     .replace(/<\/?(?:x-dc|helmet)>\n?/gi, '')
     .replace(/\{\{\s*([\w$]+)\s*\}\}/g, (hole, key) => (Object.hasOwn(defaults, key) ? String(defaults[key]) : hole))
@@ -265,30 +271,34 @@ export function bundleBoard(raw) {
 }
 
 // The canvas file a loaded reference names, seen from the folder `dir` of the canvas files: { rel, target, hash }, or null when it names none
-// (a web or claude.ai address, data:, a {{hole}}, a root-relative path, a page, or a path that leaves the folder).
-function canvasFile(value, dir) {
+// (a web or claude.ai address, data:, a {{hole}}, a root-relative path, a page, the stylesheet `sheet` the board already links, or a path that leaves the folder).
+function canvasFile(value, dir, sheet) {
   if (/^[#/]/.test(value) || URL_SCHEME.test(value) || CLAUDE_ONLY.test(value) || HOLE.test(value)) return null;
   const target = path.resolve(dir, decodedPath(value));
   const rel = path.relative(dir, target).split(path.sep).join('/');
   if (rel === '' || rel === '..' || rel.startsWith('../') || path.isAbsolute(rel)) return null;
-  if (rel === CSS_NAME || /\.html?$/i.test(rel)) return null;
+  if (rel === sheet || /\.html?$/i.test(rel)) return null;
   return { rel, target, hash: value.match(/#.*$/)?.[0] ?? '' };
 }
 
-const copyName = (rel) => COPY_PREFIX + rel.replaceAll('/', '-');
+const copyName = (rel, canvasName) => `${COPY_PREFIX}${canvasName === undefined ? '' : `${canvasName}.`}${rel.replaceAll('/', '-')}`;
 const encodeName = (name) => encodeURIComponent(name).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
 
 // Records the canvas file one reference names in `canvas` and returns the reference to the copy, or null when it stays as it is.
 function copyReference(raw, dir, isSheet, canvas) {
-  const file = canvasFile(cleanRef(raw), dir);
+  const sheet = sheetName(canvas.name);
+  const file = canvasFile(cleanRef(raw), dir, sheet);
   if (!file) return null;
   if (!fs.existsSync(file.target) || !fs.statSync(file.target).isFile()) {
     canvas.missing.add(file.rel);
     return null;
   }
-  const name = copyName(file.rel);
+  const name = copyName(file.rel, canvas.name);
   const copy = canvas.copies.get(name);
-  if (!copy) {
+  // Without regard to case: some file systems would write both names to one file.
+  if (name.toLowerCase() === sheet) {
+    canvas.errors.add(`The design system stylesheet and ${file.rel} would both be written as ${sheet}; rename ${file.rel} on the canvas.`);
+  } else if (!copy) {
     try {
       canvas.copies.set(name, { rel: file.rel, bytes: fs.readFileSync(file.target), stylesheet: isSheet || /\.css$/i.test(file.rel) });
     } catch (err) {
@@ -358,7 +368,9 @@ function componentNames(html) {
 // Bundles the boards into `out`, then scans the written files.
 // -> { ok: true, boards: [{ file, stem, unfilled, scripted, blobs, scripts }], leftovers: [{ file, reference }], notes: [{ file, reference }], text }
 //  | { ok: false, errors }.
-export function bundleArtboards({ boards, css, out, files }) {
+export function bundleArtboards({ boards, css, out, files, canvasName }) {
+  if (canvasName !== undefined && !CANVAS_NAME.test(canvasName)) return { ok: false, errors: [`${canvasName} is not a canvas name: use lowercase words joined by hyphens.`] };
+  const sheet = sheetName(canvasName);
   const errors = [];
   const outDir = path.resolve(out);
   const inputs = boards.map((file) => ({ file, stem: stemOf(file) }));
@@ -377,23 +389,23 @@ export function bundleArtboards({ boards, css, out, files }) {
   const bundled = [];
   for (const { file, stem } of inputs) {
     try {
-      bundled.push({ file, stem, ...bundleBoard(fs.readFileSync(file, 'utf8')) });
+      bundled.push({ file, stem, ...bundleBoard(fs.readFileSync(file, 'utf8'), canvasName) });
     } catch (err) {
       errors.push(`${file} cannot be read: ${err.message}`);
     }
   }
   if (errors.length) return { ok: false, errors };
-  const canvas = { copies: new Map(), missing: new Set(), errors: new Set() };
+  const canvas = { name: canvasName, copies: new Map(), missing: new Set(), errors: new Set() };
   for (const b of bundled) {
     const dir = files ? path.resolve(files) : path.dirname(path.resolve(b.file));
     b.html = linkCanvasFiles(b.html, dir, canvas);
-    b.canvasScripts = b.scripts.filter((src) => src !== 'inline script' && canvasFile(src, dir));
+    b.canvasScripts = b.scripts.filter((src) => src !== 'inline script' && canvasFile(src, dir, sheet));
     b.components = b.canvasScripts.length ? componentNames(b.html) : [];
   }
   if (canvas.errors.size) return { ok: false, errors: [...canvas.errors] };
   try {
     fs.mkdirSync(outDir, { recursive: true });
-    fs.writeFileSync(path.join(outDir, CSS_NAME), cssText);
+    fs.writeFileSync(path.join(outDir, sheet), cssText);
     for (const [name, copy] of canvas.copies) fs.writeFileSync(path.join(outDir, name), copy.bytes);
     for (const b of bundled) fs.writeFileSync(path.join(outDir, `${b.stem}.html`), b.html);
   } catch (err) {
@@ -407,7 +419,7 @@ export function bundleArtboards({ boards, css, out, files }) {
     if (b.components.length) lines.push(`${b.stem}.html: components not shown: ${b.components.join(', ')}`);
   }
   lines.push(...[...canvas.missing].map((rel) => `missing canvas file: project/${rel}`));
-  lines.push(`wrote ${bundled.length} board${bundled.length === 1 ? '' : 's'} and ${CSS_NAME} to ${out}`);
+  lines.push(`wrote ${bundled.length} board${bundled.length === 1 ? '' : 's'} and ${sheet} to ${out}`);
   // Two distinct hashes cannot be told apart once both links point at the one stylesheet, so each is a leftover here.
   const blobHits = bundled.flatMap((b) => (b.blobs.length > 1 ? b.blobs.map((hash) => ({ file: `${b.stem}.html`, reference: `/_blob/${hash}` })) : []));
   // A script of the canvas is never copied, so it stays a leftover whatever --out happens to hold.
@@ -435,6 +447,7 @@ if (isMain) {
   let out;
   let scanOnly;
   let files;
+  let canvasName;
   let bad = false;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--css') css = args[++i];
@@ -444,16 +457,19 @@ if (isMain) {
       files = args[++i];
       // Without a folder the script would look beside the boards again.
       if (!files) bad = true;
+    } else if (args[i] === '--canvas') {
+      canvasName = args[++i];
+      if (canvasName === undefined || !CANVAS_NAME.test(canvasName)) bad = true;
     } else if (args[i].startsWith('--')) bad = true;
     else boards.push(args[i]);
   }
   const bundleUsage = !bad && !scanOnly && css && out && boards.length > 0;
-  const scanUsage = !bad && scanOnly && !css && !out && !files && boards.length === 0;
+  const scanUsage = !bad && scanOnly && !css && !out && !files && canvasName === undefined && boards.length === 0;
   if (!bundleUsage && !scanUsage) {
-    console.error('Usage: node bundle-artboard.mjs <board.dc.html>... --css <stylesheet> --out <folder> [--files <folder>]\n       node bundle-artboard.mjs --scan-only <folder>\nExit codes: 0 no leftover (notes allowed), 1 a file could not be read or written, 2 wrong usage, 3 done but a leftover is left: a claude.ai or /_blob/ reference, or a file the page loads that is not in the folder');
+    console.error('Usage: node bundle-artboard.mjs <board.dc.html>... --css <stylesheet> --out <folder> [--files <folder>] [--canvas <name>]\n       node bundle-artboard.mjs --scan-only <folder>\nExit codes: 0 no leftover (notes allowed), 1 a file could not be read or written, 2 wrong usage, 3 done but a leftover is left: a claude.ai or /_blob/ reference, or a file the page loads that is not in the folder');
     process.exit(2);
   }
-  const result = scanUsage ? scanFolder(scanOnly) : bundleArtboards({ boards, css, out, files });
+  const result = scanUsage ? scanFolder(scanOnly) : bundleArtboards({ boards, css, out, files, canvasName });
   if (!result.ok) {
     for (const e of result.errors) console.error(e);
     process.exit(1);
