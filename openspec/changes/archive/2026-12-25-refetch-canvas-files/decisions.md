@@ -1,3 +1,4 @@
 - take-it-away: How is an old canvas file kept out of a new export? | fetch every file over the old copy, use a new folder per run | a new folder per run | a failed download then shows as missing, and never leaves the old copy in use
 - take-it-away: A given export zip can never pass the scan, because the files of the first try lie in the same folder. Fix it here? | report it only, add a third change, fix it here | fix it here | it is the same fault, files of an earlier step in a shared folder, and the same rule fixes it
 - take-it-away: Does plan download the boards again too? | yes, no | no | the copies must show the design the slice was planned from
+- archive: Sync the delta specs into the main specs? | sync now, archive without syncing | sync now | run mode syncs without asking
