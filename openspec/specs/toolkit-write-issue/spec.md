@@ -496,11 +496,15 @@ Each `<stem>.html` SHALL open in a browser with no claude.ai session and look as
 - **THEN** the script reports that link and the board
 
 ### Requirement: Artboards are read with either tool set
-The command SHALL read each board, `project/canvas.json` and the design system's `bundle.css` with the `Artifact` tool or, in a session with no tool of that name, with `mcp__claude-artifacts__read_file`, and SHALL save the text of a `read_file` read with `Write` under `.scratch/<name>-design/raw/`.
+The command SHALL read each board, `project/canvas.json` and the design system's `bundle.css` with the `Artifact` tool or, in a session with no tool of that name, with the `mcp__claude-artifacts__*` read tools, and SHALL save each under `.scratch/<name>-design/raw/`. With the replacement tools it SHALL download the files where the tool allows, and otherwise write the text it read with `Write`.
 
 #### Scenario: Replacement tools only
-- **WHEN** the session has `mcp__claude-artifacts__read_file` and no `Artifact` tool
-- **THEN** the command SHALL read each board, `project/canvas.json` and `bundle.css` with `read_file`, SHALL save each as a file under `.scratch/<name>-design/raw/` with `Write` without the wrapper tag that `read_file` adds around the text, and SHALL run the bundle script on those files as usual
+- **WHEN** the session has the `mcp__claude-artifacts__*` read tools and no `Artifact` tool
+- **THEN** the command SHALL download each board, `project/canvas.json` and `bundle.css`, SHALL copy each into `.scratch/<name>-design/raw/`, and SHALL run the bundle script on those files as usual
+
+#### Scenario: Download refused
+- **WHEN** the tool refuses to download a file, or saves none
+- **THEN** the command SHALL read that file's text with `read_file`, and SHALL save it under `.scratch/<name>-design/raw/` with `Write` without the wrapper tag that `read_file` adds around the text
 
 #### Scenario: Neither tool
 - **WHEN** the session has neither the `Artifact` tool nor `mcp__claude-artifacts__read_file`
