@@ -5,7 +5,14 @@
 // For each board it writes <out>/<stem>.html: the support script and the text/x-dc script are dropped, the <x-dc> and <helmet> tags are
 // dropped with their contents kept, the stylesheet link points at ./design-system.css, each {{prop}} hole is filled with the default of
 // that prop (keys starting with $ are not props) and each href="<stem>.dc.html" becomes href="<stem>.html". The stylesheet is copied once
-// to <out>/design-system.css. Per board it prints the holes it could not fill and whether scripted behaviour was dropped (a script that
+// to <out>/design-system.css.
+// A stylesheet or image the board loads by a relative path (a stylesheet link, <img src>, srcset, url(...), @import) is a canvas file,
+// looked for at that path from the board's own folder. It is copied once, as bytes, to <out>/design-system.<path with - for />, and the
+// reference is rewritten to the copy. A path that leaves the board's folder is never read, a script is never copied, and two paths that
+// give one name are an input error. Each copied stylesheet is scanned like the boards, from <out>; references inside it are not
+// followed. A canvas file that is not saved is printed once over all boards as "missing canvas file: project/<path>". For a board that
+// loads a script of the canvas, "<stem>.html: components not shown: <names>" names the components of its <x-import> tags.
+// Per board it prints the holes it could not fill and whether scripted behaviour was dropped (a script that
 // does more than return props). It also prints, per board, a line "/_blob/ links: <hash>, <hash>" when the board holds more than one
 // distinct /_blob/ reference of any kind (they cannot be mapped to one file), and a line "script tags: <src>, ..." for every script tag other than the
 // support script and the text/x-dc script ("inline script" when it has no src). After writing, it scans each bundled file for a
@@ -20,7 +27,7 @@
 // A board with two distinct /_blob/ hashes is a leftover for each hash. A leftover is printed as "<file>: <reference>" and a note as
 // "note: <file>: <reference>" (a reference over 80 characters is cut with an ellipsis); a reference that is both in one file is printed
 // as a leftover only. It fetches nothing and writes nothing outside --out.
-// Exit codes: 0 done with no leftover (notes allowed), 1 a file could not be read or written, 2 wrong usage, 3 done (files written)
+// Exit codes: 0 done with no leftover (notes allowed), 1 a file could not be read or written or two canvas files give one name, 2 wrong usage, 3 done (files written)
 // but at least one leftover.
 //   node <skill folder>/bundle-artboard.mjs --scan-only <folder>
 // scans every .html file under the folder, at any depth, in place with the same rules, writes nothing and exits 0 (no leftover), 1
@@ -31,6 +38,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const CSS_NAME = 'design-system.css';
+const COPY_PREFIX = 'design-system.'; // what the name of every copied canvas file starts with
 
 const decodeAttr = (s) => s.replace(/&quot;/g, '"').replace(/&#0?39;|&#x27;|&apos;/gi, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 const stemOf = (file) => path.basename(file).replace(/(\.dc)?\.html?$/i, '');
@@ -117,19 +125,23 @@ function otherScripts(html) {
   return found;
 }
 
+// The file path a relative reference names: without its query and hash, escapes decoded.
+function decodedPath(value) {
+  const bare = value.replace(/[?#].*$/, '');
+  try {
+    return decodeURIComponent(bare);
+  } catch {
+    // A stray % is not an escape; look the file up under its literal name.
+    return bare;
+  }
+}
+
 // Whether one reference is something the folder `root` can serve on its own; `dir` is the folder of the file that holds it.
 function isLocalReference(value, dir, root) {
   if (value === '' || value.startsWith('#') || /^data:/i.test(value)) return true;
   if (URL_SCHEME.test(value) || value.startsWith('/')) return false;
   if (SIBLING_BOARD.test(value)) return true;
-  const bare = value.replace(/[?#].*$/, '');
-  let decoded = bare;
-  try {
-    decoded = decodeURIComponent(bare);
-  } catch {
-    // A stray % is not an escape; look the file up under its literal name.
-  }
-  const target = path.resolve(dir, decoded);
+  const target = path.resolve(dir, decodedPath(value));
   const inside = target === root || target.startsWith(root + path.sep);
   return inside && fs.existsSync(target) && fs.statSync(target).isFile();
 }
@@ -162,13 +174,19 @@ function referencesIn(html) {
   return [...followed.map((raw) => ({ value: cleanRef(raw), followed: true })), ...loaded.map((raw) => ({ value: cleanRef(raw), followed: false }))];
 }
 
+// The url(...) and @import references of one stylesheet, which has no tags or attributes.
+function referencesInCss(css) {
+  const raws = [...[...css.matchAll(CSS_URL)].map((m) => m[1] ?? m[2] ?? m[3]), ...[...css.matchAll(CSS_IMPORT)].map((m) => m[1] ?? m[2])];
+  return raws.map((raw) => ({ value: cleanRef(raw), followed: false }));
+}
+
 // The references of one HTML text that the folder `root` cannot serve, `dir` being the folder of the file.
 // -> { leftovers: [reference], notes: [reference] }, each reference once and in one list only.
-export function sortReferences(html, dir, root = dir) {
+export function sortReferences(html, dir, root = dir, references = referencesIn(html)) {
   const fileDir = path.resolve(dir);
   const rootDir = path.resolve(root);
   const found = { leftover: new Set(), note: new Set() };
-  for (const { value, followed } of referencesIn(html)) {
+  for (const { value, followed } of references) {
     const kind = kindOf(value, followed, fileDir, rootDir);
     if (kind) found[kind].add(value);
   }
@@ -176,14 +194,14 @@ export function sortReferences(html, dir, root = dir) {
   return { leftovers: [...found.leftover], notes: [...found.note].filter((v) => !found.leftover.has(v)) };
 }
 
-// Scans the HTML files `files` (paths relative to `folder`) in place. -> { hits: [{ file, reference }], notes: [{ file, reference }] }
-export function scanFiles(folder, files) {
+// Scans the HTML files `files` (paths relative to `folder`) in place; the files named in `stylesheets` are read as CSS. -> { hits: [{ file, reference }], notes: [{ file, reference }] }
+export function scanFiles(folder, files, stylesheets = new Set()) {
   const hits = [];
   const notes = [];
   for (const file of files) {
     const full = path.join(folder, file);
     const html = fs.readFileSync(full, 'utf8').replace(/\r\n/g, '\n');
-    const found = sortReferences(html, path.dirname(full), folder);
+    const found = sortReferences(html, path.dirname(full), folder, stylesheets.has(file) ? referencesInCss(html) : undefined);
     for (const reference of found.leftovers) hits.push({ file, reference });
     for (const reference of found.notes) notes.push({ file, reference });
   }
@@ -245,6 +263,97 @@ export function bundleBoard(raw) {
   return { html, unfilled, scripted, blobs, scripts };
 }
 
+// The canvas file a loaded reference names, seen from the board's folder `dir`: { rel, target, hash }, or null when it names none
+// (a web or claude.ai address, data:, a {{hole}}, a root-relative path, a page, or a path that leaves the folder).
+function canvasFile(value, dir) {
+  if (/^[#/]/.test(value) || URL_SCHEME.test(value) || CLAUDE_ONLY.test(value) || HOLE.test(value)) return null;
+  const target = path.resolve(dir, decodedPath(value));
+  const rel = path.relative(dir, target).split(path.sep).join('/');
+  if (rel === '' || rel === '..' || rel.startsWith('../') || path.isAbsolute(rel)) return null;
+  if (rel === CSS_NAME || /\.html?$/i.test(rel)) return null;
+  return { rel, target, hash: value.match(/#.*$/)?.[0] ?? '' };
+}
+
+const copyName = (rel) => COPY_PREFIX + rel.replaceAll('/', '-');
+const encodeName = (name) => encodeURIComponent(name).replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+
+// Records the canvas file one reference names in `canvas` and returns the reference to the copy, or null when it stays as it is.
+function copyReference(raw, dir, isSheet, canvas) {
+  const file = canvasFile(cleanRef(raw), dir);
+  if (!file) return null;
+  if (!fs.existsSync(file.target) || !fs.statSync(file.target).isFile()) {
+    canvas.missing.add(file.rel);
+    return null;
+  }
+  const name = copyName(file.rel);
+  const copy = canvas.copies.get(name);
+  if (!copy) {
+    try {
+      canvas.copies.set(name, { rel: file.rel, bytes: fs.readFileSync(file.target), stylesheet: isSheet || /\.css$/i.test(file.rel) });
+    } catch (err) {
+      canvas.errors.add(`${file.target} cannot be read: ${err.message}`);
+    }
+  } else if (copy.rel !== file.rel) {
+    canvas.errors.add(`${copy.rel} and ${file.rel} would both be copied as ${name}; rename one of them on the canvas.`);
+  }
+  return `./${encodeName(name)}${file.hash}`;
+}
+
+// The quoting written inside a value, such as the &quot; of url(&quot;a.png&quot;).
+const OPENING = /^(?:\s|["']|&quot;|&apos;|&#0?39;|&#x27;)*/i;
+const CLOSING = /(?:\s|["']|&quot;|&apos;|&#0?39;|&#x27;)*$/i;
+
+// `match` with the reference `raw` inside it replaced by the path of its copy, when it names a saved canvas file.
+function relink(match, raw, dir, isSheet, canvas) {
+  const to = copyReference(raw, dir, isSheet, canvas);
+  if (to === null) return match;
+  const at = match.lastIndexOf(raw);
+  return match.slice(0, at) + raw.match(OPENING)[0] + to + raw.match(CLOSING)[0] + match.slice(at + raw.length);
+}
+
+// A start tag of one of these names, and its own src or href (not data-src and the like).
+const STYLESHEET_OR_IMG = /<(?:link|img)(?=[\s/>])(?:"[^"]*"|'[^']*'|[^'">])*>/gi;
+const OWN_ATTR = /(?<![\w:-])(src|href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
+const OWN_SRCSET = /(?<![\w:-])srcset\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
+
+function relinkTag(tag, dir, canvas) {
+  const isLink = /^<link/i.test(tag);
+  if (isLink && !/\brel\s*=\s*["']?[^"'>]*\bstylesheet\b/i.test(tag)) return tag;
+  const wanted = isLink ? 'href' : 'src';
+  return tag.replace(OWN_ATTR, (attr, name, double, single, bare) => (name.toLowerCase() === wanted ? relink(attr, double ?? single ?? bare, dir, isLink, canvas) : attr));
+}
+
+function relinkSrcset(attr, value, dir, canvas) {
+  // A data: URI holds commas, so such a list cannot be split into its candidates.
+  if (/data:/i.test(value)) return attr;
+  const parts = value.split(',').map((part) => {
+    const url = part.trimStart().match(SRCSET_URL)[0];
+    return url ? relink(part, url, dir, false, canvas) : part;
+  });
+  return attr.replace(value, () => parts.join(','));
+}
+
+// The board with each saved canvas file it loads pointed at its copy; what a <script> holds is left alone.
+function linkCanvasFiles(html, dir, canvas) {
+  const relinked = (part) =>
+    part
+      .replace(STYLESHEET_OR_IMG, (tag) => relinkTag(tag, dir, canvas))
+      .replace(OWN_SRCSET, (attr, double, single, bare) => relinkSrcset(attr, double ?? single ?? bare, dir, canvas))
+      .replace(CSS_URL, (match, double, single, bare) => relink(match, double ?? single ?? bare, dir, false, canvas))
+      .replace(CSS_IMPORT, (match, double, single) => relink(match, double ?? single, dir, true, canvas));
+  // The odd parts of the split are the script elements.
+  return html
+    .split(/(<script\b[\s\S]*?<\/script\s*>)/i)
+    .map((part, i) => (i % 2 ? part : relinked(part)))
+    .join('');
+}
+
+// The names of the components the <x-import> tags of a board ask the canvas's scripts for, each once.
+function componentNames(html) {
+  const names = [...html.matchAll(/<x-import\b(?:"[^"]*"|'[^']*'|[^'">])*>/gi)].map((m) => m[0].match(/\bcomponent-from-global-scope\s*=\s*["']?([^"'\s>]+)/i)?.[1]);
+  return [...new Set(names.filter(Boolean))];
+}
+
 // Bundles the boards into `out`, then scans the written files.
 // -> { ok: true, boards: [{ file, stem, unfilled, scripted, blobs, scripts }], leftovers: [{ file, reference }], notes: [{ file, reference }], text }
 //  | { ok: false, errors }.
@@ -273,9 +382,18 @@ export function bundleArtboards({ boards, css, out }) {
     }
   }
   if (errors.length) return { ok: false, errors };
+  const canvas = { copies: new Map(), missing: new Set(), errors: new Set() };
+  for (const b of bundled) {
+    const dir = path.dirname(path.resolve(b.file));
+    b.html = linkCanvasFiles(b.html, dir, canvas);
+    b.canvasScripts = b.scripts.filter((src) => src !== 'inline script' && canvasFile(src, dir));
+    b.components = b.canvasScripts.length ? componentNames(b.html) : [];
+  }
+  if (canvas.errors.size) return { ok: false, errors: [...canvas.errors] };
   try {
     fs.mkdirSync(outDir, { recursive: true });
     fs.writeFileSync(path.join(outDir, CSS_NAME), cssText);
+    for (const [name, copy] of canvas.copies) fs.writeFileSync(path.join(outDir, name), copy.bytes);
     for (const b of bundled) fs.writeFileSync(path.join(outDir, `${b.stem}.html`), b.html);
   } catch (err) {
     return { ok: false, errors: [`Could not write to ${out}: ${err.message}`] };
@@ -285,15 +403,20 @@ export function bundleArtboards({ boards, css, out }) {
     lines.push(`${b.stem}.html: ${b.unfilled.length ? `unfilled holes: ${b.unfilled.join(', ')}` : 'no unfilled holes'}; ${b.scripted ? 'scripted behaviour dropped' : 'no scripted behaviour'}`);
     if (b.blobs.length > 1) lines.push(`${b.stem}.html: /_blob/ links: ${b.blobs.join(', ')}`);
     if (b.scripts.length) lines.push(`${b.stem}.html: script tags: ${b.scripts.join(', ')}`);
+    if (b.components.length) lines.push(`${b.stem}.html: components not shown: ${b.components.join(', ')}`);
   }
+  lines.push(...[...canvas.missing].map((rel) => `missing canvas file: project/${rel}`));
   lines.push(`wrote ${bundled.length} board${bundled.length === 1 ? '' : 's'} and ${CSS_NAME} to ${out}`);
   // Two distinct hashes cannot be told apart once both links point at the one stylesheet, so each is a leftover here.
   const blobHits = bundled.flatMap((b) => (b.blobs.length > 1 ? b.blobs.map((hash) => ({ file: `${b.stem}.html`, reference: `/_blob/${hash}` })) : []));
+  // A script of the canvas is never copied, so it stays a leftover whatever --out happens to hold.
+  const scriptHits = bundled.flatMap((b) => b.canvasScripts.map((src) => ({ file: `${b.stem}.html`, reference: src })));
+  const stylesheets = new Set([...canvas.copies].filter(([, copy]) => copy.stylesheet).map(([name]) => name));
   let leftovers;
   let notes;
   try {
-    const found = scanFiles(outDir, bundled.map((b) => `${b.stem}.html`));
-    leftovers = dedupeHits([...blobHits, ...found.hits]);
+    const found = scanFiles(outDir, [...bundled.map((b) => `${b.stem}.html`), ...stylesheets], stylesheets);
+    leftovers = dedupeHits([...blobHits, ...scriptHits, ...found.hits]);
     notes = found.notes;
   } catch (err) {
     return { ok: false, errors: [`Could not scan ${out}: ${err.message}`] };

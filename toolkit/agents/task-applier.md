@@ -59,7 +59,7 @@ You apply **one group of tasks** of an OpenSpec change or of a slice and report 
 
 A task in the brief may carry a `Design` line of artboard links, such as `<canvas url>#artboard-<stem>`. An artboard is one screen drawn in the design canvas. Desktop artboards are 1440 px wide and fluid, and mobile artboards are 390 x 844. An artboard whose stem ends in `-interaction` is not a screen: it states behaviour (see below).
 
-- The brief may name a saved copy of an artboard beside its link: a file such as `designs/<stem>.html` in the slice folder. Before you write any code for a task with a `Design` line, read each copy the brief names with `Read`, before any link. A bundled `.html` copy links `./design-system.css` in its folder; read that too when you need the styles.
+- The brief may name a saved copy of an artboard beside its link: a file such as `designs/<stem>.html` in the slice folder. Before you write any code for a task with a `Design` line, read each copy the brief names with `Read`, before any link. A bundled `.html` copy links `./design-system.css` and any other `design-system.*` file in its folder; read those too when you need the styles.
 - Open a link only for an artboard the brief gives no copy: use the `Artifact` tool with `action: read`, `path: project/<stem>.dc.html`, and `out_dir` under `.scratch/artifacts/`. In a session with no tool of that name, use `mcp__claude-artifacts__read_file` with the canvas link (without the `#artboard-...` part) as `slug` and the same `path`; it returns the text and saves nothing.
 - Build the screen's layout, copy and behaviour to match the artboards.
 - Name the artboards you read under each task in your report, and say for each whether it came from a copy or a link.

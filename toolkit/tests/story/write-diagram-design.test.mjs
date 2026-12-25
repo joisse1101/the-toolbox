@@ -210,6 +210,17 @@ test('design-system.css survives a write, and a stale copy beside it is still de
   assert.equal(fs.readFileSync(path.join(DESIGNS_DIR(root), 'design-system.css'), 'utf8'), 'body{margin:0}');
 });
 
+test('the canvas files copied as design-system.* survive a write, and a name that only starts alike is deleted', async () => {
+  const root = setup();
+  withCopies(root);
+  const kept = ['design-system.app-tokens.css', 'design-system.img-mock-logo.png'];
+  for (const name of [...kept, 'design-system-old.html']) fs.writeFileSync(path.join(DESIGNS_DIR(root), name), 'mock');
+  const written = await writeDiagram(input(root, { files: withDesignLine(LINK) }));
+  assert.equal(written.ok, true, written.text);
+  assert.deepEqual([...written.pruned].sort(), ['design-system-old.html', 'removed-screen.dc.html']);
+  for (const name of kept) assert.equal(fs.existsSync(path.join(DESIGNS_DIR(root), name)), true, name);
+});
+
 test('a write with no designs folder does nothing about it, and --check deletes nothing', async () => {
   const root = setup();
   const first = await writeDiagram(input(root, { files: withDesignLine(LINK) }));

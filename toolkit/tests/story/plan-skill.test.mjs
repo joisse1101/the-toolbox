@@ -22,7 +22,7 @@ const storyChanges = fs.readFileSync(new URL('../../../viewer/shared/guidelines/
 test('the skill is named jois-story-plan, versioned, and allows only its seven scripts, the init script and the file tools', () => {
   const meta = frontmatter(skill);
   assert.equal(meta.name, 'jois-story-plan');
-  assert.match(body, /metadata:\n  version: "2\.2\.1"\n  last_updated: "2026-12-25"/);
+  assert.match(body, /metadata:\n  version: "2\.3\.0"\n  last_updated: "2026-12-25"/);
   assert.deepEqual(meta['allowed-tools'].split(/,\s*/).sort(), [
     'Agent', 'Artifact', 'AskUserQuestion', 'Bash(cp *.scratch/artifacts/*)', 'Bash(cp *designs/*)', 'Bash(git add *slices*)', 'Bash(git branch --show-current:*)', 'Bash(git check-ignore:*)', 'Bash(git commit:*)', 'Bash(git rev-parse:*)', 'Bash(git switch -c:*)', 'Bash(mkdir -p *.scratch/artifacts*)', 'Bash(mkdir -p *designs*)', 'Bash(node *bundle-artboard.mjs*)', 'Bash(node *check-design-index.mjs*)', 'Bash(node *init-plans.mjs*)', 'Bash(node *read-context-map.mjs*)', 'Bash(node *read-diagrams.mjs*)', 'Bash(node *write-context-map.mjs*)', 'Bash(node *write-diagram.mjs*)', 'Bash(node *write-freeze.mjs*)', 'Edit', 'Glob', 'Grep', 'Read', 'SendMessage', 'Skill', 'Write', 'mcp__claude-artifacts__list_files', 'mcp__claude-artifacts__read_file',
   ]);
@@ -43,6 +43,16 @@ test('the design copies step bundles the boards the reader kept, downloads only 
   assert.match(step, /A session with neither the `Artifact` tool nor `mcp__claude-artifacts__read_file` cannot download a board/);
   assert.match(reading, /`Write` tool[\s\S]*never the tag/, 'the agents keep the write fallback');
   assert.doesNotMatch(body, /saves no copy|has no [Ww]rite tool|no write tool/);
+});
+
+test('plan fetches the missing canvas files, runs the script once more, one canvas at a time, and flags what is left', () => {
+  const step = sectionOf(body, 'Save the design copies');
+  assert.match(step, /once for each canvas with that canvas's boards only/);
+  assert.match(step, /`missing canvas file: project\/<path>`[\s\S]*Fetch each one that the canvas's file list holds[\s\S]*`\.scratch\/artifacts\/<path>`[\s\S]*run the script once more, and only once/);
+  assert.match(step, /does not hold or that cannot be downloaded is reported, and its copy stays flagged; the run goes on/);
+  assert.match(step, /A canvas script is never fetched[\s\S]*`<stem>\.html: components not shown: <names>`/);
+  assert.match(step, /Flag each copy that still has a leftover after the last run/);
+  assert.match(sectionOf(body, 'Files this skill writes'), /a `design-system\.\*` copy of each canvas file they link/);
 });
 
 test('the question names the artboards the yes will copy and the end of the run lists copies saved and missed, only with Design lines', () => {
@@ -105,7 +115,7 @@ test('the design copies are saved after the read-back and before verify, bundled
   assert.match(step, /raw `<stem>\.dc\.html`[\s\S]*for reading only/);
   assert.match(step, /unresolved on this machine`? gets no copy\. Say \*\*once\*\* which artboards have no copy/);
   assert.match(step, /no file outside `<slice folder>\/designs\/`/);
-  assert.match(step, /The folder is committed with the plan, except the `\.dc\.html` copies \(raw or flagged\)/);
+  assert.match(step, /The folder is committed with the plan, except the `\.dc\.html` copies, which the project's `\.gitignore` block ignores, and each flagged `<stem>\.html`\. Both stay uncommitted\./);
   assert.match(step, /deletes the folder in the same run that writes the wiki, after it copies the folder to a backup on this machine/);
   assert.doesNotMatch(step, /git-ignored/);
   assert.match(body, /The seven scripts/);
@@ -245,10 +255,12 @@ test('the skill commits the three plan files without a question after the freeze
   assert.doesNotMatch(body, /Yes, commit|Not now/);
   assert.equal((section.match(/AskUserQuestion/g) || []).length, 0);
   assert.match(section, /`UC-<slice>\.md`, `tasks\.md` and `source\.json`[\s\S]*by explicit path/);
-  assert.match(section, /each file of `<slice folder>\/designs\/` that is not `\*\.dc\.html`, all by explicit path/);
+  assert.match(section, /each clean copy in `<slice folder>\/designs\/`, all by explicit path/);
   assert.match(section, /Never stage a folder, and never use `git add -A` or `git add \.`/);
   assert.match(section, /stage its deletion with `git add -u -- <that path>`/);
-  assert.match(section, /Never stage a `\.dc\.html` copy, raw or flagged \(exit code 3\): say that it stays local/);
+  assert.match(section, /Stage no `\.dc\.html` copy and no `<stem>\.html` that has a leftover in the last run of the bundle script \(exit code 3\): say that both stay uncommitted/);
+  assert.match(section, /ignores only `\*\.dc\.html`, so a flagged `<stem>\.html` shows as untracked/);
+  assert.match(section, /Stage the `design-system\.\*` files of the folder when at least one clean copy is staged/);
   assert.match(section, /git check-ignore --no-index <slice folder>\/designs\/<a file>/);
   assert.match(section, /block is older[\s\S]*Commit only the three plan files[\s\S]*`!<data folder>\/\*\/slices\/\*\/designs\/`[\s\S]*`<data folder>\/\*\/slices\/\*\/designs\/\*\.dc\.html`[\s\S]*print-gitignore\.mjs/);
   assert.match(section, /Never edit `\.gitignore`/);

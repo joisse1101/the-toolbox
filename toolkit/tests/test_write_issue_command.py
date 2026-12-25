@@ -60,8 +60,8 @@ def test_allowed_tools_export_and_zip_but_never_edit():
     assert "Bash(unzip *)" in allowed
 
 
-def test_version_is_1_6_1():
-    assert 'version: "1.6.1"' in _frontmatter()
+def test_version_is_1_7_0():
+    assert 'version: "1.7.0"' in _frontmatter()
     assert 'last_updated: "2026-12-25"' in _frontmatter()
 
 
@@ -139,6 +139,27 @@ def test_export_writes_the_text_only_when_a_download_is_refused_or_empty():
     assert "write its text with `Write` to the same place under `raw/`" in export
     assert "wraps the text in an `untrusted-document-...` tag that is not part of the file, so save only the text inside that tag" in export
     assert "The fallback of item 3 applies to both files, without the tag." in export
+
+
+def test_missing_canvas_files_are_fetched_and_bundled_again_before_the_exit_code_is_final():
+    step = _text().split("5. Run `node", 1)[1].split("6. Zip only the bundled files", 1)[0]
+
+    assert "`missing canvas file: project/<path>`" in step
+    assert "Fetch each one that the canvas's file list holds" in step
+    assert "`.scratch/<name>-design/raw/<path>`, without `project/`" in step
+    assert "The fallback of item 3 applies to a text file, without the tag." in step
+    assert "run the script once more, and only once, before you read the exit code as final" in step
+    assert "A canvas script is never fetched." in step
+    assert "`<stem>.html: components not shown: <names>`" in step
+    assert step.index("run the script once more") < step.index("Read the exit code of the last run:")
+
+
+def test_both_zip_commands_take_every_design_system_file_and_never_raw():
+    text = _text()
+
+    assert text.count("<the .html files and design-system.* files>") == 2
+    assert "Take every `.html` and `design-system.*` file at the top of `.scratch/<name>-design/`, never `raw/`" in text
+    assert "each `design-system.*` file included" in text
 
 
 def test_exit_code_3_offers_two_choices_and_ends_the_turn():

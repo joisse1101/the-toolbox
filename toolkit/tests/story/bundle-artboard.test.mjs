@@ -406,3 +406,113 @@ test('--scan-only on a folder that holds only notes prints them, writes nothing 
     f.cleanup();
   }
 });
+
+// ---- the canvas files a board links ----
+
+const CANVAS = path.join(HERE, 'fixtures', 'canvas-files');
+const canvasBoard = (name) => path.join(CANVAS, `${name}.dc.html`);
+const read = (w, name) => fs.readFileSync(path.join(w.out, name), 'utf8');
+const bundleCanvas = (w, ...names) => run(...names.map(canvasBoard), '--css', CSS, '--out', w.out);
+
+// Writes made-up files into a temp folder and bundles the board among them. -> { r, w }
+function bundleTemp(body, files = {}) {
+  const w = workspace();
+  const dir = path.join(w.root, 'raw');
+  for (const [name, text] of Object.entries({ 'mock-board-desktop.dc.html': `<x-dc>${body}</x-dc>`, ...files })) {
+    fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
+    fs.writeFileSync(path.join(dir, name), text);
+  }
+  return { w, r: run(path.join(dir, 'mock-board-desktop.dc.html'), '--css', CSS, '--out', w.out) };
+}
+
+test('a stylesheet two boards share is copied once, both boards link the copy and the script exits 0', () => {
+  const w = workspace();
+  try {
+    const r = bundleCanvas(w, 'mock-home-desktop', 'mock-list-desktop');
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.deepEqual(fs.readdirSync(w.out).sort(), ['design-system.app-tokens.css', 'design-system.css', 'design-system.img-mock-logo.png', 'mock-home-desktop.html', 'mock-list-desktop.html']);
+    assert.match(read(w, 'mock-home-desktop.html'), /href="\.\/design-system\.app-tokens\.css"/);
+    assert.match(read(w, 'mock-list-desktop.html'), /href="\.\/design-system\.app-tokens\.css"/);
+    assert.match(read(w, 'mock-list-desktop.html'), /@import "\.\/design-system\.app-tokens\.css";/);
+    assert.doesNotMatch(r.stdout, /missing canvas file|components not shown/);
+  } finally {
+    w.cleanup();
+  }
+});
+
+test('an image is copied as bytes and every way of loading it is rewritten', () => {
+  const w = workspace();
+  try {
+    bundleCanvas(w, 'mock-home-desktop');
+    assert.deepEqual(fs.readFileSync(path.join(w.out, 'design-system.img-mock-logo.png')), fs.readFileSync(path.join(CANVAS, 'img', 'mock-logo.png')));
+    const html = read(w, 'mock-home-desktop.html');
+    assert.match(html, /<img src="\.\/design-system\.img-mock-logo\.png" alt="mock">/);
+    assert.match(html, /srcset="\.\/design-system\.img-mock-logo\.png 1x, \.\/design-system\.img-mock-logo\.png#x 2x"/);
+    assert.match(html, /url\(&quot;\.\/design-system\.img-mock-logo\.png&quot;\)/);
+    assert.match(html, /<a href="https:\/\/example\.com\/help">/);
+  } finally {
+    w.cleanup();
+  }
+});
+
+test('a reference inside a copied stylesheet is a leftover of the copied file', () => {
+  const w = workspace();
+  try {
+    const r = bundleCanvas(w, 'mock-fonts-desktop');
+    assert.equal(r.status, 3, r.stderr);
+    assert.match(r.stdout, /^design-system\.app-fonts\.css: \.\.\/fonts\/mock\.woff2$/m);
+    assert.doesNotMatch(r.stdout, /missing canvas file/);
+  } finally {
+    w.cleanup();
+  }
+});
+
+test('a path that climbs out of the board folder copies nothing and is a leftover', () => {
+  const { w, r } = bundleTemp('<link rel="stylesheet" href="../outside.css">', { '../outside.css': 'body{}' });
+  try {
+    assert.equal(r.status, 3, r.stderr);
+    assert.deepEqual(fs.readdirSync(w.out).sort(), ['design-system.css', 'mock-board-desktop.html']);
+    assert.match(r.stdout, /^mock-board-desktop\.html: \.\.\/outside\.css$/m);
+    assert.doesNotMatch(r.stdout, /missing canvas file/);
+  } finally {
+    w.cleanup();
+  }
+});
+
+test('two paths that give one name exit 1, name both and write nothing', () => {
+  const { w, r } = bundleTemp('<link rel="stylesheet" href="app/a-b.css"><link rel="stylesheet" href="app/a/b.css">', { 'app/a-b.css': 'a{}', 'app/a/b.css': 'b{}' });
+  try {
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /app\/a-b\.css and app\/a\/b\.css would both be copied as design-system\.app-a-b\.css/);
+    assert.equal(fs.existsSync(w.out), false);
+  } finally {
+    w.cleanup();
+  }
+});
+
+// ---- what is missing ----
+
+test('a file that is not saved is named once by its path on the canvas, and the script exits 3', () => {
+  const { w, r } = bundleTemp('<link rel="stylesheet" href="app/tokens.css"><link rel="stylesheet" href="./app/tokens.css?v=1"><img src="img/mock.png"><a href="app/notes.txt">n</a>');
+  try {
+    assert.equal(r.status, 3, r.stderr);
+    assert.deepEqual(r.stdout.split('\n').filter((l) => l.startsWith('missing canvas file:')), ['missing canvas file: project/app/tokens.css', 'missing canvas file: project/img/mock.png']);
+    assert.match(r.stdout, /^mock-board-desktop\.html: app\/tokens\.css$/m);
+  } finally {
+    w.cleanup();
+  }
+});
+
+test('a script of the canvas is not copied, its live components are named once and the script exits 3', () => {
+  const w = workspace();
+  try {
+    const r = bundleCanvas(w, 'mock-live-desktop');
+    assert.equal(r.status, 3, r.stderr);
+    assert.match(r.stdout, /^mock-live-desktop\.html: components not shown: Mock\.Button, Mock\.Field$/m);
+    assert.match(r.stdout, /^mock-live-desktop\.html: ds\/mock\/components\/bundle\.js$/m);
+    assert.doesNotMatch(r.stdout, /missing canvas file/);
+    assert.deepEqual(fs.readdirSync(w.out).sort(), ['design-system.css', 'design-system.ds-mock-components-bundle.css', 'mock-live-desktop.html']);
+  } finally {
+    w.cleanup();
+  }
+});

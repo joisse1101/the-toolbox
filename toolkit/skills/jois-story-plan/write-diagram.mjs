@@ -14,7 +14,8 @@
 // A slice in slices/archived/ is moved back to slices/ before it is written, because it is open work again. A refused input
 // and --check move nothing.
 // A write also deletes each file of <slice>/designs/ whose stem (the name up to its first dot) no Design line of the written tasks.md
-// names, and nothing else (design-system.css is kept); --check deletes nothing.
+// names, and nothing else; every file whose stem is design-system is kept (design-system.css and the canvas files copied beside it).
+// --check deletes nothing.
 // The data folder is the .plans folder in the current folder (see lib/skill-support/resolve-data-dir.mjs).
 
 import fs from 'node:fs';
@@ -61,7 +62,7 @@ function cleanScope(scope) {
   return { scope: clean };
 }
 
-const DESIGN_CSS = 'design-system.css'; // the one stylesheet every bundled copy links to; never pruned
+const DESIGN_SYSTEM = 'design-system'; // the stem of the stylesheet and canvas files every bundled copy links to; never pruned
 const DESIGNS_FILE = 'designs.json';
 const INDEX_FILE = 'design-index.csv';
 const ARCHIVED_FILE = 'ARCHIVED.md'; // what marks a slice as built once archive removed its document
@@ -211,15 +212,17 @@ export async function checkDiagram(input) {
   return { ok: true, text: `Check passed; nothing was written. The document of the slice "${p.slice}" (${scopeText(p.scope)}, ${p.inScope.length} stor${p.inScope.length === 1 ? 'y' : 'ies'}) meets the conventions, and every diagram parses as Mermaid.` };
 }
 
-// Deletes each file of <slice>/designs/ whose stem (the name up to its first dot) no Design line of tasksText names. Nothing else is
-// touched, and a missing designs/ folder is left missing. -> the names deleted.
+// Deletes each file of <slice>/designs/ whose stem (the name up to its first dot) no Design line of tasksText names, except the
+// design-system ones. Nothing else is touched, and a missing designs/ folder is left missing. -> the names deleted.
 function pruneDesigns(sliceDir, tasksText) {
   const dir = path.join(sliceDir, DESIGNS_DIR);
   if (!fs.existsSync(dir)) return [];
   const named = new Set(designStems(tasksText));
   const removed = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (!entry.isFile() || entry.name === DESIGN_CSS || named.has(entry.name.split('.')[0])) continue;
+    if (!entry.isFile()) continue;
+    const stem = entry.name.split('.')[0];
+    if (stem === DESIGN_SYSTEM || named.has(stem)) continue;
     fs.rmSync(path.join(dir, entry.name));
     removed.push(entry.name);
   }
