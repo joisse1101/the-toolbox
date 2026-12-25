@@ -315,3 +315,95 @@ def test_a_base_merged_with_a_merge_commit_marks_no_branch(work):
 
     assert is_ancestor(work, old_base, "feat/x")
     assert not is_marked(work, "feat/x", old_base)
+
+
+# moving a stack that is behind the default branch
+
+
+def pair_statuses(repo: Path, old_range: str, new_range: str) -> list[str]:
+    output = git(repo, "range-diff", old_range, new_range)
+    return [m.group(2) for m in map(PAIR_LINE.match, output.splitlines()) if m]
+
+
+def is_kept(repo: Path, old_range: str, new_range: str) -> bool:
+    """Every old commit pairs with one new commit, changed or not."""
+    statuses = pair_statuses(repo, old_range, new_range)
+    count = int(git(repo, "rev-list", "--count", old_range))
+    return count >= 1 and len(statuses) == count and set(statuses) <= {"=", "!"}
+
+
+def advance_default(repo: Path, name: str, content: str) -> None:
+    git(repo, "switch", DEFAULT)
+    commit_file(repo, name, content, f"feat: main changes {name}")
+    git(repo, "push", "origin", DEFAULT)
+
+
+@pytest.fixture(scope="module")
+def behind_stack_template(base_template, tmp_path_factory):
+    """feat/b on feat/a, neither pushed, after the default branch gained a commit."""
+    root = tmp_path_factory.mktemp("behind-stack")
+    repo = copy_of(base_template, root)
+    branch_with_commit(repo, "feat/a", DEFAULT)
+    branch_with_commit(repo, "feat/b", "feat/a")
+    advance_default(repo, "other.txt", "other\n")
+    return root
+
+
+@pytest.fixture
+def behind_stack(behind_stack_template, tmp_path):
+    return copy_of(behind_stack_template, tmp_path)
+
+
+def move_lowest(repo: Path, branch: str) -> tuple[str, str]:
+    """The old and new tip of a branch moved from its merge base onto the default branch."""
+    old_base = git(repo, "merge-base", branch, f"origin/{DEFAULT}")
+    old_tip = head_of(repo, branch)
+    git(repo, "rebase", "--onto", f"origin/{DEFAULT}", old_base, branch)
+    assert is_kept(repo, f"{old_base}..{old_tip}", f"origin/{DEFAULT}..{branch}")
+    return old_tip, head_of(repo, branch)
+
+
+def test_a_stack_behind_the_default_branch_is_moved_lowest_first(behind_stack):
+    old_b = head_of(behind_stack, "feat/b")
+    remote_before = git(behind_stack, "ls-remote", "origin")
+    assert not is_ancestor(behind_stack, f"origin/{DEFAULT}", "feat/a")
+
+    old_a, new_a = move_lowest(behind_stack, "feat/a")
+    git(behind_stack, "rebase", "--onto", new_a, old_a, "feat/b")
+
+    assert is_kept(behind_stack, f"{old_a}..{old_b}", f"{new_a}..feat/b")
+    assert is_ancestor(behind_stack, new_a, "feat/b")
+    assert is_ancestor(behind_stack, f"origin/{DEFAULT}", "feat/a")
+    assert git(behind_stack, "ls-remote", "origin") == remote_before
+
+
+def test_a_conflict_in_the_upper_branch_leaves_the_lower_one_moved(behind_stack):
+    git(behind_stack, "switch", "feat/b")
+    commit_file(behind_stack, "other.txt", "from b\n", "feat: b adds other.txt")
+    old_b = head_of(behind_stack, "feat/b")
+    old_a, new_a = move_lowest(behind_stack, "feat/a")
+
+    assert git_fails(behind_stack, "rebase", "--onto", new_a, old_a, "feat/b")
+    git(behind_stack, "rebase", "--abort")
+    git(behind_stack, "switch", "--detach")
+    git(behind_stack, "branch", "-f", "feat/b", old_b)
+
+    assert head_of(behind_stack, "feat/b") == old_b
+    assert head_of(behind_stack, "feat/a") == new_a
+
+
+def test_a_pair_whose_neighbouring_lines_changed_is_marked_and_stays_moved(work):
+    lines = [f"line {number}" for number in range(1, 9)]
+    advance_default(work, "app.txt", "\n".join(lines) + "\n")
+    git(work, "switch", "-c", "feat/a")
+    commit_file(work, "app.txt", "\n".join([*lines[:4], "from a", *lines[5:]]) + "\n", "feat: a")
+    advance_default(work, "app.txt", "\n".join([*lines[:2], "from main", *lines[3:]]) + "\n")
+    old_tip = head_of(work, "feat/a")
+    old_base = git(work, "merge-base", "feat/a", f"origin/{DEFAULT}")
+
+    git(work, "rebase", "--onto", f"origin/{DEFAULT}", old_base, "feat/a")
+
+    ranges = (f"{old_base}..{old_tip}", f"origin/{DEFAULT}..feat/a")
+    assert pair_statuses(work, *ranges) == ["!"]
+    assert is_kept(work, *ranges)
+    assert not is_unchanged(work, *ranges)

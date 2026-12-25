@@ -35,6 +35,7 @@ Turn the commits on this branch into one or more PRs.
 - Never reset it before every PR is opened (step 8).
 - Never run a command the user has not agreed to.
   - The git commands of the Sync with the default branch section need no agreement, and neither do the documented tests and install of Missing verification.
+  - Stack mode's moves and switches need none either.
 - Never edit code to make a run pass.
 - Never put a PR body inline in a shell command. Pass it from a file (step 8).
 
@@ -346,6 +347,7 @@ Open one PR for each branch of a stack, with the branches as they are.
 
 - This section takes the place of steps 1 to 3, and of steps 7 and 8 as Presenting the stack and Opening the stack say.
 - Do not group commits by concern, and create or rename no branch.
+- Moving a branch takes the place of the Sync with the default branch section.
 - An open PR on one branch does not stop the command. The other branches still get theirs.
 
 ### Forms
@@ -397,9 +399,9 @@ Run "Finding it" of the Unarchived work section for each branch, reading it as R
 
 ### Reading each branch
 
-Then run steps 4 to 6 once for each branch that gets a PR, reading "group" as "branch". The head is the branch under its own name, and the base is the one found above.
+Then run step 4 once for each branch that gets a PR, reading "group" as "branch", and gather its verification as step 5 says, but run and ask nothing yet. Read everything that step 6 needs, such as slices, scope, decisions and issues, now, before any move. The head is the branch under its own name, and the base is the one found above.
 
-`<base ref>` is `origin/<base>` for a branch based on the default branch, and the lower branch otherwise. A branch that will be moved has its own `<base ref>`, which Moving a branch gives. Note `<tip>`, the commit id that `git rev-parse <branch>` prints, before anything changes a branch, and read every commit and file from that tip.
+`<base ref>` is `origin/<base>` for a branch based on the default branch, and the lower branch otherwise. Until a branch is moved, its `<base ref>` is `<old-base>`, or the old tip below, as Moving a branch gives them, so merged commits are not listed again. Its PR is still based on the default branch when it is the lowest. Note `<tip>`, the commit id that `git rev-parse <branch>` prints, before anything changes a branch, and read every commit and file from that tip.
 
 - Commits: `git log --reverse --format="%h %s" <base ref>..<branch>`.
 - Size: `git diff --numstat <base ref>...<branch>`. Flag a branch over about 400 changed lines, and do not split it.
@@ -408,7 +410,7 @@ Then run steps 4 to 6 once for each branch that gets a PR, reading "group" as "b
 The shared sections (Unarchived work, PR body template, Author Verification) are written for one checked-out branch. Read them this way:
 
 - `origin/<base>..HEAD` becomes `<base ref>..<branch>`, and `origin/<base>...HEAD` becomes `<base ref>...<branch>`.
-- `HEAD` alone becomes `<branch>`, and `origin/<base>` in a commit check becomes `<base ref>`.
+- `HEAD` alone becomes `<tip>`, the branch's tip before any move, and `origin/<base>` in a commit check becomes `<base ref>`.
 - List files with `git ls-tree -r --name-only <branch>` in place of a glob.
 - Read a file with `git show <tip>:<path>`, never from the checked-out files.
 - Give `git show` the commit id, because Git Bash on Windows rewrites `feat/a:.plans/x` as a file path and the call fails.
@@ -416,36 +418,93 @@ The shared sections (Unarchived work, PR body template, Author Verification) are
 - A slice folder that git ignores as a whole is never touched by a diff. Such a slice belongs to the PR whose `<base ref>..<branch>` holds the commit its result file records. A copy of that commit counts too.
 - A result file that git ignores is read from the worktree that has the branch checked out, when there is one (`git worktree list --porcelain`).
 - A `chat` run counts only for the branch that was checked out when it ran.
-- Run missing tests only for the branch checked out here. For any other branch, ask what the user ran.
+- Tests run as Testing the stack says.
 
 ### Moving a branch
 
-A branch built on a branch that has since been squash-merged still holds the merged commits. It is moved onto the default branch before its PR opens. `/jois-git:land` cannot do this, because it looks only at open PRs.
+Stack mode moves branches before it presents the stack, in the local repository only, with no question. It pushes nothing. These moves take the place of the Sync with the default branch section, which is for one branch.
 
-A branch is marked for the move when all of these hold:
+A stack here is a branch based on the default branch with every branch above it. Decide each one on its own, and move none for which no PR opens.
 
-- It has no PR.
-- Its base is the default branch.
-- It contains the last head commit of a merged request whose target was the default branch: `git merge-base --is-ancestor <commit> <branch>` succeeds.
-- That commit is not in the default branch: `git merge-base --is-ancestor <commit> origin/<base>` fails.
+#### When a stack moves
 
-Run `git fetch origin <commit>` once for such a commit that is missing locally (`git cat-file -e <commit>^{commit}` fails). `<old-base>` is that commit. With several, take the one with the highest `git rev-list --count origin/<base>..<commit>`. The branches above a marked branch move with it.
+Its lowest branch moves for either of two reasons. A merged base comes first.
 
-Until the word, change nothing. Read the commits, size, files and evidence of the lowest marked branch from `<old-base>` to its old tip, so `<base ref>` is `<old-base>` and the merged commits are not listed again. Its PR is still based on the default branch. A branch above it reads from the old tip of the branch below.
+- **Merged base.** The branch was built on a branch that has since been squash-merged, and still holds the merged commits. `/jois-git:land` cannot move it, because it looks only at open PRs. The branch is marked when all of these hold:
+  - It has no PR.
+  - Its base is the default branch.
+  - It contains the last head commit of a merged request whose target was the default branch: `git merge-base --is-ancestor <commit> <branch>` succeeds.
+  - That commit is not in the default branch: `git merge-base --is-ancestor <commit> origin/<base>` fails.
+- **Behind.** `git merge-base --is-ancestor origin/<base> <branch>` fails.
+
+For a merged base, `<old-base>` is that commit. Run `git fetch origin <commit>` once for such a commit that is missing locally (`git cat-file -e <commit>^{commit}` fails). With several, take the one with the highest `git rev-list --count origin/<base>..<commit>`. For a stack that is only behind, `<old-base>` is `git merge-base <branch> origin/<base>`. With neither reason, nothing moves. The branches above a moved branch move with it.
+
+#### A stack that is only behind
+
+Leave the whole stack as it is when one of these holds. Warn that `<base>` has moved and why the stack was left, and still open its PRs.
+
+- A branch of it has an open PR. Name `/jois-git:update-pr`.
+- A branch of it is on the remote, by either test under A stack with a merged base.
+- `git rev-list --merges origin/<base>..<branch>` prints a commit for one of its branches.
+- `git worktree list --porcelain` shows one of its branches checked out in another worktree. Name the worktree.
+- A local branch outside the stack is built on one of its branches, because a move would strand it. `git branch --contains <branch> --format="%(refname:short)"` lists it, and its tip differs from that of `<branch>`. Name it.
+
+#### A stack with a merged base
 
 A branch is moved only when it was never pushed. Both must hold:
 
 - `git ls-remote --heads origin <branch>` prints nothing.
 - `git branch -r --contains <oldest>` lists nothing, where `<oldest>`, its oldest own commit, is the first line of `git rev-list --reverse <old-base>..<branch>` (for a branch above, the old tip below in place of `<old-base>`).
 
-Hold back a marked branch and every branch above it in these cases, and say why:
+Hold back a branch and every branch above it in these cases, and say why:
 
 - The branch was pushed. Never force-push it here. Print these commands for the user to run, and run none of them:
   1. `git fetch`
   2. `git rebase --onto origin/<base> <old-base> <branch>`
   3. `git push --force-with-lease origin <branch>`
-- The working tree has uncommitted changes (`git status --short` prints a line), because a rebase needs a clean tree.
-- `git worktree list --porcelain` shows the branch checked out in another worktree. Name the worktree.
+- The branch holds a merge commit, or a local branch outside the stack is built on it.
+- `git worktree list --porcelain` shows a branch of the stack checked out in another worktree. Name the worktree and hold back the whole stack.
+
+#### Making the moves
+
+Before the first move:
+
+- Finish every read of Reading each branch.
+- Note each branch's `<old tip>`.
+- Note the starting branch with `git branch --show-current`, or the commit with `git rev-parse HEAD` when none is checked out.
+- When a branch is going to move, run `git status --porcelain --untracked-files=no`. When it prints a line, name the files, move nothing and stop. Never stash, commit or discard them.
+
+Take one branch at a time, the lowest first. A branch that was held back and sits above a moved one moves too, so that it stays on its stack.
+
+1. Run `git rebase --onto origin/<base> <old-base> <branch>`. For a branch above a moved one, run `git rebase --onto <new tip below> <old tip below> <branch>`.
+2. On a conflict, run `git rebase --abort`.
+3. Note the new tip with `git rev-parse <branch>`.
+4. Run `git range-diff <old-base>..<old tip> origin/<base>..<new tip>`. For a branch above, run `git range-diff <old tip below>..<old tip> <new tip below>..<new tip>`.
+5. Keep the move only when every pair is `=` or `!`, none is `<` or `>`, the number of pairs equals `git rev-list --count` of the old range and that number is at least 1. Name each commit of a `!` pair, because its content changed.
+6. On a conflict or a refused move, put the branch back: run `git switch --detach` when it is checked out, then `git branch -f <branch> <old tip>`. Hold back it and every branch above it, and say why. A commit that the default branch already holds is dropped by the rebase and shows as `<`.
+
+A branch below that already moved stays moved. A later run cannot tell where a restored branch sat once the branch below has moved. So for such a branch, also print `git rebase --onto <branch below> <old tip below> <branch>` for the user to run before the command is run again.
+
+A moved branch's `<base ref>` is now `origin/<base>`, or the new tip below. Read its commit list and size again from its new tip.
+
+### Testing the stack
+
+A top branch is one that no other branch of the stack is based on. A held-back branch is never a top, and does not count as based on anything. Run tests on top branches only, as Missing verification says, after the moves and before the presentation.
+
+- A top branch needs tests when it, or a branch below it, needs tests.
+- Pick the commands from the directories of `git diff --name-only origin/<base>...<branch>`, so the changes of the lower branches are tested too.
+- A move counts as a rebase by the Sync with the default branch section, so the documented tests of a moved stack run whatever was recorded.
+- In a stack that was not moved, a top branch with usable verification gets no run.
+- Run `git switch <branch>` before the run, unless the branch is checked out.
+- Do not switch when another worktree has the branch checked out, or when tracked files have uncommitted changes and it is not the current branch. Run nothing for it and ask what the user ran.
+- After the runs, and also before stopping on a failed one, switch back to the starting branch, or with `git switch --detach <commit>`.
+- A failed run stops the command before the confirmation word. Name each moved branch's old tip and how to put it back: `git switch --detach` when it is checked out, then `git branch -f <branch> <old tip>`.
+- Do not ask what the user ran for a lower branch whose top branch was tested.
+
+Then write each body, as step 6 says, from what was read before the moves and from these runs.
+
+- The body of a lower branch says in Author Verification which branch was tested: `- **Tested:** not on this branch alone. The documented tests ran on <top branch>, which holds these commits.` When a run did not pass, say that too.
+- The body of a moved branch says in Author Verification: `- **Moved:** this branch was moved onto <base> from <old tip>. Recorded results, such as a validation or a tasks.md result, are from before the move. Only the test runs of this command ran after it.` With a `!` pair, add `The move changed the content of <commits>.`
 
 ### Presenting the stack
 
@@ -455,39 +514,27 @@ This takes the place of step 7. Show everything in one message, in this order:
 2. The branches held back, each with its reason.
 3. The open PRs that are reused.
 4. The branches that were added.
-5. The branches that will be moved, each with its old base and old tip.
-6. Each PR as step 7 shows it: title, base, head, body, size, warnings, whether it needs tests, and the source tags. Add the warning lines of the Unarchived work section and any uncommitted changes.
+5. The branches that were moved, each with its old base, old tip and new tip, each `!` commit, and how to put it back: `git switch --detach` when it is checked out, then `git branch -f <branch> <old tip>`.
+6. The stacks that were left although `<base>` has moved, each with its warning.
+7. The branches that were tested and the outcome of each run.
+8. Each PR as step 7 shows it: title, base, head, body, size, warnings, whether it needs tests, and the source tags. Add the warning lines of the Unarchived work section and any uncommitted changes.
 
-Name one confirmation word for the whole stack, moves included, as step 7 says. Say: "Reply with <word> to open these PRs, or tell me what to change." Then end the turn and call no tool. Before that word, push nothing, create nothing and move no branch. After any change request, show the whole stack again with a new word. When no PR is left to open, say why and ask for no word.
-
-The body of a moved branch says so in Author Verification: `- **Moved:** the tests ran at <tested commit>, before the branch was moved onto <base>. The commits are unchanged.`
+Name one confirmation word for the whole stack, as step 7 says. Say: "Reply with <word> to open these PRs, or tell me what to change." Then end the turn and call no tool. Before that word, push nothing and create nothing. After any change request, show the whole stack again with a new word, and move nothing again. When no PR is left to open, say why, name the old tip of each moved branch and ask for no word.
 
 ### Opening the stack
 
-This takes the place of step 8, and starts only after the word. Note the current branch with `git branch --show-current`, or the commit with `git rev-parse HEAD` when none is checked out. Then take one branch at a time, the lowest first:
+This takes the place of step 8, and starts only after the word. It only pushes and creates. Take one branch at a time, the lowest first:
 
-1. Move it, when it is marked or sits above a moved branch (below).
-2. Run `git push -u origin <branch>`, with no switch.
-3. Run the "Create" call with the base, head, title and body file. Write the body file as step 8 says. On GitLab, add `--remove-source-branch=false` to each request that another one is based on.
+1. Run `git push -u origin <branch>`, with no switch.
+2. Run the "Create" call with the base, head, title and body file. Write the body file as step 8 says. On GitLab, add `--remove-source-branch=false` to each request that another one is based on.
 
-To move a branch:
-
-1. Run `git rebase --onto origin/<base> <old-base> <branch>`. For a branch above a moved one, run `git rebase --onto <new tip below> <old tip below> <branch>`.
-2. On a conflict, run `git rebase --abort`.
-3. Note the new tip with `git rev-parse <branch>`.
-4. Run `git range-diff <old-base>..<old tip> origin/<base>..<new tip>`. For a branch above, run `git range-diff <old tip below>..<old tip> <new tip below>..<new tip>`.
-5. The move is unchanged only when every pair is `=`, the number of pairs equals `git rev-list --count` of the old range and that number is at least 1.
-6. On a conflict or a changed pair, put the branch back: run `git switch --detach` when it is checked out, then `git branch -f <branch> <old tip>`. Hold back it and every branch above it, and say why.
-
-A later run cannot tell where a restored branch sat once the branch below has moved. So for such a branch, also print `git rebase --onto <branch below> <old tip below> <branch>` for the user to run before the command is run again.
-
-At the end, switch back to the branch or commit noted above. Stack mode resets no branch.
+Stack mode resets no branch.
 
 ### When a step fails
 
 - A refused push or a failed "Create" call opens nothing above that branch.
 - Branches that are not above it go on.
-- When the failed branch was moved, still move the branches above it, and push none of them. They then stay on top of it for the next run.
+- The branches above the failed one stay where the moves left them, on top of it, for the next run. Push none of them.
 - The summary lists the PRs opened and the branches not opened, each with its reason.
 
 A rerun continues from what is open on the host. A branch with an open PR is reused. A branch that was pushed and has no PR just gets its PR. The summary's merge-order rules apply to the whole stack: list each reused PR too, and give it "Merge, branch kept" when another PR is based on it.

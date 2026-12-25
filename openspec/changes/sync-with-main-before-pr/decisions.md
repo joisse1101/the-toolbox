@@ -8,3 +8,4 @@
 - take-it-away: who runs the tests | the test-runner agent, or the session | the session | the jois-git commands can be installed without the agents
 - take-it-away: two changed requirements were over the strict length limit | leave the change invalid, or split them | split, with every behaviour kept in its own requirement | the run needs a change that passes strict validation
 - run: update-pr's rerun stops when its own earlier rebase dropped a commit (a squash-merged lower branch, or a change main already holds) | widen the recognition, or stop | stop | the spec asks that every remote commit has a counterpart, and a stop loses nothing
+- apply: what happens to a stack's top branch that cannot be checked out (another worktree has it, or files are edited) | stop, or run nothing and ask | run nothing and ask what the user ran | a switch would fail or carry the edits along

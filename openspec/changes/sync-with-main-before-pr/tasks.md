@@ -25,8 +25,8 @@ Each edited command, rule or script with a `metadata.version` gets a version bum
 
 ## 5. Stack mode
 
-- [ ] 5.1 Rewrite "Moving a branch", "Presenting the stack" and "Opening the stack" in `write-pr.md` by the design: move before the presentation, also when only the default branch moved, keep `=` and `!` pairs, move held-back branches along, leave a stack with a pushed or open branch, test each top branch and return to the starting branch. Update the tests of `test_pr_commands.py` that pin the old wording. Verify: that file passes
-- [ ] 5.2 Extend `test_write_pr_stack_git.py` with: a two-branch stack behind the default branch, a conflict in the upper branch, and a pair marked `!` that stays moved. Verify: that file passes
+- [x] 5.1 Rewrite "Moving a branch", "Presenting the stack" and "Opening the stack" in `write-pr.md` by the design: move before the presentation, also when only the default branch moved, keep `=` and `!` pairs, move held-back branches along, leave a stack with a pushed or open branch, test each top branch and return to the starting branch. Update the tests of `test_pr_commands.py` that pin the old wording. Verify: that file passes (result: pytest tests/test_pr_commands.py -> exit 0, in a run of four files with 321 passed; check_toolkit.py -> exit 0)
+- [x] 5.2 Extend `test_write_pr_stack_git.py` with: a two-branch stack behind the default branch, a conflict in the upper branch, and a pair marked `!` that stays moved. Verify: that file passes (result: pytest tests/test_write_pr_stack_git.py -> exit 0, same run)
 
 ## 6. Docs
 

@@ -686,8 +686,8 @@ def test_one_word_opens_the_whole_stack_and_nothing_happens_before_it():
 
     assert "Show everything in one message" in presenting
     assert "columns order, head, base, size and warnings" in presenting
-    assert "Name one confirmation word for the whole stack, moves included" in presenting
-    assert "Before that word, push nothing, create nothing and move no branch." in presenting
+    assert "Name one confirmation word for the whole stack" in presenting
+    assert "Before that word, push nothing and create nothing." in presenting
     assert "show the whole stack again with a new word" in presenting
 
 
@@ -701,7 +701,7 @@ def test_stack_mode_pushes_and_creates_lowest_first_without_a_switch():
     assert "`--remove-source-branch=false` to each request that another one is based on" in opening
 
 
-def test_an_unpublished_branch_is_marked_read_and_moved_only_when_never_pushed():
+def test_an_unpublished_branch_is_marked_and_moved_only_when_never_pushed():
     moving = _stack_part("Moving a branch")
 
     assert "whose target was the default branch" in moving
@@ -711,24 +711,74 @@ def test_an_unpublished_branch_is_marked_read_and_moved_only_when_never_pushed()
     assert "`git branch -r --contains <oldest>` lists nothing" in moving
     assert "Never force-push it here." in moving
     assert "`git push --force-with-lease origin <branch>`" in moving
-    assert "the branch checked out in another worktree. Name the worktree." in moving
-    assert "because a rebase needs a clean tree" in moving
+    assert "Name the worktree and hold back the whole stack." in moving
 
 
-def test_a_move_that_is_not_unchanged_restores_the_old_tip():
+def test_a_stack_moves_before_the_presentation_also_when_only_the_default_branch_moved():
+    moving = _stack_part("Moving a branch")
+
+    assert "Stack mode moves branches before it presents the stack" in moving
+    assert "`git merge-base --is-ancestor origin/<base> <branch>` fails" in moving
+    assert "`<old-base>` is `git merge-base <branch> origin/<base>`" in moving
+    assert "`git status --porcelain --untracked-files=no`" in moving
+    assert "Finish every read of Reading each branch." in moving
+    assert "moves too, so that it stays on its stack" in moving
+
+
+def test_a_stack_with_a_pushed_open_or_stranding_branch_is_left_with_a_warning():
+    moving = _stack_part("Moving a branch")
+
+    for rule in [
+        "Leave the whole stack as it is when one of these holds.",
+        "A branch of it has an open PR. Name `/jois-git:update-pr`.",
+        "A branch of it is on the remote",
+        "`git rev-list --merges origin/<base>..<branch>`",
+        "A local branch outside the stack is built on one of its branches",
+        "still open its PRs",
+    ]:
+        assert rule in moving
+
+
+def test_a_move_keeps_changed_pairs_and_restores_the_old_tip_otherwise():
+    moving = _stack_part("Moving a branch")
+
+    assert "`git rebase --onto origin/<base> <old-base> <branch>`" in moving
+    assert "`git rebase --abort`" in moving
+    assert "every pair is `=` or `!`, none is `<` or `>`" in moving
+    assert "that number is at least 1" in moving
+    assert "Name each commit of a `!` pair" in moving
+    assert "`git branch -f <branch> <old tip>`" in moving
+    assert "`git rebase --onto <branch below> <old tip below> <branch>`" in moving
+
+
+def test_only_the_top_branches_of_a_stack_are_tested_and_the_start_is_restored():
+    testing = _stack_part("Testing the stack")
+
+    for rule in [
+        "Run tests on top branches only, as Missing verification says",
+        "`git diff --name-only origin/<base>...<branch>`",
+        "In a stack that was not moved, a top branch with usable verification gets no run.",
+        "switch back to the starting branch",
+        "A failed run stops the command before the confirmation word.",
+        "Do not ask what the user ran for a lower branch whose top branch was tested.",
+    ]:
+        assert rule in testing
+
+
+def test_stack_bodies_name_the_tested_branch_and_what_ran_before_a_move():
+    testing = _stack_part("Testing the stack")
+
+    assert "The documented tests ran on <top branch>" in testing
+    assert "are from before the move" in testing
+    assert "The move changed the content of <commits>." in testing
+    assert "unchanged" not in testing
+
+
+def test_opening_a_stack_only_pushes_and_creates():
     opening = _stack_part("Opening the stack")
 
-    assert "`git rebase --onto origin/<base> <old-base> <branch>`" in opening
-    assert "`git rebase --abort`" in opening
-    assert "every pair is `=`" in opening
-    assert "that number is at least 1" in opening
-    assert "`git branch -f <branch> <old tip>`" in opening
-
-
-def test_a_moved_branch_body_says_the_tests_ran_before_the_move():
-    presenting = _stack_part("Presenting the stack")
-
-    assert "before the branch was moved onto <base>. The commits are unchanged." in presenting
+    assert "It only pushes and creates." in opening
+    assert "git rebase" not in opening
 
 
 def test_a_failed_step_stops_the_stack_above_it_and_a_rerun_continues():
