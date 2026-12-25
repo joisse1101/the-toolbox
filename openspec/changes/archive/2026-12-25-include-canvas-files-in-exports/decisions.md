@@ -2,3 +2,4 @@
 - take-it-away: Under which names are canvas files copied? | keep their subfolders, flat with a `design-system.` prefix | flat with the prefix | The zip commands flatten a list of files, and the slice writer looks only at the top level of `designs/`.
 - take-it-away: What happens to a component script of the canvas? | copy it, drop it silently, keep it as a leftover | keep it as a leftover and name the components | It cannot run without claude.ai's runtime, and the user should know that parts of the screen are missing.
 - run: The plan skill excludes only `.dc.html` files from the commit, so a flagged `.html` copy would be staged against the spec. Fix it here? | leave it and report it, fix it in task 2.1 | fix it in task 2.1 | the task already edits the commit rules, and the spec already forbids committing a flagged copy
+- archive: Sync the delta specs into the main specs? | sync now, archive without syncing | sync now | run mode syncs without asking
