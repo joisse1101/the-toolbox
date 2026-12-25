@@ -76,7 +76,8 @@ export function onBranch(root, branch, files, subject = 'feat: work') {
 const TEMPLATES = {
   planned(root) {
     git(root, 'init', '-q', '-b', 'main', '--template=');
-    for (const [key, value] of [['user.name', 'testuser'], ['user.email', 'testuser@example.com'], ['commit.gpgsign', 'false'], ['core.autocrlf', 'false']]) git(root, 'config', key, value);
+    // git's background maintenance would add and remove a lock file while a test compares two snapshots.
+    for (const [key, value] of [['user.name', 'testuser'], ['user.email', 'testuser@example.com'], ['commit.gpgsign', 'false'], ['core.autocrlf', 'false'], ['maintenance.auto', 'false']]) git(root, 'config', key, value);
     write(root, '.gitignore', '.trees/\n.scratch/\n.plans/*/slices/*/decisions.md\n');
     plan(root, 'catalogue', { file: 'src/list.ts' });
     plan(root, 'search', { dependsOn: 'catalogue', file: 'src/search.ts' });
