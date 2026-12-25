@@ -229,6 +229,20 @@ test('--scan-only on a clean folder exits 0 and writes no file', () => {
   }
 });
 
+// --scan-only reads every depth, so write-issue unzips a given zip into a folder of its own, away from the raw boards of the export.
+test('--scan-only exits 0 on one clean page and 3 once a raw board lies in a subfolder', () => {
+  const f = makeScanFolder({ 'a.html': '<a href="#top">up</a>' });
+  try {
+    assert.equal(run('--scan-only', f.dir).status, 0);
+    fs.writeFileSync(path.join(f.dir, 'sub', 'mock-board-desktop.dc.html'), '<link rel="stylesheet" href="/_blob/mock0123456789abcdef">');
+    const r = run('--scan-only', f.dir);
+    assert.equal(r.status, 3, r.stderr);
+    assert.match(r.stdout, /^sub\/mock-board-desktop\.dc\.html: \/_blob\/mock0123456789abcdef$/m);
+  } finally {
+    f.cleanup();
+  }
+});
+
 test('exit codes 1 and 2 keep their meaning', () => {
   const w = workspace();
   try {

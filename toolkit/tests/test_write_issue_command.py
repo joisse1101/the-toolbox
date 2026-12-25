@@ -60,8 +60,8 @@ def test_allowed_tools_export_and_zip_but_never_edit():
     assert "Bash(unzip *)" in allowed
 
 
-def test_version_is_1_7_0():
-    assert 'version: "1.7.0"' in _frontmatter()
+def test_version_is_1_8_0():
+    assert 'version: "1.8.0"' in _frontmatter()
     assert 'last_updated: "2026-12-25"' in _frontmatter()
 
 
@@ -100,10 +100,26 @@ def test_allowed_tools_include_the_replacement_read_tool():
     assert "mcp__claude-artifacts__list_files" in allowed
     assert "Bash(cp *.scratch/*)" in allowed
     assert "Bash(mkdir -p *.scratch/*)" in allowed
+    assert "Bash(mkdir .scratch/*)" in allowed
 
 
 def _export_items():
     return _text().split("3. Let `<name>` be a lowercase slug", 1)[1].split("5. Run `node", 1)[0]
+
+
+def test_export_makes_a_new_folder_and_numbers_the_name_while_it_exists():
+    export = _export_items()
+
+    assert "Run `mkdir -p .scratch/`, then `mkdir .scratch/<name>-design`." in export
+    assert "add `-2` to `<name>`, then `-3`, and so on, and use that `<name>` for the folder and the zip" in export
+    assert "files of an earlier run would otherwise be bundled, scanned or zipped again" in export
+    assert export.index("`mkdir .scratch/<name>-design`") < export.index("Save each named artboard")
+
+
+def test_a_change_request_in_the_same_run_goes_on_in_the_same_folder():
+    export = _export_items()
+
+    assert "A change request in the same run, such as one more board or a changed draft, goes on in the same folder." in export
 
 
 def test_export_reads_boards_with_either_tool_and_saves_them_under_raw():
@@ -202,11 +218,29 @@ def test_the_zip_reply_unzips_scans_and_presents_only_when_clean():
     text = _text()
 
     assert "**The user replies with an export zip's path**" in text
-    assert "`.scratch/<name>-design/`. On Windows run `powershell -NoProfile -Command Expand-Archive" in text
+    assert "-Command Expand-Archive -LiteralPath <zip> -DestinationPath <export folder>/`" in text
+    assert "`unzip <zip> -d <export folder>/`" in text
     assert "The unzip writes nothing besides the zip's contents." in text
-    assert "bundle-artboard.mjs --scan-only .scratch/<name>-design/`" in text
+    assert "bundle-artboard.mjs --scan-only <export folder>/`" in text
     assert "name the file and the reference, present no draft, offer the two choices of item 5 again and end the turn" in text
     assert "say so, write nothing and ask again" in text
+
+
+def test_a_given_zip_gets_its_own_new_folder_and_keeps_the_zip_name():
+    reply = _text().split("8. **The user replies with an export zip's path**", 1)[1].split("9. **The user replies", 1)[0]
+
+    assert "Run `mkdir .scratch/<name>-export`." in reply
+    assert "add `-2` to the end of the folder's name, then `-3`" in reply
+    assert "That number never goes on `<name>`, so the final zip is still `.scratch/<name>-design.zip`." in reply
+    assert "Scan the text of the HTML files in `<export folder>` for secrets" in reply
+    assert "`.scratch/<name>-design/`" not in reply
+    assert reply.index("`mkdir .scratch/<name>-export`") < reply.index("Expand-Archive")
+
+
+def test_the_zip_step_names_the_folder_of_a_given_zip():
+    step = _text().split("6. Zip only the bundled files", 1)[1].split("7. When an artboard fails", 1)[0]
+
+    assert "After a given zip (item 8), take the files that zip holds from the folder item 8 made" in step
 
 
 def test_never_list_allows_only_tracked_free_design_files_under_scratch():
