@@ -30,7 +30,7 @@ Each edited command, rule or script with a `metadata.version` gets a version bum
 
 ## 6. Docs
 
-- [ ] 6.1 Docs task: modified wiki/contributing/toolkit/Command-Details.md, wiki/user-guide/toolkit/Task-Recipes.md, wiki/user-guide/toolkit/Toolkit-Guide.md and wiki/user-guide/Story-To-Code.md. Describe the check, when a branch is left alone, the test run without a question, the record rule after a rebase, the changed stack move and the reinstall. Correct each sentence that says tests are offered or that nothing is rebased before the word. Verify: `python scripts/check_docs.py` passes
+- [x] 6.1 Docs task: modified wiki/contributing/toolkit/Command-Details.md, wiki/user-guide/toolkit/Task-Recipes.md, wiki/user-guide/toolkit/Toolkit-Guide.md and wiki/user-guide/Story-To-Code.md. Describe the check, when a branch is left alone, the test run without a question, the record rule after a rebase, the changed stack move and the reinstall. Correct each sentence that says tests are offered or that nothing is rebased before the word. Verify: `python scripts/check_docs.py` passes (result: python scripts/check_docs.py -> exit 0, docs check passed)
 
 ## 7. Integration
 
