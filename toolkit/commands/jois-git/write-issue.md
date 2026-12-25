@@ -4,7 +4,7 @@ description: Draft a bug, feature or task issue from the team templates and crea
 disable-model-invocation: true
 allowed-tools: Read, Glob, Grep, Bash(git remote get-url:*), Bash(git rev-parse:*), Bash(gh repo view:*), Bash(gh issue list:*), Bash(gh issue create:*), Bash(glab repo view:*), Bash(glab issue list:*), Bash(glab issue create:*), Artifact, mcp__claude-artifacts__read_file, mcp__claude-artifacts__list_files, Bash(cp *.scratch/*), Bash(mkdir -p *.scratch/*), Write, Bash(git check-ignore:*), Bash(node *jois-story-plan*bundle-artboard.mjs*), Bash(powershell -NoProfile -Command Compress-Archive*), Bash(zip -j:*), Bash(powershell -NoProfile -Command Expand-Archive*), Bash(unzip *)
 metadata:
-  version: "1.6.1"
+  version: "1.7.0"
   last_updated: "2026-12-25"
 ---
 
@@ -105,7 +105,11 @@ Turn what the user says, or what this conversation established, into one issue a
           - Only when a download is refused (an artifact someone else has written to) or saves no file, read that file with `mcp__claude-artifacts__read_file` and `path`, and write its text with `Write` to the same place under `raw/`. The tool wraps the text in an `untrusted-document-...` tag that is not part of the file, so save only the text inside that tag. A long file comes in parts (`next_offset`), so read every part before you write.
           - When the session has neither tool, name the artboards, say the session cannot open a canvas link, present no draft and end the turn.
        4. Get the canvas's `project/canvas.json` into `raw/canvas.json` the same way as a board, and take the `artifact` link of the first entry under `designSystems`. Then get that design system's `project/components/bundle.css` into `.scratch/<name>-design/raw/bundle.css` the same way, with that link as the `slug`, so a download needs its own `list_files` and `read_file` calls. The fallback of item 3 applies to both files, without the tag.
-       5. Run `node <skill folder>/bundle-artboard.mjs <board files> --css <bundle.css> --out .scratch/<name>-design/`. Each `<stem>.html` then opens in a browser on its own, linked to `design-system.css`. Report any hole the script could not fill and any board whose scripted behaviour it dropped. A `note:` line does not stop the export: keep each one for step 7. Read the exit code:
+       5. Run `node <skill folder>/bundle-artboard.mjs <board files> --css <bundle.css> --out .scratch/<name>-design/`. Each `<stem>.html` then opens in a browser on its own, linked to `design-system.css`. Report any hole the script could not fill and any board whose scripted behaviour it dropped. A `note:` line does not stop the export: keep each one for step 7.
+          - The script prints `missing canvas file: project/<path>`, once per path, for a stylesheet or image of the canvas that is not saved. Fetch each one that the canvas's file list holds and save it as `.scratch/<name>-design/raw/<path>`, without `project/` (run `mkdir -p` for its folder first). Get it the same way as a board (item 3); with the Artifact tool that is `action: read`, `path: project/<path>` and the same `out_dir`. The fallback of item 3 applies to a text file, without the tag.
+          - Then run the script once more, and only once, before you read the exit code as final. A file that the list does not hold or that cannot be downloaded stays a leftover: name it.
+          - A canvas script is never fetched. The line `<stem>.html: components not shown: <names>` names the live components that need claude.ai's runtime, so use those names to describe the gap.
+          - Read the exit code of the last run:
           - On 0, the export is clean. Go on to the zip.
           - On 3, the page misses something it needs or points at claude.ai, such as a second `/_blob/` stylesheet or a script other than the canvas's own. It still wrote the files. Name each board and reference from its lines, present no draft, and ask in plain text for one of these two choices:
             1. Continue with these files. The issue will say what is missing.
@@ -113,11 +117,11 @@ Turn what the user says, or what this conversation established, into one issue a
           - Recommend choice 2 when a script is missing, because the export carries the canvas's own runtime, and choice 1 otherwise. A path in the reply means choice 2. Then end the turn. Never claim that you can run that export yourself.
           - On 1 or 2, the script failed. Item 7 below applies.
           - Ask for the manual export only on exit 3, never up front.
-       6. Zip only the bundled files, so `raw/` stays out of the zip (you have no tool to delete it, and it sits in the ignored `.scratch/`). On Windows run `powershell -NoProfile -Command Compress-Archive -Path <the .html files and design-system.css> -DestinationPath .scratch/<name>-design.zip -Force`. Elsewhere run `zip -j .scratch/<name>-design.zip <the .html files and design-system.css>`. The files sit at the top of the zip.
+       6. Zip only the bundled files, so `raw/` stays out of the zip (you have no tool to delete it, and it sits in the ignored `.scratch/`). On Windows run `powershell -NoProfile -Command Compress-Archive -Path <the .html files and design-system.* files> -DestinationPath .scratch/<name>-design.zip -Force`. Elsewhere run `zip -j .scratch/<name>-design.zip <the .html files and design-system.* files>`. Take every `.html` and `design-system.*` file at the top of `.scratch/<name>-design/`, never `raw/`, because the script's `wrote N boards` line does not list the copies of canvas files. The files sit at the top of the zip.
        7. When an artboard fails to open, the canvas names no design system whose stylesheet can be read, or the script fails (exit code 1 or 2), name the artboard and the reason, present no draft and end the turn.
        8. **The user replies with an export zip's path** (after an exit code 3):
           - When the path does not exist or the file is not a zip, say so, write nothing and ask again.
-          - Unzip it into `.scratch/<name>-design/`. On Windows run `powershell -NoProfile -Command Expand-Archive -LiteralPath <zip> -DestinationPath .scratch/<name>-design/`. Elsewhere run `unzip <zip> -d .scratch/<name>-design/`. The unzip writes nothing besides the zip's contents.
+          - Unzip it into `.scratch/<name>-design/`. On Windows run `powershell -NoProfile -Command Expand-Archive -LiteralPath <zip> -DestinationPath .scratch/<name>-design/`. Elsewhere run `unzip <zip> -d .scratch/<name>-design/`. The unzip writes nothing besides the zip's contents. Fetch no canvas file for a given zip.
           - Run `node <skill folder>/bundle-artboard.mjs --scan-only .scratch/<name>-design/`. It scans every `.html` file at any depth, writes nothing, and exits 3 on a leftover reference. A `note:` line does not stop the export here either: keep each one for step 7. On a hit, name the file and the reference, present no draft, offer the two choices of item 5 again and end the turn.
           - Scan the text of the HTML files for secrets, as step 6 says.
           - Zip as in item 6 and present as after bundling, using the files the zip holds.
@@ -129,7 +133,7 @@ Turn what the user says, or what this conversation established, into one issue a
      - In the Proposed Solution (feature) or Scope (task), describe behaviour and where the change goes in the code.
      - Leave layout, look and wording to the files, and quote file text only where the code must hold it exactly.
      - When the user continued with a leftover (item 9), add one line per incomplete file after the table of files, with a blank line between: `Incomplete: <file> misses <what>, so do not take that part from the file.`
-       - Say what is missing in plain words, such as "its buttons do not show".
+       - Say what is missing in plain words, such as "its buttons do not show", and use the names of a `components not shown:` line to say which parts.
        - Never put the claude.ai or `/_blob/` reference in the title or body. Your reply in the conversation still names the exact one.
        - When every file is complete, write no such line.
      - In the Acceptance Criteria (feature) or Definition of Done (task), write one criterion per exported file.
@@ -169,7 +173,7 @@ Turn what the user says, or what this conversation established, into one issue a
      - The title.
      - The complete body as it will be posted.
    - Name the sections you drafted, so the user can correct them.
-   - For a design block, give the zip's full path and the list of files in it. Say that the user attaches the zip after the issue is created, because the host's CLI cannot attach a file.
+   - For a design block, give the zip's full path and the list of files in it, each `design-system.*` file included. Say that the user attaches the zip after the issue is created, because the host's CLI cannot attach a file.
    - When the script printed `note:` lines, list each noted file and reference, and say that they stay in the zip, because anyone who can read the issue can download it. With no note, say nothing about notes.
    - Say what you left out or added:
      - a design link you left out, and that you pointed to the zip and its files instead;
