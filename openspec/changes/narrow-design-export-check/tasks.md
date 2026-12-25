@@ -2,7 +2,7 @@
 
 ## 1. Bundle script
 
-- [ ] 1.1 In `toolkit/skills/jois-story-plan/bundle-artboard.mjs`, sort references into leftovers and notes as D1 and D2 of design.md say: keep for each reference whether it is followed or loaded, return `notes` beside `leftovers` and `hits`, print `note: <file>: <reference>` lines, and set exit code 3 only for a leftover. Update the header comment and the usage text. In `toolkit/tests/story/bundle-artboard.test.mjs`, change the tests that expect a stop for `mailto:`, `javascript:` and public addresses, and add one test per scenario of "The bundle script tells a leftover from a note". Verify: `node --test toolkit/tests/story/bundle-artboard.test.mjs` passes.
+- [x] 1.1 In `toolkit/skills/jois-story-plan/bundle-artboard.mjs`, sort references into leftovers and notes as D1 and D2 of design.md say: keep for each reference whether it is followed or loaded, return `notes` beside `leftovers` and `hits`, print `note: <file>: <reference>` lines, and set exit code 3 only for a leftover. Update the header comment and the usage text. In `toolkit/tests/story/bundle-artboard.test.mjs`, change the tests that expect a stop for `mailto:`, `javascript:` and public addresses, and add one test per scenario of "The bundle script tells a leftover from a note". Verify: `node --test toolkit/tests/story/bundle-artboard.test.mjs` passes.
 
 ## 2. Callers
 
