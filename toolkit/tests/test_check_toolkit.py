@@ -385,6 +385,18 @@ def test_shared_pr_sections_must_match_between_write_and_update_pr(tmp_path):
     assert not any("Author Verification" in p for p in problems)
 
 
+def test_a_changed_copy_of_the_sync_section_is_reported(tmp_path):
+    _toolkit_tree(tmp_path)
+    for name, rules in (("write-pr.md", "same"), ("update-pr.md", "changed")):
+        text = _pr_command("same") + f"\n## Sync with the default branch\n{rules}\n"
+        _write(tmp_path, f"commands/jois-git/{name}", text)
+
+    assert _problems(tmp_path) == [
+        "commands/jois-git/write-pr.md and commands/jois-git/update-pr.md: "
+        "section 'Sync with the default branch' differs; keep it identical in both"
+    ]
+
+
 def test_identical_shared_pr_sections_pass(tmp_path):
     _toolkit_tree(tmp_path)
     _write(tmp_path, "commands/jois-git/write-pr.md", _pr_command("same").replace("own steps", "a"))

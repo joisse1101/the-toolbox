@@ -1,7 +1,7 @@
 ---
 name: "JOIS: Update PR"
 description: Bring the open PR of the current branch up to date - restack after its base PR merged, push new commits, refresh the title and body. Start it only when the user asks or from /jois-code:run; never merges.
-allowed-tools: Bash(git status:*), Bash(git branch:*), Bash(git log:*), Bash(git diff:*), Bash(git fetch:*), Bash(git ls-remote:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(git cat-file:*), Bash(git rev-list:*), Bash(git rebase:*), Bash(git switch:*), Bash(git push:*), Bash(gh repo view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(git remote get-url:*), Bash(gh auth status:*), Bash(glab auth status:*), Bash(glab repo view:*), Bash(glab mr list:*), Bash(glab mr create:*), Bash(glab mr view:*), Bash(glab mr update:*), Skill, AskUserQuestion
+allowed-tools: Bash(git status:*), Bash(git branch:*), Bash(git log:*), Bash(git diff:*), Bash(git fetch:*), Bash(git ls-remote:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(git cat-file:*), Bash(git rev-list:*), Bash(git rebase:*), Bash(git reflog show:*), Bash(git range-diff:*), Bash(git switch:*), Bash(git push:*), Bash(gh repo view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(git remote get-url:*), Bash(gh auth status:*), Bash(glab auth status:*), Bash(glab repo view:*), Bash(glab mr list:*), Bash(glab mr create:*), Bash(glab mr view:*), Bash(glab mr update:*), Skill, AskUserQuestion
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -10,8 +10,8 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\\\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*merge)') { [Console]::Error.WriteLine('update-pr never merges: the user runs gh pr merge or glab mr merge'); exit 2 }"
 metadata:
-  version: "1.15.0"
-  last_updated: "2026-12-24"
+  version: "1.16.0"
+  last_updated: "2026-12-25"
 ---
 
 # Update PR
@@ -19,6 +19,7 @@ metadata:
 Bring the open PR of this branch up to date.
 
 - Up to three things can apply, in this order: a restack, a push, a refreshed title and body.
+- Before them, a branch that is behind the default branch is rebased locally (Sync with the default branch).
 - The PR body rules are in the sections at the end: PR body template and Author Verification.
 - They are the same text as in `/jois-git:write-pr`.
   - Read "group" there as this one PR.
@@ -30,12 +31,14 @@ Bring the open PR of this branch up to date.
   - This means no `gh pr merge`, no `glab mr merge` (or its alias `glab mr accept`), no `--auto`, `--auto-merge` or `--when-pipeline-succeeds`, no auto-merge and no merge through `gh api` or `glab api`.
   - A hook blocks all of these on both hosts.
   - The user merges.
-- Never rebase, push or edit the PR before the user types the confirmation word.
+- Never restack, push or edit the PR before the user types the confirmation word.
+  - The one rebase before the word is the local one of the Sync with the default branch section, which pushes nothing.
 - Never use `--force`.
   - `--force-with-lease=<branch>:<old-head>` is the only force form, and only for the push of a restack that the presentation showed and the user confirmed.
 - Never rename the branch.
 - Never delete the old base branch.
 - Never run a command the user has not agreed to.
+  - The git commands of the Sync with the default branch section need no agreement.
 - Never edit code to make a run pass.
 - Never put a PR body inline in a shell command. Pass it from a file (step 8).
 
@@ -91,6 +94,72 @@ After each stage, run `git status --short`. It must list none of the paths the s
 When every stage has succeeded and committed, start this command again from step 1, so the archive commit is among the commits it presents. When that new pass finds the same work still pending, say which, push and create nothing, and stop instead of asking again. When a stage ran on `main` or `master`, say that the commits already there stay on that local branch as well as on the new branch, and reset nothing.
 
 Archiving is not the confirmation word: this command still waits for its confirmation word before any push.
+
+## Sync with the default branch
+
+Bring the branch up to date with the default branch before its PR is presented. Read `<default>` here as the default branch and `<branch>` as the current branch. The steps say when to run this section.
+
+- Run it once per run, after the Unarchived work section, so an archive commit moves with the others.
+- It rebases in the local repository only, with no question and no confirmation word.
+- It pushes nothing.
+
+### Checking
+
+1. Run `git fetch`.
+2. Run `git merge-base --is-ancestor origin/<default> HEAD`. When it succeeds, rebase nothing, say in the presentation that `<branch>` is up to date with `<default>`, and go on with the steps.
+3. Otherwise `<default>` has moved. Go through the subsections below in order.
+
+### Leaving the branch alone
+
+When one of these holds, rebase nothing. Warn that `<default>` has moved and why the branch was left, show the warning in the presentation and go on with the steps.
+
+- The current branch is `<default>`. Its commits go to new branches cut from `origin/<default>` anyway.
+- `git rev-list --merges origin/<default>..HEAD` prints a commit, because a rebase would drop the merge.
+- Another local branch contains the tip and has commits of its own.
+  - List the branches with `git branch --contains HEAD --format="%(refname:short)"`.
+  - Leave out `<branch>` and each branch whose `git rev-parse` equals `git rev-parse HEAD`.
+  - Name each one that is left, and `/jois-git:write-pr stack`.
+- An open PR has `<branch>` as its base. Name that PR.
+  - GitHub: `gh pr list --base <branch> --state open --json number,headRefName`.
+  - GitLab: `glab mr list --target-branch <branch> -F json`.
+- In `/jois-git:write-pr` only: the branch is on the remote. `/jois-git:update-pr` skips this reason, because the branch of its PR is always there. Either of these shows it:
+  - `git ls-remote --heads origin <branch>` prints a line.
+  - `git branch -r --contains <oldest>` lists a branch. `<oldest>` is the first line of `git rev-list --reverse <old-base>..HEAD`, with `<old-base>` from Finding the old base. When there is no such line, only the first test counts.
+
+### Uncommitted changes
+
+Before a rebase, run `git status --porcelain --untracked-files=no`. When it prints a line, say that `<default>` has moved, name the files, present no PR and stop. Never stash, commit or discard them.
+
+### Finding the old base
+
+`<old-base>` is the commit below the branch's own commits. The commits of a lower branch that was squash-merged are not replayed.
+
+1. List the user's merged requests with their last head commit, and keep those whose target was `<default>`.
+   - GitHub: `gh pr list --author "@me" --state merged --limit 30 --json number,headRefName,baseRefName,headRefOid`.
+   - GitLab: `glab mr list --author <user> --merged -F json`, fields `iid`, `source_branch`, `target_branch` and `sha`. Take `<user>` from `glab auth status`.
+2. Run `git fetch origin <commit>` once for a last head commit that is missing locally (`git cat-file -e <commit>^{commit}` fails).
+3. Take each of those commits for which `git merge-base --is-ancestor <commit> HEAD` succeeds and `git merge-base --is-ancestor <commit> origin/<default>` fails.
+4. `<old-base>` is the one nearest the tip, with the highest `git rev-list --count origin/<default>..<commit>`.
+5. With none, `<old-base>` is `git merge-base HEAD origin/<default>`.
+
+### Rebasing
+
+1. Note `<old tip>` with `git rev-parse HEAD`.
+2. Run `git rebase --onto origin/<default> <old-base> <branch>`. When it refuses to start, report why and stop.
+3. On a conflict:
+   - Name the files that `git diff --name-only --diff-filter=U` lists.
+   - Name the commit that `git log -1 --format="%h %s" REBASE_HEAD` prints.
+   - Run `git rebase --abort`, so the branch is at `<old tip>` again.
+   - Never resolve the conflict.
+   - Present no PR, name no confirmation word and end.
+4. Note `<new tip>` with `git rev-parse HEAD`, and `<count>`, the new commits on `<default>`, with `git rev-list --count <old tip>..origin/<default>`.
+5. When `git rev-list --count origin/<default>..HEAD` prints 0, say that `<default>` already holds each change of the branch. Name `<old tip>` and how to put the branch back, present no PR and end.
+
+### Reporting a rebase
+
+The presentation says that `<branch>` was rebased onto `<default>`, which had `<count>` new commits, from `<old tip>` to `<new tip>`, and that nothing was pushed.
+
+It also says how to put the branch back: `git switch --detach`, then `git branch -f <branch> <old tip>`, then `git switch <branch>`.
 
 ## Host
 
@@ -201,6 +270,9 @@ The two merge rows are for the user to run. The command never runs them.
      - Block, naming the file, on a secret or credential, an `.env*` file, a `*.pem` or `*.key` file, or build output.
      - Warn on `console.log`, `print` or `debugger` calls and commented-out code.
    - Then run the Unarchived work section, before step 5.
+   - Right after it, run the Sync with the default branch section.
+     - It does not apply when step 3's restack applies, or when the PR's base branch is not the default branch.
+     - After a rebase, run the `git log` and `git diff --numstat` of this step again, because the commit ids and the size changed.
 5. **Classify, then gather verification.**
    - Decide whether the PR needs no tests, as Needs no tests below says.
    - If it does, skip this step: no run offer and no question.
@@ -246,6 +318,7 @@ The two merge rows are for the user to run. The command never runs them.
      - Any dropped text.
      - Any warning, block, or run reported as failed, timed out or out of date.
      - The warning lines of the Unarchived work section.
+     - The result of the Sync with the default branch section, when it ran: the up to date line, its warning, or the count of new commits, the old tip, the new tip and how to put the branch back.
    - Tag each verification bullet and reviewer step with its source (Author Verification, Sources).
    - Name a common confirmation word that differs from your previous prompt's.
    - Say: "Reply with <word> to do this, or tell me what to change."

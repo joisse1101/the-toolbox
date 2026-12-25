@@ -427,7 +427,7 @@ def _step(name, number, next_number):
 
 
 def _unarchived_section(name):
-    return _text(name).split("\n## Unarchived work\n", 1)[1].split("\n## Host\n", 1)[0]
+    return _text(name).split("\n## Unarchived work\n", 1)[1].split("\n## Sync with the default branch\n", 1)[0]
 
 
 def test_both_commands_share_the_same_unarchived_work_section():
@@ -755,3 +755,106 @@ def test_the_grouping_and_opening_steps_exempt_stack_mode():
 )
 def test_write_pr_allows_the_git_commands_of_stack_mode(entry):
     assert entry in _allowed_tools("write-pr.md")
+
+
+def _sync_section(name):
+    return _text(name).split("\n## Sync with the default branch\n", 1)[1].split("\n## Host\n", 1)[0]
+
+
+def test_both_commands_share_the_same_sync_section():
+    assert _sync_section("write-pr.md") == _sync_section("update-pr.md")
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_sync_section_sits_between_unarchived_work_and_host(name):
+    text = _text(name)
+
+    assert (
+        text.index("\n## Unarchived work\n")
+        < text.index("\n## Sync with the default branch\n")
+        < text.index("\n## Host\n")
+    )
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_sync_checks_run_in_order(name):
+    section = _sync_section(name)
+
+    positions = [
+        section.index(part)
+        for part in [
+            "`git merge-base --is-ancestor origin/<default> HEAD`",
+            "\n### Leaving the branch alone\n",
+            "`git status --porcelain --untracked-files=no`",
+            "\n### Finding the old base\n",
+            "`git rebase --onto origin/<default> <old-base> <branch>`",
+            "`git rebase --abort`",
+        ]
+    ]
+    assert positions == sorted(positions)
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_sync_leaves_some_branches_alone_with_a_warning(name):
+    section = _sync_section(name)
+
+    for rule in [
+        "The current branch is `<default>`.",
+        "`git rev-list --merges origin/<default>..HEAD` prints a commit",
+        '`git branch --contains HEAD --format="%(refname:short)"`',
+        "`/jois-git:write-pr stack`",
+        "`gh pr list --base <branch> --state open --json number,headRefName`",
+        "`glab mr list --target-branch <branch> -F json`",
+        "In `/jois-git:write-pr` only: the branch is on the remote.",
+    ]:
+        assert rule in section
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_sync_stops_on_a_conflict_without_a_pr_or_a_word(name):
+    section = _sync_section(name)
+
+    assert "`git diff --name-only --diff-filter=U`" in section
+    assert "REBASE_HEAD" in section
+    assert "Never resolve the conflict." in section
+    assert "Present no PR, name no confirmation word and end." in section
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_sync_never_pushes_and_names_how_to_put_the_branch_back(name):
+    section = _sync_section(name)
+
+    assert "git push" not in section
+    assert "`git branch -f <branch> <old tip>`" in section
+    assert "Never stash, commit or discard them." in section
+    assert "already holds each change of the branch" in section
+
+
+@pytest.mark.parametrize("name,step", [("write-pr.md", 2), ("update-pr.md", 4)])
+def test_each_command_syncs_right_after_unarchived_work_and_reads_again(name, step):
+    reading = _step(name, step, step + 1)
+
+    assert reading.index("run the Unarchived work section") < reading.index("run the Sync with the default branch section")
+    assert "After a rebase, run the `git log` and `git diff --numstat` of this step again" in reading
+
+
+@pytest.mark.parametrize("name,step", [("write-pr.md", 7), ("update-pr.md", 8)])
+def test_each_presentation_shows_the_sync_result_and_both_tips(name, step):
+    presenting = _step(name, step, step + 1)
+    line = next(l for l in presenting.splitlines() if "Sync with the default branch section" in l)
+
+    for part in ["up to date line", "warning", "the old tip", "the new tip", "put the branch back"]:
+        assert part in line
+
+
+def test_update_pr_does_not_sync_a_restack_or_a_pr_on_another_base():
+    reading = _step("update-pr.md", 4, 5)
+
+    assert "does not apply when step 3's restack applies, or when the PR's base branch is not the default branch" in reading
+
+
+def test_update_pr_allows_the_git_commands_of_its_own_rebase():
+    allowed = _allowed_tools("update-pr.md")
+
+    assert "git reflog show:*" in allowed
+    assert "git range-diff:*" in allowed
