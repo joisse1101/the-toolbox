@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // Makes saved artboards open on their own. A board saved from a canvas loads a support script and a stylesheet from paths that exist
 // only on the canvas host, leaves its {{prop}} holes unfilled and links to its sibling boards as <stem>.dc.html. Usage:
-//   node <skill folder>/bundle-artboard.mjs <board.dc.html>... --css <stylesheet> --out <folder>
+//   node <skill folder>/bundle-artboard.mjs <board.dc.html>... --css <stylesheet> --out <folder> [--files <folder>]
 // For each board it writes <out>/<stem>.html: the support script and the text/x-dc script are dropped, the <x-dc> and <helmet> tags are
 // dropped with their contents kept, the stylesheet link points at ./design-system.css, each {{prop}} hole is filled with the default of
 // that prop (keys starting with $ are not props) and each href="<stem>.dc.html" becomes href="<stem>.html". The stylesheet is copied once
 // to <out>/design-system.css.
 // A stylesheet or image the board loads by a relative path (a stylesheet link, <img src>, srcset, url(...), @import) is a canvas file,
-// looked for at that path from the board's own folder. It is copied once, as bytes, to <out>/design-system.<path with - for />, and the
-// reference is rewritten to the copy. A path that leaves the board's folder is never read, a script is never copied, and two paths that
+// looked for at that path from the board's own folder, or with --files only from that folder, for every board. It is copied once, as
+// bytes, to <out>/design-system.<path with - for />, and the reference is rewritten to the copy. A path that leaves the folder it is
+// looked for in is never read, a script is never copied, and two paths that
 // give one name are an input error. Each copied stylesheet is scanned like the boards, from <out>; references inside it are not
 // followed. A canvas file that is not saved is printed once over all boards as "missing canvas file: project/<path>". For a board that
 // loads a script of the canvas, "<stem>.html: components not shown: <names>" names the components of its <x-import> tags.
@@ -263,7 +264,7 @@ export function bundleBoard(raw) {
   return { html, unfilled, scripted, blobs, scripts };
 }
 
-// The canvas file a loaded reference names, seen from the board's folder `dir`: { rel, target, hash }, or null when it names none
+// The canvas file a loaded reference names, seen from the folder `dir` of the canvas files: { rel, target, hash }, or null when it names none
 // (a web or claude.ai address, data:, a {{hole}}, a root-relative path, a page, or a path that leaves the folder).
 function canvasFile(value, dir) {
   if (/^[#/]/.test(value) || URL_SCHEME.test(value) || CLAUDE_ONLY.test(value) || HOLE.test(value)) return null;
@@ -357,7 +358,7 @@ function componentNames(html) {
 // Bundles the boards into `out`, then scans the written files.
 // -> { ok: true, boards: [{ file, stem, unfilled, scripted, blobs, scripts }], leftovers: [{ file, reference }], notes: [{ file, reference }], text }
 //  | { ok: false, errors }.
-export function bundleArtboards({ boards, css, out }) {
+export function bundleArtboards({ boards, css, out, files }) {
   const errors = [];
   const outDir = path.resolve(out);
   const inputs = boards.map((file) => ({ file, stem: stemOf(file) }));
@@ -384,7 +385,7 @@ export function bundleArtboards({ boards, css, out }) {
   if (errors.length) return { ok: false, errors };
   const canvas = { copies: new Map(), missing: new Set(), errors: new Set() };
   for (const b of bundled) {
-    const dir = path.dirname(path.resolve(b.file));
+    const dir = files ? path.resolve(files) : path.dirname(path.resolve(b.file));
     b.html = linkCanvasFiles(b.html, dir, canvas);
     b.canvasScripts = b.scripts.filter((src) => src !== 'inline script' && canvasFile(src, dir));
     b.components = b.canvasScripts.length ? componentNames(b.html) : [];
@@ -433,21 +434,26 @@ if (isMain) {
   let css;
   let out;
   let scanOnly;
+  let files;
   let bad = false;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--css') css = args[++i];
     else if (args[i] === '--out') out = args[++i];
     else if (args[i] === '--scan-only') scanOnly = args[++i];
-    else if (args[i].startsWith('--')) bad = true;
+    else if (args[i] === '--files') {
+      files = args[++i];
+      // Without a folder the script would look beside the boards again.
+      if (!files) bad = true;
+    } else if (args[i].startsWith('--')) bad = true;
     else boards.push(args[i]);
   }
   const bundleUsage = !bad && !scanOnly && css && out && boards.length > 0;
-  const scanUsage = !bad && scanOnly && !css && !out && boards.length === 0;
+  const scanUsage = !bad && scanOnly && !css && !out && !files && boards.length === 0;
   if (!bundleUsage && !scanUsage) {
-    console.error('Usage: node bundle-artboard.mjs <board.dc.html>... --css <stylesheet> --out <folder>\n       node bundle-artboard.mjs --scan-only <folder>\nExit codes: 0 no leftover (notes allowed), 1 a file could not be read or written, 2 wrong usage, 3 done but a leftover is left: a claude.ai or /_blob/ reference, or a file the page loads that is not in the folder');
+    console.error('Usage: node bundle-artboard.mjs <board.dc.html>... --css <stylesheet> --out <folder> [--files <folder>]\n       node bundle-artboard.mjs --scan-only <folder>\nExit codes: 0 no leftover (notes allowed), 1 a file could not be read or written, 2 wrong usage, 3 done but a leftover is left: a claude.ai or /_blob/ reference, or a file the page loads that is not in the folder');
     process.exit(2);
   }
-  const result = scanUsage ? scanFolder(scanOnly) : bundleArtboards({ boards, css, out });
+  const result = scanUsage ? scanFolder(scanOnly) : bundleArtboards({ boards, css, out, files });
   if (!result.ok) {
     for (const e of result.errors) console.error(e);
     process.exit(1);

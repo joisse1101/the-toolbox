@@ -22,9 +22,9 @@ const storyChanges = fs.readFileSync(new URL('../../../viewer/shared/guidelines/
 test('the skill is named jois-story-plan, versioned, and allows only its seven scripts, the init script and the file tools', () => {
   const meta = frontmatter(skill);
   assert.equal(meta.name, 'jois-story-plan');
-  assert.match(body, /metadata:\n  version: "2\.3\.0"\n  last_updated: "2026-12-25"/);
+  assert.match(body, /metadata:\n  version: "2\.4\.0"\n  last_updated: "2026-12-25"/);
   assert.deepEqual(meta['allowed-tools'].split(/,\s*/).sort(), [
-    'Agent', 'Artifact', 'AskUserQuestion', 'Bash(cp *.scratch/artifacts/*)', 'Bash(cp *designs/*)', 'Bash(git add *slices*)', 'Bash(git branch --show-current:*)', 'Bash(git check-ignore:*)', 'Bash(git commit:*)', 'Bash(git rev-parse:*)', 'Bash(git switch -c:*)', 'Bash(mkdir -p *.scratch/artifacts*)', 'Bash(mkdir -p *designs*)', 'Bash(node *bundle-artboard.mjs*)', 'Bash(node *check-design-index.mjs*)', 'Bash(node *init-plans.mjs*)', 'Bash(node *read-context-map.mjs*)', 'Bash(node *read-diagrams.mjs*)', 'Bash(node *write-context-map.mjs*)', 'Bash(node *write-diagram.mjs*)', 'Bash(node *write-freeze.mjs*)', 'Edit', 'Glob', 'Grep', 'Read', 'SendMessage', 'Skill', 'Write', 'mcp__claude-artifacts__list_files', 'mcp__claude-artifacts__read_file',
+    'Agent', 'Artifact', 'AskUserQuestion', 'Bash(cp *.scratch/artifacts/*)', 'Bash(cp *designs/*)', 'Bash(git add *slices*)', 'Bash(git branch --show-current:*)', 'Bash(git check-ignore:*)', 'Bash(git commit:*)', 'Bash(git rev-parse:*)', 'Bash(git switch -c:*)', 'Bash(mkdir -p *.scratch/artifacts*)', 'Bash(mkdir -p *designs*)', 'Bash(mkdir .scratch/artifacts/*)', 'Bash(node *bundle-artboard.mjs*)', 'Bash(node *check-design-index.mjs*)', 'Bash(node *init-plans.mjs*)', 'Bash(node *read-context-map.mjs*)', 'Bash(node *read-diagrams.mjs*)', 'Bash(node *write-context-map.mjs*)', 'Bash(node *write-diagram.mjs*)', 'Bash(node *write-freeze.mjs*)', 'Edit', 'Glob', 'Grep', 'Read', 'SendMessage', 'Skill', 'Write', 'mcp__claude-artifacts__list_files', 'mcp__claude-artifacts__read_file',
   ]);
 });
 
@@ -48,7 +48,14 @@ test('the design copies step bundles the boards the reader kept, downloads only 
 test('plan fetches the missing canvas files, runs the script once more, one canvas at a time, and flags what is left', () => {
   const step = sectionOf(body, 'Save the design copies');
   assert.match(step, /once for each canvas with that canvas's boards only/);
-  assert.match(step, /`missing canvas file: project\/<path>`[\s\S]*Fetch each one that the canvas's file list holds[\s\S]*`\.scratch\/artifacts\/<path>`[\s\S]*run the script once more, and only once/);
+  assert.match(step, /`missing canvas file: project\/<path>`[\s\S]*Fetch each one that the canvas's file list holds[\s\S]*`<files folder>\/<path>`[\s\S]*run the script once more with the same `--files`, and only once/);
+  assert.match(step, /`mkdir -p \.scratch\/artifacts\/`, then `mkdir \.scratch\/artifacts\/files-<slice>-<canvas>`[\s\S]*add `-2`, then `-3`/);
+  assert.match(step, /`canvas-<n>`, its place in the `canvases:` section, so no link reaches a file name/);
+  assert.match(step, /bundle-artboard\.mjs <board files> --css <bundle\.css> --out <slice folder>\/designs\/ --files <files folder>`/);
+  assert.match(step, /fetched again at every save while the boards are not/);
+  assert.match(step, /`path: project\/<path>` and the `<files folder>` as `out_dir`/);
+  assert.match(step, /Say when a path repeats with other content/);
+  assert.doesNotMatch(step, /fetch again from that canvas/);
   assert.match(step, /does not hold or that cannot be downloaded is reported, and its copy stays flagged; the run goes on/);
   assert.match(step, /A canvas script is never fetched[\s\S]*`<stem>\.html: components not shown: <names>`/);
   assert.match(step, /Flag each copy that still has a leftover after the last run/);
