@@ -1,0 +1,1 @@
+- archive: sync the delta specs into the main specs | sync now, archive without syncing or cancel | sync now | run mode syncs without asking; one new spec, session-handover-skill, with 9 added requirements
