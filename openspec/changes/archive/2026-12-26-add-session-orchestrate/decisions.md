@@ -3,3 +3,5 @@
 - take-it-away: Where do sub-sessions work? | shared folder, own worktree | shared folder for planning, own worktree for code | planning files are often git-ignored and were left behind in a worktree before
 - take-it-away: What happens without a tool that starts sessions? | stop, start background sessions, print briefs | print briefs to paste | the user has to answer in the sub-sessions, which a pasted brief allows in any terminal
 - take-it-away: How is the desktop path tested? | block the change on it, leave it to the user | leave it to the user after installing, as a follow-up | start_session is not available in this session or in a headless run
+- archive: Which change to archive? | the active changes | add-session-orchestrate | named in the run argument
+- archive: Sync the delta specs into the main specs? | sync, archive without syncing, cancel | sync | run mode syncs without asking
