@@ -1,0 +1,3 @@
+- take-it-away: How are the files of two canvases kept apart? | a subfolder per canvas, a content hash in the name, the canvas name in the file name | the canvas name in the file name | the slice scripts read only the top level of designs/, and a hash would leave old files behind
+- take-it-away: Is the canvas name always used? | always, only with more than one canvas | only with more than one canvas | most slices have one canvas, and their files and the agents' texts stay as they are
+- take-it-away: Does this change depend on refetch-canvas-files? | none, depends | depends | both change the same capability and the same steps of the plan skill
