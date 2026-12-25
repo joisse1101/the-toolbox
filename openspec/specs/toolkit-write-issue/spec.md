@@ -455,7 +455,7 @@ Before presenting a draft with a design block, the command SHALL scan the text o
 - **THEN** the command SHALL NOT present the draft and SHALL name the file and the line
 
 ### Requirement: A leftover claude.ai reference stops the export
-When the bundle script finds, in a bundled file, a `src` or `href` that is not a relative file of the output folder, an absolute URL on claude.ai, a `/_blob/` link, or a board that holds more than one distinct `/_blob/` stylesheet link, the command SHALL treat the export as failed. It SHALL name the board and the reference, SHALL NOT present a draft, and SHALL offer the manual export of the next requirement. The script SHALL exit with a code of its own for this case, and SHALL still write the files it bundled.
+When the bundle script reports a leftover in a bundled file, the command SHALL treat the export as failed. It SHALL name the board and the reference, SHALL NOT present a draft, and SHALL offer the manual export of the next requirement. The script SHALL exit with a code of its own for this case, and SHALL still write the files it bundled. A reference the script reports as a note SHALL NOT stop the export.
 
 #### Scenario: A second stylesheet
 - **WHEN** a board holds two `/_blob/` stylesheet links with different hashes
@@ -468,6 +468,10 @@ When the bundle script finds, in a bundled file, a `src` or `href` that is not a
 #### Scenario: A clean board
 - **WHEN** a board holds one `/_blob/` link, no script besides `support.js` and the logic script, and no other claude.ai reference
 - **THEN** the script SHALL report no leftover reference and exit as it does today
+
+#### Scenario: Only notes
+- **WHEN** the boards hold a link to `/settings`, a `mailto:` link and a web font from a public address, and no leftover
+- **THEN** the command SHALL go on to the zip and the draft
 
 ### Requirement: A canvas export zip can replace the bundling
 When an export stops on a leftover reference, the command SHALL ask the user to export the canvas with Share > Export in claude.ai and to give the zip's path, and SHALL end its turn. Given that path, it SHALL unzip it into `.scratch/<name>-design/` with no other file written, SHALL run the same leftover scan and the same secret scan on the HTML files it finds, and SHALL then go on to the zip and the draft as it does after bundling. The command SHALL NOT claim that it can run the claude.ai export itself.
@@ -501,3 +505,14 @@ The command SHALL read each board, `project/canvas.json` and the design system's
 #### Scenario: Neither tool
 - **WHEN** the session has neither the `Artifact` tool nor `mcp__claude-artifacts__read_file`
 - **THEN** the command SHALL name the artboards, say that the session cannot open a canvas link, SHALL NOT present a draft, and SHALL end its turn
+
+### Requirement: Notes are shown with the draft
+When the bundle script reports notes, the command SHALL list each noted file and reference when it presents the draft, and SHALL say that they stay in the zip, because anyone who can read the issue can download it.
+
+#### Scenario: Mail address in a board
+- **WHEN** an exported board links to `mailto:alice@example.com`
+- **THEN** the reply that presents the draft SHALL name the file and that link
+
+#### Scenario: No notes
+- **WHEN** the script reports no note
+- **THEN** the reply SHALL say nothing about notes

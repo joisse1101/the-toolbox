@@ -198,7 +198,7 @@ function makeScanFolder(files) {
   return { ...w, dir: path.join(w.root, 'zip') };
 }
 
-test('a sibling board link and a same-page anchor are not hits; a mailto and another site are', () => {
+test('a sibling board link and a same-page anchor are not reported; a mailto and another site are notes, a claude.ai stylesheet is a hit', () => {
   const f = makeScanFolder({
     'a.html': '<a href="#top">up</a><a href="b.html">b</a><a href="./b.html#x">b</a><img src="./logo.png"><a href="mailto:alice@example.com">m</a><a href="https://example.com/p">e</a>',
     'logo.png': 'x',
@@ -207,8 +207,8 @@ test('a sibling board link and a same-page anchor are not hits; a mailto and ano
   try {
     const r = run('--scan-only', f.dir);
     assert.equal(r.status, 3, r.stderr);
-    assert.match(r.stdout, /^a\.html: mailto:alice@example\.com$/m);
-    assert.match(r.stdout, /^a\.html: https:\/\/example\.com\/p$/m);
+    assert.match(r.stdout, /^note: a\.html: mailto:alice@example\.com$/m);
+    assert.match(r.stdout, /^note: a\.html: https:\/\/example\.com\/p$/m);
     assert.match(r.stdout, /^sub\/c\.html: https:\/\/claude\.ai\/mock-path\/s\.css$/m);
     assert.doesNotMatch(r.stdout, /#top|b\.html|logo\.png/);
   } finally {
@@ -271,6 +271,7 @@ test('--scan-only reads every quoting style, srcset and @import, and does not fl
       '<img srcset="./logo.png 1x, https://example.com/big.png 2x">',
       '<style>@import "https://example.com/a.css"; @import \'./local.css\'; .x{background:url(data:image/gif;base64,AAAA)}</style>',
       '<a href="//example.com/x">h</a>',
+      '<img src="/mock/logo.png">',
     ].join('\r\n'),
     'logo.png': 'x',
     'local.css': 'x',
@@ -278,16 +279,17 @@ test('--scan-only reads every quoting style, srcset and @import, and does not fl
   try {
     const r = run('--scan-only', f.dir);
     assert.equal(r.status, 3, r.stderr);
-    const lines = r.stdout.split(/\r?\n/).filter((l) => l.startsWith('a.html: '));
+    const lines = r.stdout.split(/\r?\n/).filter((l) => l.includes('a.html: '));
     assert.deepEqual([...lines].sort(), [
-      'a.html: mailto:bob@example.com',
-      'a.html: https://example.com/unquoted',
-      'a.html: javascript:void(0)',
-      'a.html: //example.com/x',
-      'a.html: https://example.com/big.png',
-      'a.html: https://example.com/a.css',
+      'a.html: /mock/logo.png',
+      'note: a.html: mailto:bob@example.com',
+      'note: a.html: https://example.com/unquoted',
+      'note: a.html: javascript:void(0)',
+      'note: a.html: //example.com/x',
+      'note: a.html: https://example.com/big.png',
+      'note: a.html: https://example.com/a.css',
     ].sort());
-    assert.doesNotMatch(r.stdout, /data:|logo\.png|local\.css|\r/);
+    assert.doesNotMatch(r.stdout, /data:|\.\/logo\.png|local\.css|\r/);
   } finally {
     f.cleanup();
   }
@@ -320,14 +322,15 @@ test('a folder with no html file exits 1 and says so on stderr', () => {
 test('a repeated reference is reported once, an entity-encoded copy counts as the same, and a long one is cut at 80 characters', () => {
   const long = `https://example.com/${'a'.repeat(120)}`;
   const f = makeScanFolder({
-    'a.html': `<a href="https://example.com/p?x=1&amp;y=2">1</a><a href="https://example.com/p?x=1&y=2">2</a><a href='https://example.com/p?x=1&y=2'>3</a><a href="${long}">4</a>`,
+    'a.html': `<a href="https://example.com/p?x=1&amp;y=2">1</a><a href="https://example.com/p?x=1&y=2">2</a><a href='https://example.com/p?x=1&y=2'>3</a><a href="${long}">4</a><img src="mock-missing.png"><img src="mock-missing.png">`,
   });
   try {
     const r = run('--scan-only', f.dir);
     assert.equal(r.status, 3, r.stderr);
-    assert.equal(r.stdout.split('\n').filter((l) => l.startsWith('a.html: https://example.com/p?x=1&y=2')).length, 1);
+    assert.equal(r.stdout.split('\n').filter((l) => l.startsWith('note: a.html: https://example.com/p?x=1&y=2')).length, 1);
+    assert.equal(r.stdout.split('\n').filter((l) => l === 'a.html: mock-missing.png').length, 1);
     const cut = r.stdout.split('\n').find((l) => l.includes('aaaa'));
-    assert.equal(cut, `a.html: ${long.slice(0, 79)}…`);
+    assert.equal(cut, `note: a.html: ${long.slice(0, 79)}…`);
   } finally {
     f.cleanup();
   }
@@ -341,5 +344,65 @@ test('the scan of the written file, not the hash list, is what flags a single-ha
     assert.deepEqual(r.leftovers, [{ file: 'mock-style-blob-desktop.html', reference: '/_blob/mock0123456789abcdef' }]);
   } finally {
     w.cleanup();
+  }
+});
+
+// Bundles one made-up board through the command line. -> { status, lines: the leftover and note lines }
+function runBoard(body) {
+  const w = workspace();
+  try {
+    const board = path.join(w.root, 'mock-board-desktop.dc.html');
+    fs.writeFileSync(board, `<x-dc>${body}</x-dc>`);
+    const r = run(board, '--css', CSS, '--out', w.out);
+    return { status: r.status, lines: r.stdout.split('\n').filter((l) => /^(?:note: )?mock-board-desktop\.html: (?!no unfilled|unfilled holes)/.test(l)).sort() };
+  } finally {
+    w.cleanup();
+  }
+}
+
+const noted = (reference) => `note: mock-board-desktop.html: ${reference}`;
+const leftOver = (reference) => `mock-board-desktop.html: ${reference}`;
+
+test('links the reader follows are notes and exit 0', () => {
+  const r = runBoard('<a href="/settings">s</a><a href="mailto:alice@example.com">m</a><a title="a>b" href="https://example.com/help">h</a>');
+  assert.equal(r.status, 0);
+  assert.deepEqual(r.lines, [noted('/settings'), noted('https://example.com/help'), noted('mailto:alice@example.com')]);
+});
+
+test('a web font stylesheet is a note and exits 0', () => {
+  const r = runBoard('<link rel="stylesheet" href="https://fonts.example.com/css">');
+  assert.equal(r.status, 0);
+  assert.deepEqual(r.lines, [noted('https://fonts.example.com/css')]);
+});
+
+test('an unfilled hole is a note and exits 0, in a link and in a srcset', () => {
+  const r = runBoard('<a href="{{ r.href }}">r</a><img srcset="{{ r.src }} 2x">');
+  assert.equal(r.status, 0);
+  assert.deepEqual(r.lines, [noted('{{ r.href }}'), noted('{{ r.src }}')]);
+});
+
+test('a link to claude.ai is a leftover and exits 3', () => {
+  const r = runBoard('<a href="https://claude.ai/mock-path">c</a>');
+  assert.equal(r.status, 3);
+  assert.deepEqual(r.lines, [leftOver('https://claude.ai/mock-path')]);
+});
+
+test('a missing stylesheet or image is a leftover and exits 3, and is not also a note when a link names it', () => {
+  const r = runBoard('<link rel="stylesheet" href="app/tokens.css"><img src="/img/logo.png"><a href="/img/logo.png">l</a>');
+  assert.equal(r.status, 3);
+  assert.deepEqual(r.lines, [leftOver('/img/logo.png'), leftOver('app/tokens.css')]);
+});
+
+test('--scan-only on a folder that holds only notes prints them, writes nothing and exits 0', () => {
+  const f = makeScanFolder({ 'a.html': '<a href="/settings">s</a><area href="mailto:bob@example.com">', 'sub/c.html': '<img src="https://example.com/i.png">' });
+  try {
+    const before = fs.readdirSync(f.root, { recursive: true }).sort();
+    const r = run('--scan-only', f.dir);
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(r.stdout.split('\n').filter((l) => l.startsWith('note: ')), ['note: a.html: /settings', 'note: a.html: mailto:bob@example.com', 'note: sub/c.html: https://example.com/i.png']);
+    assert.match(r.stdout, /scanned 2 html files in .*: 0 leftover references, 3 notes/);
+    assert.deepEqual(fs.readdirSync(f.root, { recursive: true }).sort(), before);
+  } finally {
+    f.cleanup();
   }
 });

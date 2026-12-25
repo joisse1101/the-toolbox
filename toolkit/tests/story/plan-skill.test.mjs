@@ -22,7 +22,7 @@ const storyChanges = fs.readFileSync(new URL('../../../viewer/shared/guidelines/
 test('the skill is named jois-story-plan, versioned, and allows only its seven scripts, the init script and the file tools', () => {
   const meta = frontmatter(skill);
   assert.equal(meta.name, 'jois-story-plan');
-  assert.match(body, /metadata:\n  version: "2\.2\.0"\n  last_updated: "2026-12-23"/);
+  assert.match(body, /metadata:\n  version: "2\.2\.1"\n  last_updated: "2026-12-25"/);
   assert.deepEqual(meta['allowed-tools'].split(/,\s*/).sort(), [
     'Agent', 'Artifact', 'AskUserQuestion', 'Bash(cp *.scratch/artifacts/*)', 'Bash(cp *designs/*)', 'Bash(git add *slices*)', 'Bash(git branch --show-current:*)', 'Bash(git check-ignore:*)', 'Bash(git commit:*)', 'Bash(git rev-parse:*)', 'Bash(git switch -c:*)', 'Bash(mkdir -p *.scratch/artifacts*)', 'Bash(mkdir -p *designs*)', 'Bash(node *bundle-artboard.mjs*)', 'Bash(node *check-design-index.mjs*)', 'Bash(node *init-plans.mjs*)', 'Bash(node *read-context-map.mjs*)', 'Bash(node *read-diagrams.mjs*)', 'Bash(node *write-context-map.mjs*)', 'Bash(node *write-diagram.mjs*)', 'Bash(node *write-freeze.mjs*)', 'Edit', 'Glob', 'Grep', 'Read', 'SendMessage', 'Skill', 'Write', 'mcp__claude-artifacts__list_files', 'mcp__claude-artifacts__read_file',
   ]);
@@ -101,6 +101,7 @@ test('the design copies are saved after the read-back and before verify, bundled
   assert.match(sectionOf(body, 'Read the sources'), /project\/canvas\.json[\s\S]*project\/components\/bundle\.css[\s\S]*`designSystems`/);
   assert.match(step, /bundle-artboard\.mjs <board files> --css <bundle\.css> --out <slice folder>\/designs\//);
   assert.match(step, /Exit code 3 does not stop the run: report each flagged board and reference, and mark that copy as flagged in the reply\./);
+  assert.match(step, /only `note:` lines is clean: do not mark it as flagged, commit it with the plan, and name each note's file and reference in the reply\./);
   assert.match(step, /raw `<stem>\.dc\.html`[\s\S]*for reading only/);
   assert.match(step, /unresolved on this machine`? gets no copy\. Say \*\*once\*\* which artboards have no copy/);
   assert.match(step, /no file outside `<slice folder>\/designs\/`/);

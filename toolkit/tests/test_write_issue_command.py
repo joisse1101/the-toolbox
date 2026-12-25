@@ -60,8 +60,8 @@ def test_allowed_tools_export_and_zip_but_never_edit():
     assert "Bash(unzip *)" in allowed
 
 
-def test_version_is_1_5_2():
-    assert 'version: "1.5.2"' in _frontmatter()
+def test_version_is_1_5_3():
+    assert 'version: "1.5.3"' in _frontmatter()
 
 
 def test_allowed_tools_include_the_replacement_read_tool():
@@ -85,11 +85,23 @@ def test_export_reads_boards_with_either_tool_and_saves_with_write_under_raw():
 def test_exit_code_3_asks_for_the_canvas_export_and_ends_the_turn():
     text = _text()
 
-    assert "On 3, the script found a reference that only claude.ai can serve" in text
+    assert "On 3, the page misses something it needs or points at claude.ai" in text
     assert "Name each board and reference from its lines, present no draft" in text
     assert "Share > Export in claude.ai and to give the zip's path" in text
     assert "Ask for the manual export only on exit 3, never up front." in text
     assert "Never claim that you can run that export yourself." in text
+
+
+def test_a_note_line_does_not_stop_either_export():
+    text = _text()
+
+    assert text.count("A `note:` line does not stop the export") == 2
+
+
+def test_present_lists_the_notes_and_says_they_stay_in_the_zip():
+    text = _text()
+
+    assert "list each noted file and reference, and say that they stay in the zip" in text
 
 
 def test_the_zip_reply_unzips_scans_and_presents_only_when_clean():
