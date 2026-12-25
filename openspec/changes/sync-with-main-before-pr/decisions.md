@@ -1,0 +1,9 @@
+- take-it-away: does a failed test run block the PR | block, or warn as today | stop before the word, and go on only when the user says so | the run now happens unasked, so a failure must not end up in a ready PR
+- take-it-away: how is a slice's tested commit found after a rebase | author line only, or author line plus an unchanged range-diff | both | an amended commit keeps its author date and subject, so the author line alone would accept other code
+- take-it-away: how does update-pr know its own earlier rebase | range-diff only, or reflog plus range-diff | both | range-diff alone cannot tell a rebased commit from one somebody else amended
+- take-it-away: what happens when another local branch is built on the current one | rebase and strand it, or leave the branch and warn | leave and point to stack mode | a rebase of the lower branch alone breaks the stack
+- take-it-away: when does stack mode move its branches | after the word as today, or before the presentation | before | the tests must run on the state that is presented
+- take-it-away: which range-diff pairs keep a stack move | only unchanged, or also changed neighbouring lines | both, with each changed one named | tests now run after the move and the user sees it before the word
+- take-it-away: does update-pr's restack after a merged base also run tests | add it, or leave it | leave it | it was not part of the agreed plan and runs after the word
+- take-it-away: who runs the tests | the test-runner agent, or the session | the session | the jois-git commands can be installed without the agents
+- take-it-away: two changed requirements were over the strict length limit | leave the change invalid, or split them | split, with every behaviour kept in its own requirement | the run needs a change that passes strict validation
