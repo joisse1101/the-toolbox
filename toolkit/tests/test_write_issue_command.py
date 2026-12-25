@@ -60,8 +60,8 @@ def test_allowed_tools_export_and_zip_but_never_edit():
     assert "Bash(unzip *)" in allowed
 
 
-def test_version_is_1_6_0():
-    assert 'version: "1.6.0"' in _frontmatter()
+def test_version_is_1_6_1():
+    assert 'version: "1.6.1"' in _frontmatter()
     assert 'last_updated: "2026-12-25"' in _frontmatter()
 
 
@@ -94,21 +94,51 @@ def test_the_choice_to_continue_is_not_the_confirmation_word():
 
 
 def test_allowed_tools_include_the_replacement_read_tool():
-    assert "mcp__claude-artifacts__read_file" in _allowed_line()
+    allowed = _allowed_line()
+
+    assert "mcp__claude-artifacts__read_file" in allowed
+    assert "mcp__claude-artifacts__list_files" in allowed
+    assert "Bash(cp *.scratch/*)" in allowed
+    assert "Bash(mkdir -p *.scratch/*)" in allowed
 
 
-def test_export_reads_boards_with_either_tool_and_saves_with_write_under_raw():
-    text = _text()
-    export = text.split("3. Let `<name>` be a lowercase slug", 1)[1].split("5. Run `node", 1)[0]
+def _export_items():
+    return _text().split("3. Let `<name>` be a lowercase slug", 1)[1].split("5. Run `node", 1)[0]
 
+
+def test_export_reads_boards_with_either_tool_and_saves_them_under_raw():
+    export = _export_items()
+
+    assert "`.scratch/<name>-design/raw/<stem>.dc.html`" in export
     assert "With the Artifact tool, read each named artboard" in export
-    assert "use `mcp__claude-artifacts__read_file` with the canvas link (without any `#artboard-...` part) as `slug`" in export
-    assert "it returns the text and saves nothing, so save each board with `Write` as `.scratch/<name>-design/raw/<stem>.dc.html`" in export
-    assert "(with `read_file`, save it with `Write` under `raw/`)" in export
-    assert "(with `read_file`, save it with `Write`)" in export
-    assert "wraps the text in an `untrusted-document-...` tag that is not part of the file, so save only the text inside that tag" in export
-    assert "Save each of these files without the tag too, as in item 3." in export
+    assert "In a session with no tool of that name, download the boards first" in export
     assert "When the session has neither tool, name the artboards, say the session cannot open a canvas link, present no draft and end the turn." in export
+
+
+def test_export_without_the_artifact_tool_downloads_and_copies_the_files():
+    export = _export_items()
+
+    assert "Call `mcp__claude-artifacts__list_files` with the canvas link (without any `#artboard-...` part) as `slug`" in export
+    assert "call `mcp__claude-artifacts__read_file` with the same `slug` and `paths`" in export
+    assert "at most 32 a call) and no `path`" in export
+    assert "`cp \"<printed path>\" .scratch/<name>-design/raw/<stem>.dc.html`" in export
+    assert "`project/canvas.json` into `raw/canvas.json` the same way as a board" in export
+    assert "`.scratch/<name>-design/raw/bundle.css` the same way, with that link as the `slug`" in export
+
+
+def test_export_reads_only_the_printed_paths_outside_the_project():
+    export = _export_items()
+
+    assert "Use only those printed paths, and read nothing else outside the project." in export
+
+
+def test_export_writes_the_text_only_when_a_download_is_refused_or_empty():
+    export = _export_items()
+
+    assert "Only when a download is refused (an artifact someone else has written to) or saves no file" in export
+    assert "write its text with `Write` to the same place under `raw/`" in export
+    assert "wraps the text in an `untrusted-document-...` tag that is not part of the file, so save only the text inside that tag" in export
+    assert "The fallback of item 3 applies to both files, without the tag." in export
 
 
 def test_exit_code_3_offers_two_choices_and_ends_the_turn():
