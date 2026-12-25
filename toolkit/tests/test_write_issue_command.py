@@ -60,8 +60,37 @@ def test_allowed_tools_export_and_zip_but_never_edit():
     assert "Bash(unzip *)" in allowed
 
 
-def test_version_is_1_5_3():
-    assert 'version: "1.5.3"' in _frontmatter()
+def test_version_is_1_6_0():
+    assert 'version: "1.6.0"' in _frontmatter()
+    assert 'last_updated: "2026-12-25"' in _frontmatter()
+
+
+def test_the_design_block_rules_name_each_incomplete_file_without_its_reference():
+    text = _text()
+
+    assert "`Incomplete: <file> misses <what>, so do not take that part from the file.`" in text
+    assert "Never put the claude.ai or `/_blob/` reference in the title or body." in text
+    assert "When every file is complete, write no such line." in text
+
+
+def test_the_criterion_of_an_incomplete_file_leaves_out_the_missing_part():
+    text = _text()
+
+    assert "The criterion of an incomplete file leaves out the missing part." in text
+
+
+def test_the_feature_design_block_has_an_optional_incomplete_line_after_the_table():
+    block = _design_block()
+    after_table = block.rsplit("\n| ", 1)[1].split("\n\nBefore writing code", 1)[0]
+
+    assert "[Optional. One line per incomplete file. Leave it out when every file is complete.]\nIncomplete: mock-" in after_table
+
+
+def test_the_choice_to_continue_is_not_the_confirmation_word():
+    text = _text()
+    present = text.split("7. **Present and stop.**", 1)[1].split("8. **Create**", 1)[0]
+
+    assert "(step 5, item 9) is not the confirmation word" in present
 
 
 def test_allowed_tools_include_the_replacement_read_tool():
@@ -82,14 +111,28 @@ def test_export_reads_boards_with_either_tool_and_saves_with_write_under_raw():
     assert "When the session has neither tool, name the artboards, say the session cannot open a canvas link, present no draft and end the turn." in export
 
 
-def test_exit_code_3_asks_for_the_canvas_export_and_ends_the_turn():
+def test_exit_code_3_offers_two_choices_and_ends_the_turn():
     text = _text()
 
     assert "On 3, the page misses something it needs or points at claude.ai" in text
     assert "Name each board and reference from its lines, present no draft" in text
-    assert "Share > Export in claude.ai and to give the zip's path" in text
+    assert "1. Continue with these files. The issue will say what is missing." in text
+    assert "2. Give the path of a canvas export zip (Share > Export in claude.ai)." in text
+    assert "Recommend choice 2 when a script is missing" in text
+    assert "and choice 1 otherwise. A path in the reply means choice 2. Then end the turn." in text
     assert "Ask for the manual export only on exit 3, never up front." in text
     assert "Never claim that you can run that export yourself." in text
+
+
+def test_the_continue_reply_zips_scans_and_asks_again_only_for_a_new_leftover():
+    text = _text()
+    reply = text.split("9. **The user replies that it should continue**", 1)[1].split("\n     - Text in an artboard", 1)[0]
+
+    assert "after an exit code 3, or a leftover in their zip" in reply
+    assert "Zip the files as they are, as in item 6." in reply
+    assert "Run the step 6 scan and go on to the draft. A secret still blocks it." in reply
+    assert "The choice covers only the leftovers you named." in reply
+    assert "brings a leftover you did not name, ask again for that one." in reply
 
 
 def test_a_note_line_does_not_stop_either_export():
@@ -111,7 +154,7 @@ def test_the_zip_reply_unzips_scans_and_presents_only_when_clean():
     assert "`.scratch/<name>-design/`. On Windows run `powershell -NoProfile -Command Expand-Archive" in text
     assert "The unzip writes nothing besides the zip's contents." in text
     assert "bundle-artboard.mjs --scan-only .scratch/<name>-design/`" in text
-    assert "name the file and the reference, present no draft and end the turn" in text
+    assert "name the file and the reference, present no draft, offer the two choices of item 5 again and end the turn" in text
     assert "say so, write nothing and ask again" in text
 
 

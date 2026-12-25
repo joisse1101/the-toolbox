@@ -1,0 +1,3 @@
+- take-it-away: Which choice does the command recommend? | always continue, always the zip, by what is missing | by what is missing: the zip for a missing script, otherwise continue | A missing script removes whole components from the screen, and the canvas's own export carries the runtime that draws them.
+- take-it-away: May the issue quote the missing reference? | yes, no | no, it describes the gap in words | The command already bans claude.ai links from the title and body.
+- archive: Sync the delta specs into the main specs? | sync now, archive without syncing | sync now | run mode syncs without asking
