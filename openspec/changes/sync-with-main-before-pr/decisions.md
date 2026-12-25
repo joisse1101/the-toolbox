@@ -7,3 +7,4 @@
 - take-it-away: does update-pr's restack after a merged base also run tests | add it, or leave it | leave it | it was not part of the agreed plan and runs after the word
 - take-it-away: who runs the tests | the test-runner agent, or the session | the session | the jois-git commands can be installed without the agents
 - take-it-away: two changed requirements were over the strict length limit | leave the change invalid, or split them | split, with every behaviour kept in its own requirement | the run needs a change that passes strict validation
+- run: update-pr's rerun stops when its own earlier rebase dropped a commit (a squash-merged lower branch, or a change main already holds) | widen the recognition, or stop | stop | the spec asks that every remote commit has a counterpart, and a stop loses nothing

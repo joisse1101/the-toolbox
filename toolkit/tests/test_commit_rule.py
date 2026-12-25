@@ -115,3 +115,9 @@ def test_archive_guidance_run_mode_only_answers_and_syncs():
     assert "ends with the word run" in archive_block
     assert "answer which change with the name from the argument and sync the delta specs without asking" in archive_block
     assert "leave the question about syncing the specs to the user" in archive_block
+
+
+def test_pushed_history_lets_update_pr_rebase_locally_but_not_push_without_the_word():
+    section = _section(RULE.read_text(encoding="utf-8"), "Pushed history")
+    assert "`/jois-git:update-pr` may rebase the branch of its own PR locally." in section
+    assert "Pushing it still needs the word." in section

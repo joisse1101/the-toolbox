@@ -14,9 +14,9 @@ Each edited command, rule or script with a `metadata.version` gets a version bum
 
 ## 3. Update-pr
 
-- [ ] 3.1 In `update-pr.md`, let step 2 go on when the reflog and range-diff tests of the design both hold, and stop as before otherwise. Present the force-push with its range-diff, and push with `--force-with-lease=<branch>:<old-head>` after the word, before the body. Count a rebase as something to do. Verify: assertions in `test_pr_commands.py` pass
-- [ ] 3.2 Extend `test_pr_branch_sync_git.py` with: own rebase recognised, someone else's commit refused, a commit dropped by a reset refused, and the lease push refused when the remote moved. Verify: the file passes
-- [ ] 3.3 Add the `update-pr` sentence to "Pushed history" in `toolkit/rules/jois-git-commit-hygiene.md`. Leave the Push section as it is. Verify: a new assertion in `test_commit_rule.py` passes, and so does the existing test that the Push section names only `/jois-git:land`
+- [x] 3.1 In `update-pr.md`, let step 2 go on when the reflog and range-diff tests of the design both hold, and stop as before otherwise. Present the force-push with its range-diff, and push with `--force-with-lease=<branch>:<old-head>` after the word, before the body. Count a rebase as something to do. Verify: assertions in `test_pr_commands.py` pass (result: pytest tests/test_pr_commands.py -> exit 0, in a run of four files with 308 passed)
+- [x] 3.2 Extend `test_pr_branch_sync_git.py` with: own rebase recognised, someone else's commit refused, a commit dropped by a reset refused, and the lease push refused when the remote moved. Verify: the file passes (result: pytest tests/test_pr_branch_sync_git.py -> exit 0, same run)
+- [x] 3.3 Add the `update-pr` sentence to "Pushed history" in `toolkit/rules/jois-git-commit-hygiene.md`. Leave the Push section as it is. Verify: a new assertion in `test_commit_rule.py` passes, and so does the existing test that the Push section names only `/jois-git:land` (result: pytest tests/test_commit_rule.py -> exit 0, same run)
 
 ## 4. Records after a rebase
 

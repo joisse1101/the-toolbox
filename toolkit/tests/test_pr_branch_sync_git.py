@@ -12,6 +12,7 @@ import pytest
 
 from test_write_pr_stack_git import (
     DEFAULT,
+    PAIR_LINE,
     base_template,
     branch_with_commit,
     commit_file,
@@ -167,3 +168,93 @@ def test_a_branch_whose_changes_the_default_already_holds_is_emptied_by_the_reba
     git(behind, "rebase", "--onto", UPSTREAM, old_base_of(behind), "feat/a")
 
     assert git(behind, "rev-list", "--count", f"{UPSTREAM}..HEAD") == "0"
+
+
+# update-pr recognising its own rebase of an open PR's branch
+
+
+@pytest.fixture(scope="module")
+def published_template(behind_template, tmp_path_factory):
+    """feat/a holds two commits that are on the remote, and the default branch has moved."""
+    root = tmp_path_factory.mktemp("published")
+    repo = copy_of(behind_template, root)
+    commit_file(repo, "second.txt", "second\n", "feat: second")
+    git(repo, "push", "origin", "feat/a")
+    return root
+
+
+@pytest.fixture
+def published(published_template, tmp_path):
+    return copy_of(published_template, tmp_path)
+
+
+def rebase_onto_default(repo: Path) -> None:
+    git(repo, "rebase", "--onto", UPSTREAM, old_base_of(repo), "feat/a")
+
+
+def stood_at(repo: Path, tip: str) -> bool:
+    return tip in git(repo, "reflog", "show", "--format=%H", "feat/a").splitlines()
+
+
+def lacks_a_remote_commit(repo: Path, old_head: str) -> bool:
+    remote_base = git(repo, "merge-base", UPSTREAM, old_head)
+    local_base = git(repo, "merge-base", UPSTREAM, "HEAD")
+    output = git(repo, "range-diff", f"{remote_base}..{old_head}", f"{local_base}..HEAD")
+    return any(m.group(2) == "<" for m in map(PAIR_LINE.match, output.splitlines()) if m)
+
+
+def push_from_elsewhere(repo: Path) -> str:
+    """A commit on the remote's feat/a that the local branch never held."""
+    git(repo, "switch", "--detach", "origin/feat/a")
+    commit_file(repo, "theirs.txt", "theirs\n", "feat: theirs")
+    git(repo, "push", "origin", "HEAD:refs/heads/feat/a")
+    theirs = git(repo, "rev-parse", "HEAD")
+    git(repo, "switch", "feat/a")
+    return theirs
+
+
+def remote_tip(repo: Path) -> str:
+    return git(repo, "ls-remote", "--heads", "origin", "feat/a").split()[0]
+
+
+def lease_push(old_head: str) -> list[str]:
+    return ["push", f"--force-with-lease=feat/a:{old_head}", "origin", "feat/a"]
+
+
+def test_an_own_rebase_is_recognised_and_the_lease_push_is_accepted(published):
+    old_head = git(published, "rev-parse", "origin/feat/a")
+
+    rebase_onto_default(published)
+
+    assert stood_at(published, old_head)
+    assert not lacks_a_remote_commit(published, old_head)
+    git(published, *lease_push(old_head))
+    assert remote_tip(published) == git(published, "rev-parse", "HEAD")
+
+
+def test_a_commit_that_someone_else_pushed_is_not_recognised(published):
+    theirs = push_from_elsewhere(published)
+
+    rebase_onto_default(published)
+
+    assert not stood_at(published, theirs)
+    assert lacks_a_remote_commit(published, theirs)
+
+
+def test_a_commit_dropped_by_a_reset_is_not_recognised(published):
+    old_head = git(published, "rev-parse", "origin/feat/a")
+
+    git(published, "reset", "--hard", "HEAD~1")
+
+    assert stood_at(published, old_head)
+    assert lacks_a_remote_commit(published, old_head)
+
+
+def test_the_lease_push_is_refused_when_the_remote_moved(published):
+    old_head = git(published, "rev-parse", "origin/feat/a")
+    rebase_onto_default(published)
+    theirs = push_from_elsewhere(published)
+
+    assert git_fails(published, *lease_push(old_head))
+
+    assert remote_tip(published) == theirs

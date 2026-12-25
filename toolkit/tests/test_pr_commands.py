@@ -933,3 +933,41 @@ def test_no_text_offers_a_test_run(name):
 
     for phrase in ["offer to run", "run offer", "offered command", "declining an offer"]:
         assert phrase not in lowered
+
+
+def test_update_pr_goes_on_past_remote_commits_only_for_its_own_rebase():
+    reading = _step("update-pr.md", 2, 3)
+
+    assert "`git rev-parse origin/<branch>`" in reading
+    assert "Go on only when the PR's base branch is the default branch and both of these hold" in reading
+    assert "`git reflog show --format=%H <branch>` lists `<old-head>`" in reading
+    assert "`git range-diff <remote-base>..<old-head> <local-base>..HEAD` shows no `<` pair" in reading
+    assert "`git merge-base origin/<default> <old-head>`" in reading
+    assert "`git merge-base origin/<default> HEAD`" in reading
+    assert "Otherwise say so, name the commits, and stop." in reading
+
+
+def test_update_pr_presents_the_force_push_with_its_range_diff():
+    presenting = _step("update-pr.md", 8, 9)
+    line = next(l for l in presenting.splitlines() if "force-push of a rebased branch" in l)
+
+    assert "`git push --force-with-lease=<branch>:<old-head> origin <branch>`" in line
+    assert "`git range-diff`" in line
+    assert "A rebased branch is something to push." in presenting
+
+
+def test_update_pr_pushes_a_rebased_branch_with_the_noted_lease_before_the_body():
+    applying = _step("update-pr.md", 9, 10)
+    rebased = applying.split("Rebased branch, with no restack:", 1)[1].split("No restack, no rebased branch", 1)[0]
+
+    assert "`git push --force-with-lease=<branch>:<old-head> origin <branch>`" in rebased
+    assert "Run no `git fetch` before it." in rebased
+    assert "force nothing, do not edit the PR and stop" in rebased
+    assert applying.index("Rebased branch, with no restack:") < applying.index("- Body:")
+
+
+def test_update_pr_tests_an_earlier_rebase_that_has_no_result_since():
+    gathering = _step("update-pr.md", 5, 6)
+
+    assert "only a run in this conversation since that rebase counts" in gathering
+    assert "the documented tests run as Missing verification says" in gathering

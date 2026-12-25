@@ -1,7 +1,7 @@
 ---
 metadata:
-  version: "2.2.0"
-  last_updated: "2026-12-23"
+  version: "2.3.0"
+  last_updated: "2026-12-25"
 ---
 # Commit hygiene
 
@@ -28,6 +28,7 @@ Applies when you are about to commit or push.
 - Never amend, rebase or reset a commit that `git branch -r --contains <commit>` lists, because undoing it needs a force-push.
 - Make a new commit instead.
 - A commit that no remote branch holds may be amended.
+- `/jois-git:update-pr` may rebase the branch of its own PR locally. Pushing it still needs the word.
 
 ## Push
 

@@ -34,7 +34,7 @@ Bring the open PR of this branch up to date.
 - Never restack, push or edit the PR before the user types the confirmation word.
   - The one rebase before the word is the local one of the Sync with the default branch section, which pushes nothing.
 - Never use `--force`.
-  - `--force-with-lease=<branch>:<old-head>` is the only force form, and only for the push of a restack that the presentation showed and the user confirmed.
+  - `--force-with-lease=<branch>:<old-head>` is the only force form, and only for the push of a restack or of a rebased branch that the presentation showed and the user confirmed.
 - Never rename the branch.
 - Never delete the old base branch.
 - Never run a command the user has not agreed to.
@@ -229,9 +229,15 @@ The two merge rows are for the user to run. The command never runs them.
    - Note uncommitted changes (`git status --short`). They are not in the PR.
 2. **Read.**
    - Run `git fetch`.
+   - Note `<old-head>` with `git rev-parse origin/<branch>`. It is the lease of any force-push, so never read it again.
    - Then run the "View" call for `<n>` and note its number, title, body, base branch and URL.
    - Run `git log --format="%h %s" HEAD..origin/<branch>`.
-     - If it shows commits the local branch lacks, say so and stop. The user reconciles them.
+     - If it shows commits the local branch lacks, they can be the old commits of a rebase that an earlier run of this command made. Go on only when the PR's base branch is the default branch and both of these hold:
+       - `git reflog show --format=%H <branch>` lists `<old-head>`, so the local branch once stood exactly there.
+       - `git range-diff <remote-base>..<old-head> <local-base>..HEAD` shows no `<` pair, so every remote commit has a counterpart.
+         - `<remote-base>` is `git merge-base origin/<default> <old-head>`.
+         - `<local-base>` is `git merge-base origin/<default> HEAD`.
+     - Otherwise say so, name the commits, and stop. The user reconciles them.
    - Commits to push: `git log --reverse --format="%h %s" origin/<branch>..HEAD`.
 3. **Restack?**
    - It applies only when the PR's base branch is not the default branch. Below, that base branch is `<old-base-branch>`.
@@ -247,9 +253,8 @@ The two merge rows are for the user to run. The command never runs them.
        - GitLab: `glab mr list --author <user> --merged -F json`, fields `iid`, `source_branch`, `target_branch`, `sha`, `squash_commit_sha` and `merge_commit_sha`. The merge commit is `squash_commit_sha`, or `merge_commit_sha` when that is empty. Take `<user>` from `glab auth status`.
      - Read the same fields for the merged PR of `<old-base-branch>`, which another user may have opened.
      - Count a merged request as a landing only when its base branch was `<default>` and no open request has the same head branch name.
-   - Note two commits.
-     - `<old-head>` is `git rev-parse origin/<branch>`, the remote head that the push expects.
-     - `<head-before>` is `git rev-parse HEAD`, where a failed restack puts the branch back. It may hold commits that are not pushed yet.
+   - The push expects the remote head `<old-head>` that step 2 noted.
+   - Note `<head-before>` with `git rev-parse HEAD`, where a failed restack puts the branch back. It may hold commits that are not pushed yet.
    - Apply "Already restacked" of the Old base section to the landing of `<old-base-branch>`.
      - When the branch holds its merge commit, there is no rebase. Only the base changes, plus a plain push when commits are waiting.
    - Otherwise find `<old-base>` by the Old base section, for that same landing. It names a commit, never a branch.
@@ -273,12 +278,15 @@ The two merge rows are for the user to run. The command never runs them.
    - Right after it, run the Sync with the default branch section.
      - It does not apply when step 3's restack applies, or when the PR's base branch is not the default branch.
      - After a rebase, run the `git log` and `git diff --numstat` of this step again, because the commit ids and the size changed.
+   - With no restack, the branch is rebased when `git merge-base --is-ancestor <old-head> HEAD` fails, by this run or by an earlier one. Its push is then a force-push.
+     - Run `git range-diff <remote-base>..<old-head> <local-base>..HEAD`, with both bases found as in step 2, for the presentation.
 5. **Classify, then gather verification.**
    - Decide whether the PR needs no tests, as Needs no tests below says.
    - If it does, skip this step: no test run and no question.
    - Otherwise gather verification as Author Verification says.
      - The order is the slice's `validation.md` and `review.md`, an OpenSpec change's `tasks.md`, runs seen in this conversation, then the documented tests, which run without asking.
      - After a rebase in step 4, the documented tests run whatever the other sources record.
+     - When the rebase is from an earlier run and step 4 rebased nothing, only a run in this conversation since that rebase counts. With none, the documented tests run as Missing verification says, and a recorded result says that it ran before the rebase.
      - A failed run ends the turn here, as Missing verification says.
    - If a question is needed, ask it once, in plain text, and end the turn.
    - Continue from the reply.
@@ -313,7 +321,8 @@ The two merge rows are for the user to run. The command never runs them.
      - With that restack, that a failed base change or push puts the base and the branch back.
      - A base change alone, when the branch is already restacked: the "Change target" call to `<default>`.
      - With either, a note that `/jois-git:land` restacks a stack, one PR after each merge, so the PRs above this one wait for their turn.
-     - With no rebase, the push, if any: the commits a plain `git push` sends.
+     - With no restack, the force-push of a rebased branch: `git push --force-with-lease=<branch>:<old-head> origin <branch>`, with the `git range-diff` output of step 4 that compares the old and new commits.
+     - With no restack and no rebased branch, the push, if any: the commits a plain `git push` sends.
      - Whether the PR needs tests and why, in one line, so the author can reply that it does.
      - The title (old and new, or "unchanged") and the body diff.
      - The size.
@@ -327,6 +336,7 @@ The two merge rows are for the user to run. The command never runs them.
    - Then end the turn and call no tool.
    - "Yes" or "looks good" is not the word.
    - After any change request, present again with a new word.
+   - A rebased branch is something to push.
    - If there is nothing to restack, push or change, say the PR is up to date, give the warning lines of the Unarchived work section and stop.
 9. **Apply** after the word, in this order, stopping at the first failure.
    - Restack:
@@ -340,7 +350,11 @@ The two merge rows are for the user to run. The command never runs them.
      - To put the branch back, run `git switch --detach`, then `git branch -f <branch> <head-before>`, then `git switch <branch>`.
    - Base change alone, when the branch is already restacked:
      - Run the "Change target" call to `<default>`. When it fails, report it and stop.
-   - No rebase and commits to push:
+   - Rebased branch, with no restack:
+     - Run `git push --force-with-lease=<branch>:<old-head> origin <branch>`, with the `<old-head>` that step 2 noted.
+     - Run no `git fetch` before it.
+     - If it is refused, someone pushed in the meantime. Report it, force nothing, do not edit the PR and stop.
+   - No restack, no rebased branch and commits to push:
      - Run a plain `git push`.
      - If it is rejected, report it and stop. Never force.
    - Body:
@@ -353,7 +367,8 @@ The two merge rows are for the user to run. The command never runs them.
 10. **Summarize.**
     - Give the PR number, URL and base.
     - Say what ran (restack, push, body, title) and what did not and why.
-    - The branch is unchanged and you stay on it.
+    - You stay on the branch.
+    - For a rebased branch, name `<old-head>`, the tip the remote held before the force-push, or still holds when the push did not happen. `git switch --detach`, then `git branch -f <branch> <old-head>`, then `git switch <branch>` puts the local branch back to it.
     - Give the merge command for the user to run, and run none.
       - Use "Merge, branch deleted" (`gh pr merge <n> -s -d`, or on GitLab `glab mr merge <n> --squash --remove-source-branch`).
       - Use "Merge, branch kept" (`gh pr merge <n> -s`, or on GitLab `glab mr merge <n> --squash`) without the branch-deleting option when another PR is based on this branch, because deleting its branch closes that PR.
