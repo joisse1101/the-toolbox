@@ -6,9 +6,9 @@
 
 ## 2. Callers
 
-- [ ] 2.1 In `toolkit/commands/jois-git/write-issue.md`, say in the export step that a `note:` line does not stop the export, reword the exit code 3 text to "the page misses something it needs or points at claude.ai", and have step 7 list the notes and say they stay in the zip. Set `version` to 1.5.3 with today's `last_updated`. Update `toolkit/tests/test_write_issue_command.py`: the version test, and one assert each for the note rule and the listing. Verify: `python -m pytest toolkit/tests/test_write_issue_command.py` passes with the project's `.venv`.
-- [ ] 2.2 In `toolkit/skills/jois-story-plan/SKILL.md`, "Save the design copies", say that a copy with only `note:` lines is clean, is committed, and has its notes named in the reply. Set `version` to 2.2.1 with today's `last_updated`. Add an assert to `toolkit/tests/story/plan-skill.test.mjs`. Verify: `node --test toolkit/tests/story/plan-skill.test.mjs` passes.
-- [ ] 2.3 Docs task: modified wiki/contributing/toolkit/Command-Details.md, modified wiki/user-guide/viewer/Story-Skills.md. Explain leftovers and notes in the paragraphs on the scan and on the design copies. Verify: `python scripts/check_docs.py` passes.
+- [x] 2.1 In `toolkit/commands/jois-git/write-issue.md`, say in the export step that a `note:` line does not stop the export, reword the exit code 3 text to "the page misses something it needs or points at claude.ai", and have step 7 list the notes and say they stay in the zip. Set `version` to 1.5.3 with today's `last_updated`. Update `toolkit/tests/test_write_issue_command.py`: the version test, and one assert each for the note rule and the listing. Verify: `python -m pytest toolkit/tests/test_write_issue_command.py` passes with the project's `.venv`.
+- [x] 2.2 In `toolkit/skills/jois-story-plan/SKILL.md`, "Save the design copies", say that a copy with only `note:` lines is clean, is committed, and has its notes named in the reply. Set `version` to 2.2.1 with today's `last_updated`. Add an assert to `toolkit/tests/story/plan-skill.test.mjs`. Verify: `node --test toolkit/tests/story/plan-skill.test.mjs` passes.
+- [x] 2.3 Docs task: modified wiki/contributing/toolkit/Command-Details.md, modified wiki/user-guide/viewer/Story-Skills.md. Explain leftovers and notes in the paragraphs on the scan and on the design copies. Verify: `python scripts/check_docs.py` passes.
 
 ## 3. Final check
 
