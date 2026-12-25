@@ -136,7 +136,7 @@ Claude SHALL commit a finished concern without asking for a confirmation word on
 - **THEN** it SHALL commit them on `feat/<name>` with a subject that starts with `wip`, and SHALL NOT push
 
 ### Requirement: Commits never rewrite pushed history
-Claude SHALL NOT amend, rebase, reset or otherwise rewrite a commit that a remote branch already holds, because undoing it would need a force-push. A commit that no remote branch holds MAY be rewritten.
+Claude SHALL NOT amend, rebase, reset or otherwise rewrite a commit that a remote branch already holds, because undoing it would need a force-push. A commit that no remote branch holds MAY be rewritten. The rule SHALL say that `/jois-git:update-pr` MAY rebase the branch of its own PR locally, and that the push of it still needs the user's confirmation word.
 
 #### Scenario: Amend a local commit
 - **WHEN** the last commit is on no remote branch and Claude wants to correct its message
@@ -145,6 +145,10 @@ Claude SHALL NOT amend, rebase, reset or otherwise rewrite a commit that a remot
 #### Scenario: Amend a pushed commit
 - **WHEN** `git branch -r --contains <commit>` lists a branch
 - **THEN** Claude SHALL NOT amend or rebase that commit, and SHALL make a new commit instead
+
+#### Scenario: Update-pr rebases an open PR
+- **WHEN** `/jois-git:update-pr` finds that the default branch moved
+- **THEN** it MAY rebase the PR's branch locally, and SHALL push it only after the word
 
 ### Requirement: Opsx commands commit through the commit rule
 The `opsx:apply` and `opsx:archive` commands SHALL define "ready to commit" as one concern being complete under the jois-git-commit-hygiene rule. `opsx:apply` SHALL commit after each concern rather than after the whole task list, and SHALL split a stage that violates the rule before committing it. Both commands SHALL commit without a confirmation word, as the rule and the guidance that `/jois-init:opsx` writes say, and SHALL never push.

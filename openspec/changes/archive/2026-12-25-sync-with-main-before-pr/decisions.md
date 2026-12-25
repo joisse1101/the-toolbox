@@ -10,3 +10,5 @@
 - run: update-pr's rerun stops when its own earlier rebase dropped a commit (a squash-merged lower branch, or a change main already holds) | widen the recognition, or stop | stop | the spec asks that every remote commit has a counterpart, and a stop loses nothing
 - apply: what happens to a stack's top branch that cannot be checked out (another worktree has it, or files are edited) | stop, or run nothing and ask | run nothing and ask what the user ran | a switch would fail or carry the edits along
 - apply: what happens to a test run that outlasts the shell timeout | count it as timed out, or wait for it in the background | wait | this project's own suite took 20 minutes, so the automatic run would otherwise give no result here
+- archive: which change to archive | the active changes | sync-with-main-before-pr | the run named it
+- archive: sync the delta specs into the main specs | sync, or archive without syncing | sync | run mode answers yes
