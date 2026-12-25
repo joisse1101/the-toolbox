@@ -20,8 +20,8 @@ Each edited command, rule or script with a `metadata.version` gets a version bum
 
 ## 4. Records after a rebase
 
-- [ ] 4.1 Add the copy rule of the design to "Sources of a bullet" in both PR commands, with the wording that the validation ran before the rebase, and to the currency rule in `toolkit/commands/jois-code/run.md` (add `git range-diff` and `git rev-list` to its `allowed-tools`). Add the stops for a conflict, uncommitted changes and a failed test run to the Stops of `run.md`. Verify: assertions in `test_pr_commands.py` and `test_run_command.py` pass, and `test_current_commit_rule.py` still passes
-- [ ] 4.2 Extend `test_pr_branch_sync_git.py` with: record matched after a rebase, amended commit refused, two matching commits refused, and a record above a squash-merged lower branch matched. Verify: the file passes
+- [x] 4.1 Add the copy rule of the design to "Sources of a bullet" in both PR commands, with the wording that the validation ran before the rebase, and to the currency rule in `toolkit/commands/jois-code/run.md` (add `git range-diff` and `git rev-list` to its `allowed-tools`). Add the stops for a conflict, uncommitted changes and a failed test run to the Stops of `run.md`. Verify: assertions in `test_pr_commands.py` and `test_run_command.py` pass, and `test_current_commit_rule.py` still passes (result: pytest on the PR, run, currency, check and sync test files -> exit 0, 410 passed; check_toolkit.py -> exit 0)
+- [x] 4.2 Extend `test_pr_branch_sync_git.py` with: record matched after a rebase, amended commit refused, two matching commits refused, and a record above a squash-merged lower branch matched. Verify: the file passes (result: pytest tests/test_pr_branch_sync_git.py -> exit 0, same run)
 
 ## 5. Stack mode
 

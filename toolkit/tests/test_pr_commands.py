@@ -971,3 +971,30 @@ def test_update_pr_tests_an_earlier_rebase_that_has_no_result_since():
 
     assert "only a run in this conversation since that rebase counts" in gathering
     assert "the documented tests run as Missing verification says" in gathering
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_a_rewritten_commit_is_matched_to_an_unchanged_copy(name):
+    sources = _sources_section(name)
+
+    for rule in [
+        "When the first command fails, look for the commit's copy",
+        '`git log -1 --format="%ae|%at|%s" <commit>`',
+        '`git log --format="%H|%ae|%at|%s" origin/<base>..HEAD`',
+        "With none or several, there is no copy.",
+        "`git range-diff <commit>~<n>..<commit> <copy>~<n>..<copy>`",
+        "the output has `<n>` pairs and every one is `=`",
+        "A copy takes the place of the recorded commit in both checks",
+        "names the recorded commit and says that the validation ran before the rebase",
+        "the record is out of date because the rebase changed the lines around it",
+        "bullets go to the group that holds that commit, or its copy",
+    ]:
+        assert rule in sources
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_unarchived_work_counts_a_copy_but_compares_the_recorded_commits(name):
+    section = _unarchived_section(name)
+
+    assert "A commit's copy counts too" in section
+    assert "Compare the recorded commits as written, never their copies." in section

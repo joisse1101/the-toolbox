@@ -51,9 +51,9 @@ For OpenSpec changes:
 
 For story slices:
 
-- Find the slices of the branch as the Sources of a bullet section says, by a result file whose commit is on this branch.
+- Find the slices of the branch as the Sources of a bullet section says, by a result file whose commit is on this branch. A commit's copy counts too, as that section says.
 - A slice is unarchived when it has no `ARCHIVED.md`.
-- A slice is also unarchived when the tested or reviewed commit that its `ARCHIVED.md` records differs from the one in its `validation.md` or `review.md`.
+- A slice is also unarchived when the tested or reviewed commit that its `ARCHIVED.md` records differs from the one in its `validation.md` or `review.md`. Compare the recorded commits as written, never their copies.
 - A `review.md` that says `Review: not run` is not compared.
 
 Then read the `tasks.md` of each unarchived change and slice:
@@ -413,7 +413,7 @@ The shared sections (Unarchived work, PR body template, Author Verification) are
 - Read a file with `git show <tip>:<path>`, never from the checked-out files.
 - Give `git show` the commit id, because Git Bash on Windows rewrites `feat/a:.plans/x` as a file path and the call fails.
 - A slice or change belongs to a PR when `git diff --name-only <base ref>...<branch>` touches its folder, in `slices/<slice>/` or in `slices/archived/<slice>/`, so a commit that only moves a slice counts. A PR lists no slice or change that only its base holds.
-- A slice folder that git ignores as a whole is never touched by a diff. Such a slice belongs to the PR whose `<base ref>..<branch>` holds the commit its result file records.
+- A slice folder that git ignores as a whole is never touched by a diff. Such a slice belongs to the PR whose `<base ref>..<branch>` holds the commit its result file records. A copy of that commit counts too.
 - A result file that git ignores is read from the worktree that has the branch checked out, when there is one (`git worktree list --porcelain`).
 - A `chat` run counts only for the branch that was checked out when it ran.
 - Run missing tests only for the branch checked out here. For any other branch, ask what the user ran.
@@ -733,8 +733,25 @@ Find the slices of the branch:
 - Also glob `**/slices/**/ARCHIVED.md` for a slice whose folder holds none of those three files.
 - Read the header of each file: `Tested commit:` in a validation file, `Reviewed commit:` in `review.md`.
 - Keep a file when its commit is on this branch: `git merge-base --is-ancestor <commit> HEAD` succeeds and `git merge-base --is-ancestor <commit> origin/<base>` fails.
+  - When the first command fails, look for the commit's copy, as A rewritten commit says below.
 - If two folders name the same slice (for example a copy under `.trees/`, or folders in both places), keep only the one whose commit is on this branch. If both are, list them and ask which one in the step 5 question.
-- The slice's bullets go to the group that holds that commit.
+- The slice's bullets go to the group that holds that commit, or its copy.
+
+#### A rewritten commit
+
+When `git merge-base --is-ancestor <commit> HEAD` fails for a `Tested commit` or a `Reviewed commit`, a rebase may have rewritten it. Look for its copy:
+
+1. Read the commit's author line with `git log -1 --format="%ae|%at|%s" <commit>`. When the commit is not in the local repository, there is no copy.
+2. Run `git log --format="%H|%ae|%at|%s" origin/<base>..HEAD`. Exactly one line must have the same author email, author date and subject. Its commit is `<copy>`. With none or several, there is no copy.
+3. Let `<n>` be the number that `git rev-list --count origin/<base>..<copy>` prints. Run `git range-diff <commit>~<n>..<commit> <copy>~<n>..<copy>`.
+4. The copy counts only when the output has `<n>` pairs and every one is `=`.
+
+Read the result this way:
+
+- A copy takes the place of the recorded commit in both checks: on this branch, and current.
+- A bullet from a file read through a copy names the recorded commit and says that the validation ran before the rebase. For `review.md`, it says that the review ran before the rebase.
+- When step 4 refuses the copy, tell the user that the record is out of date because the rebase changed the lines around it, or the commit was amended. Name the commit and write no bullet from the file.
+- With no copy, the commit is not on this branch.
 
 A file is current when its commit equals `git rev-parse HEAD`, or when `git diff --name-only <commit> HEAD` lists only paths under `wiki/` or the slice's own `ARCHIVED.md`, `source.json` and `tasks.md`, deletions of the slice's own working files and `designs/` copies, as `git diff --name-only --diff-filter=D <commit> HEAD` lists them, or the root `CLAUDE.md` (a `CLAUDE.md` in a subfolder is a change), because none of these changes the code; the slice's own files are those in `slices/<slice>/` and in `slices/archived/<slice>/`, and a file that only moved between the two counts too, such as the user's own `notes.md`. An edit to a `designs/` copy or to a working file other than `tasks.md` is a change. Otherwise tell the user the file is out of date, name the first path outside them that changed since, and write no bullet from it.
 

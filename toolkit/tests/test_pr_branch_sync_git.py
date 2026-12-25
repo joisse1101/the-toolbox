@@ -258,3 +258,58 @@ def test_the_lease_push_is_refused_when_the_remote_moved(published):
     assert git_fails(published, *lease_push(old_head))
 
     assert remote_tip(published) == theirs
+
+
+# matching a recorded commit to its copy after a rebase
+
+
+def copy_of_record(repo: Path, commit: str) -> str | None:
+    """The one commit of the branch with the record's author line, when the commits up to it are unchanged."""
+    record = git(repo, "log", "-1", "--format=%ae|%at|%s", commit)
+    lines = git(repo, "log", "--format=%H|%ae|%at|%s", f"{UPSTREAM}..HEAD").splitlines()
+    matches = [line.split("|", 1)[0] for line in lines if line.split("|", 1)[1] == record]
+    if len(matches) != 1:
+        return None
+    copy = matches[0]
+    count = int(git(repo, "rev-list", "--count", f"{UPSTREAM}..{copy}"))
+    output = git(repo, "range-diff", f"{commit}~{count}..{commit}", f"{copy}~{count}..{copy}")
+    statuses = [m.group(2) for m in map(PAIR_LINE.match, output.splitlines()) if m]
+    return copy if statuses == ["="] * count else None
+
+
+def test_a_record_is_matched_to_its_copy_after_a_rebase(behind):
+    record = head_of(behind, "feat/a")
+    commit_file(behind, "notes.txt", "later\n", "docs: notes")
+
+    rebase_onto_default(behind)
+
+    assert not is_ancestor(behind, record, "HEAD")
+    assert copy_of_record(behind, record) == git(behind, "rev-parse", "HEAD~1")
+
+
+def test_an_amended_commit_is_not_a_copy(behind):
+    record = head_of(behind, "feat/a")
+
+    (behind / "feat-a.txt").write_text("other code\n", encoding="utf-8")
+    git(behind, "commit", "-a", "--amend", "--no-edit")
+
+    assert copy_of_record(behind, record) is None
+
+
+def test_two_commits_with_the_same_author_line_give_no_copy(behind):
+    record = head_of(behind, "feat/a")
+    rebase_onto_default(behind)
+
+    git(behind, "commit", "--allow-empty", "-C", record)
+
+    assert copy_of_record(behind, record) is None
+
+
+def test_a_record_above_a_squash_merged_lower_branch_is_matched(merged):
+    head_a = head_of(merged, "feat/a")
+    record = head_of(merged, "feat/b")
+    git(merged, "switch", "feat/b")
+
+    git(merged, "rebase", "--onto", UPSTREAM, head_a, "feat/b")
+
+    assert copy_of_record(merged, record) == git(merged, "rev-parse", "HEAD")

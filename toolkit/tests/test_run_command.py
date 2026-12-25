@@ -1,6 +1,8 @@
 import re
 from pathlib import Path
 
+import pytest
+
 import check_toolkit
 
 TOOLKIT = Path(__file__).resolve().parents[1]
@@ -28,6 +30,8 @@ ALLOWED_TOOLS = [
     "Bash(git add:*)",
     "Bash(git commit:*)",
     "Bash(git merge-base:*)",
+    "Bash(git range-diff:*)",
+    "Bash(git rev-list:*)",
     "Bash(git ls-tree:*)",
     "Bash(git worktree list:*)",
     "Bash(openspec validate:*)",
@@ -817,3 +821,27 @@ def test_changes_form_pushes_nothing_and_opens_no_pr():
     assert "The run pushes nothing and opens no PR" in _changes_part("The summary")
     for tool in _allowed_tools():
         assert "push" not in tool
+
+
+# Rebase in the PR stage
+
+
+@pytest.mark.parametrize("reason", ["a rebase conflict", "uncommitted changes that block its rebase", "a failed test run"])
+def test_a_pr_stage_that_cannot_sync_the_branch_stops_without_a_fix_round(reason):
+    line = next(line for line in _section("Stops").splitlines() if reason in line)
+
+    assert line.startswith("- write-pr or update-pr stops on")
+    assert "start no fix round" in line
+
+
+def test_a_record_stays_current_through_a_copy_after_a_rebase():
+    loop = _section("The loop")
+
+    for rule in [
+        "`origin/main`, or `origin/master` when there is no `main`",
+        '`git log --format="%H|%ae|%at|%s" <base>..HEAD`',
+        "`git range-diff <commit>~<n>..<commit> <copy>~<n>..<copy>`",
+        "the output has `<n>` pairs and every one is `=`",
+        "A copy takes the place of `<commit>` in the rule above. With no copy, the commit is not current.",
+    ]:
+        assert rule in loop
