@@ -1,6 +1,6 @@
 # Task Recipes
 
-This page gives the items to run, in order, for seven jobs: starting a repo, doing an OpenSpec change, building a feature from user stories, committing and opening a pull request, writing an issue, taking minutes and setting up the docs. Each recipe names the commands exactly as you type them. What each item does is in the [Toolkit Guide](Toolkit-Guide.md), and how to install them is in [Install](Install.md).
+This page gives the items to run, in order, for eight jobs: starting a repo, doing an OpenSpec change, building a feature from user stories, planning several things at once, committing and opening a pull request, writing an issue, taking minutes and setting up the docs. Each recipe names the commands exactly as you type them. What each item does is in the [Toolkit Guide](Toolkit-Guide.md), and how to install them is in [Install](Install.md).
 
 An OpenSpec change is a folder `openspec/changes/<name>/` that holds a proposal, specs, a design and a `tasks.md` task list. It is how this repo plans work before it writes code.
 
@@ -103,6 +103,15 @@ This takes you from planned slices to a cleared stack of pull requests.
 For a blocked slice, run step 4 again. It asks the question that blocked it and goes on from the `wip` commit.
 
 `/jois-code:apply` needs the agent `task-applier` installed and stops without it. It commits each finished group without testing, reviews the slice with `/jois-code:review` and fixes its findings, and then runs the tests once, as the task in the last group. That task needs `test-runner`: without it the command names the missing agent and stops before the last group. If the session ends, run the command again: it resumes from the tasks not yet ticked. It never pushes.
+
+## Plan several things at once from one main session
+
+Use this when you have several pieces of planning or design work and want one session to keep the overview. It needs the skill `jois-session-orchestrate` installed (see [Install](Install.md)).
+
+1. Run `/jois-session-orchestrate <tasks>`, with the tasks as a list or a plain sentence. The main session starts a sub-session (a second Claude session that you answer in) for each task that can start. In a terminal it prints a brief to paste into a new session for each one instead.
+2. Answer the questions in the sub-sessions.
+3. Ask the main session what is next. It checks the finished work and recommends one next step.
+4. Clear the main session whenever you like, then run `/jois-session-orchestrate` without tasks. It reads the mission file, checks it against the real state and carries on.
 
 ## Commit and open a pull request
 
