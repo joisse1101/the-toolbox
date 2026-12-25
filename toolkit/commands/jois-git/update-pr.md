@@ -38,7 +38,7 @@ Bring the open PR of this branch up to date.
 - Never rename the branch.
 - Never delete the old base branch.
 - Never run a command the user has not agreed to.
-  - The git commands of the Sync with the default branch section need no agreement.
+  - The git commands of the Sync with the default branch section need no agreement, and neither do the documented tests and install of Missing verification.
 - Never edit code to make a run pass.
 - Never put a PR body inline in a shell command. Pass it from a file (step 8).
 
@@ -275,9 +275,11 @@ The two merge rows are for the user to run. The command never runs them.
      - After a rebase, run the `git log` and `git diff --numstat` of this step again, because the commit ids and the size changed.
 5. **Classify, then gather verification.**
    - Decide whether the PR needs no tests, as Needs no tests below says.
-   - If it does, skip this step: no run offer and no question.
+   - If it does, skip this step: no test run and no question.
    - Otherwise gather verification as Author Verification says.
-     - The order is the slice's `validation.md` and `review.md`, an OpenSpec change's `tasks.md`, runs seen in this conversation, then the offer to run missing tests.
+     - The order is the slice's `validation.md` and `review.md`, an OpenSpec change's `tasks.md`, runs seen in this conversation, then the documented tests, which run without asking.
+     - After a rebase in step 4, the documented tests run whatever the other sources record.
+     - A failed run ends the turn here, as Missing verification says.
    - If a question is needed, ask it once, in plain text, and end the turn.
    - Continue from the reply.
 6. **Compose** the new body from the PR body template, as the sections below say, from the commits in step 4.
@@ -508,6 +510,7 @@ Fill every section below, then delete the `<!-- -->` comments before opening the
   - Tick when the group adds or changes a test file.
   - List those files and the test names under the box.
   - The user has said to assume the tests were run.
+  - Leave it unticked when a test run of this command for the group did not pass.
 - **Author Verification:**
   - Bullets come from the slice's `validation.md` and `review.md`, the matching OpenSpec `tasks.md`, runs seen in this conversation and, where none has any, the user's answer.
   - The Author Verification section says how.
@@ -528,7 +531,7 @@ Fill every section below, then delete the `<!-- -->` comments before opening the
 How to fill the two testing subsections of the template.
 
 - Sources are read, not guessed.
-- Only the runs the user agrees to are executed (Missing verification).
+- The only commands run for it are the documented tests and their install (Missing verification).
 
 ### Needs no tests
 
@@ -549,7 +552,7 @@ Judge from the diff, never from a list of paths.
 Such a group has none of these:
 
 - Verification gathered.
-- A run offer.
+- A test run.
 - A question.
 - Any of the three testing headings in its body.
 
@@ -610,6 +613,7 @@ Then read this conversation for **runs**.
   - State only the outcome and counts the output shows.
   - Infer nothing from the command alone.
   - The latest run of a command is the one that counts.
+  - If the branch was rebased after the run, tell the user the run is out of date and write no bullet for it.
   - If it failed, tell the user it failed and write no passing bullet.
   - If an Edit or Write in the conversation touched a file in the group's diff after the run, tell the user the run is out of date and write no bullet for it.
   - A summarized history, or a session with no runs, contributes nothing.
@@ -628,31 +632,59 @@ Rules for every bullet:
 A group has none when no source above gives a bullet with a result.
 
 - That means no current `validation.md` or `review.md` of a slice on this branch, no OpenSpec task with a recorded result, and no usable run.
-- A group that needs no tests is never one of them.
+- A group that needs no tests is never one of them, and gets no test run.
 
-For these groups:
+The documented tests run for a group that has none, without asking. After a rebase by the Sync with the default branch section they run for every group that needs tests, whatever any source recorded.
 
-1. **Offer to run.**
-   - Pick, per group, a command a repository document states.
-     - The documents are `CLAUDE.md`, the README, `package.json` scripts and a testing page.
-   - It is for a directory the group's diff changes.
-   - Copy it as written with no added flags.
-   - Every script and path in it must exist in the checkout. Drop it if one does not.
-   - Do not invent a command.
-2. **Ask once, for all groups, in plain text, then end the turn.**
-   - Name each offered command and the directory it runs in.
-   - Say it runs on the checked-out branch tip, including uncommitted changes.
-   - For a group with no documented command, ask what they ran and saw instead.
-   - Say that declining an offer means telling you what they ran, or that none was run.
-   - Run nothing before the reply.
-3. **After the reply**, run only the commands the user agreed to, each through the normal permission prompt.
-   - A passing run becomes a `chat` bullet with the command and the counts its output shows.
-   - Report a failing, unreadable or timed-out run to the user.
-     - Write no passing bullet.
-     - Make no attempt to fix it.
-     - The PR is not blocked.
-   - Turn any user-stated results into bullets with source `user`, and add nothing the reply did not say.
-   - If the user ran nothing, write `- None recorded.` and leave Manual unticked.
+- An earlier run in the conversation is then out of date. Tell the user, and write no bullet from it.
+- A bullet from a `tasks.md` result or a slice's result file that was recorded before the rebase says that it ran before the rebase.
+
+#### Picking the commands
+
+- Pick, for each directory the group's diff changes, the test command a repository document states.
+  - The documents are `CLAUDE.md`, the README, `package.json` scripts and a testing page.
+- Copy it as written with no added flags.
+- Every script and path in it must exist in the checkout. Drop it if one does not.
+- Do not invent a command. Run nothing for a directory with no documented command.
+
+#### Installing dependencies
+
+Install before the tests when either of these holds:
+
+- The branch was rebased and `git diff --name-only <old tip>...origin/<default>` lists a lock file or requirements file of a tested directory.
+- The dependencies of a tested directory are missing.
+
+Use the project's documented install, inside the project folder only. Never install anything global.
+
+#### Running the commands
+
+- Run them before any PR is presented, each through the normal permission prompt.
+- They run on the checked-out branch tip, including uncommitted changes. Say so in the presentation.
+- Give each the longest timeout the shell tool allows.
+- Start commands for different directories side by side only when neither writes files the other reads.
+
+#### Reading the results
+
+- A passing run becomes a `chat` bullet with the command and the counts its output shows.
+- A timed-out or unreadable run does not block the PR.
+  - Tell the user, show it as a warning and write no passing bullet.
+- A failed run or install stops the command before the confirmation word.
+  - Show the failing output.
+  - Present no PR, name no confirmation word and end the turn.
+  - Change no code.
+  - When the branch was rebased, name `<old tip>` and how to put the branch back: `git switch --detach`, then `git branch -f <branch> <old tip>`, then `git switch <branch>`.
+- Go on after a failure only when the user says so.
+  - Do not run the failed command again, unless the user asks for it.
+  - Present the PR with the failure as a warning and no passing bullet for that command.
+
+#### Asking what the user ran
+
+After the runs, ask once, in plain text, then end the turn. Ask what the user ran and saw for all of these together:
+
+- Every group that needs tests and still has no bullet with a result. After a rebase, a result from before it does not count.
+- Every changed directory that needs tests, has no documented command and is covered by no source.
+
+Turn the answer into bullets with source `user`, and add nothing the reply did not say. If the user ran nothing, write `- None recorded.` and leave Manual unticked.
 
 ### How to Test This PR
 

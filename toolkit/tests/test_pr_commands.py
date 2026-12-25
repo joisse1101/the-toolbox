@@ -858,3 +858,78 @@ def test_update_pr_allows_the_git_commands_of_its_own_rebase():
 
     assert "git reflog show:*" in allowed
     assert "git range-diff:*" in allowed
+
+
+def _missing_section(name):
+    return _text(name).split("\n### Missing verification\n", 1)[1].split("\n### How to Test This PR\n", 1)[0]
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_missing_tests_run_without_asking_and_always_after_a_rebase(name):
+    section = _missing_section(name)
+
+    for rule in [
+        "The documented tests run for a group that has none, without asking.",
+        "they run for every group that needs tests, whatever any source recorded",
+        "An earlier run in the conversation is then out of date.",
+        "says that it ran before the rebase",
+        "gets no test run",
+        "Copy it as written with no added flags.",
+        "Give each the longest timeout the shell tool allows.",
+        "only when neither writes files the other reads",
+    ]:
+        assert rule in section
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_changed_or_missing_dependencies_are_installed_inside_the_project(name):
+    section = _missing_section(name)
+
+    assert "`git diff --name-only <old tip>...origin/<default>` lists a lock file or requirements file" in section
+    assert "The dependencies of a tested directory are missing." in section
+    assert "inside the project folder only. Never install anything global." in section
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_a_failed_run_stops_before_the_word_until_the_user_says_go_on(name):
+    section = _missing_section(name)
+
+    for rule in [
+        "A failed run or install stops the command before the confirmation word.",
+        "Present no PR, name no confirmation word and end the turn.",
+        "Change no code.",
+        "When the branch was rebased, name `<old tip>` and how to put the branch back",
+        "Go on after a failure only when the user says so.",
+        "Do not run the failed command again, unless the user asks for it.",
+        "A timed-out or unreadable run does not block the PR.",
+    ]:
+        assert rule in section
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_a_group_left_without_a_result_is_asked_about_once(name):
+    section = _missing_section(name)
+
+    assert "After the runs, ask once, in plain text" in section
+    assert "Every group that needs tests and still has no bullet with a result." in section
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_a_run_from_before_a_rebase_gives_no_bullet(name):
+    assert "If the branch was rebased after the run, tell the user the run is out of date" in _sources_section(name)
+
+
+@pytest.mark.parametrize("name,step", [("write-pr.md", 5), ("update-pr.md", 5)])
+def test_each_command_runs_the_documented_tests_in_step_five(name, step):
+    gathering = _step(name, step, step + 1)
+
+    assert "then the documented tests, which run without asking" in gathering
+    assert "the documented tests run whatever the other sources record" in gathering
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_no_text_offers_a_test_run(name):
+    lowered = _text(name).lower()
+
+    for phrase in ["offer to run", "run offer", "offered command", "declining an offer"]:
+        assert phrase not in lowered

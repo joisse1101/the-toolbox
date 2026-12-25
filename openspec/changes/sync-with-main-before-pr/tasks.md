@@ -10,7 +10,7 @@ Each edited command, rule or script with a `metadata.version` gets a version bum
 
 ## 2. Tests without an offer
 
-- [ ] 2.1 Rewrite "Missing verification" in the shared Author Verification section: run the documented commands without asking, always after a rebase, reinstall changed dependencies inside the project, stop before the word on a failure with the old tip and the way back, go on only when the user says so. Say that a rebase makes earlier runs out of date. Fix step 5 of both commands and every "offer to run" that is left. Verify: assertions in `test_pr_commands.py` pass, and a search for "offer" in both files finds only the archive question and stack mode's choice
+- [x] 2.1 Rewrite "Missing verification" in the shared Author Verification section: run the documented commands without asking, always after a rebase, reinstall changed dependencies inside the project, stop before the word on a failure with the old tip and the way back, go on only when the user says so. Say that a rebase makes earlier runs out of date. Fix step 5 of both commands and every "offer to run" that is left. Verify: assertions in `test_pr_commands.py` pass, and a search for "offer" in both files finds only the archive question and stack mode's choice (result: pytest tests/test_pr_commands.py tests/test_check_toolkit.py -> exit 0, 277 passed; no text offers a test run)
 
 ## 3. Update-pr
 
