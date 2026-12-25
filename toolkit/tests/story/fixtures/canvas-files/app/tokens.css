@@ -1,0 +1,2 @@
+:root{--mock-ink:#111}
+a[href="/mock"]{color:var(--mock-ink)}
