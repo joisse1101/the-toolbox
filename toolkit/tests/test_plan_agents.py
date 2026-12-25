@@ -11,7 +11,8 @@ AGENTS = TOOLKIT / "agents"
 MODEL_RECORD = TOOLKIT / "benchmark" / "model-choices.md"
 
 NAMES = ["slice-reader", "slice-drafter", "slice-verifier"]
-VERSIONS = {"slice-reader": "1.1.0", "slice-drafter": "1.1.0", "slice-verifier": "1.0.0"}
+VERSIONS = {"slice-reader": "1.2.0", "slice-drafter": "1.1.0", "slice-verifier": "1.0.0"}
+UPDATED = {"slice-reader": "2026-12-25", "slice-drafter": "2026-12-23", "slice-verifier": "2026-12-23"}
 WRITING_AGENTS = ["slice-reader", "slice-drafter"]
 TOOLS = {
     "slice-reader": [
@@ -111,7 +112,7 @@ def test_agent_frontmatter(name):
     assert _value(name, "name") == name
     assert _value(name, "model") == "sonnet"
     assert _value(name, "version") == VERSIONS[name]
-    assert _value(name, "last_updated") == "2026-12-23"
+    assert _value(name, "last_updated") == UPDATED[name]
     assert _value(name, "maxTurns") == MAX_TURNS[name]
 
 
@@ -180,6 +181,12 @@ def test_reader_keeps_artboards_and_loads_deferred_tools():
     assert "without the `<untrusted-document-...>` wrapper tag" in text
     assert "`select:mcp__claude-artifacts__list_files,mcp__claude-artifacts__read_file`" in text
     assert "list every board you need as unread" in text
+
+
+def test_reader_keeps_the_stylesheets_of_two_canvases_apart():
+    text = _text("slice-reader")
+    assert "With more than one canvas in the scope, save the stylesheet of each canvas as `.scratch/artifacts/bundle.<canvas>.css`" in text
+    assert "for an old full link `canvas-<n>`, its place in the checker's `canvases:` section" in text
 
 
 def test_reader_report_parts():

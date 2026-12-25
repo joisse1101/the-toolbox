@@ -1,0 +1,5 @@
+- take-it-away: How are the files of two canvases kept apart? | a subfolder per canvas, a content hash in the name, the canvas name in the file name | the canvas name in the file name | the slice scripts read only the top level of designs/, and a hash would leave old files behind
+- take-it-away: Is the canvas name always used? | always, only with more than one canvas | only with more than one canvas | most slices have one canvas, and their files and the agents' texts stay as they are
+- take-it-away: Does this change depend on refetch-canvas-files? | none, depends | depends | both change the same capability and the same steps of the plan skill
+- run: The reading rules of the plan skill are a generated copy, so the edit also needs their source in viewer/shared/. Edit it here? | edit the copy only, edit the source and the copy | edit the source and the copy | the next sync would undo an edit of the copy alone
+- archive: Sync the delta specs into the main specs? | sync now, archive without syncing | sync now | run mode syncs without asking

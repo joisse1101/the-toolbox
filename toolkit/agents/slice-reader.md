@@ -19,8 +19,8 @@ hooks:
           command: >-
             powershell -NoProfile -Command "try { Set-Variable J (([Console]::In.ReadToEnd()) | ConvertFrom-Json -ErrorAction Stop); Set-Variable R ((Get-Variable J -ValueOnly).cwd); if (-not (Get-Variable R -ValueOnly)) { Set-Variable R ((Get-Location).Path) }; Set-Variable P ([IO.Path]::GetFullPath([IO.Path]::Combine((Get-Variable R -ValueOnly), (Get-Variable J -ValueOnly).tool_input.file_path))); Set-Variable S ([IO.Path]::GetFullPath([IO.Path]::Combine((Get-Variable R -ValueOnly), '.scratch')) + [IO.Path]::DirectorySeparatorChar); if ((Get-Variable P -ValueOnly).StartsWith((Get-Variable S -ValueOnly), [StringComparison]::OrdinalIgnoreCase)) { exit 0 } } catch { }; [Console]::Error.WriteLine('slice-reader writes only under the .scratch folder of the project'); exit 2"
 metadata:
-  version: "1.1.0"
-  last_updated: "2026-12-23"
+  version: "1.2.0"
+  last_updated: "2026-12-25"
 ---
 
 # Slice reader
@@ -49,7 +49,7 @@ Run a script of the plan skill as `node <plan skill folder>/<script>`. You run o
 Read each design board that the index rows of the scope name, and the stylesheet of the design system, as the "Artboards" section of the reading rules says. Keep each file you read under `.scratch/artifacts/`, because the design copies are made from those files.
 
 - A board becomes `.scratch/artifacts/<stem>.dc.html`, holding its text without the `<untrusted-document-...>` wrapper tag.
-- For the stylesheet, read the canvas's `project/canvas.json`, take the `artifact` link of its first entry under `designSystems`, and save that design system's `project/components/bundle.css` as `.scratch/artifacts/bundle.css`.
+- For the stylesheet, read the canvas's `project/canvas.json`, take the `artifact` link of its first entry under `designSystems`, and save that design system's `project/components/bundle.css` as `.scratch/artifacts/bundle.css`. With more than one canvas in the scope, save the stylesheet of each canvas as `.scratch/artifacts/bundle.<canvas>.css` instead: `<canvas>` is the canvas name, or for an old full link `canvas-<n>`, its place in the checker's `canvases:` section, so no link reaches a file name.
 - The `mcp__claude-artifacts__*` tools can arrive deferred. Before you say you have no artifact tool, load them with `ToolSearch` (`select:mcp__claude-artifacts__list_files,mcp__claude-artifacts__read_file`).
 - When neither the `Artifact` tool nor those tools reach you, list every board you need as unread, so the main session can download them and resume you.
 
