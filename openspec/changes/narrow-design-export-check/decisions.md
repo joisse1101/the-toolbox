@@ -1,0 +1,2 @@
+- take-it-away: How is an unfilled `{{...}}` hole inside a link treated? | leftover, note | note | The script already reports unfilled holes on their own line, and the page still opens.
+- take-it-away: Which capability holds the script's leftover and note rules? | toolkit-write-issue, plan-stories-skill | plan-stories-skill | The script belongs to the plan skill, and that spec already describes it.
