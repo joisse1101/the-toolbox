@@ -1048,3 +1048,21 @@ def test_unarchived_work_counts_a_copy_but_compares_the_recorded_commits(name):
 
     assert "A commit's copy counts too" in section
     assert "Compare the recorded commits as written, never their copies." in section
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_a_long_run_is_waited_for_and_only_a_cut_off_run_counts_as_timed_out(name):
+    section = _missing_section(name)
+
+    for rule in [
+        "that the shell moved to the background, is waited for until it ends.",
+        "Do not poll it, and start no second copy.",
+        "Then read its full output and its exit code.",
+        "Until every run has ended, present no PR, name no confirmation word, and switch, rebase and push nothing.",
+        "A run counts as timed out only when it was cut off before it ended.",
+    ]:
+        assert rule in section
+
+
+def test_stack_mode_never_switches_while_a_run_is_going():
+    assert "Never switch the branch while a run is still going" in _stack_part("Testing the stack")

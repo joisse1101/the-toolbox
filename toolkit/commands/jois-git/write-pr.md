@@ -497,6 +497,7 @@ A top branch is one that no other branch of the stack is based on. A held-back b
 - In a stack that was not moved, a top branch with usable verification gets no run.
 - Run `git switch <branch>` before the run, unless the branch is checked out.
 - Do not switch when another worktree has the branch checked out, or when tracked files have uncommitted changes and it is not the current branch. Run nothing for it and ask what the user ran.
+- Never switch the branch while a run is still going, also one in the background.
 - After the runs, and also before stopping on a failed one, switch back to the starting branch, or with `git switch --detach <commit>`.
 - A failed run stops the command before the confirmation word. Name each moved branch's old tip and how to put it back: `git switch --detach` when it is checked out, then `git branch -f <branch> <old tip>`.
 - Do not ask what the user ran for a lower branch whose top branch was tested.
@@ -887,11 +888,17 @@ Use the project's documented install, inside the project folder only. Never inst
 - Run them before any PR is presented, each through the normal permission prompt.
 - They run on the checked-out branch tip, including uncommitted changes. Say so in the presentation.
 - Give each the longest timeout the shell tool allows.
+- A command that can outlast that timeout, or that the shell moved to the background, is waited for until it ends.
+  - Start a command that can outlast it in the background.
+  - Wait for its end notice. Do not poll it, and start no second copy.
+  - Then read its full output and its exit code.
+- Until every run has ended, present no PR, name no confirmation word, and switch, rebase and push nothing.
 - Start commands for different directories side by side only when neither writes files the other reads.
 
 #### Reading the results
 
 - A passing run becomes a `chat` bullet with the command and the counts its output shows.
+- A run counts as timed out only when it was cut off before it ended.
 - A timed-out or unreadable run does not block the PR.
   - Tell the user, show it as a warning and write no passing bullet.
 - A failed run or install stops the command before the confirmation word.

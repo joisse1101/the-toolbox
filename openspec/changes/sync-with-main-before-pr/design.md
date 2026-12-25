@@ -70,7 +70,7 @@ One test alone is not enough. The reflog also holds a tip whose last commit the 
 
 "Missing verification" loses its question and runs the documented commands. After a rebase it runs them whatever was recorded, and every earlier run counts as out of date. Commands for different directories are started side by side when neither writes files the other reads. When the new commits of `<default>` change a lock file or requirements file of a tested directory, or the dependencies are missing, the project's documented install runs first, inside the project folder only.
 
-A failed run now stops the command before the word. Until now it did not block the PR, but then the user had agreed to the run and was present. A timed-out run still does not block, because it says nothing about the code.
+A failed run now stops the command before the word. Until now it did not block the PR, but then the user had agreed to the run and was present. A run that was cut off still does not block, because it says nothing about the code. A suite can outlast the shell's longest timeout (the toolkit's own took 20 minutes), so a run that goes on in the background is waited for and is not counted as cut off.
 
 The commands run from the session itself, not through the `test-runner` agent, because `jois-git` can be installed without the agents.
 

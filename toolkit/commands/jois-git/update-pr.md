@@ -693,11 +693,17 @@ Use the project's documented install, inside the project folder only. Never inst
 - Run them before any PR is presented, each through the normal permission prompt.
 - They run on the checked-out branch tip, including uncommitted changes. Say so in the presentation.
 - Give each the longest timeout the shell tool allows.
+- A command that can outlast that timeout, or that the shell moved to the background, is waited for until it ends.
+  - Start a command that can outlast it in the background.
+  - Wait for its end notice. Do not poll it, and start no second copy.
+  - Then read its full output and its exit code.
+- Until every run has ended, present no PR, name no confirmation word, and switch, rebase and push nothing.
 - Start commands for different directories side by side only when neither writes files the other reads.
 
 #### Reading the results
 
 - A passing run becomes a `chat` bullet with the command and the counts its output shows.
+- A run counts as timed out only when it was cut off before it ended.
 - A timed-out or unreadable run does not block the PR.
   - Tell the user, show it as a warning and write no passing bullet.
 - A failed run or install stops the command before the confirmation word.

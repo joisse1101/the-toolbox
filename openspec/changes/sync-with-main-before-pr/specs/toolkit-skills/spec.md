@@ -44,8 +44,12 @@ A failing run SHALL be handled as the `pr-branch-sync` spec says, and the skill 
 - **THEN** the skill SHALL show the failure, SHALL NOT edit code to fix it, SHALL NOT write a passing bullet, and SHALL present the PR only when the user says to go on
 
 #### Scenario: Timed out
-- **WHEN** a run exceeds the shell timeout
+- **WHEN** a run is cut off by the shell timeout before it ends
 - **THEN** the skill SHALL treat it as having no result and SHALL tell the user
+
+#### Scenario: Long test suite
+- **WHEN** a run lasts longer than the shell's longest timeout and goes on in the background
+- **THEN** the skill SHALL wait for it to end and SHALL use its result, and SHALL present no PR before that
 
 ### Requirement: A conversation run counts only for what it covers
 A command run in the conversation SHALL yield a bullet for a group only when it covers a directory the group's diff changes, and SHALL state only the outcome and counts the output shows. It SHALL NOT be used when a later edit in the conversation touched a file in the group's diff, when the branch was rebased after it, or when it failed; the skill SHALL name such a run to the user instead. A new session or a summarized history SHALL contribute nothing.
