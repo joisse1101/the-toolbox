@@ -414,15 +414,16 @@ const canvasBoard = (name) => path.join(CANVAS, `${name}.dc.html`);
 const read = (w, name) => fs.readFileSync(path.join(w.out, name), 'utf8');
 const bundleCanvas = (w, ...names) => run(...names.map(canvasBoard), '--css', CSS, '--out', w.out);
 
-// Writes made-up files into a temp folder and bundles the board among them. -> { r, w }
-function bundleTemp(body, files = {}) {
+// Writes made-up files into a temp folder and bundles the board among them; `named` is the --files folder, seen from the temp folder. -> { r, w }
+function bundleTemp(body, files = {}, named) {
   const w = workspace();
   const dir = path.join(w.root, 'raw');
   for (const [name, text] of Object.entries({ 'mock-board-desktop.dc.html': `<x-dc>${body}</x-dc>`, ...files })) {
     fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
     fs.writeFileSync(path.join(dir, name), text);
   }
-  return { w, r: run(path.join(dir, 'mock-board-desktop.dc.html'), '--css', CSS, '--out', w.out) };
+  const extra = named ? ['--files', path.join(w.root, named)] : [];
+  return { w, r: run(path.join(dir, 'mock-board-desktop.dc.html'), '--css', CSS, '--out', w.out, ...extra) };
 }
 
 test('a stylesheet two boards share is copied once, both boards link the copy and the script exits 0', () => {
@@ -512,6 +513,54 @@ test('a script of the canvas is not copied, its live components are named once a
     assert.match(r.stdout, /^mock-live-desktop\.html: ds\/mock\/components\/bundle\.js$/m);
     assert.doesNotMatch(r.stdout, /missing canvas file/);
     assert.deepEqual(fs.readdirSync(w.out).sort(), ['design-system.css', 'design-system.ds-mock-components-bundle.css', 'mock-live-desktop.html']);
+  } finally {
+    w.cleanup();
+  }
+});
+
+// ---- a named folder for the canvas files ----
+
+const SHEET_LINK = '<link rel="stylesheet" href="app/tokens.css">';
+
+test('a named folder wins over a file saved beside the board', () => {
+  const { w, r } = bundleTemp(SHEET_LINK, { 'app/tokens.css': 'old{}', '../mock-files/app/tokens.css': 'new{}' }, 'mock-files');
+  try {
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(read(w, 'design-system.app-tokens.css'), 'new{}');
+  } finally {
+    w.cleanup();
+  }
+});
+
+test('a named folder that lacks the file does not fall back to the one beside the board', () => {
+  const { w, r } = bundleTemp(SHEET_LINK, { 'app/tokens.css': 'old{}' }, 'mock-files');
+  try {
+    assert.equal(r.status, 3, r.stderr);
+    assert.match(r.stdout, /^missing canvas file: project\/app\/tokens\.css$/m);
+    assert.deepEqual(fs.readdirSync(w.out).sort(), ['design-system.css', 'mock-board-desktop.html']);
+  } finally {
+    w.cleanup();
+  }
+});
+
+test('a path that leaves the named folder is never read', () => {
+  const { w, r } = bundleTemp('<link rel="stylesheet" href="../outside.css">', { '../outside.css': 'body{}', '../mock-files/keep.txt': 'k' }, 'mock-files');
+  try {
+    assert.equal(r.status, 3, r.stderr);
+    assert.deepEqual(fs.readdirSync(w.out).sort(), ['design-system.css', 'mock-board-desktop.html']);
+    assert.match(r.stdout, /^mock-board-desktop\.html: \.\.\/outside\.css$/m);
+    assert.doesNotMatch(r.stdout, /missing canvas file/);
+  } finally {
+    w.cleanup();
+  }
+});
+
+test('--files is wrong usage with --scan-only or without a folder', () => {
+  const w = workspace();
+  try {
+    assert.equal(run('--scan-only', w.root, '--files', w.root).status, 2);
+    assert.equal(run(STATIC, '--css', CSS, '--out', w.out, '--files').status, 2);
+    assert.equal(fs.existsSync(w.out), false);
   } finally {
     w.cleanup();
   }
