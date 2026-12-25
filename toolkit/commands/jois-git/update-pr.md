@@ -1,7 +1,7 @@
 ---
 name: "JOIS: Update PR"
 description: Bring the open PR of the current branch up to date - restack after its base PR merged, push new commits, refresh the title and body. Start it only when the user asks or from /jois-code:run; never merges.
-allowed-tools: Bash(git status:*), Bash(git branch:*), Bash(git log:*), Bash(git diff:*), Bash(git fetch:*), Bash(git ls-remote:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(git cat-file:*), Bash(git rev-list:*), Bash(git rebase:*), Bash(git switch:*), Bash(git push:*), Bash(gh repo view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(git remote get-url:*), Bash(gh auth status:*), Bash(glab auth status:*), Bash(glab repo view:*), Bash(glab mr list:*), Bash(glab mr create:*), Bash(glab mr view:*), Bash(glab mr update:*), Skill, AskUserQuestion
+allowed-tools: Bash(git status:*), Bash(git branch:*), Bash(git log:*), Bash(git diff:*), Bash(git fetch:*), Bash(git ls-remote:*), Bash(git rev-parse:*), Bash(git merge-base:*), Bash(git cat-file:*), Bash(git rev-list:*), Bash(git rebase:*), Bash(git reflog show:*), Bash(git range-diff:*), Bash(git switch:*), Bash(git push:*), Bash(gh repo view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(git remote get-url:*), Bash(gh auth status:*), Bash(glab auth status:*), Bash(glab repo view:*), Bash(glab mr list:*), Bash(glab mr create:*), Bash(glab mr view:*), Bash(glab mr update:*), Skill, AskUserQuestion
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -10,8 +10,8 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\\\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*merge)') { [Console]::Error.WriteLine('update-pr never merges: the user runs gh pr merge or glab mr merge'); exit 2 }"
 metadata:
-  version: "1.15.0"
-  last_updated: "2026-12-24"
+  version: "1.16.0"
+  last_updated: "2026-12-25"
 ---
 
 # Update PR
@@ -19,6 +19,7 @@ metadata:
 Bring the open PR of this branch up to date.
 
 - Up to three things can apply, in this order: a restack, a push, a refreshed title and body.
+- Before them, a branch that is behind the default branch is rebased locally (Sync with the default branch).
 - The PR body rules are in the sections at the end: PR body template and Author Verification.
 - They are the same text as in `/jois-git:write-pr`.
   - Read "group" there as this one PR.
@@ -30,12 +31,14 @@ Bring the open PR of this branch up to date.
   - This means no `gh pr merge`, no `glab mr merge` (or its alias `glab mr accept`), no `--auto`, `--auto-merge` or `--when-pipeline-succeeds`, no auto-merge and no merge through `gh api` or `glab api`.
   - A hook blocks all of these on both hosts.
   - The user merges.
-- Never rebase, push or edit the PR before the user types the confirmation word.
+- Never restack, push or edit the PR before the user types the confirmation word.
+  - The one rebase before the word is the local one of the Sync with the default branch section, which pushes nothing.
 - Never use `--force`.
-  - `--force-with-lease=<branch>:<old-head>` is the only force form, and only for the push of a restack that the presentation showed and the user confirmed.
+  - `--force-with-lease=<branch>:<old-head>` is the only force form, and only for the push of a restack or of a rebased branch that the presentation showed and the user confirmed.
 - Never rename the branch.
 - Never delete the old base branch.
 - Never run a command the user has not agreed to.
+  - The git commands of the Sync with the default branch section need no agreement, and neither do the documented tests and install of Missing verification.
 - Never edit code to make a run pass.
 - Never put a PR body inline in a shell command. Pass it from a file (step 8).
 
@@ -52,9 +55,9 @@ For OpenSpec changes:
 
 For story slices:
 
-- Find the slices of the branch as the Sources of a bullet section says, by a result file whose commit is on this branch.
+- Find the slices of the branch as the Sources of a bullet section says, by a result file whose commit is on this branch. A commit's copy counts too, as that section says.
 - A slice is unarchived when it has no `ARCHIVED.md`.
-- A slice is also unarchived when the tested or reviewed commit that its `ARCHIVED.md` records differs from the one in its `validation.md` or `review.md`.
+- A slice is also unarchived when the tested or reviewed commit that its `ARCHIVED.md` records differs from the one in its `validation.md` or `review.md`. Compare the recorded commits as written, never their copies.
 - A `review.md` that says `Review: not run` is not compared.
 
 Then read the `tasks.md` of each unarchived change and slice:
@@ -91,6 +94,72 @@ After each stage, run `git status --short`. It must list none of the paths the s
 When every stage has succeeded and committed, start this command again from step 1, so the archive commit is among the commits it presents. When that new pass finds the same work still pending, say which, push and create nothing, and stop instead of asking again. When a stage ran on `main` or `master`, say that the commits already there stay on that local branch as well as on the new branch, and reset nothing.
 
 Archiving is not the confirmation word: this command still waits for its confirmation word before any push.
+
+## Sync with the default branch
+
+Bring the branch up to date with the default branch before its PR is presented. Read `<default>` here as the default branch and `<branch>` as the current branch. The steps say when to run this section.
+
+- Run it once per run, after the Unarchived work section, so an archive commit moves with the others.
+- It rebases in the local repository only, with no question and no confirmation word.
+- It pushes nothing.
+
+### Checking
+
+1. Run `git fetch`.
+2. Run `git merge-base --is-ancestor origin/<default> HEAD`. When it succeeds, rebase nothing, say in the presentation that `<branch>` is up to date with `<default>`, and go on with the steps.
+3. Otherwise `<default>` has moved. Go through the subsections below in order.
+
+### Leaving the branch alone
+
+When one of these holds, rebase nothing. Warn that `<default>` has moved and why the branch was left, show the warning in the presentation and go on with the steps.
+
+- The current branch is `<default>`. Its commits go to new branches cut from `origin/<default>` anyway.
+- `git rev-list --merges origin/<default>..HEAD` prints a commit, because a rebase would drop the merge.
+- Another local branch contains the tip and has commits of its own.
+  - List the branches with `git branch --contains HEAD --format="%(refname:short)"`.
+  - Leave out `<branch>` and each branch whose `git rev-parse` equals `git rev-parse HEAD`.
+  - Name each one that is left, and `/jois-git:write-pr stack`.
+- An open PR has `<branch>` as its base. Name that PR.
+  - GitHub: `gh pr list --base <branch> --state open --json number,headRefName`.
+  - GitLab: `glab mr list --target-branch <branch> -F json`.
+- In `/jois-git:write-pr` only: the branch is on the remote. `/jois-git:update-pr` skips this reason, because the branch of its PR is always there. Either of these shows it:
+  - `git ls-remote --heads origin <branch>` prints a line.
+  - `git branch -r --contains <oldest>` lists a branch. `<oldest>` is the first line of `git rev-list --reverse <old-base>..HEAD`, with `<old-base>` from Finding the old base. When there is no such line, only the first test counts.
+
+### Uncommitted changes
+
+Before a rebase, run `git status --porcelain --untracked-files=no`. When it prints a line, say that `<default>` has moved, name the files, present no PR and stop. Never stash, commit or discard them.
+
+### Finding the old base
+
+`<old-base>` is the commit below the branch's own commits. The commits of a lower branch that was squash-merged are not replayed.
+
+1. List the user's merged requests with their last head commit, and keep those whose target was `<default>`.
+   - GitHub: `gh pr list --author "@me" --state merged --limit 30 --json number,headRefName,baseRefName,headRefOid`.
+   - GitLab: `glab mr list --author <user> --merged -F json`, fields `iid`, `source_branch`, `target_branch` and `sha`. Take `<user>` from `glab auth status`.
+2. Run `git fetch origin <commit>` once for a last head commit that is missing locally (`git cat-file -e <commit>^{commit}` fails).
+3. Take each of those commits for which `git merge-base --is-ancestor <commit> HEAD` succeeds and `git merge-base --is-ancestor <commit> origin/<default>` fails.
+4. `<old-base>` is the one nearest the tip, with the highest `git rev-list --count origin/<default>..<commit>`.
+5. With none, `<old-base>` is `git merge-base HEAD origin/<default>`.
+
+### Rebasing
+
+1. Note `<old tip>` with `git rev-parse HEAD`.
+2. Run `git rebase --onto origin/<default> <old-base> <branch>`. When it refuses to start, report why and stop.
+3. On a conflict:
+   - Name the files that `git diff --name-only --diff-filter=U` lists.
+   - Name the commit that `git log -1 --format="%h %s" REBASE_HEAD` prints.
+   - Run `git rebase --abort`, so the branch is at `<old tip>` again.
+   - Never resolve the conflict.
+   - Present no PR, name no confirmation word and end.
+4. Note `<new tip>` with `git rev-parse HEAD`, and `<count>`, the new commits on `<default>`, with `git rev-list --count <old tip>..origin/<default>`.
+5. When `git rev-list --count origin/<default>..HEAD` prints 0, say that `<default>` already holds each change of the branch. Name `<old tip>` and how to put the branch back, present no PR and end.
+
+### Reporting a rebase
+
+The presentation says that `<branch>` was rebased onto `<default>`, which had `<count>` new commits, from `<old tip>` to `<new tip>`, and that nothing was pushed.
+
+It also says how to put the branch back: `git switch --detach`, then `git branch -f <branch> <old tip>`, then `git switch <branch>`.
 
 ## Host
 
@@ -160,9 +229,15 @@ The two merge rows are for the user to run. The command never runs them.
    - Note uncommitted changes (`git status --short`). They are not in the PR.
 2. **Read.**
    - Run `git fetch`.
+   - Note `<old-head>` with `git rev-parse origin/<branch>`. It is the lease of any force-push, so never read it again.
    - Then run the "View" call for `<n>` and note its number, title, body, base branch and URL.
    - Run `git log --format="%h %s" HEAD..origin/<branch>`.
-     - If it shows commits the local branch lacks, say so and stop. The user reconciles them.
+     - If it shows commits the local branch lacks, they can be the old commits of a rebase that an earlier run of this command made. Go on only when the PR's base branch is the default branch and both of these hold:
+       - `git reflog show --format=%H <branch>` lists `<old-head>`, so the local branch once stood exactly there.
+       - `git range-diff <remote-base>..<old-head> <local-base>..HEAD` shows no `<` pair, so every remote commit has a counterpart.
+         - `<remote-base>` is `git merge-base origin/<default> <old-head>`.
+         - `<local-base>` is `git merge-base origin/<default> HEAD`.
+     - Otherwise say so, name the commits, and stop. The user reconciles them.
    - Commits to push: `git log --reverse --format="%h %s" origin/<branch>..HEAD`.
 3. **Restack?**
    - It applies only when the PR's base branch is not the default branch. Below, that base branch is `<old-base-branch>`.
@@ -178,9 +253,8 @@ The two merge rows are for the user to run. The command never runs them.
        - GitLab: `glab mr list --author <user> --merged -F json`, fields `iid`, `source_branch`, `target_branch`, `sha`, `squash_commit_sha` and `merge_commit_sha`. The merge commit is `squash_commit_sha`, or `merge_commit_sha` when that is empty. Take `<user>` from `glab auth status`.
      - Read the same fields for the merged PR of `<old-base-branch>`, which another user may have opened.
      - Count a merged request as a landing only when its base branch was `<default>` and no open request has the same head branch name.
-   - Note two commits.
-     - `<old-head>` is `git rev-parse origin/<branch>`, the remote head that the push expects.
-     - `<head-before>` is `git rev-parse HEAD`, where a failed restack puts the branch back. It may hold commits that are not pushed yet.
+   - The push expects the remote head `<old-head>` that step 2 noted.
+   - Note `<head-before>` with `git rev-parse HEAD`, where a failed restack puts the branch back. It may hold commits that are not pushed yet.
    - Apply "Already restacked" of the Old base section to the landing of `<old-base-branch>`.
      - When the branch holds its merge commit, there is no rebase. Only the base changes, plus a plain push when commits are waiting.
    - Otherwise find `<old-base>` by the Old base section, for that same landing. It names a commit, never a branch.
@@ -201,11 +275,19 @@ The two merge rows are for the user to run. The command never runs them.
      - Block, naming the file, on a secret or credential, an `.env*` file, a `*.pem` or `*.key` file, or build output.
      - Warn on `console.log`, `print` or `debugger` calls and commented-out code.
    - Then run the Unarchived work section, before step 5.
+   - Right after it, run the Sync with the default branch section.
+     - It does not apply when step 3's restack applies, or when the PR's base branch is not the default branch.
+     - After a rebase, run the `git log` and `git diff --numstat` of this step again, because the commit ids and the size changed.
+   - With no restack, the branch is rebased when `git merge-base --is-ancestor <old-head> HEAD` fails, by this run or by an earlier one. Its push is then a force-push.
+     - Run `git range-diff <remote-base>..<old-head> <local-base>..HEAD`, with both bases found as in step 2, for the presentation.
 5. **Classify, then gather verification.**
    - Decide whether the PR needs no tests, as Needs no tests below says.
-   - If it does, skip this step: no run offer and no question.
+   - If it does, skip this step: no test run and no question.
    - Otherwise gather verification as Author Verification says.
-     - The order is the slice's `validation.md` and `review.md`, an OpenSpec change's `tasks.md`, runs seen in this conversation, then the offer to run missing tests.
+     - The order is the slice's `validation.md` and `review.md`, an OpenSpec change's `tasks.md`, runs seen in this conversation, then the documented tests, which run without asking.
+     - After a rebase in step 4, the documented tests run whatever the other sources record.
+     - When the rebase is from an earlier run and step 4 rebased nothing, only a run in this conversation since that rebase counts. With none, the documented tests run as Missing verification says, and a recorded result says that it ran before the rebase.
+     - A failed run ends the turn here, as Missing verification says.
    - If a question is needed, ask it once, in plain text, and end the turn.
    - Continue from the reply.
 6. **Compose** the new body from the PR body template, as the sections below say, from the commits in step 4.
@@ -239,19 +321,22 @@ The two merge rows are for the user to run. The command never runs them.
      - With that restack, that a failed base change or push puts the base and the branch back.
      - A base change alone, when the branch is already restacked: the "Change target" call to `<default>`.
      - With either, a note that `/jois-git:land` restacks a stack, one PR after each merge, so the PRs above this one wait for their turn.
-     - With no rebase, the push, if any: the commits a plain `git push` sends.
+     - With no restack, the force-push of a rebased branch: `git push --force-with-lease=<branch>:<old-head> origin <branch>`, with the `git range-diff` output of step 4 that compares the old and new commits.
+     - With no restack and no rebased branch, the push, if any: the commits a plain `git push` sends.
      - Whether the PR needs tests and why, in one line, so the author can reply that it does.
      - The title (old and new, or "unchanged") and the body diff.
      - The size.
      - Any dropped text.
      - Any warning, block, or run reported as failed, timed out or out of date.
      - The warning lines of the Unarchived work section.
+     - The result of the Sync with the default branch section, when it ran: the up to date line, its warning, or the count of new commits, the old tip, the new tip and how to put the branch back.
    - Tag each verification bullet and reviewer step with its source (Author Verification, Sources).
    - Name a common confirmation word that differs from your previous prompt's.
    - Say: "Reply with <word> to do this, or tell me what to change."
    - Then end the turn and call no tool.
    - "Yes" or "looks good" is not the word.
    - After any change request, present again with a new word.
+   - A rebased branch is something to push.
    - If there is nothing to restack, push or change, say the PR is up to date, give the warning lines of the Unarchived work section and stop.
 9. **Apply** after the word, in this order, stopping at the first failure.
    - Restack:
@@ -265,7 +350,11 @@ The two merge rows are for the user to run. The command never runs them.
      - To put the branch back, run `git switch --detach`, then `git branch -f <branch> <head-before>`, then `git switch <branch>`.
    - Base change alone, when the branch is already restacked:
      - Run the "Change target" call to `<default>`. When it fails, report it and stop.
-   - No rebase and commits to push:
+   - Rebased branch, with no restack:
+     - Run `git push --force-with-lease=<branch>:<old-head> origin <branch>`, with the `<old-head>` that step 2 noted.
+     - Run no `git fetch` before it.
+     - If it is refused, someone pushed in the meantime. Report it, force nothing, do not edit the PR and stop.
+   - No restack, no rebased branch and commits to push:
      - Run a plain `git push`.
      - If it is rejected, report it and stop. Never force.
    - Body:
@@ -278,7 +367,8 @@ The two merge rows are for the user to run. The command never runs them.
 10. **Summarize.**
     - Give the PR number, URL and base.
     - Say what ran (restack, push, body, title) and what did not and why.
-    - The branch is unchanged and you stay on it.
+    - You stay on the branch.
+    - For a rebased branch, name `<old-head>`, the tip the remote held before the force-push, or still holds when the push did not happen. `git switch --detach`, then `git branch -f <branch> <old-head>`, then `git switch <branch>` puts the local branch back to it.
     - Give the merge command for the user to run, and run none.
       - Use "Merge, branch deleted" (`gh pr merge <n> -s -d`, or on GitLab `glab mr merge <n> --squash --remove-source-branch`).
       - Use "Merge, branch kept" (`gh pr merge <n> -s`, or on GitLab `glab mr merge <n> --squash`) without the branch-deleting option when another PR is based on this branch, because deleting its branch closes that PR.
@@ -435,6 +525,7 @@ Fill every section below, then delete the `<!-- -->` comments before opening the
   - Tick when the group adds or changes a test file.
   - List those files and the test names under the box.
   - The user has said to assume the tests were run.
+  - Leave it unticked when a test run of this command for the group did not pass.
 - **Author Verification:**
   - Bullets come from the slice's `validation.md` and `review.md`, the matching OpenSpec `tasks.md`, runs seen in this conversation and, where none has any, the user's answer.
   - The Author Verification section says how.
@@ -455,7 +546,7 @@ Fill every section below, then delete the `<!-- -->` comments before opening the
 How to fill the two testing subsections of the template.
 
 - Sources are read, not guessed.
-- Only the runs the user agrees to are executed (Missing verification).
+- The only commands run for it are the documented tests and their install (Missing verification).
 
 ### Needs no tests
 
@@ -476,7 +567,7 @@ Judge from the diff, never from a list of paths.
 Such a group has none of these:
 
 - Verification gathered.
-- A run offer.
+- A test run.
 - A question.
 - Any of the three testing headings in its body.
 
@@ -495,8 +586,25 @@ Find the slices of the branch:
 - Also glob `**/slices/**/ARCHIVED.md` for a slice whose folder holds none of those three files.
 - Read the header of each file: `Tested commit:` in a validation file, `Reviewed commit:` in `review.md`.
 - Keep a file when its commit is on this branch: `git merge-base --is-ancestor <commit> HEAD` succeeds and `git merge-base --is-ancestor <commit> origin/<base>` fails.
+  - When the first command fails, look for the commit's copy, as A rewritten commit says below.
 - If two folders name the same slice (for example a copy under `.trees/`, or folders in both places), keep only the one whose commit is on this branch. If both are, list them and ask which one in the step 5 question.
-- The slice's bullets go to the group that holds that commit.
+- The slice's bullets go to the group that holds that commit, or its copy.
+
+#### A rewritten commit
+
+When `git merge-base --is-ancestor <commit> HEAD` fails for a `Tested commit` or a `Reviewed commit`, a rebase may have rewritten it. Look for its copy:
+
+1. Read the commit's author line with `git log -1 --format="%ae|%at|%s" <commit>`. When the commit is not in the local repository, there is no copy.
+2. Run `git log --format="%H|%ae|%at|%s" origin/<base>..HEAD`. Exactly one line must have the same author email, author date and subject. Its commit is `<copy>`. With none or several, there is no copy.
+3. Let `<n>` be the number that `git rev-list --count origin/<base>..<copy>` prints. Run `git range-diff <commit>~<n>..<commit> <copy>~<n>..<copy>`.
+4. The copy counts only when the output has `<n>` pairs and every one is `=`.
+
+Read the result this way:
+
+- A copy takes the place of the recorded commit in both checks: on this branch, and current.
+- A bullet from a file read through a copy names the recorded commit and says that the validation ran before the rebase. For `review.md`, it says that the review ran before the rebase.
+- When step 4 refuses the copy, tell the user that the record is out of date because the rebase changed the lines around it, or the commit was amended. Name the commit and write no bullet from the file.
+- With no copy, the commit is not on this branch.
 
 A file is current when its commit equals `git rev-parse HEAD`, or when `git diff --name-only <commit> HEAD` lists only paths under `wiki/` or the slice's own `ARCHIVED.md`, `source.json` and `tasks.md`, deletions of the slice's own working files and `designs/` copies, as `git diff --name-only --diff-filter=D <commit> HEAD` lists them, or the root `CLAUDE.md` (a `CLAUDE.md` in a subfolder is a change), because none of these changes the code; the slice's own files are those in `slices/<slice>/` and in `slices/archived/<slice>/`, and a file that only moved between the two counts too, such as the user's own `notes.md`. An edit to a `designs/` copy or to a working file other than `tasks.md` is a change. Otherwise tell the user the file is out of date, name the first path outside them that changed since, and write no bullet from it.
 
@@ -537,6 +645,7 @@ Then read this conversation for **runs**.
   - State only the outcome and counts the output shows.
   - Infer nothing from the command alone.
   - The latest run of a command is the one that counts.
+  - If the branch was rebased after the run, tell the user the run is out of date and write no bullet for it.
   - If it failed, tell the user it failed and write no passing bullet.
   - If an Edit or Write in the conversation touched a file in the group's diff after the run, tell the user the run is out of date and write no bullet for it.
   - A summarized history, or a session with no runs, contributes nothing.
@@ -555,31 +664,65 @@ Rules for every bullet:
 A group has none when no source above gives a bullet with a result.
 
 - That means no current `validation.md` or `review.md` of a slice on this branch, no OpenSpec task with a recorded result, and no usable run.
-- A group that needs no tests is never one of them.
+- A group that needs no tests is never one of them, and gets no test run.
 
-For these groups:
+The documented tests run for a group that has none, without asking. After a rebase by the Sync with the default branch section they run for every group that needs tests, whatever any source recorded.
 
-1. **Offer to run.**
-   - Pick, per group, a command a repository document states.
-     - The documents are `CLAUDE.md`, the README, `package.json` scripts and a testing page.
-   - It is for a directory the group's diff changes.
-   - Copy it as written with no added flags.
-   - Every script and path in it must exist in the checkout. Drop it if one does not.
-   - Do not invent a command.
-2. **Ask once, for all groups, in plain text, then end the turn.**
-   - Name each offered command and the directory it runs in.
-   - Say it runs on the checked-out branch tip, including uncommitted changes.
-   - For a group with no documented command, ask what they ran and saw instead.
-   - Say that declining an offer means telling you what they ran, or that none was run.
-   - Run nothing before the reply.
-3. **After the reply**, run only the commands the user agreed to, each through the normal permission prompt.
-   - A passing run becomes a `chat` bullet with the command and the counts its output shows.
-   - Report a failing, unreadable or timed-out run to the user.
-     - Write no passing bullet.
-     - Make no attempt to fix it.
-     - The PR is not blocked.
-   - Turn any user-stated results into bullets with source `user`, and add nothing the reply did not say.
-   - If the user ran nothing, write `- None recorded.` and leave Manual unticked.
+- An earlier run in the conversation is then out of date. Tell the user, and write no bullet from it.
+- A bullet from a `tasks.md` result or a slice's result file that was recorded before the rebase says that it ran before the rebase.
+
+#### Picking the commands
+
+- Pick, for each directory the group's diff changes, the test command a repository document states.
+  - The documents are `CLAUDE.md`, the README, `package.json` scripts and a testing page.
+- Copy it as written with no added flags.
+- Every script and path in it must exist in the checkout. Drop it if one does not.
+- Do not invent a command. Run nothing for a directory with no documented command.
+
+#### Installing dependencies
+
+Install before the tests when either of these holds:
+
+- The branch was rebased and `git diff --name-only <old tip>...origin/<default>` lists a lock file or requirements file of a tested directory.
+- The dependencies of a tested directory are missing.
+
+Use the project's documented install, inside the project folder only. Never install anything global.
+
+#### Running the commands
+
+- Run them before any PR is presented, each through the normal permission prompt.
+- They run on the checked-out branch tip, including uncommitted changes. Say so in the presentation.
+- Give each the longest timeout the shell tool allows.
+- A command that can outlast that timeout, or that the shell moved to the background, is waited for until it ends.
+  - Start a command that can outlast it in the background.
+  - Wait for its end notice. Do not poll it, and start no second copy.
+  - Then read its full output and its exit code.
+- Until every run has ended, present no PR, name no confirmation word, and switch, rebase and push nothing.
+- Start commands for different directories side by side only when neither writes files the other reads.
+
+#### Reading the results
+
+- A passing run becomes a `chat` bullet with the command and the counts its output shows.
+- A run counts as timed out only when it was cut off before it ended.
+- A timed-out or unreadable run does not block the PR.
+  - Tell the user, show it as a warning and write no passing bullet.
+- A failed run or install stops the command before the confirmation word.
+  - Show the failing output.
+  - Present no PR, name no confirmation word and end the turn.
+  - Change no code.
+  - When the branch was rebased, name `<old tip>` and how to put the branch back: `git switch --detach`, then `git branch -f <branch> <old tip>`, then `git switch <branch>`.
+- Go on after a failure only when the user says so.
+  - Do not run the failed command again, unless the user asks for it.
+  - Present the PR with the failure as a warning and no passing bullet for that command.
+
+#### Asking what the user ran
+
+After the runs, ask once, in plain text, then end the turn. Ask what the user ran and saw for all of these together:
+
+- Every group that needs tests and still has no bullet with a result. After a rebase, a result from before it does not count.
+- Every changed directory that needs tests, has no documented command and is covered by no source.
+
+Turn the answer into bullets with source `user`, and add nothing the reply did not say. If the user ran nothing, write `- None recorded.` and leave Manual unticked.
 
 ### How to Test This PR
 

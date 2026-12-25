@@ -110,18 +110,24 @@ Use these when work is done and sits in the working tree or in local commits.
 
 1. `/jois-git:stage` turns uncommitted changes into one commit per concern. It commits each checked concern without a confirmation word, on a feature branch it creates when you are on `main` or `master`, and repeats until the tree is clean. Skip this step when the commits already exist, for example after `/jois-code:apply`.
 2. `/jois-git:write-pr` opens pull requests for the commits since the default branch, grouped by concern. It waits for a confirmation word before it pushes or creates anything. It lists the merge commands in order and never merges.
-3. `/jois-git:update-pr` is for later. When the branch gains commits, or the pull request it was stacked on has merged, it pushes, restacks and refreshes the body.
+3. `/jois-git:update-pr` is for later. When the branch gains commits, the default branch moves or the pull request it was stacked on has merged, it pushes, restacks and refreshes the body.
+
+Before either command shows a pull request, it checks whether the default branch moved. A branch that is behind is rebased (your commits are moved on top of the new default branch) in your local repository, without a question, and nothing is pushed until you type the word. The documented tests then run again, also without a question. A test that fails stops the command before the word, and you decide whether to fix it or to tell the command to go on.
+
+The command also stops when the rebase conflicts, which it undoes, or when tracked files have uncommitted changes. It leaves the branch as it is, with a warning, when it holds a merge commit or another branch or pull request is built on it. write-pr also leaves a branch that is on the remote without a pull request. Every message about a rebase gives the old tip and how to put the branch back.
+
+One case needs you. When update-pr rebased, you did not type the word, and the rebase had dropped a commit (from a squash-merged lower branch, or a change the default branch already holds), the next update-pr stops. Put the branch back to the old tip it named and run it again.
 
 Both `/jois-git:write-pr` and `/jois-git:update-pr` offer to archive pending work first. Pending work is an OpenSpec change or a story slice of the branch whose tasks are all ticked and that is not archived; a slice archived before its latest validation or review counts too. Answer "Archive first" and the command runs the archive stage and starts over, so the archive commit is in the pull request. You can also go on without archiving. Work with unticked tasks only gets a warning line.
 
-For the Author Verification list, `/jois-git:write-pr` reads the `validation.md` and `review.md` of each slice the branch built, and the test runs it can see in the chat. So for work that is not a slice, run your tests in the same chat before the command.
+For the Author Verification list, `/jois-git:write-pr` reads the `validation.md` and `review.md` of each slice the branch built, and the test runs it can see in the chat. When there is no result it runs the documented test commands itself, and it asks what you ran only when the repo documents none. A run from your chat counts until the files change or the branch is rebased.
 
 ### Open the pull requests of a stack
 
 A stack is a set of branches where one is built on another, such as the branches that a run of several changes leaves. These steps open one pull request for each branch and keep the branches as they are.
 
 1. `/jois-git:write-pr stack feat/a feat/b` names the branches. With no names, `stack` takes the current branch and every unmerged branch below it. Without `stack`, the command asks once whether to keep the branches when the current branch holds another one.
-2. Read the table it shows: order, head, base, size and warnings. It also lists the branches it holds back and why, such as one whose newest commit says `wip`.
+2. Read the table it shows: order, head, base, size and warnings. It also lists the branches it holds back and why, such as one whose newest commit says `wip`. When the default branch moved, the command has already moved the branches locally and run the tests on the top branch, so the message names each old tip and how to put a branch back. A stack with a pushed branch or an open pull request is not moved for that reason.
 3. Reply with the confirmation word. One word pushes and opens all of them, the lowest first.
 4. Merge the lowest pull request yourself, with the merge command from the summary.
 5. `/jois-git:land` then moves the next pull request, the one directly above, onto the default branch. The pull requests higher up stay as they are and show extra changes, or a conflict, until their turn. Repeat steps 4 and 5 until the stack is merged.

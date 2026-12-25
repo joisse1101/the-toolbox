@@ -1,10 +1,10 @@
 ---
 name: "JOIS: Run"
 description: "Start only when the user asks or from /jois-code:take-it-away. Carry planned work to committed branches: `slice <backlog>/<slice>` (build to PR; `--no-pr` stops after archive), `change <name>` or `changes <name> ...` (OpenSpec apply, verify, archive). Never pushes, opens a PR or merges without the user's word"
-allowed-tools: Skill, Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Write(**/openspec/changes/*/tasks.md), Edit(**/openspec/changes/*/tasks.md), Write(**/openspec/changes/*/decisions.md), Edit(**/openspec/changes/*/decisions.md), Write(**/openspec/changes/archive/*/decisions.md), Edit(**/openspec/changes/archive/*/decisions.md), Bash(git status:*), Bash(git rev-parse:*), Bash(git branch --show-current:*), Bash(git log:*), Bash(git diff:*), Bash(git switch:*), Bash(git restore --source=*), Bash(git add:*), Bash(git commit:*), Bash(git merge-base:*), Bash(git ls-tree:*), Bash(git worktree list:*), Bash(openspec validate:*), Bash(openspec list:*), Bash(node *jois-story-plan*read-diagrams.mjs*), AskUserQuestion
+allowed-tools: Skill, Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Write(**/openspec/changes/*/tasks.md), Edit(**/openspec/changes/*/tasks.md), Write(**/openspec/changes/*/decisions.md), Edit(**/openspec/changes/*/decisions.md), Write(**/openspec/changes/archive/*/decisions.md), Edit(**/openspec/changes/archive/*/decisions.md), Bash(git status:*), Bash(git rev-parse:*), Bash(git branch --show-current:*), Bash(git log:*), Bash(git diff:*), Bash(git switch:*), Bash(git restore --source=*), Bash(git add:*), Bash(git commit:*), Bash(git merge-base:*), Bash(git range-diff:*), Bash(git rev-list:*), Bash(git ls-tree:*), Bash(git worktree list:*), Bash(openspec validate:*), Bash(openspec list:*), Bash(node *jois-story-plan*read-diagrams.mjs*), AskUserQuestion
 metadata:
-  version: "1.10.0"
-  last_updated: "2026-12-23"
+  version: "1.11.0"
+  last_updated: "2026-12-25"
 ---
 
 Run the stages after plan for one slice written by `jois-story-plan`, so the user types one command instead of one per stage.
@@ -89,6 +89,15 @@ Repeat these steps. Count the fix rounds of this run as you go, and start at zer
 
    A record's commit is current when it equals `git rev-parse HEAD`, or when `git merge-base --is-ancestor <commit> HEAD` succeeds and `git diff --name-only <commit> HEAD` lists only paths under `wiki/`, the root `CLAUDE.md`, this slice's own `ARCHIVED.md`, `source.json` or `tasks.md`, or deletions of the slice's own working files and `designs/` copies, as `git diff --name-only --diff-filter=D <commit> HEAD` lists them; the slice's own files are those in `slices/<slice>/` and in `slices/archived/<slice>/`, and a file that only moved between the two counts too, such as the user's own `notes.md`. A `CLAUDE.md` in a subfolder counts as a change. An edit to a `designs/` copy or to a working file other than `tasks.md` counts as a change.
 
+   **A rewritten commit.** The PR stage may rebase the branch. When `git merge-base --is-ancestor <commit> HEAD` fails, look for the commit's copy. `<base>` here is `origin/main`, or `origin/master` when there is no `main`; without such a remote branch, use the local `main` or `master`.
+
+   1. Read the commit's author line with `git log -1 --format="%ae|%at|%s" <commit>`. When the commit is not in the local repository, there is no copy.
+   2. Run `git log --format="%H|%ae|%at|%s" <base>..HEAD`. Exactly one line must have the same author email, author date and subject. Its commit is `<copy>`. With none or several, there is no copy.
+   3. Let `<n>` be the number that `git rev-list --count <base>..<copy>` prints. Run `git range-diff <commit>~<n>..<commit> <copy>~<n>..<copy>`.
+   4. The copy counts only when the output has `<n>` pairs and every one is `=`.
+
+   A copy takes the place of `<commit>` in the rule above. With no copy, the commit is not current.
+
    The write-pr row comes before the stale-validation row on purpose: once `ARCHIVED.md` records the tested commit, the run goes on to the PR. Archive's own commit moves `HEAD` but changes no code, so it does not make the validation out of date.
 
    When you cannot tell whether a record is newer than the code, start the earlier stage. Validate and archive refuse an unready slice, so an extra pass changes nothing.
@@ -127,6 +136,9 @@ Stop and name the reason when any of these holds. A stop changes nothing in the 
 - A stage asks a question the run has no default for and the user has not answered.
 - Two fix rounds are done (claims and review comments together) and a claim is still `not met` or a bug or quality entry is still `open`.
 - `review-comments.md` holds a story-change entry that is `open` or `proposed`: name the entry, say the slice must be redrawn with `jois-story-plan` once the superseding story is accepted, say `/jois-code:triage` must be run again, and start no fix.
+- write-pr or update-pr stops on a rebase conflict: show the files and the commit it named, and start no fix round.
+- write-pr or update-pr stops on uncommitted changes that block its rebase: show the files it named, and start no fix round.
+- write-pr or update-pr stops on a failed test run: show its failing output, and start no fix round.
 - write-pr or update-pr shows its result and names its confirmation word. This is the final stop: end the turn there and push nothing.
 - update-pr reports that the PR is up to date and names no confirmation word. This is the final stop too: the run ends there, and nothing is pushed.
 

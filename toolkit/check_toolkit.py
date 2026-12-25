@@ -10,8 +10,8 @@ Checks:
   3. `metadata.version` and `metadata.last_updated` on every skill, rule, agent and jois-git, jois-init, jois-code, jois-docs or jois-story command
   4. every slash command carries `disable-model-invocation: true`, except those in
      MODEL_STARTABLE_COMMANDS
-  5. the PR body template and Author Verification sections of write-pr and update-pr match, and so
-     do the Old base sections of land and update-pr
+  5. the PR body template, Author Verification and "Sync with the default branch" sections of
+     write-pr and update-pr match, and so do the Old base sections of land and update-pr
   6. every agent declares `tools` (an omitted list inherits every tool)
   7. a skill may hold scripts, `lib/`, `references/` and a `package.json`; a `package.json` needs a
      `package-lock.json` beside it, and no script imports a file outside its skill folder
@@ -33,7 +33,7 @@ CODE_SCOPED_RULES = (
     "jois-code-architecture-boundaries.md",
     "jois-code-quality.md",
 )
-SHARED_PR_SECTIONS = ("PR body template", "Author Verification")
+SHARED_PR_SECTIONS = ("PR body template", "Author Verification", "Sync with the default branch")
 SHARED_RESTACK_SECTIONS = ("Old base",)
 # `/jois-code:review` starts validate through the Skill tool, `/jois-code:apply` starts review the
 # same way, `/jois-code:run` starts apply, archive, write-pr and update-pr the same way, and
@@ -314,7 +314,7 @@ def _section_differences(root: Path, first_name: str, second_name: str, titles: 
 
 
 def _check_shared_pr_sections(root: Path) -> list[str]:
-    """write-pr and update-pr each carry the PR body rules; they must not drift apart."""
+    """write-pr and update-pr each carry the PR body and sync rules; they must not drift apart."""
     return _section_differences(root, "write-pr.md", "update-pr.md", SHARED_PR_SECTIONS)
 
 

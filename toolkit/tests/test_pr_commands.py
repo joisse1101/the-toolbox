@@ -427,7 +427,7 @@ def _step(name, number, next_number):
 
 
 def _unarchived_section(name):
-    return _text(name).split("\n## Unarchived work\n", 1)[1].split("\n## Host\n", 1)[0]
+    return _text(name).split("\n## Unarchived work\n", 1)[1].split("\n## Sync with the default branch\n", 1)[0]
 
 
 def test_both_commands_share_the_same_unarchived_work_section():
@@ -686,8 +686,8 @@ def test_one_word_opens_the_whole_stack_and_nothing_happens_before_it():
 
     assert "Show everything in one message" in presenting
     assert "columns order, head, base, size and warnings" in presenting
-    assert "Name one confirmation word for the whole stack, moves included" in presenting
-    assert "Before that word, push nothing, create nothing and move no branch." in presenting
+    assert "Name one confirmation word for the whole stack" in presenting
+    assert "Before that word, push nothing and create nothing." in presenting
     assert "show the whole stack again with a new word" in presenting
 
 
@@ -701,7 +701,7 @@ def test_stack_mode_pushes_and_creates_lowest_first_without_a_switch():
     assert "`--remove-source-branch=false` to each request that another one is based on" in opening
 
 
-def test_an_unpublished_branch_is_marked_read_and_moved_only_when_never_pushed():
+def test_an_unpublished_branch_is_marked_and_moved_only_when_never_pushed():
     moving = _stack_part("Moving a branch")
 
     assert "whose target was the default branch" in moving
@@ -711,24 +711,74 @@ def test_an_unpublished_branch_is_marked_read_and_moved_only_when_never_pushed()
     assert "`git branch -r --contains <oldest>` lists nothing" in moving
     assert "Never force-push it here." in moving
     assert "`git push --force-with-lease origin <branch>`" in moving
-    assert "the branch checked out in another worktree. Name the worktree." in moving
-    assert "because a rebase needs a clean tree" in moving
+    assert "Name the worktree and hold back the whole stack." in moving
 
 
-def test_a_move_that_is_not_unchanged_restores_the_old_tip():
+def test_a_stack_moves_before_the_presentation_also_when_only_the_default_branch_moved():
+    moving = _stack_part("Moving a branch")
+
+    assert "Stack mode moves branches before it presents the stack" in moving
+    assert "`git merge-base --is-ancestor origin/<base> <branch>` fails" in moving
+    assert "`<old-base>` is `git merge-base <branch> origin/<base>`" in moving
+    assert "`git status --porcelain --untracked-files=no`" in moving
+    assert "Finish every read of Reading each branch." in moving
+    assert "moves too, so that it stays on its stack" in moving
+
+
+def test_a_stack_with_a_pushed_open_or_stranding_branch_is_left_with_a_warning():
+    moving = _stack_part("Moving a branch")
+
+    for rule in [
+        "Leave the whole stack as it is when one of these holds.",
+        "A branch of it has an open PR. Name `/jois-git:update-pr`.",
+        "A branch of it is on the remote",
+        "`git rev-list --merges origin/<base>..<branch>`",
+        "A local branch outside the stack is built on one of its branches",
+        "still open its PRs",
+    ]:
+        assert rule in moving
+
+
+def test_a_move_keeps_changed_pairs_and_restores_the_old_tip_otherwise():
+    moving = _stack_part("Moving a branch")
+
+    assert "`git rebase --onto origin/<base> <old-base> <branch>`" in moving
+    assert "`git rebase --abort`" in moving
+    assert "every pair is `=` or `!`, none is `<` or `>`" in moving
+    assert "that number is at least 1" in moving
+    assert "Name each commit of a `!` pair" in moving
+    assert "`git branch -f <branch> <old tip>`" in moving
+    assert "`git rebase --onto <branch below> <old tip below> <branch>`" in moving
+
+
+def test_only_the_top_branches_of_a_stack_are_tested_and_the_start_is_restored():
+    testing = _stack_part("Testing the stack")
+
+    for rule in [
+        "Run tests on top branches only, as Missing verification says",
+        "`git diff --name-only origin/<base>...<branch>`",
+        "In a stack that was not moved, a top branch with usable verification gets no run.",
+        "switch back to the starting branch",
+        "A failed run stops the command before the confirmation word.",
+        "Do not ask what the user ran for a lower branch whose top branch was tested.",
+    ]:
+        assert rule in testing
+
+
+def test_stack_bodies_name_the_tested_branch_and_what_ran_before_a_move():
+    testing = _stack_part("Testing the stack")
+
+    assert "The documented tests ran on <top branch>" in testing
+    assert "are from before the move" in testing
+    assert "The move changed the content of <commits>." in testing
+    assert "unchanged" not in testing
+
+
+def test_opening_a_stack_only_pushes_and_creates():
     opening = _stack_part("Opening the stack")
 
-    assert "`git rebase --onto origin/<base> <old-base> <branch>`" in opening
-    assert "`git rebase --abort`" in opening
-    assert "every pair is `=`" in opening
-    assert "that number is at least 1" in opening
-    assert "`git branch -f <branch> <old tip>`" in opening
-
-
-def test_a_moved_branch_body_says_the_tests_ran_before_the_move():
-    presenting = _stack_part("Presenting the stack")
-
-    assert "before the branch was moved onto <base>. The commits are unchanged." in presenting
+    assert "It only pushes and creates." in opening
+    assert "git rebase" not in opening
 
 
 def test_a_failed_step_stops_the_stack_above_it_and_a_rerun_continues():
@@ -755,3 +805,264 @@ def test_the_grouping_and_opening_steps_exempt_stack_mode():
 )
 def test_write_pr_allows_the_git_commands_of_stack_mode(entry):
     assert entry in _allowed_tools("write-pr.md")
+
+
+def _sync_section(name):
+    return _text(name).split("\n## Sync with the default branch\n", 1)[1].split("\n## Host\n", 1)[0]
+
+
+def test_both_commands_share_the_same_sync_section():
+    assert _sync_section("write-pr.md") == _sync_section("update-pr.md")
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_sync_section_sits_between_unarchived_work_and_host(name):
+    text = _text(name)
+
+    assert (
+        text.index("\n## Unarchived work\n")
+        < text.index("\n## Sync with the default branch\n")
+        < text.index("\n## Host\n")
+    )
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_sync_checks_run_in_order(name):
+    section = _sync_section(name)
+
+    positions = [
+        section.index(part)
+        for part in [
+            "`git merge-base --is-ancestor origin/<default> HEAD`",
+            "\n### Leaving the branch alone\n",
+            "`git status --porcelain --untracked-files=no`",
+            "\n### Finding the old base\n",
+            "`git rebase --onto origin/<default> <old-base> <branch>`",
+            "`git rebase --abort`",
+        ]
+    ]
+    assert positions == sorted(positions)
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_sync_leaves_some_branches_alone_with_a_warning(name):
+    section = _sync_section(name)
+
+    for rule in [
+        "The current branch is `<default>`.",
+        "`git rev-list --merges origin/<default>..HEAD` prints a commit",
+        '`git branch --contains HEAD --format="%(refname:short)"`',
+        "`/jois-git:write-pr stack`",
+        "`gh pr list --base <branch> --state open --json number,headRefName`",
+        "`glab mr list --target-branch <branch> -F json`",
+        "In `/jois-git:write-pr` only: the branch is on the remote.",
+    ]:
+        assert rule in section
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_sync_stops_on_a_conflict_without_a_pr_or_a_word(name):
+    section = _sync_section(name)
+
+    assert "`git diff --name-only --diff-filter=U`" in section
+    assert "REBASE_HEAD" in section
+    assert "Never resolve the conflict." in section
+    assert "Present no PR, name no confirmation word and end." in section
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_the_sync_never_pushes_and_names_how_to_put_the_branch_back(name):
+    section = _sync_section(name)
+
+    assert "git push" not in section
+    assert "`git branch -f <branch> <old tip>`" in section
+    assert "Never stash, commit or discard them." in section
+    assert "already holds each change of the branch" in section
+
+
+@pytest.mark.parametrize("name,step", [("write-pr.md", 2), ("update-pr.md", 4)])
+def test_each_command_syncs_right_after_unarchived_work_and_reads_again(name, step):
+    reading = _step(name, step, step + 1)
+
+    assert reading.index("run the Unarchived work section") < reading.index("run the Sync with the default branch section")
+    assert "After a rebase, run the `git log` and `git diff --numstat` of this step again" in reading
+
+
+@pytest.mark.parametrize("name,step", [("write-pr.md", 7), ("update-pr.md", 8)])
+def test_each_presentation_shows_the_sync_result_and_both_tips(name, step):
+    presenting = _step(name, step, step + 1)
+    line = next(l for l in presenting.splitlines() if "Sync with the default branch section" in l)
+
+    for part in ["up to date line", "warning", "the old tip", "the new tip", "put the branch back"]:
+        assert part in line
+
+
+def test_update_pr_does_not_sync_a_restack_or_a_pr_on_another_base():
+    reading = _step("update-pr.md", 4, 5)
+
+    assert "does not apply when step 3's restack applies, or when the PR's base branch is not the default branch" in reading
+
+
+def test_update_pr_allows_the_git_commands_of_its_own_rebase():
+    allowed = _allowed_tools("update-pr.md")
+
+    assert "git reflog show:*" in allowed
+    assert "git range-diff:*" in allowed
+
+
+def _missing_section(name):
+    return _text(name).split("\n### Missing verification\n", 1)[1].split("\n### How to Test This PR\n", 1)[0]
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_missing_tests_run_without_asking_and_always_after_a_rebase(name):
+    section = _missing_section(name)
+
+    for rule in [
+        "The documented tests run for a group that has none, without asking.",
+        "they run for every group that needs tests, whatever any source recorded",
+        "An earlier run in the conversation is then out of date.",
+        "says that it ran before the rebase",
+        "gets no test run",
+        "Copy it as written with no added flags.",
+        "Give each the longest timeout the shell tool allows.",
+        "only when neither writes files the other reads",
+    ]:
+        assert rule in section
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_changed_or_missing_dependencies_are_installed_inside_the_project(name):
+    section = _missing_section(name)
+
+    assert "`git diff --name-only <old tip>...origin/<default>` lists a lock file or requirements file" in section
+    assert "The dependencies of a tested directory are missing." in section
+    assert "inside the project folder only. Never install anything global." in section
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_a_failed_run_stops_before_the_word_until_the_user_says_go_on(name):
+    section = _missing_section(name)
+
+    for rule in [
+        "A failed run or install stops the command before the confirmation word.",
+        "Present no PR, name no confirmation word and end the turn.",
+        "Change no code.",
+        "When the branch was rebased, name `<old tip>` and how to put the branch back",
+        "Go on after a failure only when the user says so.",
+        "Do not run the failed command again, unless the user asks for it.",
+        "A timed-out or unreadable run does not block the PR.",
+    ]:
+        assert rule in section
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_a_group_left_without_a_result_is_asked_about_once(name):
+    section = _missing_section(name)
+
+    assert "After the runs, ask once, in plain text" in section
+    assert "Every group that needs tests and still has no bullet with a result." in section
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_a_run_from_before_a_rebase_gives_no_bullet(name):
+    assert "If the branch was rebased after the run, tell the user the run is out of date" in _sources_section(name)
+
+
+@pytest.mark.parametrize("name,step", [("write-pr.md", 5), ("update-pr.md", 5)])
+def test_each_command_runs_the_documented_tests_in_step_five(name, step):
+    gathering = _step(name, step, step + 1)
+
+    assert "then the documented tests, which run without asking" in gathering
+    assert "the documented tests run whatever the other sources record" in gathering
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_no_text_offers_a_test_run(name):
+    lowered = _text(name).lower()
+
+    for phrase in ["offer to run", "run offer", "offered command", "declining an offer"]:
+        assert phrase not in lowered
+
+
+def test_update_pr_goes_on_past_remote_commits_only_for_its_own_rebase():
+    reading = _step("update-pr.md", 2, 3)
+
+    assert "`git rev-parse origin/<branch>`" in reading
+    assert "Go on only when the PR's base branch is the default branch and both of these hold" in reading
+    assert "`git reflog show --format=%H <branch>` lists `<old-head>`" in reading
+    assert "`git range-diff <remote-base>..<old-head> <local-base>..HEAD` shows no `<` pair" in reading
+    assert "`git merge-base origin/<default> <old-head>`" in reading
+    assert "`git merge-base origin/<default> HEAD`" in reading
+    assert "Otherwise say so, name the commits, and stop." in reading
+
+
+def test_update_pr_presents_the_force_push_with_its_range_diff():
+    presenting = _step("update-pr.md", 8, 9)
+    line = next(l for l in presenting.splitlines() if "force-push of a rebased branch" in l)
+
+    assert "`git push --force-with-lease=<branch>:<old-head> origin <branch>`" in line
+    assert "`git range-diff`" in line
+    assert "A rebased branch is something to push." in presenting
+
+
+def test_update_pr_pushes_a_rebased_branch_with_the_noted_lease_before_the_body():
+    applying = _step("update-pr.md", 9, 10)
+    rebased = applying.split("Rebased branch, with no restack:", 1)[1].split("No restack, no rebased branch", 1)[0]
+
+    assert "`git push --force-with-lease=<branch>:<old-head> origin <branch>`" in rebased
+    assert "Run no `git fetch` before it." in rebased
+    assert "force nothing, do not edit the PR and stop" in rebased
+    assert applying.index("Rebased branch, with no restack:") < applying.index("- Body:")
+
+
+def test_update_pr_tests_an_earlier_rebase_that_has_no_result_since():
+    gathering = _step("update-pr.md", 5, 6)
+
+    assert "only a run in this conversation since that rebase counts" in gathering
+    assert "the documented tests run as Missing verification says" in gathering
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_a_rewritten_commit_is_matched_to_an_unchanged_copy(name):
+    sources = _sources_section(name)
+
+    for rule in [
+        "When the first command fails, look for the commit's copy",
+        '`git log -1 --format="%ae|%at|%s" <commit>`',
+        '`git log --format="%H|%ae|%at|%s" origin/<base>..HEAD`',
+        "With none or several, there is no copy.",
+        "`git range-diff <commit>~<n>..<commit> <copy>~<n>..<copy>`",
+        "the output has `<n>` pairs and every one is `=`",
+        "A copy takes the place of the recorded commit in both checks",
+        "names the recorded commit and says that the validation ran before the rebase",
+        "the record is out of date because the rebase changed the lines around it",
+        "bullets go to the group that holds that commit, or its copy",
+    ]:
+        assert rule in sources
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_unarchived_work_counts_a_copy_but_compares_the_recorded_commits(name):
+    section = _unarchived_section(name)
+
+    assert "A commit's copy counts too" in section
+    assert "Compare the recorded commits as written, never their copies." in section
+
+
+@pytest.mark.parametrize("name", PR_COMMANDS)
+def test_a_long_run_is_waited_for_and_only_a_cut_off_run_counts_as_timed_out(name):
+    section = _missing_section(name)
+
+    for rule in [
+        "that the shell moved to the background, is waited for until it ends.",
+        "Do not poll it, and start no second copy.",
+        "Then read its full output and its exit code.",
+        "Until every run has ended, present no PR, name no confirmation word, and switch, rebase and push nothing.",
+        "A run counts as timed out only when it was cut off before it ended.",
+    ]:
+        assert rule in section
+
+
+def test_stack_mode_never_switches_while_a_run_is_going():
+    assert "Never switch the branch while a run is still going" in _stack_part("Testing the stack")
