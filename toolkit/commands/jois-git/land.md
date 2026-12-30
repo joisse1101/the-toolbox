@@ -1,6 +1,6 @@
 ---
 name: "JOIS: Land"
-description: Bring a stack of squash-merged PRs up to date after a merge - restack each PR directly above a merged one, check each restack with range-diff, tidy local branches. Manual only; never merges.
+description: Bring a stack of squash-merged GitHub PRs or GitLab merge requests up to date after a merge - restack each PR directly above a merged one, check each restack with range-diff, tidy local branches. Manual only; never merges.
 disable-model-invocation: true
 allowed-tools: Bash(git status:*), Bash(git fetch:*), Bash(git rebase:*), Bash(git range-diff:*), Bash(git rev-parse:*), Bash(git rev-list:*), Bash(git log:*), Bash(git merge-base:*), Bash(git ls-remote:*), Bash(git push:*), Bash(git merge:*), Bash(git branch:*), Bash(git switch:*), Bash(git cat-file:*), Bash(git remote get-url:*), Bash(gh repo view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh pr edit:*), Bash(gh auth status:*), Bash(glab auth status:*), Bash(glab repo view:*), Bash(glab mr list:*), Bash(glab mr view:*), Bash(glab mr update:*)
 hooks:
@@ -11,8 +11,8 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\\\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*merge)|git(\.exe)?\s+push\b.*(--force(?!-with-lease=)|\s-[a-zA-Z]*[fd]|--delete|\s[+:]\S)') { [Console]::Error.WriteLine('land never merges (the user runs gh pr merge or glab mr merge) and never pushes with --force without a lease, with --delete, with -f or -d, or with a refspec that starts with + or a colon'); exit 2 }"
 metadata:
-  version: "1.3.0"
-  last_updated: "2026-12-24"
+  version: "1.3.1"
+  last_updated: "2026-12-30"
 ---
 
 # Land

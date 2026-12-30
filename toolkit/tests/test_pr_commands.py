@@ -332,6 +332,14 @@ def test_write_pr_description_says_when_claude_may_start_it():
     assert "/jois-code:run" in description
 
 
+@pytest.mark.parametrize("name", ["write-pr.md", "update-pr.md", "land.md"])
+def test_each_pr_command_description_names_both_hosts(name):
+    description = next(l for l in _frontmatter(name).splitlines() if l.startswith("description:"))
+
+    assert "GitHub" in description
+    assert "GitLab merge request" in description
+
+
 def test_write_pr_still_waits_for_the_confirmation_word_before_any_push():
     text = _text("write-pr.md")
 
