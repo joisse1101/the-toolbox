@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { loadBacklog } from '#shared/backlog/model.ts';
-import { NONE, filterOptions, filterStories, sortStories, tickRange, tickableIds, visibleChecked } from '#frontend/src/tools/backlog/features/stories/story-table.ts';
+import {
+  NONE, effectiveStatuses, filterOptions, filterStories, sortStories, statusFilterText, tickRange, tickableIds, visibleChecked,
+} from '#frontend/src/tools/backlog/features/stories/story-table.ts';
+import { statusSortValue } from '#frontend/src/tools/backlog/features/stories/story-status.ts';
+import type { StoryStatus } from '#frontend/src/tools/backlog/features/stories/story-status.ts';
 
 const CSV = [
   'ID,Epic,Feature,Title,User Story,Sprint points,Depends On',
@@ -38,24 +42,66 @@ test('digit runs sort in numeric order and the input is not changed', () => {
   assert.deepEqual(titles(stories), before);
 });
 
-// "Sort by design state": the table passes a rank for each story; stories without a design have a blank one.
-const RANK: Record<string, string> = { beta: '3', Alpha: '1', Gamma: '', delta: '2' };
-const rankOf = (story: { title: string }): string => RANK[story.title];
+// "Filter by status", "Sort by status" and "Unknown status already ticked" of the story-status spec.
+const STATUS: Record<string, StoryStatus> = { beta: 'planned', Alpha: 'complete', Gamma: 'noDesign', delta: 'planned' };
+const statusOf = (story: { title: string }): StoryStatus | undefined => STATUS[story.title];
 
-test('sorting by design state ascending is out of date, gaps, designed, then no design', () => {
-  const sorted = sortStories(stories, 'design', 'asc', rankOf);
-  assert.deepEqual(titles(sorted), ['Alpha', 'delta', 'beta', 'Gamma']);
+test('ticking Design complete and No design needed keeps only stories with one of the two', () => {
+  assert.deepEqual(titles(filterStories(stories, { status: ['complete', 'noDesign'] }, statusOf)), ['Alpha', 'Gamma']);
 });
 
-test('sorting by design state descending keeps stories with no design last', () => {
-  const sorted = sortStories(stories, 'design', 'desc', rankOf);
-  assert.deepEqual(titles(sorted), ['beta', 'delta', 'Alpha', 'Gamma']);
+test('the status filter combines with Epic', () => {
+  assert.deepEqual(titles(filterStories(stories, { epic: 'Admin', status: ['planned'] }, statusOf)), ['delta']);
 });
 
-test('stories with the same design state keep backlog order in both directions', () => {
+test('no ticked status keeps every story, and a story with no status is left out once one is ticked', () => {
+  const known = (story: { title: string }) => (story.title === 'beta' ? undefined : statusOf(story));
+  assert.equal(filterStories(stories, { status: [] }, known).length, 4);
+  assert.deepEqual(titles(filterStories(stories, { status: ['planned'] }, known)), ['delta']);
+});
+
+test('a ticked status that no story has matches nothing', () => {
+  assert.deepEqual(filterStories(stories, { status: ['built'] }, statusOf), []);
+});
+
+test('the button reads All, then one or two names in list order, then the number of statuses', () => {
+  assert.equal(statusFilterText([]), 'All');
+  assert.equal(statusFilterText(['built']), 'Built');
+  assert.equal(statusFilterText(['noDesign', 'complete']), 'Design complete, No design needed');
+  assert.equal(statusFilterText(['built', 'planned', 'notStarted']), '3 statuses');
+});
+
+test('a tick of a design index status is ignored while the index cannot be read, and applies again after', () => {
+  const ticked: StoryStatus[] = ['complete'];
+  assert.equal(filterStories(stories, { status: effectiveStatuses(ticked, false) }, statusOf).length, 4);
+  assert.deepEqual(titles(filterStories(stories, { status: effectiveStatuses(ticked, true) }, statusOf)), ['Alpha']);
+  assert.deepEqual(ticked, ['complete']);
+});
+
+test('the other ticks still apply while the design index cannot be read', () => {
+  assert.deepEqual(effectiveStatuses(['notStarted', 'inProgress', 'complete', 'noDesign', 'planned', 'built'], false), ['noDesign', 'planned', 'built']);
+});
+
+// The table sorts by the rank of each story's status; a blank cell has a blank rank.
+const RANKS: Record<string, string> = Object.fromEntries(
+  (['notStarted', 'inProgress', 'complete', 'noDesign', 'planned', 'built'] as const).map((status) => [status, statusSortValue({ status, changed: false, oldTitle: null, removed: [], added: [], gaps: [] })]),
+);
+const EVERY_STATUS = loadBacklog(['ID,Epic,Title', ',E,built', ',E,planned', ',E,noDesign', ',E,complete', ',E,inProgress', ',E,notStarted'].join('\n'), { initials: 'B1' }).stories;
+const rankOf = (story: { title: string }): string => RANKS[story.title]!;
+
+test('sorting by status ascending follows the order of the filter list', () => {
+  assert.deepEqual(titles(sortStories(EVERY_STATUS, 'status', 'asc', rankOf)), ['notStarted', 'inProgress', 'complete', 'noDesign', 'planned', 'built']);
+});
+
+test('sorting by status descending keeps blank cells last', () => {
+  const unreadable = (story: { title: string }): string => (['built', 'planned', 'noDesign'].includes(story.title) ? rankOf(story) : '');
+  assert.deepEqual(titles(sortStories(EVERY_STATUS, 'status', 'desc', unreadable)), ['built', 'planned', 'noDesign', 'complete', 'inProgress', 'notStarted']);
+});
+
+test('stories with the same status keep backlog order in both directions', () => {
   const same = (story: { title: string }): string => (story.title === 'Gamma' ? '' : '2');
-  assert.deepEqual(titles(sortStories(stories, 'design', 'asc', same)), ['beta', 'Alpha', 'delta', 'Gamma']);
-  assert.deepEqual(titles(sortStories(stories, 'design', 'desc', same)), ['beta', 'Alpha', 'delta', 'Gamma']);
+  assert.deepEqual(titles(sortStories(stories, 'status', 'asc', same)), ['beta', 'Alpha', 'delta', 'Gamma']);
+  assert.deepEqual(titles(sortStories(stories, 'status', 'desc', same)), ['beta', 'Alpha', 'delta', 'Gamma']);
 });
 
 test('filter options are sorted, NONE last', () => {

@@ -17,10 +17,10 @@ slices/<slice>/                     not a kind
 slices/archived/<slice>/            not a kind (an archived slice: ARCHIVED.md and source.json)
 context-map.json, context-map.md    not a kind
 designs.json                        not a kind (maps each canvas name to its claude.ai link; local, git-ignored)
-design-index.csv                    not a kind yet (the story index of a design)
+design-index.csv                    kind design-index (the story index of a design)
 ```
 
-Slices, the context map, `designs.json`, `design-index.csv` and `backlog.json` are not kinds, so the portal's file API cannot read or write them as files. The server reads and writes `backlog.json` itself.
+Slices, the context map, `designs.json` and `backlog.json` are not kinds, so the portal's file API cannot read or write them as files. The server reads and writes `backlog.json` itself. Of a slice it only reads whether `ARCHIVED.md` and `tasks.md` exist, and the text of `source.json`, for the [built stories route](Portal.md#built-stories-route).
 
 ## The shared lexicon
 

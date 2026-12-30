@@ -15,6 +15,7 @@ import MigrateDialog from './shared/MigrateDialog.tsx';
 import { useOtherBacklogs } from './shared/useOtherBacklogs.ts';
 import { useShortcuts } from './shell/useShortcuts.ts';
 import { useDesignIndex } from './features/stories/useDesignIndex.ts';
+import { useBuiltStories } from './features/stories/useBuiltStories.ts';
 import { useLexicon } from './features/lexicon/useLexicon.ts';
 import { useLexiconSuggestions } from './features/lexicon/useLexiconSuggestions.ts';
 import FileBar from './shell/FileBar.tsx';
@@ -101,9 +102,11 @@ export default function App() {
   const reloadLexiconSuggestions = lexiconSuggestions.reload;
   const openSuggestions = openRows(lexiconSuggestions.file).length;
 
-  // The design index of the open backlog, for the Design column of the Stories tab.
+  // The design index and the finished slices of the open backlog, for the Status column of the Stories tab.
   const design = useDesignIndex(current);
   const reloadDesign = design.reload;
+  const built = useBuiltStories(current);
+  const reloadBuilt = built.reload;
 
   // Wait until every pending save is on disk; the Settings tab needs it before it switches the data folder.
   const settleAll = async () => {
@@ -137,7 +140,8 @@ export default function App() {
     refreshLexicon();
     reloadLexiconSuggestions();
     reloadDesign();
-  }, [actions, reload, refreshProposals, refreshLexicon, reloadLexiconSuggestions, reloadDesign]);
+    reloadBuilt();
+  }, [actions, reload, refreshProposals, refreshLexicon, reloadLexiconSuggestions, reloadDesign, reloadBuilt]);
 
   useEffect(() => {
     actions.init();
@@ -287,7 +291,7 @@ export default function App() {
         />
 
         <StoriesTab
-          stories={stories} headers={backlog?.headers ?? []} problems={problems} checked={checked} lastChecked={lastChecked} hidden={!current || tab !== 'stories'} migrate={migrate} designRows={design.rows} designError={design.error}
+          stories={stories} headers={backlog?.headers ?? []} problems={problems} checked={checked} lastChecked={lastChecked} hidden={!current || tab !== 'stories'} migrate={migrate} design={design} built={built}
           onOpen={openInEditor} onCheck={actions.toggleChecked} onCheckAll={actions.checkAll} onApplyBulk={actions.applyBulkPatch} onDeleteChecked={actions.deleteChecked}
         />
 

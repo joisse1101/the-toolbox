@@ -364,11 +364,11 @@ The story list SHALL group stories under a subheader per Epic, with each group's
 - **THEN** the CSV rows are written in their original order
 
 ### Requirement: Stories tab
-The tool SHALL provide two tabs for an open backlog: **Editor**, showing the story list and story form, and **Stories**, showing every story of the backlog in one table. The table SHALL have a row per story with the columns ID, Epic, Feature, Title, Sprint points, Depends On (the IDs, separated by commas) and Design, ordered the same as the grouped story list. Clicking a story's title in the table SHALL select that story and switch to the Editor tab.
+The tool SHALL provide two tabs for an open backlog: **Editor**, showing the story list and story form, and **Stories**, showing every story of the backlog in one table. The table SHALL have a row per story with the columns ID, Epic, Feature, Title, Sprint points, Depends On (the IDs, separated by commas) and Status, ordered the same as the grouped story list. Clicking a story's title in the table SHALL select that story and switch to the Editor tab.
 
 #### Scenario: Show all stories
 - **WHEN** the user opens the Stories tab on a backlog with 12 stories
-- **THEN** the table shows 12 rows with their ID, epic, feature, title, points, dependencies and design state, and no Priority column
+- **THEN** the table shows 12 rows with their ID, epic, feature, title, points, dependencies and status, and no Priority column
 
 #### Scenario: Open a story from the table
 - **WHEN** the user clicks the title of a story in the table
@@ -468,98 +468,6 @@ The search query SHALL NOT be saved, SHALL NOT change the backlog and SHALL NOT 
 #### Scenario: Query does not change the file
 - **WHEN** the user types a query and waits for the autosave
 - **THEN** the backlog file is not written
-
-### Requirement: Design state in the Stories tab
-The Design column SHALL show each story's design state, read from the backlog's design index (`design-index.csv`) without changing it: Designed when the story has index rows that match its current title and criteria and every criterion has an artboard (an error-state artboard for a failure criterion); Out of date when its title or criteria differ from its rows; Gaps when the rows match but an artboard is missing; blank when it has no rows. Out of date SHALL win over Gaps. A story marked as needing no design SHALL show Not needed, whatever the index holds for it.
-
-#### Scenario: Designed story
-- **WHEN** a story has index rows for each of its criteria, its title and criteria match those rows, and every row names an artboard
-- **THEN** its Design cell reads "Designed"
-
-#### Scenario: Story changed after design
-- **WHEN** the user rewords one acceptance criterion of a designed story in the Editor tab and switches to the Stories tab
-- **THEN** its Design cell reads "Out of date"
-
-#### Scenario: Story retitled after design
-- **WHEN** a designed story's title differs from the title its index rows hold
-- **THEN** its Design cell reads "Out of date"
-
-#### Scenario: Criterion without an artboard
-- **WHEN** a story's index rows match its criteria and one row has an empty Artboards cell
-- **THEN** its Design cell reads "Gaps"
-
-#### Scenario: Failure criterion without an error screen
-- **WHEN** a story's index rows match its criteria and its failure criterion names no artboard whose name holds `error`
-- **THEN** its Design cell reads "Gaps"
-
-#### Scenario: Out of date wins over gaps
-- **WHEN** a story's criteria changed after design and one of its rows has no artboard
-- **THEN** its Design cell reads "Out of date"
-
-#### Scenario: Story without a design
-- **WHEN** the design index holds no row for a story and the story is not marked
-- **THEN** its Design cell is empty
-
-#### Scenario: Marked story with no rows
-- **WHEN** a story is marked as needing no design and the index holds no row for it
-- **THEN** its Design cell reads "Not needed"
-
-#### Scenario: Mark wins over design rows
-- **WHEN** a marked story also has index rows that would read Designed or Out of date
-- **THEN** its Design cell reads "Not needed"
-
-#### Scenario: Index file left unchanged
-- **WHEN** the Stories tab shows the design states and the user edits a story
-- **THEN** `design-index.csv` is not written
-
-### Requirement: Design state tooltip
-A Design cell that is not blank SHALL have a tooltip that names the state, the next step and the criteria affected. The next step SHALL be to plan the story for Designed and for Not needed, and to update the design with `jois-story-design` for Out of date and Gaps. For Out of date the tooltip SHALL list the criteria added and removed since the design and say when the title changed; for Gaps it SHALL list the criteria without an artboard or without an error-state artboard; for Not needed it SHALL say the story needs no design and end with "Next: plan the story with jois-story-plan."
-
-#### Scenario: Tooltip of a designed story
-- **WHEN** the user hovers or focuses a Design cell that reads "Designed"
-- **THEN** the tooltip says the design is complete and that the next step is to plan the story
-
-#### Scenario: Tooltip of an out-of-date story
-- **WHEN** the user hovers a Design cell that reads "Out of date" for a story with one reworded criterion
-- **THEN** the tooltip lists the criterion's old text as removed and its new text as added, and says to update the design with `jois-story-design`
-
-#### Scenario: Tooltip of a story with gaps
-- **WHEN** the user hovers a Design cell that reads "Gaps" for a story whose failure criterion has no error-state artboard
-- **THEN** the tooltip names that criterion and says to update the design with `jois-story-design`
-
-#### Scenario: Tooltip of a marked story
-- **WHEN** the user hovers or focuses a Design cell that reads "Not needed"
-- **THEN** the tooltip says the story needs no design and ends with "Next: plan the story with jois-story-plan."
-
-### Requirement: Sort by design state
-Clicking the Design header SHALL sort the table by design state like the other columns: ascending, then descending, then back to backlog order. Ascending order SHALL be Out of date, Gaps, Designed, Not needed, with blank cells last in either direction and ties kept in backlog order. The Design column SHALL have a fixed width and no drag handle, and SHALL have no filter.
-
-#### Scenario: Sort ascending
-- **WHEN** the user clicks the Design header once on a table with stories in every state
-- **THEN** the Out of date stories come first, then Gaps, then Designed, then Not needed, then the stories without a design
-
-#### Scenario: Blank cells stay last
-- **WHEN** the user clicks the Design header a second time
-- **THEN** the order is Not needed, Designed, Gaps, Out of date, and the stories without a design are still last
-
-### Requirement: Design index read failures
-The design states SHALL be read again when the backlog opens and when the browser tab regains focus. A backlog with no design index SHALL show every Design cell blank and no message. A design index that cannot be read or parsed SHALL show one message above the table that names the file and the reason, every Design cell SHALL be blank except that a marked story SHALL still read Not needed, and the rest of the tab SHALL work as usual.
-
-#### Scenario: No design index
-- **WHEN** the open backlog has no `design-index.csv`
-- **THEN** every Design cell of an unmarked story is empty and the tab shows no message about the design
-
-#### Scenario: Index that cannot be parsed
-- **WHEN** the backlog's `design-index.csv` has a row with Kind `other`
-- **THEN** the tab shows a message naming `design-index.csv` and the row at fault, every Design cell is empty, and searching, sorting and bulk edits still work
-
-#### Scenario: Marked story with an unreadable index
-- **WHEN** the design index cannot be parsed and a story is marked as needing no design
-- **THEN** that story's Design cell still reads "Not needed"
-
-#### Scenario: Index changed outside the viewer
-- **WHEN** `jois-story-design` writes new rows for a story while the viewer is open, and the user returns to the browser tab
-- **THEN** the story's Design cell shows its new state
 
 ### Requirement: Multi-select in the Stories tab
 Each table row SHALL have a checkbox, and the header SHALL have a select-all checkbox that selects or clears every row shown. The checkbox of a frozen story SHALL be disabled, and select-all and shift-click SHALL skip frozen stories, so a frozen story is never selected. A story that becomes frozen while selected, for example after a refresh, SHALL drop out of the selection. Shift-clicking a row's checkbox SHALL select every row shown between it and the last clicked checkbox. The tool SHALL show how many stories are selected. While a search hides some of the selected stories, the tool SHALL also show how many selected stories are hidden. Select-all, shift-click and clearing SHALL act only on the rows shown: they SHALL NOT select or deselect a story the search hides. A bulk edit and Delete selected SHALL apply to all selected stories, hidden ones included. The selection SHALL be separate from the story selected in the Editor tab, and SHALL be cleared when another backlog is opened. Stories removed from the backlog SHALL drop out of the selection.
@@ -1478,8 +1386,8 @@ The Editor story header SHALL show a "No design needed" checkbox in the story's 
 - **THEN** the checkbox is disabled and ticked
 
 ### Requirement: Stories table keeps its columns on a phone
-On a narrow screen the Stories table SHALL keep every column and scroll sideways so the Design column stays reachable, and the Editor header controls SHALL wrap onto several lines.
+On a narrow screen the Stories table SHALL keep every column and scroll sideways so the Status column stays reachable, and the Editor header controls SHALL wrap onto several lines.
 
 #### Scenario: Phone width
 - **WHEN** the Stories tab is open at 390 px wide
-- **THEN** all columns are present and the table scrolls sideways to the Design column
+- **THEN** all columns are present and the table scrolls sideways to the Status column

@@ -129,6 +129,8 @@ The slice folder lives in the data folder. Plan commits `UC-<slice>.md`, `tasks.
 
 ## Which command is next
 
+To choose which stories to work on next, filter the [Stories tab by Status](viewer/Viewer-Guide.md#filtering-by-status): Not started and Design in progress are what to design, Design complete and No design needed are what to plan (as is a Not started story that has no screens), and Planned is what to build. The rest of this section is about one slice that already exists or is being planned.
+
 Every command can be run again, and it picks up where it stopped. When you come back to a slice and do not know where it stands, read its folder and take the first row that holds. The folder is `<backlog>/slices/<slice>/`, or `<backlog>/slices/archived/<slice>/` once archive has moved it, so look in both places before you conclude that there is no slice folder.
 
 | The slice folder shows | Run next |

@@ -53,7 +53,7 @@ export function newStory(headers                    )        {
     points: '', notes: '',
     benched: false, // proposed stories only: parked, hidden from the explore and propose skills
     frozen: false, // reference only: read-only, keeps its ID, is not moved, deleted or reviewed (valid only with a code)
-    noDesign: false, // the story needs no design: the Design state shows Not needed (kept when the story is frozen)
+    noDesign: false, // the story needs no design: the Status column shows No design needed (kept when the story is frozen)
     criteria: [emptyCriterion()],
     rawUserStory: null, // original cell text when it did not follow the syntax
     rawCriteria: null,

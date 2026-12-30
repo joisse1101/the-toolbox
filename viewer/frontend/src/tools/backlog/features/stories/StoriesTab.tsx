@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { BulkPatch } from '#frontend/src/tools/backlog/shell/useBacklog.ts';
 import type { Story } from '#shared/types.ts';
-import type { DesignIndexRow } from '#shared/design/design-index-csv.ts';
-import { designSortValue, designStates } from './design-status.ts';
+import type { DesignIndex } from './useDesignIndex.ts';
+import type { BuiltStories } from './useBuiltStories.ts';
+import { statusSortValue, storyStatuses } from './story-status.ts';
+import type { StatusEntry } from './story-status.ts';
 import { fitWidths, makeRoom } from '#frontend/src/shared/lib/panel-size.ts';
 import { displayOrder } from '#shared/backlog/model.ts';
 import { matchesQuery } from '#shared/backlog/story-search.ts';
-import { filterOptions, filterStories, sortStories, tickRange, tickableIds, visibleChecked } from './story-table.ts';
+import { effectiveStatuses, filterOptions, filterStories, sortStories, tickRange, tickableIds, visibleChecked } from './story-table.ts';
 import type { Filter, FilterKey, SortDir } from './story-table.ts';
 import TabHeader from '#frontend/src/shared/ui/TabHeader.tsx';
 import EmptyState from '#frontend/src/shared/ui/EmptyState.tsx';
@@ -23,12 +25,20 @@ import usePanelSizes from '#frontend/src/shared/hooks/usePanelSizes.ts';
 
 const distinct = (stories: readonly Story[], key: 'epic' | 'feature') => [...new Set(stories.map((o) => o[key].trim()).filter(Boolean))];
 
-const NO_FILTER: Filter = { epic: '', feature: '' };
+const NO_FILTER: Filter = { epic: '', feature: '', status: [] };
+const NO_STATUSES: ReadonlyMap<number, StatusEntry> = new Map();
+
+// What could not be read of the slices, or null. Either way a built story may be missing from the answer.
+function slicesProblem({ error, unreadable }: BuiltStories): string | null {
+  if (error !== null) return `The slices could not be read: ${error}`;
+  if (unreadable.length === 0) return null;
+  return `source.json could not be read in ${unreadable.length === 1 ? 'slice' : 'slices'}: ${unreadable.join(', ')}`;
+}
 
 // Every story in one table, with ticks and a bulk edit bar. The table itself is read-only.
-export default function StoriesTab({ stories, headers, problems, checked, lastChecked, hidden, migrate, designRows, designError, onOpen, onCheck, onCheckAll, onApplyBulk, onDeleteChecked }: {
+export default function StoriesTab({ stories, headers, problems, checked, lastChecked, hidden, migrate, design, built, onOpen, onCheck, onCheckAll, onApplyBulk, onDeleteChecked }: {
   stories: Story[]; headers: readonly string[]; problems: ReadonlyMap<number, string[]>; checked: ReadonlySet<number>; lastChecked: number | null; hidden: boolean; migrate: MigrateFlow;
-  designRows: readonly DesignIndexRow[]; designError: string | null;
+  design: DesignIndex; built: BuiltStories;
   onOpen: (id: number) => void; onCheck: (ids: number[], on: boolean, anchor: number | null) => void;
   onCheckAll: (on: boolean, ids: Iterable<number>) => void;
   onApplyBulk: (patch: BulkPatch, ids: ReadonlySet<number>) => { skipped: number };
@@ -66,15 +76,22 @@ export default function StoriesTab({ stories, headers, problems, checked, lastCh
 
   const allRows = useMemo(() => displayOrder(stories), [stories]);
   const searching = query.trim() !== '';
-  const filtering = Object.values(filter).some(Boolean);
+  const filtering = filter.epic !== '' || filter.feature !== '' || filter.status.length > 0;
   const narrowed = searching || filtering;
   // Computed from the live stories, so an edit in the Editor tab shows here before it is saved.
-  const designs = useMemo(() => designStates(designRows, stories), [designRows, stories]);
+  // A status is shown only once both reads have answered, so no story flashes as Not started or Planned first.
+  const statusesKnown = design.loaded && built.loaded;
+  const designReadable = design.error === null;
+  const statuses = useMemo(
+    () => (statusesKnown ? storyStatuses({ stories, rows: design.rows, designReadable, built: built.stories }) : NO_STATUSES),
+    [statusesKnown, stories, design.rows, designReadable, built.stories],
+  );
   const rows = useMemo(() => {
-    const filtered = filterStories(allRows, filter);
+    const status = statusesKnown ? effectiveStatuses(filter.status, designReadable) : [];
+    const filtered = filterStories(allRows, { ...filter, status }, (story) => statuses.get(story.id)?.status);
     const found = searching ? filtered.filter((s) => matchesQuery(s, query, headers)) : filtered;
-    return sort ? sortStories(found, sort.key, sort.dir, (story) => designSortValue(designs.get(story.code))) : found;
-  }, [allRows, filter, searching, query, headers, sort, designs]);
+    return sort ? sortStories(found, sort.key, sort.dir, (story) => statusSortValue(statuses.get(story.id))) : found;
+  }, [allRows, filter, searching, query, headers, sort, statusesKnown, designReadable, statuses]);
   const options = useMemo(() => ({
     epic: filterOptions(stories, 'epic'), feature: filterOptions(stories, 'feature'),
   }), [stories]);
@@ -89,6 +106,7 @@ export default function StoriesTab({ stories, headers, problems, checked, lastCh
     selectAll.current!.indeterminate = shownChecked > 0 && shownChecked < tickable.length;
   }, [shownChecked, tickable.length]);
 
+  const slicesNote = slicesProblem(built);
   const patch = {
     epic: epic.trim(),
     feature: feature.trim(),
@@ -149,13 +167,18 @@ export default function StoriesTab({ stories, headers, problems, checked, lastCh
         onApply={apply} onDelete={remove} onMigrate={() => migrate.openDialog({ ids: visibleIds })} onDeselectAll={() => onCheckAll(false, [...checked])}
       />
       <StoriesFilters
-        query={query} filter={filter} options={options} filtering={filtering}
-        onQuery={setQuery} onFilter={setFilterKey} onClear={() => setFilter(NO_FILTER)}
+        query={query} filter={filter} options={options} filtering={filtering} designReadable={designReadable}
+        onQuery={setQuery} onFilter={setFilterKey} onStatus={(status) => setFilter((cur) => ({ ...cur, status }))} onClear={() => setFilter(NO_FILTER)}
       />
       <p id="storiesCount" className="muted" role="status" aria-live="polite">{`${rows.length} of ${allRows.length} stories`}</p>
-      {designError && <p id="designError" className="warning" role="status">{designError}</p>}
+      {design.error && (
+        <p id="designError" className="warning" role="status">
+          {design.error}<br />Statuses that come from this file are blank. Fix the file, then return to this browser tab to load it again.
+        </p>
+      )}
+      {slicesNote && <p id="slicesError" className="warning" role="status">{slicesNote}<br />Some built stories may show as Planned.</p>}
       <StoriesTable
-        rows={rows} designs={designs} tickable={tickable} problems={problems} checked={checked} shownChecked={shownChecked} sort={sort} widthOf={widthOf}
+        rows={rows} statuses={statuses} tickable={tickable} problems={problems} checked={checked} shownChecked={shownChecked} sort={sort} widthOf={widthOf}
         wrapRef={wrap} tableRef={table} selectAllRef={selectAll}
         onSort={toggleSort} onResize={resize} onCommitWidths={commitAll} onFit={fit}
         onCheckAll={onCheckAll} onTick={tick} onOpen={onOpen}

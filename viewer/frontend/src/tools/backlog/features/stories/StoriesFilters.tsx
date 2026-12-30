@@ -1,9 +1,12 @@
 import type { Filter, FilterKey } from './story-table.ts';
+import type { StoryStatus } from './story-status.ts';
+import StatusFilter from './StatusFilter.tsx';
 
-// The search box, the Epic / Feature filters and the clear button.
-export default function StoriesFilters({ query, filter, options, filtering, onQuery, onFilter, onClear }: {
-  query: string; filter: Filter; options: Record<FilterKey, string[]>; filtering: boolean;
-  onQuery: (query: string) => void; onFilter: (key: FilterKey, value: string) => void; onClear: () => void;
+// The search box, the Epic / Feature / Status filters and the clear button.
+export default function StoriesFilters({ query, filter, options, filtering, designReadable, onQuery, onFilter, onStatus, onClear }: {
+  query: string; filter: Filter; options: Record<FilterKey, string[]>; filtering: boolean; designReadable: boolean;
+  onQuery: (query: string) => void; onFilter: (key: FilterKey, value: string) => void; onStatus: (status: StoryStatus[]) => void;
+  onClear: () => void;
 }) {
   return (
     <div className="row stories-search">
@@ -19,6 +22,7 @@ export default function StoriesFilters({ query, filter, options, filtering, onQu
           </select>
         </div>
       ))}
+      <StatusFilter ticked={filter.status} designReadable={designReadable} onChange={onStatus} />
       <button type="button" id="clearFiltersBtn" aria-label="Clear filters" title="Clear filters" disabled={!filtering} onClick={onClear}>X</button>
     </div>
   );
