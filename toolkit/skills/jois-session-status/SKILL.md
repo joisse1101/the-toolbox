@@ -24,7 +24,7 @@ Take the names the user typed, else the slices, Features and changes that this s
 
 ## 2. Run the script once
 
-The skill folder is the base directory shown when this skill was loaded. Run this from the project folder:
+The skill folder is the base directory shown when this skill was loaded. Run this from the project folder with the Bash tool, also on Windows, because only that call is allowed without a question:
 
 `node "<skill folder>/read-status.mjs" [<name> ...]`
 
