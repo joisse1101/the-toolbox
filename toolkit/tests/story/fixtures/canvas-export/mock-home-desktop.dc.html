@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+<link rel="stylesheet" href="ds/mock/components/bundle.css">
+<script src="ds/mock/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="app/tokens.css">
+<link rel="stylesheet" href="https://fonts.example.com/css?family=Mock">
+<style>.mock-mark { background-image: url("img/mock-logo.svg"); }</style>
+</helmet>
+<h1>{{ title }}</h1>
+<img src="img/mock-logo.svg" srcset="img/mock-logo.svg 1x, img/mock-logo.svg 2x" alt="mock">
+<ul>
+<sc-for list="{{ items }}" as="i">
+<li><a href="{{ i.href }}">{{ i.label }}</a></li>
+</sc-for>
+</ul>
+<a href="mock-live-desktop.dc.html">Live screen</a>
+<a href="https://example.com/help">Help</a>
+<a href="mailto:alice@example.com">Write</a>
+<a href="#top">Top</a>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"title":{"default":"Mock home"}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const all = [{ label: 'First mock item', href: '#first' }, { label: 'Second mock item', href: '#second' }];
+    const items = all.map((row) => ({ ...row, href: row.href.replace('#', '#mock-') }));
+    let src = all[0];
+    return { items, chosen: src.label };
+  }
+}
+</script>
+</body>
+</html>
