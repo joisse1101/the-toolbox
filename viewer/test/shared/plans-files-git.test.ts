@@ -55,3 +55,20 @@ test('git status lists exactly the committed and user decides files of a mock .p
     fs.rmSync(repo, { recursive: true, force: true });
   }
 });
+
+test('the ignore line of an older block hides a raw copy directly in designs/ and reaches no canvas folder', () => {
+  const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'plans-files-git-'));
+  try {
+    git(repo, 'init', '--quiet');
+    const block = gitignoreBlock({ dataDir: path.join(repo, '.plans'), root: repo })!;
+    fs.writeFileSync(path.join(repo, '.gitignore'), `${block.trimEnd()}\n.plans/*/slices/*/designs/*.dc.html\n`);
+    const designs = path.join(repo, '.plans', 'b1', 'slices', 's1', 'designs');
+    fs.mkdirSync(path.join(designs, 'mock-pages'), { recursive: true });
+    for (const name of ['a.dc.html', 'mock-pages/a.dc.html']) fs.writeFileSync(path.join(designs, name), 'x\n');
+    const status = git(repo, 'status', '--porcelain', '--untracked-files=all');
+    assert.ok(status.includes('designs/mock-pages/a.dc.html'), 'the packed screen is untracked and not ignored');
+    assert.ok(!status.includes('designs/a.dc.html'), 'the raw copy stays ignored');
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+});

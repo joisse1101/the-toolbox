@@ -80,8 +80,8 @@ When plan commits, it SHALL stage by explicit path every file of the slice's pac
 - **WHEN** one of four packed screens is recorded as incomplete
 - **THEN** the commit holds all four with the record, and the reply names the incomplete one
 
-#### Scenario: Older ignore block
-- **WHEN** the project's `.gitignore` still holds the line that ignores `.dc.html` files in `designs/`
+#### Scenario: Screens ignored by the project
+- **WHEN** a line of the project's `.gitignore`, such as `*.dc.html`, ignores the packed screens
 - **THEN** plan commits the three plan files, says that the design copies are not in the commit, prints the line to remove, and gives the commands that stage and commit the copies afterwards
 
 #### Scenario: Removed copy

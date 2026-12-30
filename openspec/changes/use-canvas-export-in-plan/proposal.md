@@ -14,7 +14,7 @@ Depends on: pack-canvas-export
 - Before the yes, plan names the screens it will commit, any problem the check found, and any screen that will have no copy.
 - **BREAKING**: a slice's `designs/` folder holds one folder per canvas with the exported `<stem>.dc.html` files, their shared files and a record of the check. Older copies are still read.
 - A copy with a problem is committed with the problem recorded beside it. A screen with a claude.ai link is never committed.
-- The printed `.gitignore` block no longer ignores `.dc.html` files in `designs/`.
+- The printed `.gitignore` block no longer ignores `.dc.html` files in `designs/`. An older block keeps working, because its line does not reach the folder of a canvas.
 - When the user has no export to give, planning goes on without copies, and says so.
 - The task, validation and review agents read the new copies and the recorded problems.
 
@@ -38,7 +38,7 @@ None.
 - `viewer/shared/skill-support/plans-files.ts`, `viewer/shared/guidelines/plans-files.md`, `design-conventions.md` and `reading-sources.md`, with the generated skill copies.
 - `toolkit/agents/`: `slice-reader.md`, `task-applier.md`, `code-validator.md`, `ui-reviewer.md`.
 - `toolkit/commands/jois-code/validate.md` and `apply.md`.
-- A project with the older `.gitignore` block must remove one line. Plan prints which one.
+- A project with the older `.gitignore` block needs no change. When another line of a project ignores the screens, plan prints it.
 - `bundle-artboard.mjs` stays until the next change, because `/jois-git:write-issue` still uses it.
 
 Wiki pages:

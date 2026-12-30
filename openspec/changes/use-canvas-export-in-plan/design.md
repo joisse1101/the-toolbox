@@ -50,7 +50,11 @@ The old rule used one flag for both cases. A screen with a gap still shows most 
 
 ### D6. The `.gitignore` line goes
 
-The line `<data folder>/*/slices/*/designs/*.dc.html` kept raw boards with claude.ai links out of git. The export script now does that by refusing them. In a project that still has the older block, plan finds the line with `git check-ignore -v`, prints it, and gives the commands that commit the copies after the user removed it. Plan never edits `.gitignore`. Naming the files `.html` instead was rejected, because the screens link to each other and import each other by their exported names.
+The line `<data folder>/*/slices/*/designs/*.dc.html` kept raw boards with claude.ai links out of git. The export script now does that by refusing them. A new block therefore does not hold the line.
+
+A project with the older block needs no change, because `*` in an ignore line stops at `/`, so the line does not match `designs/<canvas>/<stem>.dc.html`. It still hides raw boards that an earlier version saved directly in `designs/`, so the docs say to leave it. This was found while building; the plan first assumed that the line had to go.
+
+Another line of a project, such as `*.dc.html`, can still ignore the screens. Plan finds it with `git check-ignore -v`, prints it, and gives the commands that commit the copies after the user removed it. Plan never edits `.gitignore`. Naming the files `.html` instead was rejected, because the screens link to each other and import each other by their exported names.
 
 ### D7. Agents get the pack's path, not new steps in their briefs
 
@@ -68,5 +72,5 @@ The line `<data folder>/*/slices/*/designs/*.dc.html` kept raw boards with claud
 ## Migration Plan
 
 1. After the merge, the user reinstalls `jois-story-plan`, the four agents and the `jois-code` commands together.
-2. In each project with the older block, the user removes the line that ignores `.dc.html` files in `designs/`. Plan prints it.
+2. A project with the older `.gitignore` block needs no change.
 3. To go back, reinstall the earlier version. Copies already committed can still be read as text by the older agents.
