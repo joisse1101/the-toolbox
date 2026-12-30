@@ -1,6 +1,6 @@
 # Design conventions
 
-The single statement of the rules for a **design canvas**: the Claude Design canvas that `jois-story-design` makes for one scope (an Epic, a Feature or a story), and that `jois-story-plan`, apply and validate read. The design skill and plan cite this page and do not restate it. The canvas lives on claude.ai. The repo holds a local pointer to it (`<backlog>/designs.json`, git-ignored, section 3) and the story index (`<backlog>/design-index.csv`, section 1), see [the file table](plans-files.md), and never an artboard.
+The single statement of the rules for a **design canvas**: the Claude Design canvas that `jois-story-design` makes for one scope (an Epic, a Feature or a story), and that `jois-story-plan`, apply and validate read. The design skill and plan cite this page and do not restate it. The canvas lives on claude.ai. The repo holds a local pointer to it (`<backlog>/designs.json`, git-ignored, section 3) and the story index (`<backlog>/design-index.csv`, section 1), see [the file table](plans-files.md). It holds no artboard, except the screens of a slice (end of section 3).
 
 A canvas is a set of files. `project/canvas.json` lists the artboards and their pages, and each artboard (one screen in one state at one size) is one file, `project/<name>.dc.html`. The first artboard in `order` opens first. `Main` is always that first artboard, and it is a cover page (end of section 1).
 
@@ -116,4 +116,4 @@ A scope entry `{ scope, url }` in `designs.json`, or a `Canvas` cell holding a f
 
 ### What the repo holds
 
-The repo holds artboard content only as the slice's committed clean copies in `designs/`, and holds no screenshot and no copy of the index. `designs.json` holds the design system, the canvas names with their links, and each scope's canvas name; the committed files hold no link of the design flow. A stage that needs an artboard reads it from the canvas when it needs it, through the link the checker resolved, and a file such a read saves goes under `.scratch/`.
+The repo holds artboard content only in a slice's `designs/` folder: one folder per canvas with the screens plan packed from the canvas export and their record `pack.json` (older slices hold bundled copies directly in `designs/`). It holds no screenshot and no copy of the index. `designs.json` holds the design system, the canvas names with their links, and each scope's canvas name; the committed files hold no link of the design flow. A stage that needs a packed screen reads the pack. A stage that needs an artboard with no copy reads it from the canvas, through the link the checker resolved, and a file such a read saves goes under `.scratch/`.

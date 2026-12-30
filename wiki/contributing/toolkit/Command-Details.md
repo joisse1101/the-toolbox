@@ -382,7 +382,7 @@ To refine minutes, reference an earlier minutes file together with new notes. It
 
 ## The canvas export script
 
-`toolkit/skills/jois-story-plan/canvas-export.mjs` turns the zip of a claude.ai canvas export (Share > Export > Entire project) into a folder of screens that open without claude.ai. Running that export is your step, because no tool offers it. No skill or command calls the script yet, and `/jois-git:write-issue` still uses the older `bundle-artboard.mjs` for now. Its helper modules are in `toolkit/skills/jois-story-plan/canvas-export/`.
+`toolkit/skills/jois-story-plan/canvas-export.mjs` turns the zip of a claude.ai canvas export (Share > Export > Entire project) into a folder of screens that open without claude.ai. Running that export is your step, because no tool offers it. The `jois-story-plan` skill calls it, as [How plan uses it](#how-plan-uses-it) says, and `/jois-git:write-issue` still uses the older `bundle-artboard.mjs` for now. Its helper modules are in `toolkit/skills/jois-story-plan/canvas-export/`.
 
 | Command | What it does |
 | --- | --- |
@@ -403,6 +403,16 @@ A stem is the screen's path without `.dc.html`, with every character other than 
 `pack` refuses a screen that holds, itself or in a file it loads, a claude.ai address or a `/_blob/` reference to a file the export lacks. A new pack removes the files that the older record lists and the new one does not hold, and keeps every other file.
 
 The check opens each screen in a browser through `playwright-cli`, served by a web server on `127.0.0.1` that blocks every outside address. Without `playwright-cli`, or when the browser gives no result in time, each screen is recorded as "not checked" and never as complete. Setting the environment variable `CANVAS_EXPORT_NO_BROWSER` to any value also skips the browser. A component that exists but draws nothing is not caught, unless the whole screen is empty. Known gap: a hostile canvas script could still send the packed screens to an outside address by steering the check page itself, which is accepted because the server serves only the pack, the browser session holds no sign-in and the zip comes from your own canvas.
+
+### How plan uses it
+
+| Step of the plan | What runs |
+| --- | --- |
+| Find the design | `status` on a saved file list. When a new zip is needed, plan asks you to reload the canvas, choose Share > Export > Entire project and save the zip in `.scratch/canvas-exports/<canvas>/`, then runs `accept` |
+| Before the reader | `pack` of every artboard of the scope into the working folder |
+| After your yes | `pack` of the artboards the `Design:` lines name, from the same zip, into `designs/<canvas>/` with `--replace-older` |
+
+Plan asks again only when `status` says the zip is not current. It commits every file that `pack.json` lists, and `pack.json`, incomplete screens included. An older `.gitignore` block's line ending in `/designs/*.dc.html` does not reach these canvas folders, so no change is needed for it. When `git check-ignore` does report a packed file, plan commits no copy and prints the one line to change. A slice planned earlier keeps its copies until a redraw.
 
 ### What a real export holds
 
