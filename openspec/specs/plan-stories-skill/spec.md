@@ -347,8 +347,8 @@ After the read-back of a written slice matches, `jois-story-plan` SHALL dispatch
 After a slice is written, read back, verified and its stories frozen, `jois-story-plan` SHALL commit the slice's plan files without asking, by explicit path, as `docs(plans): plan <backlog>/<slice>`. It SHALL print the short hash and the files, SHALL say it leaves `user-stories.csv` to the user, and SHALL NOT push or stage any other file but the move of an archived slice. On `main`, `master` or a detached HEAD it SHALL first create a feature branch as the `jois-git-commit-hygiene` rule says.
 
 #### Scenario: Plan commits
-- **WHEN** a slice with two clean copies and `design-system.css` is frozen on branch `feat/streaks`
-- **THEN** plan stages `UC-<slice>.md`, `tasks.md`, `source.json` and the three `designs/` files by path, commits them with `docs(plans): plan <backlog>/<slice>` without asking, and names no other file
+- **WHEN** a slice with a pack of two screens is frozen on branch `feat/streaks`
+- **THEN** plan stages `UC-<slice>.md`, `tasks.md`, `source.json` and each file of the pack by path, commits them with `docs(plans): plan <backlog>/<slice>` without asking, and names no other file
 
 #### Scenario: Plan on main
 - **WHEN** the slice is frozen while the branch is `main`
@@ -369,21 +369,6 @@ After a slice is written, read back, verified and its stories frozen, `jois-stor
 #### Scenario: Archived slice planned again
 - **WHEN** the slice was in `slices/archived/<slice>/` and git tracks it there
 - **THEN** the same commit holds `ARCHIVED.md` in `slices/<slice>/` and the deletion of each tracked file in `slices/archived/<slice>/`, so the branch holds one copy
-
-### Requirement: Plan commits only clean design copies
-When plan commits, it SHALL stage the slice's clean bundled design copies and the deletion of a copy that a re-plan pruned and git tracks. It SHALL NOT stage a `.dc.html` copy, a raw copy, or a copy that the bundle script flagged. When git still ignores `designs/` because the project's `.gitignore` block is older, it SHALL stage no copy, and SHALL say the block is older and print the line that re-includes the folder.
-
-#### Scenario: A flagged copy is never committed
-- **WHEN** the bundle script exited with code 3 for one board, or plan saved a raw `<stem>.dc.html`
-- **THEN** plan does not stage that copy, says it stays local, and commits the rest
-
-#### Scenario: A pruned copy
-- **WHEN** a re-plan removed a copy that an earlier commit tracked
-- **THEN** the commit also stages the deletion of that copy
-
-#### Scenario: Older ignore block
-- **WHEN** `git check-ignore` reports `designs/` as ignored but not `tasks.md`
-- **THEN** plan commits the three plan files as before, stages no design copy, says the project's `.gitignore` block is older, and prints the line that re-includes the folder
 
 ### Requirement: Plan prints the apply command once at the end
 When `jois-story-plan` has written, verified and frozen a slice, it SHALL end its final reply with one line, `/jois-code:apply slice <backlog>/<slice>` with the real names. It SHALL print that line once per run, and at no other time.
@@ -537,29 +522,6 @@ A term SHALL match case-insensitively as a whole word (letters and digits of any
 - **WHEN** `source.json` names a story id the backlog does not hold
 - **THEN** the script exits with code 1 and names the id
 
-### Requirement: Plan saves a copy of each design artboard
-After a confirmed slice is written and read back, and before verify runs, plan SHALL save each artboard that a `Design` line of the slice's `tasks.md` names into `<slice folder>/designs/`, one file per artboard stem, read through the link the design checker resolves.
-
-#### Scenario: Copies saved after the write
-- **WHEN** the user confirms a slice whose tasks name four distinct artboards of a resolved canvas
-- **THEN** after the read-back plan saves four `<stem>.html` files and one `design-system.css` in `<slice folder>/designs/`, and names them in its reply
-
-#### Scenario: Nothing saved before the yes
-- **WHEN** the user has not confirmed the slice
-- **THEN** `<slice folder>/designs/` holds no new file
-
-#### Scenario: No design system stylesheet
-- **WHEN** the canvas names no design system whose stylesheet can be read, and the session has the `Artifact` tool
-- **THEN** plan saves each board as read, `<stem>.dc.html`, and says the copies are for reading only
-
-#### Scenario: Canvas unresolved on this machine
-- **WHEN** a `Design` line names a canvas that is unresolved on this machine
-- **THEN** plan saves no copy of its artboards, says once which artboards have no copy and that apply and validate will need the canvas for them, and carries on
-
-#### Scenario: Slice redrawn
-- **WHEN** plan rewrites a slice whose `designs/` folder holds a copy for a stem that no `Design` line names any more
-- **THEN** plan removes that copy, keeps `design-system.css` and the canvas files copied beside it, saves the copies of the current `Design` lines afresh, and leaves every other file of the slice folder as it is
-
 ### Requirement: The artboard bundle script makes a board open on its own
 The plan skill SHALL hold a script that takes saved boards (`<stem>.dc.html`) and a design system stylesheet and writes, into a named folder, one `<stem>.html` per board and the stylesheet once as `design-system.css`. Each output board SHALL link only files of that folder or references the script reports, carry no canvas script or wrapper tag, and have its holes filled from its props defaults. The script SHALL write nothing outside the folder and fetch nothing.
 
@@ -622,32 +584,6 @@ It SHALL ask at the design checkpoint each point the old slice never decided, an
 - **WHEN** the current folder holds the code of the slice's tables
 - **THEN** plan draws the ER diagram from the schema it reads in repo mode, and a change the user accepts at the checkpoint becomes a task for a follow-up migration
 
-### Requirement: Plan bundles each saved board into the design copies
-Plan SHALL bundle each board with the canvas's design system stylesheet through its artboard bundle script. The copies SHALL be the design that apply and validate build and check against, so the canvas can change afterwards.
-
-#### Scenario: Board bundled with the stylesheet
-- **WHEN** plan saves the copy of a board of a slice with one canvas, and that canvas names a readable design system
-- **THEN** the copy links `./design-system.css` and opens on its own, and a later change to the canvas does not change it
-
-### Requirement: Plan reads a design board with either tool set
-Plan SHALL read a design board and the design system stylesheet with either the `Artifact` tool or the `mcp__claude-artifacts__*` tools, and SHALL save the design copies with either set. With the replacement tools it SHALL download the files where the tool allows, and otherwise write the text it read. A file it writes SHALL NOT hold the read tool's wrapper tag.
-
-#### Scenario: Replacement tools only
-- **WHEN** the session has the `mcp__claude-artifacts__*` tools and no `Artifact` tool, and a confirmed slice has `Design` lines on a resolved canvas with a readable design system
-- **THEN** plan saves one `<stem>.html` per artboard and `design-system.css` in `<slice folder>/designs/`
-
-#### Scenario: Download refused
-- **WHEN** the replacement tool refuses to download a board or the stylesheet, or saves no file
-- **THEN** plan reads its text, writes the file under `.scratch/artifacts/` without the wrapper tag, and saves the copy from that file
-
-#### Scenario: A board cannot be read
-- **WHEN** one artboard cannot be read by either way
-- **THEN** plan saves the other copies, reports that artboard with the reason, and carries on
-
-#### Scenario: Neither tool
-- **WHEN** the session has neither the `Artifact` tool nor `mcp__claude-artifacts__read_file`
-- **THEN** plan says once that it cannot read a board, saves no copy and carries on, and still reads the story index from the file and writes the `Design` lines
-
 ### Requirement: Plan plans a story marked as needing no design without a Design line
 Plan SHALL plan a story marked as needing no design as it plans any story, and SHALL give its tasks no `Design` line. The plan writer SHALL NOT require rows for such a story, SHALL NOT refuse stale rows it holds, and SHALL ignore its rows when it checks the `Design` lines of the other stories. A marked story SHALL NOT make the design checker's report stale.
 
@@ -668,15 +604,19 @@ Plan SHALL plan a story marked as needing no design as it plans any story, and S
 - **THEN** the writer still refuses the slice and names the story
 
 ### Requirement: Plan names the design copies before and after
-When the slice's tasks have `Design` lines, the reply that asks the yes/no SHALL name the artboards the yes will also copy into `designs/`. The final report of the run SHALL list each copy saved, and each artboard with no copy with its reason.
+When the slice's tasks have `Design` lines, the reply that asks the yes/no SHALL name the artboards the yes will also copy into `designs/` and commit. The final report of the run SHALL list each copy saved, whether the commit holds it, and each artboard with no copy with its reason.
 
 #### Scenario: Question names the copies
 - **WHEN** plan is about to ask the yes/no for a slice whose tasks name four artboards
-- **THEN** the reply before the question says that the yes also saves copies of those four artboards
+- **THEN** the reply before the question says that the yes also saves and commits copies of those four artboards
 
 #### Scenario: A copy is missing at the end
 - **WHEN** a run ends with one artboard of the slice's `Design` lines not copied
 - **THEN** the final report names that artboard and why it has no copy, beside the copies saved
+
+#### Scenario: Copies not committed
+- **WHEN** a run saved copies that the commit does not hold
+- **THEN** the final report says so before anything else about the copies, with the reason and the commands that commit them
 
 #### Scenario: Slice with no design
 - **WHEN** no task of the slice has a `Design` line
@@ -882,13 +822,6 @@ The artboard bundle script SHALL report each reference that the output folder ca
 - **WHEN** the script scans a folder in place whose files hold only notes
 - **THEN** it prints the notes, writes nothing and exits 0
 
-### Requirement: A copy with only notes is clean
-Plan SHALL treat a design copy for which the bundle script reports only notes as clean: it SHALL commit the copy with the slice, and SHALL name the notes in its reply.
-
-#### Scenario: Board with a menu link
-- **WHEN** a board of the slice links to `/settings` and holds no leftover
-- **THEN** plan stages its copy with the other plan files, does not mark it as flagged, and names the link in its reply
-
 ### Requirement: The bundle script includes the canvas files a board links
 When a board loads a stylesheet or an image by a relative path and that file is saved at the same path beside the board, the bundle script SHALL copy it into the output folder under a name that starts with `design-system.`, and SHALL point the reference at the copy. A file that several boards link SHALL be copied once. When the caller names a folder for canvas files, the script SHALL look only in that folder.
 
@@ -923,21 +856,6 @@ For each stylesheet or image of the canvas that a board loads and that is not sa
 - **WHEN** a board loads `ds/mock/components/bundle.js` and holds an `<x-import>` tag for the component `Mock.Button`
 - **THEN** the script copies no script, names `Mock.Button` as a component that will not show, and exits 3
 
-### Requirement: Plan fetches the canvas files its copies need
-Each time plan saves design copies, it SHALL download the canvas files its boards need into a new folder for each canvas, and run the bundle script once more. It SHALL NOT use a canvas file that an earlier save left. A file the canvas does not hold or that cannot be downloaded SHALL leave the copy flagged and SHALL NOT stop the run.
-
-#### Scenario: Canvas with its own stylesheets
-- **WHEN** the slice's boards link three stylesheets stored on their canvas
-- **THEN** plan downloads the three files, bundles again, and commits the copies with those stylesheets
-
-#### Scenario: File not on the canvas
-- **WHEN** the script names a file that the canvas's file list does not hold
-- **THEN** plan reports the file, marks the copy as flagged and carries on
-
-#### Scenario: Slice redrawn after the canvas changed
-- **WHEN** plan saves the copies of a slice again and a stylesheet has changed on the canvas since the last save
-- **THEN** the copies use the stylesheet as the canvas holds it now
-
 ### Requirement: The bundle script can name the canvas in its file names
 When the caller gives the bundle script a canvas name, the script SHALL write the stylesheet as `design-system.<canvas>.css` and each copied canvas file under a name that starts with `design-system.<canvas>.`, and SHALL point the boards at those names. It SHALL refuse a name that is not lowercase words joined by hyphens. Without a canvas name, the file names SHALL stay as they are.
 
@@ -953,17 +871,88 @@ When the caller gives the bundle script a canvas name, the script SHALL write th
 - **WHEN** the caller gives no canvas name
 - **THEN** the script writes `design-system.css`, as before
 
-### Requirement: Plan keeps the files of two canvases apart
-When the `Design` lines of a slice name more than one canvas, plan SHALL bundle the boards of each canvas with that canvas's own design system stylesheet and name, so that no canvas overwrites a file of another. With one canvas it SHALL give no canvas name.
+### Requirement: Plan asks for the canvas export at the start
+When the rows of the scope name artboards of a resolved canvas and no current export is held, plan SHALL ask for one before it dispatches the reader. It SHALL give the canvas link, the steps (reload the canvas, then Share > Export > Entire project) and the full path of a git-ignored folder under `.scratch/` that it has made, and SHALL wait for the answer.
 
-#### Scenario: Slice with two canvases
-- **WHEN** a slice's tasks name boards of `mock-a` and of `mock-b`
-- **THEN** `designs/` holds `design-system.mock-a.css` and `design-system.mock-b.css`, and each board shows the styles of its own canvas
+#### Scenario: First slice of a canvas
+- **WHEN** a scope has artboards on canvas `mock-pages` and `.scratch/canvas-exports/mock-pages/` holds no zip
+- **THEN** plan makes that folder, gives the link, the steps and the folder's full path, asks whether the zip is saved, and dispatches no agent yet
 
-#### Scenario: Old link in place of a name
-- **WHEN** one of the two canvases is recorded only as an old full link
-- **THEN** plan uses a neutral name such as `canvas-2` for it, and no file name holds a part of the link
+#### Scenario: Zip saved
+- **WHEN** the user answers that the zip is saved
+- **THEN** plan takes the newest zip of that folder, records the canvas's fingerprints and packs the scope's artboards
 
-#### Scenario: Slice with one canvas
-- **WHEN** all `Design` lines of a slice name the same canvas
-- **THEN** the copies link `./design-system.css`, as before
+#### Scenario: Zip not found or not usable
+- **WHEN** the folder holds no zip, or one that is not an "Entire project" export
+- **THEN** plan says what it found and asks again
+
+#### Scenario: Two canvases
+- **WHEN** the rows of the scope name artboards of two canvases
+- **THEN** plan asks for both exports in one message, each with its own link and folder
+
+#### Scenario: No design
+- **WHEN** the scope has no design rows
+- **THEN** plan asks for no export
+
+### Requirement: Plan reuses an export whose screens have not changed
+Plan SHALL ask the export script whether the held export is current for the scope's artboards, from a new file list of the canvas, and SHALL ask the user for a new export only when it is not. When the session has no tool that lists the canvas's files, plan SHALL ask the user whether the canvas changed since the export.
+
+#### Scenario: Second slice of the same canvas
+- **WHEN** a second slice is planned from the same canvas and its screens and their shared files are unchanged
+- **THEN** plan uses the held zip and asks for nothing
+
+#### Scenario: Screen changed
+- **WHEN** a screen of the scope changed after the export
+- **THEN** plan names the changed file and asks for a new export
+
+### Requirement: Plan can go on without an export
+When the user chooses to plan without an export, plan SHALL go on, SHALL save no design copy, and SHALL say before the yes and in the final report that the slice has none and that a build elsewhere needs the canvas.
+
+#### Scenario: User has no zip
+- **WHEN** the user picks "Plan without saved screens"
+- **THEN** the reader reads the artboards from the canvas, the tasks keep their `Design` lines, and the commit holds no `designs/` file
+
+#### Scenario: Canvas unresolved on this machine
+- **WHEN** a `Design` line names a canvas that is unresolved on this machine
+- **THEN** plan asks for no export of it, says once which artboards have no copy and that apply and validate will need the canvas, and carries on
+
+### Requirement: Plan saves the packed screens as the design copies
+After a confirmed slice is written and read back, and before verify runs, plan SHALL save the artboards that the `Design` lines name into `<slice folder>/designs/<canvas>/`, packed from the same zip the agents read. The copies SHALL be the design that apply and validate build and check against. Plan SHALL save nothing there before the yes.
+
+#### Scenario: Copies saved after the write
+- **WHEN** the user confirms a slice whose tasks name four artboards of canvas `mock-pages`
+- **THEN** `designs/mock-pages/` holds the four `<stem>.dc.html` files, the files they load, the runtime and the record
+
+#### Scenario: Old full link
+- **WHEN** a `Design` line holds an old full link in place of a canvas name
+- **THEN** the folder has a neutral name such as `canvas-1`, and no path holds a part of the link
+
+#### Scenario: Slice redrawn
+- **WHEN** plan rewrites a slice whose `designs/` folder holds copies of screens that no `Design` line names any more, or copies in the older form
+- **THEN** those copies and the shared files only they used are removed, and every file that plan did not save is kept
+
+### Requirement: Plan names a problem of a screen before the yes
+Plan SHALL check the packed screens before the design checkpoint, and SHALL name in the checkpoint reply and in the reply that asks the yes/no each screen that is incomplete, was not checked or was refused, with the reason in plain words. The yes SHALL cover committing the incomplete ones as they are.
+
+#### Scenario: Component does not draw
+- **WHEN** the check reports that `Mock.NavBar` does not draw in two screens
+- **THEN** both replies name the two screens and the missing navigation bar, and offer a new export
+
+#### Scenario: Private link
+- **WHEN** a screen was refused because it links to claude.ai
+- **THEN** both replies say that this screen will have no copy, name the link's place without the link, and say how to fix it on the canvas
+
+### Requirement: Plan commits the packed design copies
+When plan commits, it SHALL stage by explicit path every file of the slice's packs, those with recorded problems included, and the deletion of a copy that a re-plan removed and git tracks. When git ignores any of these files, it SHALL stage no design copy, SHALL name the ignore line that covers them and the line to change, and SHALL commit the three plan files.
+
+#### Scenario: Incomplete screen
+- **WHEN** one of four packed screens is recorded as incomplete
+- **THEN** the commit holds all four with the record, and the reply names the incomplete one
+
+#### Scenario: Screens ignored by the project
+- **WHEN** a line of the project's `.gitignore`, such as `*.dc.html`, ignores the packed screens
+- **THEN** plan commits the three plan files, says that the design copies are not in the commit, prints the line to remove, and gives the commands that stage and commit the copies afterwards
+
+#### Scenario: Removed copy
+- **WHEN** a re-plan removed a copy that an earlier commit tracked
+- **THEN** the commit also stages the deletion of that copy
