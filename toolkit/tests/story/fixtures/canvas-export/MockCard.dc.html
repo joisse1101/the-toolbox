@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+<link rel="stylesheet" href="ds/mock/components/bundle.css">
+<script src="ds/mock/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="app/card.css">
+</helmet>
+<div class="mock-card">{{ heading }}</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"heading":{"default":"Mock card"}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
