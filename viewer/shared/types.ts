@@ -263,3 +263,10 @@ export interface ApiError {
   error: string;
   code?: string;
 }
+
+// The reply of GET /api/built-stories/<backlog> (backend/storage/built-stories.ts): the stories that a finished slice lists
+// and no unfinished one, and the finished slices whose source.json cannot be read.
+export interface BuiltStoriesReply {
+  stories: { id: string; title: string }[];
+  unreadable: string[];
+}

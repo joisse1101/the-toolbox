@@ -1,7 +1,8 @@
 // Local server for the team-lead tools: the built app from dist/ plus a CSV file API
 // restricted to the four kinds of file of a backlog folder (shared/storage/backlog-paths.ts), the data folder's lexicon and
 // suggestions files, the one-off lexicon merge and the Document editor's linked folder: its reports, which are only read, and
-// their comments file. A report is made into a Word or PDF file by Pandoc and LibreOffice. Node built-ins only.
+// their comments file. A report is made into a Word or PDF file by Pandoc and LibreOffice. It also answers which stories the
+// finished slices of a backlog list, without giving access to any slice file. Node built-ins only.
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -9,6 +10,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { HttpError, validateBacklogName } from '#shared/storage/file-name.ts';
 import { writeBacklogFiles } from './storage/backlog-files.ts';
+import { readBuiltStories } from './storage/built-stories.ts';
 import { startingFiles } from './storage/starting-files.ts';
 import { readMergeSources, waitingFiles, writeMerge } from './storage/lexicon-merge-files.ts';
 import { listReports, readReport } from './storage/report-files.ts';
@@ -990,11 +992,39 @@ async function handleLexiconMerge(req: http.IncomingMessage, res: http.ServerRes
   }
 }
 
+// A backlog name as a path segment gives it: percent-encoded.
+function decodeName(raw: string): string {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    throw new HttpError(400, 'Bad backlog name', 'invalid-name');
+  }
+  return validateBacklogName(decoded);
+}
+
+// GET /api/built-stories/<backlog>: { stories, unreadable } (BuiltStoriesReply), read only. Slices are no kind of the file API:
+// that would open their files to reads and writes, so this route answers only what the finished slices list.
+async function handleBuiltStories(req: http.IncomingMessage, res: http.ServerResponse, segments: string[]): Promise<void> {
+  const [, , nameRaw, ...rest] = segments;
+  if (nameRaw === undefined || rest.length) throw new HttpError(404, 'Not found', 'not-found');
+  if (req.method !== 'GET') throw new HttpError(405, 'Method not allowed');
+  const dataDir = getDataDir();
+  const name = decodeName(nameRaw);
+  if (!fs.existsSync(backlogFile(dataDir, name, 'backlog'))) throw new HttpError(404, `${name} was not found`, 'not-found');
+  try {
+    send(res, 200, await readBuiltStories(dataDir, name));
+  } catch (err) {
+    throw mapFsError(err, `The slices of ${name}`);
+  }
+}
+
 // Counts a write as busy for as long as it runs, so a switch of data folder cannot land in the middle of it.
 async function handleApi(req: http.IncomingMessage, res: http.ServerResponse, segments: string[]): Promise<void> {
   if (segments[1] === 'project') return handleProject(req, res, segments);
   if (segments[1] === 'relink') return handleRelink(req, res, segments);
   if (segments[1] === 'docs') return handleDocs(req, res, segments);
+  if (segments[1] === 'built-stories') return handleBuiltStories(req, res, segments);
   if (segments[1] === 'lexicon' && segments[2] === 'merge' && segments.length === 3) return handleLexiconMerge(req, res);
   if ((segments[1] === 'lexicon' || segments[1] === 'lexicon-suggestions') && segments.length === 2) return handleSharedLexicon(req, res, segments[1]);
   const writes = req.method !== 'GET' && req.method !== 'HEAD';
@@ -1049,13 +1079,7 @@ async function handleStoreApi(req: http.IncomingMessage, res: http.ServerRespons
     throw new HttpError(405, 'Method not allowed');
   }
 
-  let decoded: string;
-  try {
-    decoded = decodeURIComponent(fileRaw);
-  } catch {
-    throw new HttpError(400, 'Bad backlog name', 'invalid-name');
-  }
-  const name = validateBacklogName(decoded);
+  const name = decodeName(fileRaw);
   const full = backlogFile(dataDir, name, kind);
 
   try {

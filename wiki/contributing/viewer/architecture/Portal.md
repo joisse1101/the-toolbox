@@ -33,9 +33,30 @@ A second start does not look for a running copy and does not stop one. Two copie
 - `proposals` (proposed stories not yet in the backlog)
 - `design-index` (the story index of a design)
 
-The API is `/api/<kind>/<backlog name>`. The name carries no `.csv`, and the server resolves it to the kind's fixed file in the backlog's folder under the current data folder. `list` returns the backlog folders, create makes the folder with the three empty starting files and a `backlog.json` holding the default initials (numbered on a name conflict; the folder is removed if `backlog.json` cannot be written) and rename renames the folder, so the initials stay. A read of kind `backlog` also returns `initials`, and a backlog without `backlog.json` is given the default, which is saved on that first read. `PATCH /api/backlog/files/<name>` with `{ "initials": "OPS" }` changes the initials: the value is validated (`400` with the rule when invalid), uppercased and refused with `409` (`initials-taken`) when a sibling backlog uses it or holds a frozen ID that starts with it, and the message names that sibling. The check covers the data folder being served only. The rules and the file are described in [Data Folder](Data-Folder.md). A read of `proposals`, `design-index` or `review` for a backlog whose folder exists but whose file does not answers `200` with empty content, because the browser logs every failed request; the client treats that empty text as no file. A read for a backlog whose folder is missing, and every write to a missing file, still answers `404`. Slices, `logs` and everything else are not kinds, so the file API cannot reach them.
+The API is `/api/<kind>/<backlog name>`. The name carries no `.csv`, and the server resolves it to the kind's fixed file in the backlog's folder under the current data folder. `list` returns the backlog folders, create makes the folder with the three empty starting files and a `backlog.json` holding the default initials (numbered on a name conflict; the folder is removed if `backlog.json` cannot be written) and rename renames the folder, so the initials stay. A read of kind `backlog` also returns `initials`, and a backlog without `backlog.json` is given the default, which is saved on that first read. `PATCH /api/backlog/files/<name>` with `{ "initials": "OPS" }` changes the initials: the value is validated (`400` with the rule when invalid), uppercased and refused with `409` (`initials-taken`) when a sibling backlog uses it or holds a frozen ID that starts with it, and the message names that sibling. The check covers the data folder being served only. The rules and the file are described in [Data Folder](Data-Folder.md). A read of `proposals`, `design-index` or `review` for a backlog whose folder exists but whose file does not answers `200` with empty content, because the browser logs every failed request; the client treats that empty text as no file. A read for a backlog whose folder is missing, and every write to a missing file, still answers `404`. Slices, `logs` and everything else are not kinds, so the file API cannot reach them. The portal learns what is built from the [built stories route](#built-stories-route).
 
 The data folder's shared lexicon has its own routes, which name no backlog (see [Data Folder](Data-Folder.md#the-shared-lexicon)). `GET` and `PUT /api/lexicon` and `/api/lexicon-suggestions` read and write the two shared files; a missing file reads as empty, and `PUT` creates it. `GET /api/lexicon/merge` answers whether the merge waits, the files that wait and the merge plan, and writes nothing. `POST /api/lexicon/merge` with `{ fingerprint, choices }` writes the merge, or answers `409` naming each unsettled term, or saying the files changed since the plan. The frontend reaches them through `lexiconStore`, `lexiconSuggestionsStore`, `lexiconMergePlan` and `lexiconMerge` in `viewer/frontend/src/shared/api/files.ts`.
+
+### Built stories route
+
+`GET /api/built-stories/<backlog name>` answers which stories the finished slices of one backlog list. The reply is `{ stories: [{ id, title }], unreadable: [<slice>] }` (the `BuiltStoriesReply` type in `viewer/shared/types.ts`), and `viewer/backend/storage/built-stories.ts` builds it.
+
+| Reply field | Holds |
+|---|---|
+| `stories` | The stories that a finished slice lists and no unfinished one, matched by ID and title, each once |
+| `unreadable` | The folder names of the finished slices whose `source.json` cannot be read or parsed, or has no list of stories that each have an ID and a title |
+
+| Request | Answer |
+|---|---|
+| A backlog with no `slices` folder | `200` with both lists empty |
+| A name that is not a valid backlog name | `400` |
+| A backlog with no `user-stories.csv`, or a path that goes on after the name | `404` |
+| Any method but `GET` | `405` |
+| A `slices` folder that cannot be listed | `500`, or `423` when it is locked |
+
+A slice is finished when its folder holds `ARCHIVED.md` and no `tasks.md`, whether it is in `slices/<slice>/` or `slices/archived/<slice>/`, so a restored or replanned slice is not finished. A folder with none of `source.json`, `tasks.md` and `ARCHIVED.md` is a leftover of a git pull and is ignored. An unfinished slice with no readable `source.json` is ignored without a message, because it could only keep a story at not built.
+
+Slices are not a kind of the file API, because a kind opens its files to reads and writes, and the browser would need one request per slice. The route only reads and names no file of a slice. The backlog holds no column for what is built: that would copy a fact the folders already hold and be wrong after a restore.
 
 ### Relink route
 
