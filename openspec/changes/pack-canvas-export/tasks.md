@@ -9,12 +9,12 @@
 
 ## 2. Check the screens in a browser
 
-- [ ] 2.1 Read the skill page of `playwright-cli` for `open`, `eval`, `close` and named sessions, then add the local server, the check page and the browser call (design D4). Take the browser call as a parameter, so that a test can replace it. Verify: tests with a replaced browser call cover the server's address, its Content-Security-Policy header, a request for a file outside the pack, a result with each kind of problem, a missing tool and a result that never comes; the server is closed after each.
-- [ ] 2.2 Add one test file that runs the real check on the fixtures and is skipped with a message when `playwright-cli` is not installed. Verify: with the tool installed, every scenario of "The export script checks each screen in a browser" passes, no browser session of the script is left open, and the file finishes in about a minute.
+- [x] 2.1 Read the skill page of `playwright-cli` for `open`, `eval`, `close` and named sessions, then add the local server, the check page and the browser call (design D4). Take the browser call as a parameter, so that a test can replace it. Verify: tests with a replaced browser call cover the server's address, its Content-Security-Policy header, a request for a file outside the pack, a result with each kind of problem, a missing tool and a result that never comes; the server is closed after each.
+- [x] 2.2 Add one test file that runs the real check on the fixtures and is skipped with a message when `playwright-cli` is not installed. Verify: with the tool installed, every scenario of "The export script checks each screen in a browser" passes, no browser session of the script is left open, and the file finishes in about a minute.
 
 ## 3. Know whether an export is current
 
-- [ ] 3.1 Add the `accept` and `status` commands (design D1), which read a saved `list_files` reply with its notice in front. Verify: one test per scenario of "The script knows whether an export is still current" passes, with a made-up reply.
+- [x] 3.1 Add the `accept` and `status` commands (design D1), which read a saved `list_files` reply with its notice in front. Verify: one test per scenario of "The script knows whether an export is still current" passes, with a made-up reply.
 
 ## 4. Docs
 
