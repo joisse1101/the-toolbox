@@ -9,8 +9,8 @@
 
 ## 2. The ignore block
 
-- [ ] 2.1 In `viewer/shared/skill-support/plans-files.ts`, drop the `.dc.html` line and its comments, and update `viewer/shared/guidelines/plans-files.md`. Run `node viewer/scripts/sync-skill-logic.ts` for the generated copies. Verify: tests in `viewer/test/shared/plans-files*.test.ts`, `toolkit/tests/story/print-gitignore.test.mjs` and `plans-files-writers.test.mjs` cover the three scenarios of "The block lets the packed design copies into git", and `git status` shows only the expected generated copies.
-- [ ] 2.2 Docs task: modified wiki/contributing/viewer/architecture/Data-Folder.md. Describe the folder per canvas, its record and the changed block. Verify: `python scripts/check_docs.py` passes.
+- [x] 2.1 In `viewer/shared/skill-support/plans-files.ts`, drop the `.dc.html` line and its comments, and update `viewer/shared/guidelines/plans-files.md`. Run `node viewer/scripts/sync-skill-logic.ts` for the generated copies. Verify: tests in `viewer/test/shared/plans-files*.test.ts`, `toolkit/tests/story/print-gitignore.test.mjs` and `plans-files-writers.test.mjs` cover the three scenarios of "The block lets the packed design copies into git", and `git status` shows only the expected generated copies.
+- [x] 2.2 Docs task: modified wiki/contributing/viewer/architecture/Data-Folder.md. Describe the folder per canvas, its record and the changed block. Verify: `python scripts/check_docs.py` passes.
 
 ## 3. The plan skill and its reader
 

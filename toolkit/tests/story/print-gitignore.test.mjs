@@ -83,7 +83,7 @@ for (const skill of ['jois-story-plan', 'jois-story-propose', 'jois-story-review
   });
 }
 
-test('the block shows the clean copies in designs/ of a mock slice, hides the .dc.html copies, and keeps the slice file that is re-included', () => {
+test('the block shows the packed and the older design copies of a mock slice, the .dc.html ones included, and keeps the slice file that is re-included', () => {
   // Runs under the OS temp folder, not .scratch/, because git ignores .scratch/ and the test asks git what is ignored.
   const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'print-gitignore-designs-'));
   try {
@@ -92,17 +92,21 @@ test('the block shows the clean copies in designs/ of a mock slice, hides the .d
     const slice = path.join(cwd, '.plans', 'mock-backlog', 'slices', 'mock-slice');
     fs.mkdirSync(path.join(slice, 'designs'), { recursive: true });
     fs.writeFileSync(path.join(slice, 'tasks.md'), 'x\n');
-    fs.writeFileSync(path.join(slice, 'designs', 'mock-a.dc.html'), 'x\n');
-    fs.writeFileSync(path.join(slice, 'designs', 'mock-b.html'), 'x\n');
+    const copies = ['mock-b.html', 'mock-pages/_runtime/support.js', 'mock-pages/a.dc.html', 'mock-pages/pack.json'];
+    for (const name of copies) {
+      const file = path.join(slice, 'designs', ...name.split('/'));
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, 'x\n');
+    }
     const printed = run(PRINT, cwd);
     assert.equal(printed.status, 0, printed.stderr);
     fs.writeFileSync(path.join(cwd, '.gitignore'), printed.stdout);
     const status = git('status', '--porcelain', '--untracked-files=all');
     assert.equal(status.status, 0, status.stderr);
     const listed = status.stdout.split('\n').filter(Boolean).map((line) => line.slice(3)).filter((file) => file !== '.gitignore');
-    assert.deepEqual(listed, ['.plans/mock-backlog/slices/mock-slice/designs/mock-b.html', '.plans/mock-backlog/slices/mock-slice/tasks.md']);
+    assert.deepEqual(listed, [...copies.map((name) => `designs/${name}`), 'tasks.md'].map((file) => `.plans/mock-backlog/slices/mock-slice/${file}`));
     assert.match(printed.stdout, /^!\.plans\/\*\/slices\/\*\/designs\/$/m);
-    assert.match(printed.stdout, /^\.plans\/\*\/slices\/\*\/designs\/\*\.dc\.html$/m);
+    assert.doesNotMatch(printed.stdout, /dc\.html/);
   } finally {
     fs.rmSync(cwd, { recursive: true });
   }
@@ -121,14 +125,14 @@ test('the block shows only ARCHIVED.md and source.json of an archived slice and 
       fs.mkdirSync(path.dirname(file), { recursive: true });
       fs.writeFileSync(file, 'x\n');
     };
-    // One file of every row of an open slice (a folder row gets a clean and a raw copy), and a file with no row.
+    // One file of every row of an open slice (a folder row gets a packed screen and an older copy), and a file with no row.
     const openRows = PLANS_FILES.map((row) => row.path).filter((p) => p.startsWith('slices/<slice>/'));
     for (const rowPath of openRows) {
       const rel = rowPath.slice('slices/'.length).replace(/<slice>/g, 'mock-slice');
-      for (const file of rel.endsWith('/') ? [`${rel}mock-a.html`, `${rel}mock-b.dc.html`] : [rel]) write(file);
+      for (const file of rel.endsWith('/') ? [`${rel}mock-a.html`, `${rel}mock-pages/mock-b.dc.html`] : [rel]) write(file);
     }
     write('mock-slice/notes.md');
-    for (const name of ['ARCHIVED.md', 'source.json', 'notes.md', 'tasks.md', 'designs/mock-a.html']) write(`archived/streaks/${name}`);
+    for (const name of ['ARCHIVED.md', 'source.json', 'notes.md', 'tasks.md', 'designs/mock-a.html', 'designs/mock-pages/a.dc.html']) write(`archived/streaks/${name}`);
     const printed = run(PRINT, cwd);
     assert.equal(printed.status, 0, printed.stderr);
     const block = lf(printed.stdout);
@@ -142,7 +146,7 @@ test('the block shows only ARCHIVED.md and source.json of an archived slice and 
     const now = listed(block);
     assert.deepEqual(now.filter((file) => file.startsWith('archived/')), ['archived/streaks/ARCHIVED.md', 'archived/streaks/source.json']);
     const open = (files) => files.filter((file) => file.startsWith('mock-slice/'));
-    assert.deepEqual(open(now), ['ARCHIVED.md', 'UC-mock-slice.md', 'designs/mock-a.html', 'source.json', 'tasks.md']
+    assert.deepEqual(open(now), ['ARCHIVED.md', 'UC-mock-slice.md', 'designs/mock-a.html', 'designs/mock-pages/mock-b.dc.html', 'source.json', 'tasks.md']
       .map((file) => `mock-slice/${file}`).sort());
     // The earlier block is the printed one without the lines of the archived level.
     const earlier = block.split('\n').filter((line) => !line.includes('/slices/archived/')).join('\n');

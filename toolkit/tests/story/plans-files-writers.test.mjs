@@ -103,8 +103,7 @@ test('the printed .gitignore block re-includes exactly the committed and user-de
   assert.deepEqual(reIncluded, expected);
   const lines = block.split('\n');
   const reInclude = lines.indexOf('!.plans/*/slices/*/designs/');
-  const ignoreRaw = lines.indexOf('.plans/*/slices/*/designs/*.dc.html');
   assert.ok(reInclude >= 0, 'the designs/ folder is re-included');
-  assert.ok(ignoreRaw > reInclude, 'the .dc.html ignore line follows the re-include');
+  assert.ok(!block.includes('.dc.html'), 'no line ignores the packed screens');
   assert.ok(!block.includes('decisions.md'), 'decisions.md must not be re-included');
 });

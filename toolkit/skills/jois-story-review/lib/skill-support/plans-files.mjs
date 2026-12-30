@@ -6,7 +6,7 @@
 // the story skills print is built from these rows, so a file the table lacks is a file the block would not cover.
 //
 // A path that ends in `/` is a folder row: the folder and everything in it share the row's lifecycle. A `committed` folder row is
-// re-included as a folder (its direct children are not ignored below it), followed by a line that ignores `*.dc.html` copies in it;
+// re-included as a folder, with everything in it and in the folders below it;
 // any other folder row is never re-included (the contents of `slices/<slice>/` are already ignored, which covers the folder).
 //
 // Lifecycles: `committed` (belongs in git), `local` (stays on the machine, ignored), `user decides` (re-included so a plain
@@ -65,8 +65,6 @@ const isFolder = (row           )          => row.path.endsWith('/');
 const kept = (row           )          => (isFolder(row)
   ? row.lifecycle.includes('committed')
   : row.lifecycle.includes('committed') || row.lifecycle.includes('user decides'));
-// Raw and flagged board copies are saved as `<stem>.dc.html` (they can carry artifact links), so git ignores them inside a committed folder.
-const RAW_COPY_PATTERN = '*.dc.html';
 // Archived slices sit one level deeper than open ones, so their rows get their own lines in the block.
 const ARCHIVED_PREFIX = 'slices/archived/';
 
@@ -101,7 +99,6 @@ export function gitignoreBlock({ dataDir, root }                                
     `!${base}/*/slices/*/`,
     `${base}/*/slices/*/*`,
     ...inSlices.map((row) => `!${base}/*/${pattern(row.path)}`),
-    ...inSlices.filter(isFolder).map((row) => `${base}/*/${pattern(row.path)}${RAW_COPY_PATTERN}`),
     // Last, because a later line wins: these undo the re-includes above for everything in an archived slice's folder but its rows.
     `!${base}/*/${ARCHIVED_PREFIX}*/`,
     `${base}/*/${ARCHIVED_PREFIX}*/*`,
