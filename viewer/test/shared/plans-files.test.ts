@@ -27,7 +27,6 @@ const EXPECTED_PLANS_BLOCK = `# planner data: committed files only (printed by j
 !.plans/*/slices/*/UC-*.md
 !.plans/*/slices/*/tasks.md
 !.plans/*/slices/*/designs/
-.plans/*/slices/*/designs/*.dc.html
 !.plans/*/slices/archived/*/
 .plans/*/slices/archived/*/*
 !.plans/*/slices/archived/*/ARCHIVED.md
@@ -79,8 +78,7 @@ test('the block re-includes the shared lexicon and not its suggestions, right af
 
 test('no line ignores a folder without its /*', () => {
   const lines = (gitignoreBlock({ dataDir: path.join(root, '.plans'), root }) as string).split('\n').filter((l) => l && !l.startsWith('#'));
-  // The one line that ends in a file pattern ignores the raw board copies inside the committed designs folder.
-  const ignores = lines.filter((l) => !l.startsWith('!') && !l.endsWith('/designs/*.dc.html'));
+  const ignores = lines.filter((l) => !l.startsWith('!'));
   assert.ok(ignores.length > 0);
   for (const line of ignores) assert.match(line, /\/\*$/, `${line} must ignore contents (/*), not a folder`);
   // A folder that is re-included with `!x/` is ignored first through its parent's `/*`.

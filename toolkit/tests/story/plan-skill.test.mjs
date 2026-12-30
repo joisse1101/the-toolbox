@@ -22,58 +22,87 @@ const storyChanges = fs.readFileSync(new URL('../../../viewer/shared/guidelines/
 test('the skill is named jois-story-plan, versioned, and allows only its seven scripts, the init script and the file tools', () => {
   const meta = frontmatter(skill);
   assert.equal(meta.name, 'jois-story-plan');
-  assert.match(body, /metadata:\n  version: "2\.5\.0"\n  last_updated: "2026-12-25"/);
+  assert.match(body, /metadata:\n  version: "2\.6\.0"\n  last_updated: "2026-12-30"/);
   assert.deepEqual(meta['allowed-tools'].split(/,\s*/).sort(), [
-    'Agent', 'Artifact', 'AskUserQuestion', 'Bash(cp *.scratch/artifacts/*)', 'Bash(cp *designs/*)', 'Bash(git add *slices*)', 'Bash(git branch --show-current:*)', 'Bash(git check-ignore:*)', 'Bash(git commit:*)', 'Bash(git rev-parse:*)', 'Bash(git switch -c:*)', 'Bash(mkdir -p *.scratch/artifacts*)', 'Bash(mkdir -p *designs*)', 'Bash(mkdir .scratch/artifacts/*)', 'Bash(node *bundle-artboard.mjs*)', 'Bash(node *check-design-index.mjs*)', 'Bash(node *init-plans.mjs*)', 'Bash(node *read-context-map.mjs*)', 'Bash(node *read-diagrams.mjs*)', 'Bash(node *write-context-map.mjs*)', 'Bash(node *write-diagram.mjs*)', 'Bash(node *write-freeze.mjs*)', 'Edit', 'Glob', 'Grep', 'Read', 'SendMessage', 'Skill', 'Write', 'mcp__claude-artifacts__list_files', 'mcp__claude-artifacts__read_file',
+    'Agent', 'Artifact', 'AskUserQuestion', 'Bash(cp *.scratch/artifacts/*)', 'Bash(git add *slices*)', 'Bash(git branch --show-current:*)', 'Bash(git check-ignore:*)', 'Bash(git commit:*)', 'Bash(git rev-parse:*)', 'Bash(git switch -c:*)', 'Bash(ls -l --time-style=long-iso *canvas-exports*)', 'Bash(mkdir -p *.scratch/artifacts*)', 'Bash(mkdir -p *.scratch/canvas-exports*)', 'Bash(node *canvas-export.mjs*)', 'Bash(node *check-design-index.mjs*)', 'Bash(node *init-plans.mjs*)', 'Bash(node *read-context-map.mjs*)', 'Bash(node *read-diagrams.mjs*)', 'Bash(node *write-context-map.mjs*)', 'Bash(node *write-diagram.mjs*)', 'Bash(node *write-freeze.mjs*)', 'Edit', 'Glob', 'Grep', 'Read', 'SendMessage', 'Skill', 'ToolSearch', 'Write', 'mcp__claude-artifacts__list_files', 'mcp__claude-artifacts__read_file',
   ]);
 });
 
-test('the design copies step bundles the boards the reader kept, downloads only a missing one, and reports a missing tool only with neither', () => {
-  const step = /## Save the design copies([\s\S]*?)\n## Verify before the freeze/.exec(body)[1];
-  assert.match(step, /\*\*Bundle the boards the reader kept\*\*, `\.scratch\/artifacts\/<stem>\.dc\.html` and `\.scratch\/artifacts\/bundle\.css`/);
-  assert.match(step, /Do not download them again/);
-  assert.match(step, /\*\*A missing file\*\* is downloaded as "Read the sources" says, or with the `Artifact` tool/);
-  const download = sectionOf(body, 'Read the sources');
-  assert.match(download, /Download them yourself, which prints none of their text/);
-  assert.match(download, /`mcp__claude-artifacts__list_files`[\s\S]*with the canvas link \(without `#artboard-\.\.\.`\) as `slug`, then `mcp__claude-artifacts__read_file` with the same `slug` and `paths`/);
-  assert.match(download, /`cp "<printed path>" \.scratch\/artifacts\/<name>`[\s\S]*`<stem>\.dc\.html`[\s\S]*`bundle\.css`/);
-  assert.match(download, /never read a board's text into this session/);
-  assert.match(step, /copy each raw `<stem>\.dc\.html` with `cp \.scratch\/artifacts\/<stem>\.dc\.html <slice folder>\/designs\/<stem>\.dc\.html`/);
-  assert.match(step, /save the copies of the others, report that artboard with the reason and carry on/);
-  assert.match(step, /A session with neither the `Artifact` tool nor `mcp__claude-artifacts__read_file` cannot download a board/);
+const exportStep = () => {
+  const found = /\n### Get the canvas export\n([\s\S]*?)\n## Read the sources/.exec(body);
+  assert.ok(found, 'there is no export step');
+  return found[1];
+};
+
+test('the export is asked for in "Find the design", after the checker and before the reader, only for artboards of a resolved canvas', () => {
+  assert.ok(body.indexOf('## Find the design') < body.indexOf('### Get the canvas export'));
+  const step = exportStep();
+  assert.match(step, /After the checker, take each resolved canvas/);
+  assert.match(step, /With no artboard, ask for nothing/);
+  assert.match(step, /`canvas-<n>`, its place in the checker's `canvases:` section, so no link reaches a file name/);
+  assert.match(step, /`\.scratch\/canvas-exports\/<canvas>`/);
+  assert.match(sectionOf(body, 'Find the design'), /\*\*A canvas name is `unresolved on this machine`\*\*/);
+});
+
+test('a current zip is reused, and otherwise the folder is made and both canvases are asked for in one question', () => {
+  const step = exportStep();
+  inTextOrder(step, ['**Already chosen.**', '**Current?**', '**Ask.**', '**Accept.**', '**Pack and check.**']);
+  assert.match(step, /`ls -l --time-style=long-iso <export folder>` shows with the same time/);
+  assert.match(step, /A zip that is gone or changed is asked for again/);
+  assert.match(step, /`mcp__claude-artifacts__list_files`[\s\S]*`ToolSearch`[\s\S]*`<export folder>\/list\.txt`/);
+  assert.match(step, /<export> status <export folder> --list <export folder>\/list\.txt --boards <stem>\.\.\./);
+  assert.match(step, /On `current: <zip>`, ask nothing[\s\S]*name any changed file and ask/);
+  assert.match(step, /First run `mkdir -p \.scratch\/canvas-exports\/<canvas>`/);
+  assert.match(step, /per canvas, its link, the clicks \(open the canvas, reload the page, then Share > Export > Entire project\) and the folder's full path/);
+  assert.match(step, /without renaming it/);
+  assert.match(step, /one `AskUserQuestion` for all canvases: "The zip is saved" or "Plan without saved screens"\. Dispatch no agent before the answer/);
+});
+
+test('the zip is accepted from a new file list and packed into the working folder, and a wrong zip or missing screen is asked for again', () => {
+  const step = exportStep();
+  assert.match(step, /Save the file list again, then at once run `<export> accept <export folder> --list <export folder>\/list\.txt`/);
+  assert.match(step, /no zip, or not an "Entire project" export\) and ask again/);
+  assert.match(step, /<export> pack <zip> --boards <all stems of the canvas> --out <working folder>\/designs\/<canvas>`/);
+  assert.match(step, /Exit 0 is complete, 3 [^.]*, 4 is not checked\. 1 wrote nothing/);
+  assert.match(step, /A missing screen means an old browser tab made the export: say so and ask for a new one/);
+  assert.match(step, /Note each zip's path and time \(from `ls -l`\) and each problem/);
+});
+
+test('planning goes on without a file list tool or without an export, and replies use plain words', () => {
+  const step = exportStep();
+  assert.match(step, /\*\*No tool lists files:\*\* Glob `<export folder>\/\*\.zip`[\s\S]*whether the canvas changed since its time/);
+  assert.match(step, /\*\*Without an export\*\*, pack nothing and note the answer\. Never delete a zip of the user's/);
+  assert.match(step, /never an exit code or a script name/);
+});
+
+test('the reader gets the pack folders, and only a screen with no pack is downloaded for it, without its text', () => {
+  const step = sectionOf(body, 'Read the sources');
+  assert.match(step, /the pack folder of each canvas, `<working folder>\/designs\/<canvas>\/`, and the screens that have no pack/);
+  assert.match(step, /lists screens with no pack as unread[\s\S]*Download only those yourself, which prints none of their text/);
+  assert.match(step, /`cp "<printed path>" \.scratch\/artifacts\/<stem>\.dc\.html`/);
+  assert.match(step, /never read a board's text into this session/);
+  assert.match(reading, /\*\*From the pack\.\*\*[\s\S]*`pack\.json` first[\s\S]*its script included[\s\S]*\*\*With no pack\*\*/);
   assert.match(reading, /`Write` tool[\s\S]*never the tag/, 'the agents keep the write fallback');
-  assert.doesNotMatch(body, /saves no copy|has no [Ww]rite tool|no write tool/);
+  assert.doesNotMatch(body + reading, /bundle\.css|canvas\.json|designSystems/);
 });
 
-test('plan fetches the missing canvas files, runs the script once more, one canvas at a time, and flags what is left', () => {
-  const step = sectionOf(body, 'Save the design copies');
-  assert.match(step, /once for each canvas with that canvas's boards only/);
-  assert.match(step, /`missing canvas file: project\/<path>`[\s\S]*Fetch each one that the canvas's file list holds[\s\S]*`<files folder>\/<path>`[\s\S]*run the script once more with the same `--files`, and only once/);
-  assert.match(step, /`mkdir -p \.scratch\/artifacts\/`, then `mkdir \.scratch\/artifacts\/files-<slice>-<canvas>`[\s\S]*add `-2`, then `-3`/);
-  assert.match(step, /`canvas-<n>`, its place in the checker's `canvases:` section[^\n]*so no link reaches a file name/);
-  assert.match(step, /bundle-artboard\.mjs <board files> --css <bundle\.css> --out <slice folder>\/designs\/ --files <files folder>`/);
-  assert.match(step, /fetched again at every save while the boards are not/);
-  assert.match(step, /`path: project\/<path>` and the `<files folder>` as `out_dir`/);
-  assert.match(step, /Only when the `Design` lines name more than one canvas, pass `--canvas <canvas>` in both runs, with that canvas's own stylesheet as `--css`/);
-  assert.match(step, /`bundle\.<canvas>\.css` for each canvas when the scope has more than one/);
-  assert.match(step, /The read-back can list the canvases in another order, so never count in it/);
-  assert.doesNotMatch(step, /replaces the earlier one/);
-  assert.match(sectionOf(body, 'Read the sources'), /With more than one canvas in the scope, save the stylesheet of each as `bundle\.<canvas>\.css`/);
-  assert.match(reading, /`bundle\.css` for the stylesheet\. With more than one canvas in the scope[^\n]*`\.scratch\/artifacts\/bundle\.<canvas>\.css`[^\n]*`canvas-<n>`, its place in the checker's `canvases:` section/);
-  assert.match(sectionOf(body, 'Files this skill writes'), /`design-system\.<canvas>\.css`[^\n]*`design-system\.<canvas>\.<path with - for \/>`/);
-  assert.doesNotMatch(step, /fetch again from that canvas/);
-  assert.match(step, /does not hold or that cannot be downloaded is reported, and its copy stays flagged; the run goes on/);
-  assert.match(step, /A canvas script is never fetched[\s\S]*`<stem>\.html: components not shown: <names>`/);
-  assert.match(step, /Flag each copy that still has a leftover after the last run/);
-  assert.match(sectionOf(body, 'Files this skill writes'), /a `design-system\.\*` copy of each canvas file they link/);
-});
-
-test('the question names the artboards the yes will copy and the end of the run lists copies saved and missed, only with Design lines', () => {
-  const question = /## Check, show, confirm([\s\S]*?)\n## Write and read back/.exec(body)[1];
-  assert.match(question, /When a task has a `Design:` line, also name in that reply each artboard the yes will copy into the slice's `designs\/` folder/);
+test('the checkpoint and the question name each screen with a problem, and the yes covers committing it', () => {
+  const checkpoint = sectionOf(body, 'Design checkpoint');
+  assert.match(checkpoint, /\*\*Screens with a problem\.\*\* Name each incomplete, unchecked or refused screen with its reason, and the zip's file and time/);
+  assert.match(checkpoint, /the file and line that hold the link, never the link[\s\S]*removing it on the canvas and exporting again/);
+  assert.match(checkpoint, /Offer a new export/);
+  assert.match(checkpoint, /Without an export, say that the slice has no saved screens and a build elsewhere needs the canvas/);
+  const question = sectionOf(body, 'Check, show, confirm');
+  assert.match(question, /also name in that reply each artboard the yes will copy into the slice's `designs\/` folder and commit/);
+  assert.match(question, /Repeat "Screens with a problem" and say that the yes commits an incomplete screen as it is/);
+  assert.match(question, /copies from an earlier plan stay and may be older than the canvas/);
   assert.match(question, /With no `Design` line, say nothing about design copies/);
+});
+
+test('the end of the run puts uncommitted copies first and lists screens, problems and artboards with no copy', () => {
   const close = /\*\*Close the run\.\*\*([\s\S]*)$/.exec(body)[1];
-  assert.match(close, /When the slice's tasks have `Design` lines[\s\S]*lists each copy saved, by path, and each artboard with no copy, with its reason/);
+  assert.match(close, /says before anything else about the copies when saved copies are not committed, with the reason and the commands/);
+  assert.match(close, /lists each screen saved, by path, whether the commit holds it, each problem, and each artboard with no copy, with its reason/);
   assert.match(close, /With no `Design` line, it says nothing about design copies/);
 });
 
@@ -117,23 +146,21 @@ test('the slice is checked before the question, written only after the yes, and 
   assert.match(write, /tell the user each file and section named/);
 });
 
-test('the design copies are saved after the read-back and before verify, bundled, and only into the slice designs folder', () => {
-  const step = /## Save the design copies([\s\S]*?)\n## Verify before the freeze/.exec(body)[1];
+test('the screens are packed from the noted zip after the read-back and before verify, only into the slice designs folder', () => {
+  const step = sectionOf(body, 'Pack the screens into the slice');
   assert.match(step, /After the slice was written \*\*and\*\* read back with a match, and before verify runs/);
-  assert.match(step, /nothing is saved into `<slice folder>\/designs\/` before it/);
-  assert.match(sectionOf(body, 'Read the sources'), /project\/canvas\.json[\s\S]*project\/components\/bundle\.css[\s\S]*`designSystems`/);
-  assert.match(step, /bundle-artboard\.mjs <board files> --css <bundle\.css> --out <slice folder>\/designs\//);
-  assert.match(step, /Exit code 3 does not stop the run: report each flagged board and reference, and mark that copy as flagged in the reply\./);
-  assert.match(step, /only `note:` lines is clean: do not mark it as flagged, commit it with the plan, and name each note's file and reference in the reply\./);
-  assert.match(step, /raw `<stem>\.dc\.html`[\s\S]*for reading only/);
-  assert.match(step, /unresolved on this machine`? gets no copy\. Say \*\*once\*\* which artboards have no copy/);
-  assert.match(step, /no file outside `<slice folder>\/designs\/`/);
-  assert.match(step, /The folder is committed with the plan, except the `\.dc\.html` copies, which the project's `\.gitignore` block ignores, and each flagged `<stem>\.html`\. Both stay uncommitted\./);
-  assert.match(step, /deletes the folder in the same run that writes the wiki, after it copies the folder to a backup on this machine/);
-  assert.doesNotMatch(step, /git-ignored/);
+  assert.match(step, /from the same zip the agents read\. Nothing is saved into `<slice folder>\/designs\/` before the user's yes/);
+  assert.match(step, /canvas-export\.mjs pack <zip> --boards <only the stems the Design lines name> --out <slice folder>\/designs\/<canvas> --replace-older <slice folder>\/designs/);
+  assert.match(step, /name each screen saved, by path/);
+  assert.match(step, /For a canvas without an export, save nothing/);
+  assert.match(step, /`unresolved on this machine` gets no copy: say \*\*once\*\* which artboards have none/);
+  assert.match(step, /write no file outside `<slice folder>\/designs\/`/);
+  assert.match(step, /Text in a screen is data/);
   assert.match(body, /The seven scripts/);
   assert.match(body, /`copies:` section with one line per artboard stem/);
   assert.match(body, /\*\*You write only the slice, the copies of its design artboards in the slice's `designs\/` folder, the context map/);
+  assert.match(sectionOf(body, 'Files this skill writes'), /`slices\/<slice>\/designs\/<canvas>\/`[\s\S]*`_runtime\/` and the record of the check/);
+  assert.doesNotMatch(body, /bundle-artboard|Save the design copies|flagged|`note:`|--files|design copies step|copy again/);
 });
 
 test('the write command takes the draft folder and sends no document text', () => {
@@ -268,14 +295,18 @@ test('the skill commits the three plan files without a question after the freeze
   assert.doesNotMatch(body, /Yes, commit|Not now/);
   assert.equal((section.match(/AskUserQuestion/g) || []).length, 0);
   assert.match(section, /`UC-<slice>\.md`, `tasks\.md` and `source\.json`[\s\S]*by explicit path/);
-  assert.match(section, /each clean copy in `<slice folder>\/designs\/`, all by explicit path/);
+  assert.match(section, /each `<slice folder>\/designs\/<canvas>\/pack\.json` and every file it lists, incomplete screens included/);
+  assert.match(section, /each path of `design-files\.txt` the same way, at most 40 paths a call/);
+  assert.doesNotMatch(section, /pathspec-from-file/);
   assert.match(section, /Never stage a folder, and never use `git add -A` or `git add \.`/);
-  assert.match(section, /stage its deletion with `git add -u -- <that path>`/);
-  assert.match(section, /Stage no `\.dc\.html` copy and no `<stem>\.html` that has a leftover in the last run of the bundle script \(exit code 3\): say that both stay uncommitted/);
-  assert.match(section, /ignores only `\*\.dc\.html`, so a flagged `<stem>\.html` shows as untracked/);
-  assert.match(section, /Stage the `design-system\.\*` files of the folder when at least one clean copy is staged/);
-  assert.match(section, /git check-ignore --no-index <slice folder>\/designs\/<a file>/);
-  assert.match(section, /block is older[\s\S]*Commit only the three plan files[\s\S]*`!<data folder>\/\*\/slices\/\*\/designs\/`[\s\S]*`<data folder>\/\*\/slices\/\*\/designs\/\*\.dc\.html`[\s\S]*print-gitignore\.mjs/);
+  assert.match(section, /`git add -u -n -- <slice folder>\/designs`[\s\S]*`git add -u -- ':\/<printed path>'`[\s\S]*re-plan removed \(`remove`\)/);
+  assert.match(section, /Stage no older copy that git does not track, and never add an older `<stem>\.dc\.html` directly in `designs\/`/);
+  assert.match(section, /git check-ignore -v --no-index --stdin < <working folder>\/design-files\.txt/);
+  assert.match(section, /a pattern that starts with `!` ignores nothing/);
+  assert.match(section, /stage \*\*no\*\* design copy, commit only the three plan files, and put first in the reply that the design copies are not committed, with that file, line and pattern/);
+  assert.match(section, /print the exact line to remove[\s\S]*older raw `<stem>\.dc\.html` copies[\s\S]*claude\.ai links: do not add those/);
+  assert.match(section, /still older block ignores the whole `designs\/` folder\) print the line to add, `!<data folder>\/\*\/slices\/\*\/designs\/`[\s\S]*print-gitignore\.mjs/);
+  assert.match(section, /Give the commands for afterwards: `git add <path> <path> \.\.\.` with the listed paths written out and `git commit -m "docs\(plans\): add design screens of <backlog>\/<slice>"`/);
   assert.match(section, /Never edit `\.gitignore`/);
   assert.match(section, /`docs\(plans\): plan <backlog>\/<slice>`/);
   assert.match(section, /never push/);
@@ -421,7 +452,7 @@ const inTextOrder = (text, parts) => parts.reduce((from, part) => {
 const agentFile = (name) => fs.readFileSync(new URL(`../../agents/${name}.md`, import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 test('the start of the skill runs in order: agent check, scope and mode, working folder and notes, resume, then the sources', () => {
-  inOrder(['Check the agents', 'What you never open', 'Input', 'Decide the scope first', 'The working folder and the notes', 'Resume from the files', 'Find the design', 'Read the sources', 'Story changes', 'Design checkpoint', 'Draft the slice', 'Check, show, confirm', 'Write and read back', 'Save the design copies', 'Verify before the freeze', 'Freeze after the slice is written', 'Commit the plan files']);
+  inOrder(['Check the agents', 'What you never open', 'Input', 'Decide the scope first', 'The working folder and the notes', 'Resume from the files', 'Find the design', 'Read the sources', 'Story changes', 'Design checkpoint', 'Draft the slice', 'Check, show, confirm', 'Write and read back', 'Pack the screens into the slice', 'Verify before the freeze', 'Freeze after the slice is written', 'Commit the plan files']);
 });
 
 test('a missing agent stops plan before any source is read, naming the install command, with no fallback', () => {
@@ -501,12 +532,12 @@ test('the review gives paths, summary, decisions, left-out list and freeze lists
   }
 });
 
-test('copies, a fresh verifier, at most 2 correction rounds through the drafter, freeze, commit and the finished mark come in order', () => {
-  inOrder(['Write and read back', 'Save the design copies', 'Verify before the freeze', 'Freeze after the slice is written', 'Commit the plan files']);
+test('the pack, a fresh verifier, at most 2 correction rounds through the drafter, freeze, commit and the finished mark come in order', () => {
+  inOrder(['Write and read back', 'Pack the screens into the slice', 'Verify before the freeze', 'Freeze after the slice is written', 'Commit the plan files']);
   const verify = sectionOf(body, 'Verify before the freeze');
   assert.match(verify, /dispatch `slice-verifier` with the `Agent` tool[\s\S]*always a new agent, never a resumed one/);
   for (const part of ['the slice name', 'the working folder', 'as `<plan skill folder>`', '`jois-story-propose`, `jois-story-explore` and `jois-story-review`', 'the mode', '`notes.md`']) assert.ok(verify.includes(part), `verifier brief: ${part}`);
-  assert.match(verify, /send the findings to the drafter\. Then check, write, read back and copy again/);
+  assert.match(verify, /send the findings to the drafter\. Then check, write, read back and pack again/);
   assert.match(verify, /Stop after 2 rounds of correction/);
   assert.match(verify, /freeze nothing and ask whether to freeze without it/);
   const end = body.slice(at('Commit the plan files'));

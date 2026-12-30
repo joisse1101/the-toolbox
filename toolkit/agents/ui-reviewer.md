@@ -14,8 +14,8 @@ hooks:
           command: >-
             powershell -NoProfile -Command "Set-Variable In ([Console]::In.ReadToEnd()); if ((Get-Variable In -ValueOnly) -match '\bgit\s+(commit|push)\b|[\s\x22;&|(]gh\s') { [Console]::Error.WriteLine('ui-reviewer never commits, pushes or calls GitHub: report back and the main session handles it'); exit 2 }; if ((Get-Variable In -ValueOnly) -match '\brm\b(?=(?:[^;&|\x22\x5c]|\x5c[^n])*\s(?:-[a-z]*r[a-z]*|--recursive)\b)(?=(?:[^;&|\x22\x5c]|\x5c[^n])*\s(?:-[a-z]*f[a-z]*|--force)\b)') { [Console]::Error.WriteLine('ui-reviewer never runs rm -rf: leave the cleanup for the main session and say so in your report'); exit 2 }"
 metadata:
-  version: "1.2.1"
-  last_updated: "2026-12-17"
+  version: "1.3.0"
+  last_updated: "2026-12-30"
 ---
 
 # UI reviewer
@@ -58,7 +58,12 @@ Check each artboard in the order of the brief, and each state listed for it.
 **Reading an artboard.** Read it in the form the brief gives.
 
 - A saved copy, under `.scratch/` or in a slice's `designs/` folder: read it with `Read`. This works with or without a canvas tool. When the brief gives both a copy and a link, read the copy and do not open the link.
-  - A bundled copy is `<stem>.html`, linked to `design-system.css` in the same folder. Open it in a browser over a local http server (`playwright-cli` blocks `file:` URLs) to see it as designed.
+  - A packed screen is `<stem>.dc.html` with the record `pack.json` in its folder. Read the record first. It gives each screen a `result`: `complete`, `incomplete` (`problems` names what is missing) or `not checked` (nobody has opened it, so open it and say what it shows).
+    - Its values and components are filled in when it opens, so compare the page with the screen as drawn, never with the `{{ }}` text of the source.
+    - To draw it, run `python -I -m http.server <port> --bind 127.0.0.1 --directory <the folder that holds pack.json>` in the background, on a free port that is not the app's, and open the screen with `playwright-cli`. Stop that server, by its own task or process id, when you are done.
+    - When no server runs, read the source for texts, sample data, component names and settings (its `text/x-dc` script included, `index.d.ts` when present) and say that you did not see the screen drawn.
+    - A part the record names as missing is not the design. It never makes an item `differs`: report it as `could not check`, with the record as the reason.
+  - A copy with no `pack.json` is an older one. A bundled copy is `<stem>.html`, linked to `design-system.css` in the same folder. Open it in a browser over a local http server (`playwright-cli` blocks `file:` URLs) to see it as designed.
   - A raw copy is `<stem>.dc.html`. Read it as text.
   - A brief that lists the files of an issue's design zip, unzipped under `.scratch/<name>-design/`, needs no artifact name and no link.
 - A link: open it with the `Artifact` tool (`action: read`, `path: project/<file>`, `out_dir` under `.scratch/artifacts/`). In a session with no tool of that name, use `mcp__claude-artifacts__read_file` with the canvas link (without any `#artboard-...` part) as `slug` and the same `path`; it returns the text and saves nothing.

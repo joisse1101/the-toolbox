@@ -188,6 +188,16 @@ test('a write deletes only the design copy no Design line names, and leaves the 
   assert.match(written.text, /removed-screen\.dc\.html/);
 });
 
+test('a file in designs/ that is no screen copy is the user\'s own and survives a write', async () => {
+  const root = setup();
+  withCopies(root);
+  fs.writeFileSync(path.join(DESIGNS_DIR(root), 'notes.md'), 'mock notes');
+  const written = await writeDiagram(input(root, { files: withDesignLine(LINK) }));
+  assert.equal(written.ok, true, written.text);
+  assert.deepEqual(written.pruned, ['removed-screen.dc.html']);
+  assert.equal(fs.readFileSync(path.join(DESIGNS_DIR(root), 'notes.md'), 'utf8'), 'mock notes');
+});
+
 test('a repeated write that changes no file still deletes a stale design copy', async () => {
   const root = setup();
   const first = await writeDiagram(input(root, { files: withDesignLine(LINK) }));
@@ -290,4 +300,85 @@ test('an unmarked story of the same scope with no rows is still refused when ano
   const r = await checkDiagram(input(root, { files: currentOnly() }));
   assert.equal(r.ok, false);
   assert.match(r.errors.join('\n'), /"See the current streak" \(H1-HT-0001\).*has no row for it/);
+});
+
+// ---- the writer removes the pack of a canvas no Design line names ----
+
+// A pack as canvas-export.mjs writes it: the screens, the runtime and the record that lists them.
+function packIn(root, folder, record) {
+  const dir = path.join(DESIGNS_DIR(root), folder);
+  const files = ['mock-screen.dc.html', '_runtime/support.js'];
+  for (const name of files) {
+    fs.mkdirSync(path.dirname(path.join(dir, name)), { recursive: true });
+    fs.writeFileSync(path.join(dir, name), 'mock');
+  }
+  fs.writeFileSync(path.join(dir, 'pack.json'), record ?? JSON.stringify({ screens: [], files }));
+  return dir;
+}
+const NAMED = 'habits-pages#artboard-streaks-list-default-desktop';
+const namedFiles = () => withDesignLine(NAMED, 'habits-pages#artboard-streaks-best-error-desktop');
+
+test('a write removes the pack of a dropped canvas through its record and keeps the pack of a named one', async () => {
+  const root = setup({ withDesign: true });
+  const kept = packIn(root, 'habits-pages');
+  const dropped = packIn(root, 'mock-old');
+  const written = await writeDiagram(input(root, { files: namedFiles() }));
+  assert.equal(written.ok, true, written.text);
+  assert.equal(fs.existsSync(dropped), false);
+  assert.ok(fs.existsSync(path.join(kept, '_runtime', 'support.js')));
+  assert.deepEqual(written.removedPacks, ['mock-old']);
+  assert.match(written.text, /Removed the packed screens of a canvas no Design line names: designs\/mock-old\//);
+});
+
+test("a file no record lists stays in a dropped canvas's folder, and a path that leaves the folder is not removed", async () => {
+  const root = setup({ withDesign: true });
+  const dir = packIn(root, 'mock-old', JSON.stringify({ screens: [], files: ['mock-screen.dc.html', '_runtime/support.js', '../mine.md'] }));
+  fs.writeFileSync(path.join(dir, 'notes.md'), 'mine');
+  fs.writeFileSync(path.join(DESIGNS_DIR(root), 'mine.md'), 'mine');
+  fs.mkdirSync(path.join(DESIGNS_DIR(root), 'mock-mine'));
+  fs.writeFileSync(path.join(DESIGNS_DIR(root), 'mock-mine', 'notes.md'), 'a folder with no record');
+  const written = await writeDiagram(input(root, { files: namedFiles() }));
+  assert.equal(written.ok, true, written.text);
+  assert.deepEqual(fs.readdirSync(dir), ['notes.md']);
+  assert.ok(fs.existsSync(path.join(DESIGNS_DIR(root), 'mock-mine', 'notes.md')));
+});
+
+test('a pack whose record cannot be read is left as it is and named, also by a write that changes nothing', async () => {
+  const root = setup({ withDesign: true });
+  assert.equal((await writeDiagram(input(root, { files: namedFiles() }))).ok, true);
+  const dir = packIn(root, 'mock-old', '<<<<<<< mock');
+  const again = await writeDiagram(input(root, { files: namedFiles() }));
+  assert.equal(again.ok, true, again.text);
+  assert.equal(again.changed, false);
+  assert.ok(fs.existsSync(path.join(dir, 'mock-screen.dc.html')));
+  assert.match(again.text, /Left as it is, because its pack\.json cannot be read: designs\/mock-old\//);
+});
+
+test('a slice with older copies keeps the named ones beside the pack rule', async () => {
+  const root = setup({ withDesign: true });
+  withCopies(root);
+  const written = await writeDiagram(input(root, { files: namedFiles() }));
+  assert.equal(written.ok, true, written.text);
+  assert.deepEqual(written.pruned, ['removed-screen.dc.html']);
+  assert.deepEqual(written.removedPacks, []);
+  assert.deepEqual(fs.readdirSync(DESIGNS_DIR(root)).sort(), ['streaks-best-error-desktop.html', 'streaks-list-default-desktop.dc.html']);
+});
+
+test('the folder canvas-<n> of an old link is kept, and another numbered folder is removed', async () => {
+  const root = setup();
+  const kept = packIn(root, 'canvas-1');
+  const dropped = packIn(root, 'canvas-2');
+  const written = await writeDiagram(input(root, { files: withDesignLine(LINK) }));
+  assert.equal(written.ok, true, written.text);
+  assert.ok(fs.existsSync(kept));
+  assert.equal(fs.existsSync(dropped), false);
+  assert.doesNotMatch(written.text, /claude\.ai/);
+});
+
+test('--check removes no pack', async () => {
+  const root = setup({ withDesign: true });
+  assert.equal((await writeDiagram(input(root, { files: namedFiles() }))).ok, true);
+  const dir = packIn(root, 'mock-old');
+  assert.equal((await checkDiagram(input(root, { files: namedFiles() }))).ok, true);
+  assert.ok(fs.existsSync(path.join(dir, 'pack.json')));
 });

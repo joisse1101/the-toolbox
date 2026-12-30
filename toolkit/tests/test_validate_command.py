@@ -330,3 +330,24 @@ def test_the_report_of_a_change_run_names_the_next_command():
 def test_a_change_run_resumes_from_its_result_file():
     resuming = _text().split("## Resuming\n", 1)[1]
     assert "A change run keeps its state in `validation.md` in the change's folder" in resuming
+
+
+CODE_VALIDATOR = TOOLKIT / "agents" / "code-validator.md"
+
+
+def test_validator_reads_the_record_and_serves_a_packed_screen_locally():
+    text = CODE_VALIDATOR.read_text(encoding="utf-8")
+    assert "`pack.json`" in text and "Read the record first" in text
+    assert "`python -I -m http.server <port> --bind 127.0.0.1 --directory <the folder that holds pack.json>`" in text
+    assert "Stop that server, by its own task or process id" in text
+    assert "read the source for texts, sample data, component names and settings" in text
+    assert "did not see the screen drawn" in text
+    assert "Never make a claim `not met` because of it" in text
+
+
+def test_claims_take_a_packed_screen_from_the_checkout_when_tracked():
+    step = _step(3, 4)
+    assert "`designs/<canvas>/<stem>.dc.html`" in step
+    assert "Plan commits copies" in step
+    assert "record `pack.json`" in step
+    assert "served from its folder over a local http server bound to 127.0.0.1" in _step(6, 7)

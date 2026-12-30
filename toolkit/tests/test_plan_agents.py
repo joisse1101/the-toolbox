@@ -11,8 +11,8 @@ AGENTS = TOOLKIT / "agents"
 MODEL_RECORD = TOOLKIT / "benchmark" / "model-choices.md"
 
 NAMES = ["slice-reader", "slice-drafter", "slice-verifier"]
-VERSIONS = {"slice-reader": "1.2.0", "slice-drafter": "1.1.0", "slice-verifier": "1.0.0"}
-UPDATED = {"slice-reader": "2026-12-25", "slice-drafter": "2026-12-23", "slice-verifier": "2026-12-23"}
+VERSIONS = {"slice-reader": "1.3.0", "slice-drafter": "1.1.0", "slice-verifier": "1.0.0"}
+UPDATED = {"slice-reader": "2026-12-30", "slice-drafter": "2026-12-23", "slice-verifier": "2026-12-23"}
 WRITING_AGENTS = ["slice-reader", "slice-drafter"]
 TOOLS = {
     "slice-reader": [
@@ -174,19 +174,22 @@ def test_reader_brief_records_sources_hashes_and_commit():
     assert "the list of files you read" in text
 
 
-def test_reader_keeps_artboards_and_loads_deferred_tools():
+def test_reader_reads_a_packed_board_without_opening_the_canvas():
     text = _text("slice-reader")
-    assert "Keep each file you read under `.scratch/artifacts/`" in text
-    assert "`.scratch/artifacts/<stem>.dc.html`" in text
+    assert "the pack folder of each canvas" in text
+    assert "Read the pack's `pack.json` first, then `<stem>.dc.html` with `Read`, its script included" in text
+    assert "Open no canvas for it, and name in your report each problem the record holds" in text
+    assert "each screen problem a pack's record holds" in text
+
+
+def test_reader_downloads_only_a_board_with_no_pack_and_loads_deferred_tools():
+    text = _text("slice-reader")
+    assert "**A board with no pack.** Read it from the canvas and keep it as `.scratch/artifacts/<stem>.dc.html`" in text
     assert "without the `<untrusted-document-...>` wrapper tag" in text
     assert "`select:mcp__claude-artifacts__list_files,mcp__claude-artifacts__read_file`" in text
-    assert "list every board you need as unread" in text
-
-
-def test_reader_keeps_the_stylesheets_of_two_canvases_apart():
-    text = _text("slice-reader")
-    assert "With more than one canvas in the scope, save the stylesheet of each canvas as `.scratch/artifacts/bundle.<canvas>.css`" in text
-    assert "for an old full link `canvas-<n>`, its place in the checker's `canvases:` section" in text
+    assert "list every board with no pack that you need as unread" in text
+    assert "bundle.css" not in text
+    assert "canvas.json" not in text
 
 
 def test_reader_report_parts():

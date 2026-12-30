@@ -17,8 +17,11 @@
 // Design links start with (the part before #artboard-), in the format of check-design-index.mjs: `<name> -> <link>`,
 // `<name> -> unresolved on this machine` or `<link> -> <link> (old link)`. Names resolve through every designs.json of the data
 // folder (see resolveCanvas in lib/skill-support/design-index.mjs), the slice's own backlog first. A slice with no Design line gets no section.
-// It then prints a copies section: one line per distinct artboard stem (the part after #artboard-), `<stem> -> <absolute path>` of
-// designs/<stem>.dc.html or designs/<stem>.html in the slice folder, or `<stem> -> no copy`. It writes no file.
+// It then prints a copies section: one line per distinct artboard (canvas and the stem after #artboard-), `<stem> -> <absolute path>`
+// or `<stem> -> no copy`. When two canvases hold the same stem, each of its lines starts `<canvas>#artboard-<stem>` instead. The copy
+// is looked up in the canvas's own folder designs/<canvas>/ first (the screen's path in pack.json, or <stem>.dc.html when the record
+// cannot be read), then as designs/<stem>.dc.html or designs/<stem>.html, the form of a slice planned earlier. The folder of an old
+// full link is canvas-<n> (see canvasFolders), so no part of a link reaches a path. It writes no file.
 // The data folder is the .plans folder in the current folder (see lib/skill-support/resolve-data-dir.mjs).
 
 import fs from 'node:fs';
@@ -30,7 +33,10 @@ import { countTasks, parseTasks } from './diagrams/tasks.js';
 import { writeAtomic } from './lib/skill-support/write-atomic.mjs';
 import { dataDirOrThrow } from './lib/skill-support/resolve-data-dir.mjs';
 import { initialsOf } from './lib/skill-support/backlog-initials.mjs';
-import { parseDesigns, resolveCanvas } from './lib/skill-support/design-index.mjs';
+import { CANVAS_NAME_PATTERN, parseDesigns, resolveCanvas } from './lib/skill-support/design-index.mjs';
+import { parseDesignIndexCsv } from './lib/design/design-index-csv.mjs';
+import { RECORD_NAME } from './canvas-export/record.mjs';
+import { isSafePath } from './canvas-export/zip.mjs';
 
 import { backlogDir, backlogFile, slicesDir } from './lib/storage/backlog-paths.mjs';
 import { GUIDELINES_DIR, shown } from './lib/skill-support/paths.mjs';
@@ -40,6 +46,7 @@ export { SLICE_NAME, slicePath, listSlices };
 export const SOURCE_FILE = 'source.json';
 const TASKS_FILE = 'tasks.md';
 const DESIGNS_FILE = 'designs.json';
+const INDEX_FILE = 'design-index.csv';
 const DRAFT_FILE = 'slice.json';
 export const DESIGNS_DIR = 'designs';
 const DESIGN_LINE = /^\s+Design:\s*(.*?)\s*$/;
@@ -183,18 +190,57 @@ export function designLinks(tasksText) {
 // The distinct artboard stems of a tasks.md's Design lines, in order of first use.
 export const designStems = (tasksText) => [...new Set(designLinks(tasksText).map((l) => l.stem).filter(Boolean))];
 
-// The copy of each stem in <sliceDir>/designs/: [{ stem, path | null }]. <stem>.dc.html first, then <stem>.html. Reads only.
-export function designCopies({ tasksText, sliceDir }) {
-  return designStems(tasksText).map((stem) => {
-    for (const name of [`${stem}.dc.html`, `${stem}.html`]) {
-      const file = path.join(sliceDir, DESIGNS_DIR, name);
-      if (fs.existsSync(file)) return { stem, path: path.resolve(file) };
-    }
-    return { stem, path: null };
+// The folder of <slice>/designs/ that holds each canvas's pack -> Map canvas -> folder name | null. A canvas name is its own folder.
+// An old full link gets `canvas-<n>`, its place among the canvases of the backlog's design-index.csv in row order, as
+// check-design-index.mjs lists them. null when the index does not hold the link.
+export function canvasFolders({ tasksText, dataDir, backlog }) {
+  let indexed = [];
+  try {
+    indexed = [...new Set(parseDesignIndexCsv(fs.readFileSync(path.join(backlogDir(dataDir, backlog), INDEX_FILE), 'utf8')).map((r) => r.canvas))];
+  } catch {
+    // no index, so no old link has a number
+  }
+  const folderOf = (canvas) => {
+    if (CANVAS_NAME_PATTERN.test(canvas)) return canvas;
+    const at = indexed.indexOf(canvas);
+    return at === -1 ? null : `canvas-${at + 1}`;
+  };
+  return new Map(designLinks(tasksText).filter((l) => l.canvas).map((l) => [l.canvas, folderOf(l.canvas)]));
+}
+
+// The file of a stem in a canvas's folder: the path the pack's record gives the screen, or <stem>.dc.html without a readable record.
+function packedCopy(folder, stem) {
+  let screens;
+  try {
+    ({ screens } = JSON.parse(fs.readFileSync(path.join(folder, RECORD_NAME), 'utf8')));
+  } catch {
+    // answered by the name below
+  }
+  if (!Array.isArray(screens)) return path.join(folder, `${stem}.dc.html`);
+  const found = screens.find((s) => s?.screen === stem);
+  return typeof found?.path === 'string' && isSafePath(found.path) ? path.join(folder, found.path) : null;
+}
+
+// The copy of each artboard in <sliceDir>/designs/: [{ stem, canvas?, path | null }], in order of first use. `canvas` is set only when
+// two canvases hold the same stem. Reads only.
+export function designCopies({ tasksText, sliceDir, dataDir, backlog }) {
+  const designs = path.join(sliceDir, DESIGNS_DIR);
+  const folders = canvasFolders({ tasksText, dataDir, backlog });
+  const artboards = new Map();
+  for (const { canvas, stem } of designLinks(tasksText)) if (stem) artboards.set(JSON.stringify([canvas, stem]), { canvas, stem });
+  const all = [...artboards.values()];
+  return all.map(({ canvas, stem }) => {
+    const folder = folders.get(canvas);
+    const candidates = [folder ? packedCopy(path.join(designs, folder), stem) : null, path.join(designs, `${stem}.dc.html`), path.join(designs, `${stem}.html`)];
+    const file = candidates.find((c) => c && fs.statSync(c, { throwIfNoEntry: false })?.isFile());
+    const found = { stem, path: file ? path.resolve(file) : null };
+    // A link is never printed: the canvas is named by its name or its folder.
+    if (all.some((other) => other.stem === stem && other.canvas !== canvas)) found.canvas = folder ?? 'unnumbered-link';
+    return found;
   });
 }
 
-export const copyLine = (c) => `${c.stem} -> ${c.path ?? 'no copy'}`;
+export const copyLine = (c) => `${c.canvas ? `${c.canvas}#artboard-` : ''}${c.stem} -> ${c.path ?? 'no copy'}`;
 
 // The distinct canvases of a tasks.md's Design lines, in order of first use, each resolved: [{ canvas, kind: 'name' | 'link' | 'unresolved', url? }].
 export function resolveTaskCanvases({ tasksText, dataDir, backlog }) {
@@ -246,7 +292,7 @@ function readOne({ sliceDir, slice, base, stories, dataDir, withFiles }) {
     out.source = compared.source;
     if (TASKS_FILE in again.files) {
       out.canvases = resolveTaskCanvases({ tasksText: again.files[TASKS_FILE], dataDir, backlog: base });
-      out.copies = designCopies({ tasksText: again.files[TASKS_FILE], sliceDir });
+      out.copies = designCopies({ tasksText: again.files[TASKS_FILE], sliceDir, dataDir, backlog: base });
     }
   }
   return out;

@@ -1,5 +1,5 @@
 // Moves a pack that was built beside its folder into it. Only files the older record lists are replaced or removed, and a failure
-// puts everything back.
+// puts everything back. Also removes a whole pack through its record.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,6 +33,26 @@ function removeEmptyFolders(out, name) {
       return; // It still holds something.
     }
   }
+}
+
+// Removes the files the record of the pack in `folder` lists, then the record, then the folders this left empty, the pack's own
+// included. A file the record does not list stays. -> the number of files removed, the record included.
+export function removePack(folder, files) {
+  let removed = 0;
+  // The record goes last, so that an interrupted run can be repeated.
+  for (const name of [...files.filter((n) => n !== RECORD_NAME), RECORD_NAME]) {
+    const target = path.join(folder, name);
+    if (!fs.lstatSync(target, { throwIfNoEntry: false })?.isFile()) continue;
+    fs.rmSync(target);
+    removed += 1;
+    removeEmptyFolders(folder, name);
+  }
+  try {
+    fs.rmdirSync(folder);
+  } catch {
+    // It still holds something.
+  }
+  return removed;
 }
 
 // Moves `files` and the record from the folder `staged` into `out` and removes what `oldFiles` lists and the new pack does not hold.

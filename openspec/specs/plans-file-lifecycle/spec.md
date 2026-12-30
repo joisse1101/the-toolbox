@@ -85,21 +85,6 @@ The table SHALL list `designs.json` as `local` and `design-index.csv` as `commit
 - **WHEN** a mock `.plans/` tree holds a `design-index.csv` and a `designs.json`, and the printed block is the repo's `.gitignore`
 - **THEN** `git status --porcelain --untracked-files=all` lists `design-index.csv` as untracked and not ignored, and does not list `designs.json`
 
-### Requirement: The table lists the slice's design copies
-The table SHALL list `slices/<slice>/designs/`, written by `jois-story-plan`, as `committed` and `removed by archive`. The printed `.gitignore` block SHALL re-include the folder and ignore every `.dc.html` file in it, so a copy that carries a claude.ai reference never reaches git.
-
-#### Scenario: Row of the design folder
-- **WHEN** the table is read
-- **THEN** it lists `slices/<slice>/designs/` with `jois-story-plan` as the writer, `committed`, and `removed by archive`
-
-#### Scenario: Copies stay untracked
-- **WHEN** a mock `.plans/` tree holds a slice with a `designs/` folder of `a.html`, `b.html` and `design-system.css`, the printed block is the repo's `.gitignore`, and `git status --porcelain --untracked-files=all` runs
-- **THEN** it lists all three files of `designs/` as untracked and not ignored
-
-#### Scenario: Flagged and raw copies stay ignored
-- **WHEN** the same `designs/` folder also holds `c.dc.html`
-- **THEN** `git status --porcelain --untracked-files=all` does not list `c.dc.html`, and `git check-ignore` reports it as ignored
-
 ### Requirement: The table lists the archived folder
 The table SHALL list `slices/archived/<slice>/ARCHIVED.md` and `slices/archived/<slice>/source.json`, written by `/jois-code:archive`, as `committed`. The printed `.gitignore` block SHALL re-include both and ignore every other file of an archived slice's folder.
 
@@ -114,3 +99,22 @@ The table SHALL list `slices/archived/<slice>/ARCHIVED.md` and `slices/archived/
 #### Scenario: Open slices are unaffected
 - **WHEN** the same tree holds an open slice with one file of every row
 - **THEN** git shows and ignores the same files of that slice as with the earlier block
+
+### Requirement: The block lets the packed design copies into git
+The table SHALL list `slices/<slice>/designs/`, written by `jois-story-plan`, as `committed` and `removed by archive`. The printed `.gitignore` block SHALL re-include the folder with everything in it, the `.dc.html` files and the folders below it included. The export script keeps private links out of the folder, so the block does not have to.
+
+#### Scenario: Row of the design folder
+- **WHEN** the table is read
+- **THEN** it lists `slices/<slice>/designs/` with `jois-story-plan` as the writer, `committed`, and `removed by archive`
+
+#### Scenario: Packed copies are not ignored
+- **WHEN** a mock `.plans/` tree holds a slice with `designs/mock-pages/a.dc.html`, `designs/mock-pages/_runtime/support.js` and `designs/mock-pages/pack.json`, the printed block is the repo's `.gitignore`, and `git status --porcelain --untracked-files=all` runs
+- **THEN** it lists all three files as untracked and not ignored
+
+#### Scenario: Older block
+- **WHEN** the repo's `.gitignore` is the printed block followed by the older line `.plans/*/slices/*/designs/*.dc.html`
+- **THEN** git lists `designs/mock-pages/a.dc.html` as untracked, and still ignores a raw `designs/a.dc.html`
+
+#### Scenario: Archived slice
+- **WHEN** an archived slice's folder holds a `designs/` folder
+- **THEN** git ignores it, as it ignores every other file of an archived slice

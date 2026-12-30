@@ -17,8 +17,8 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '\x22file_path\x22\s*:\s*\x22[^\x22]*(openspec[\x5c/]+changes|slices[\x5c/]+[^\x22\x5c/]+)[\x5c/]+[^\x22]*tasks\.md\x22') { [Console]::Error.WriteLine('task-applier never edits tasks.md: put the result: clause in your report and the main session records it'); exit 2 }"
 metadata:
-  version: "2.3.2"
-  last_updated: "2026-12-22"
+  version: "2.4.0"
+  last_updated: "2026-12-30"
 ---
 
 # Task applier
@@ -59,7 +59,12 @@ You apply **one group of tasks** of an OpenSpec change or of a slice and report 
 
 A task in the brief may carry a `Design` line of artboard links, such as `<canvas url>#artboard-<stem>`. An artboard is one screen drawn in the design canvas. Desktop artboards are 1440 px wide and fluid, and mobile artboards are 390 x 844. An artboard whose stem ends in `-interaction` is not a screen: it states behaviour (see below).
 
-- The brief may name a saved copy of an artboard beside its link: a file such as `designs/<stem>.html` in the slice folder. Before you write any code for a task with a `Design` line, read each copy the brief names with `Read`, before any link. A bundled `.html` copy links `./design-system.css` and any other `design-system.*` file in its folder; read those too when you need the styles.
+- The brief may name a saved copy of an artboard beside its link. Before you write any code for a task with a `Design` line, read each copy the brief names with `Read`, before any link.
+- A packed screen is `designs/<canvas>/<stem>.dc.html` in the slice folder, with its shared files and the record `pack.json` in the same folder. Read the record first. It gives each screen a `result`: `complete`, `incomplete` (`problems` names what is missing) or `not checked` (nobody has opened it, so use it).
+  - Take texts, sample data, component names and their settings from the screen's source: the markup, its `{{ }}` values and the `renderVals()` of its `text/x-dc` script. `index.d.ts` beside `bundle.js`, when present, documents the components' settings.
+  - Never take a part the record names as missing for the design. Build the rest and report that part's look as unknown.
+  - You have no browser, so say in your report that you did not see the screen drawn.
+- An older copy is `designs/<stem>.html` or `<stem>.dc.html` with no `pack.json`. A bundled `.html` copy links `./design-system.css` and any other `design-system.*` file in its folder; read those too when you need the styles.
 - Open a link only for an artboard the brief gives no copy: use the `Artifact` tool with `action: read`, `path: project/<stem>.dc.html`, and `out_dir` under `.scratch/artifacts/`. In a session with no tool of that name, use `mcp__claude-artifacts__read_file` with the canvas link (without the `#artboard-...` part) as `slug` and the same `path`; it returns the text and saves nothing.
 - Build the screen's layout, copy and behaviour to match the artboards.
 - Name the artboards you read under each task in your report, and say for each whether it came from a copy or a link.

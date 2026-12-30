@@ -69,3 +69,66 @@ test('copies: reading writes no file', () => {
   assert.deepEqual(listing(sliceDir(root)), before);
   assert.equal(fs.existsSync(path.join(sliceDir(root), 'designs')), false);
 });
+
+// ---- the canvas's own folder of designs/ ----
+
+const put = (root, name, text = '<html>mock copy</html>') => {
+  const file = path.join(sliceDir(root), 'designs', name);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, text);
+  return path.resolve(file);
+};
+
+test('copies: the copy of a link is the file of its stem in the folder of its canvas, ahead of one directly in designs/', () => {
+  const root = designedSlice([`mock-pages#artboard-${LIST}`]);
+  put(root, `${LIST}.dc.html`, 'older');
+  const packed = put(root, `mock-pages/${LIST}.dc.html`);
+  assert.ok(readSlice(root).includes(`copies:\n  ${LIST} -> ${packed}\n`), readSlice(root));
+});
+
+test('copies: a slice planned earlier, with no folder for the canvas, uses the file directly in designs/', () => {
+  const root = designedSlice([`mock-pages#artboard-${LIST}`]);
+  const older = put(root, `${LIST}.html`);
+  assert.ok(readSlice(root).includes(`  ${LIST} -> ${older}\n`), readSlice(root));
+});
+
+test('copies: a shared file is no copy, and a canvas folder without the stem reports no copy', () => {
+  const root = designedSlice([`mock-pages#artboard-${LIST}`]);
+  put(root, 'mock-pages/_runtime/support.js');
+  put(root, 'design-system.css');
+  assert.ok(readSlice(root).includes(`  ${LIST} -> no copy\n`), readSlice(root));
+});
+
+test('copies: two canvases with the same stem give one line each, named by canvas, from its own folder', () => {
+  const root = designedSlice([`mock-a#artboard-${LIST}`, `mock-b#artboard-${LIST}, mock-b#artboard-${BEST}`]);
+  const first = put(root, `mock-a/${LIST}.dc.html`);
+  const second = put(root, `mock-b/${LIST}.dc.html`);
+  const text = readSlice(root);
+  assert.ok(text.includes(`copies:\n  mock-a#artboard-${LIST} -> ${first}\n  mock-b#artboard-${LIST} -> ${second}\n  ${BEST} -> no copy\n`), text);
+});
+
+test("copies: the screen's path in pack.json is used, and <stem>.dc.html when the record cannot be read", () => {
+  const root = designedSlice([`mock-pages#artboard-${LIST}`]);
+  const nested = put(root, `mock-pages/pages/Mock List.dc.html`);
+  const record = (text) => put(root, 'mock-pages/pack.json', text);
+  record(JSON.stringify({ screens: [{ screen: LIST, path: 'pages/Mock List.dc.html' }], files: [] }));
+  assert.ok(readSlice(root).includes(`  ${LIST} -> ${nested}\n`), readSlice(root));
+  record(JSON.stringify({ screens: [{ screen: LIST, path: '../../tasks.md' }], files: [] }));
+  assert.ok(readSlice(root).includes(`  ${LIST} -> no copy\n`), 'a path that leaves the folder is not followed');
+  record('<<<<<<< mock');
+  const plain = put(root, `mock-pages/${LIST}.dc.html`);
+  assert.ok(readSlice(root).includes(`  ${LIST} -> ${plain}\n`), readSlice(root));
+});
+
+test('copies: an old full link has the folder canvas-<n> of its place in the design index, and no line holds the link', () => {
+  const url = 'https://claude.ai/artifact/mockhabits0001';
+  const root = sampleTree({ withSlice: true, withDesign: 'old', into: tempProject().dataDir });
+  const file = path.join(sliceDir(root), 'tasks.md');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n').replace(/(  Satisfies: .*\n)/, `$1  Design: ${url}#artboard-${LIST}, mock-pages#artboard-${LIST}\n`));
+  const old = put(root, `canvas-1/${LIST}.dc.html`);
+  const named = put(root, `mock-pages/${LIST}.dc.html`);
+  const text = readSlice(root);
+  const copies = text.slice(text.indexOf('\ncopies:'), text.indexOf('\n--- '));
+  assert.ok(copies.includes(`  canvas-1#artboard-${LIST} -> ${old}\n  mock-pages#artboard-${LIST} -> ${named}`), copies);
+  assert.doesNotMatch(copies, /claude\.ai|mockhabits/);
+});
