@@ -265,3 +265,13 @@ def test_expected_lists_every_planted_item():
         "`could not check`",
     ):
         assert item in expected
+
+
+def test_agent_reads_the_record_and_serves_a_packed_screen_locally():
+    text = _read(AGENT)
+    assert "`pack.json`" in text and "Read the record first" in text
+    assert "`python -I -m http.server <port> --bind 127.0.0.1 --directory <the folder that holds pack.json>`" in text
+    assert "Stop that server, by its own task or process id" in text
+    assert "read the source for texts, sample data, component names and settings" in text
+    assert "did not see the screen drawn" in text
+    assert "It never makes an item `differs`" in text

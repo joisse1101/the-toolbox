@@ -21,8 +21,8 @@
 
 ## 4. The agents that build and check
 
-- [ ] 4.1 In `toolkit/agents/task-applier.md`, `code-validator.md` and `ui-reviewer.md`, describe a packed screen and its record (design D7), and keep the text for older copies. Update `toolkit/commands/jois-code/validate.md` and `apply.md` where they describe a copy. Verify: `python -m pytest toolkit/tests/test_task_applier.py toolkit/tests/test_ui_reviewer.py toolkit/tests/test_validate_command.py` passes with assertions for the record, the local server and the source.
-- [ ] 4.2 Docs task: modified wiki/contributing/toolkit/Task-Agent.md. Describe the packed screens and the record for the three agents, and correct the sentence that says the checkout lacks a git-ignored `designs/` folder. Verify: `python scripts/check_docs.py` passes.
+- [x] 4.1 In `toolkit/agents/task-applier.md`, `code-validator.md` and `ui-reviewer.md`, describe a packed screen and its record (design D7), and keep the text for older copies. Update `toolkit/commands/jois-code/validate.md` and `apply.md` where they describe a copy. Verify: `python -m pytest toolkit/tests/test_task_applier.py toolkit/tests/test_ui_reviewer.py toolkit/tests/test_validate_command.py` passes with assertions for the record, the local server and the source.
+- [x] 4.2 Docs task: modified wiki/contributing/toolkit/Task-Agent.md. Describe the packed screens and the record for the three agents, and correct the sentence that says the checkout lacks a git-ignored `designs/` folder. Verify: `python scripts/check_docs.py` passes.
 
 ## 5. Whole change
 

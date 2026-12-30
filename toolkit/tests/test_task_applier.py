@@ -303,3 +303,13 @@ def test_agent_copy_rule_is_narrowed_to_artboard_files():
     assert "Never place an artboard file, or a screenshot of one, in the repo outside the slice's `designs/` folder" in section
     assert "Adapting an artboard's markup into the project's own components is allowed" in section
     assert "Never copy an artboard, its markup" not in section
+
+
+def test_agent_reads_the_record_of_a_packed_screen_and_its_source():
+    section = _design_section()
+    assert "`designs/<canvas>/<stem>.dc.html`" in section
+    assert "`pack.json`" in section and "Read the record first" in section
+    assert "from the screen's source" in section and "`renderVals()`" in section
+    assert "Never take a part the record names as missing for the design" in section
+    assert "did not see the screen drawn" in section
+    assert "An older copy is `designs/<stem>.html` or `<stem>.dc.html` with no `pack.json`" in section
