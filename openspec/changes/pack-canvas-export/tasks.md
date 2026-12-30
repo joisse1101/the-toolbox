@@ -2,10 +2,10 @@
 
 ## 1. Pack the screens of an export
 
-- [ ] 1.1 Add made-up export content under `toolkit/tests/story/fixtures/canvas-export/`, laid out as design.md "What is known about a real export" says: a small stand-in runtime in `_runtime/` that fills `{{ }}`, `<sc-for>` and `<x-import>`, a complete screen, a screen with a live component, a screen that imports another one, stylesheets with `url(...)` and `@import`, and `ds/mock/components/bundle.js` with `index.d.ts`. Use only `mock` names. Add a test helper that zips the folder in memory, both stored and deflated. Verify: the helper's own test reads the zip back with the module of 1.2.
-- [ ] 1.2 Add the zip reader (design D2) in `toolkit/skills/jois-story-plan/canvas-export/`. Verify: tests cover a stored and a deflated entry, a file that is not a zip, an encrypted entry, and an entry named `../outside.css`.
-- [ ] 1.3 Add the file finder and the private-link check (design D3). Verify: one test per scenario of "The export script packs the named screens" and "A screen with a private link is not packed" passes.
-- [ ] 1.4 Add `canvas-export.mjs` with the `pack` command, the record and the safe replacement (design D1, D5, D6). Until group 2, each screen is recorded as not checked. Verify: tests cover "The export script says what it cannot use", "A pack holds a record of its check", "A new pack replaces the older one in its folder" and the exit codes 0 to 4 that apply.
+- [x] 1.1 Add made-up export content under `toolkit/tests/story/fixtures/canvas-export/`, laid out as design.md "What is known about a real export" says: a small stand-in runtime in `_runtime/` that fills `{{ }}`, `<sc-for>` and `<x-import>`, a complete screen, a screen with a live component, a screen that imports another one, stylesheets with `url(...)` and `@import`, and `ds/mock/components/bundle.js` with `index.d.ts`. Use only `mock` names. Add a test helper that zips the folder in memory, both stored and deflated. Verify: the helper's own test reads the zip back with the module of 1.2.
+- [x] 1.2 Add the zip reader (design D2) in `toolkit/skills/jois-story-plan/canvas-export/`. Verify: tests cover a stored and a deflated entry, a file that is not a zip, an encrypted entry, and an entry named `../outside.css`.
+- [x] 1.3 Add the file finder and the private-link check (design D3). Verify: one test per scenario of "The export script packs the named screens" and "A screen with a private link is not packed" passes.
+- [x] 1.4 Add `canvas-export.mjs` with the `pack` command, the record and the safe replacement (design D1, D5, D6). Until group 2, each screen is recorded as not checked. Verify: tests cover "The export script says what it cannot use", "A pack holds a record of its check", "A new pack replaces the older one in its folder" and the exit codes 0 to 4 that apply.
 
 ## 2. Check the screens in a browser
 
