@@ -3,3 +3,5 @@
 - take-it-away: How are OpenSpec changes read? | the openspec tool, or folders and branches directly | folders and branches directly | the tool sees only the working folder, while finished work may be only on a branch
 - take-it-away: What happens without the plan skill? | stop, copy its code, or go on with a note | go on with a note | the changes part needs no backlog, and copied rules would drift apart
 - take-it-away: How is finished work ordered when it is folded? | alphabetical, or newest first | five newest merged items, and all unmerged ones | unmerged work still needs the user to open or merge a PR
+- archive: Which change? | the active changes | add-session-status | named in the argument of the run
+- archive: Sync the delta specs into the main specs? | sync, archive without syncing or cancel | sync | run mode syncs without asking; the capability session-status-report is new
