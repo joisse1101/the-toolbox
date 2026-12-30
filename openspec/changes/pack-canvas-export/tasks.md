@@ -18,7 +18,7 @@
 
 ## 4. Docs
 
-- [ ] 4.1 Docs task: modified wiki/contributing/toolkit/Command-Details.md. Describe the export script, its commands and exit codes, the layout and test result of the real export, and what is still unchecked, as design.md lists them. Replace the text that says no real export was available. Say that `/jois-git:write-issue` still uses the older script for now. Name no real project or canvas. Verify: `python scripts/check_docs.py` passes.
+- [x] 4.1 Docs task: modified wiki/contributing/toolkit/Command-Details.md. Describe the export script, its commands and exit codes, the layout and test result of the real export, and what is still unchecked, as design.md lists them. Replace the text that says no real export was available. Say that `/jois-git:write-issue` still uses the older script for now. Name no real project or canvas. Verify: `python scripts/check_docs.py` passes.
 
 ## 5. Whole change
 
