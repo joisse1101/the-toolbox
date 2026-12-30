@@ -23,7 +23,7 @@ The artboards named in design.md are on the canvas `toolbox-viewer-pages` of the
 
 ## 4. Final check
 
-- [ ] 4.1 Run the project's test commands for the whole change and complete any fixes the failures need. Verify: from `viewer/`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` exit 0; `python check_toolkit.py` and `python -m pytest` in `toolkit/` and `node --test <abs>/toolkit/tests/story/*.test.mjs` exit 0; and `python scripts/check_docs.py` exits 0.
+- [x] 4.1 Run the project's test commands for the whole change and complete any fixes the failures need. Verify: from `viewer/`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` exit 0; `python check_toolkit.py` and `python -m pytest` in `toolkit/` and `node --test <abs>/toolkit/tests/story/*.test.mjs` exit 0; and `python scripts/check_docs.py` exits 0.
 
 ## Workflow follow-up
 

@@ -83,7 +83,7 @@ function StatusCell({ entry }: { entry: StatusEntry | undefined }) {
         <p className={`status-tip-summary ${statusClass(entry.status)}`}>{tip.summary}</p>
         {tip.sections.map((section) => (
           <div key={section.heading} className="status-tip-section">
-            <p className="status-tip-heading">{section.heading}</p>
+            <p className={section.items.length > 0 ? 'status-tip-heading' : undefined}>{section.heading}</p>
             {section.items.length > 0 && <ul>{section.items.map((item) => <li key={item}>{item}</li>)}</ul>}
           </div>
         ))}

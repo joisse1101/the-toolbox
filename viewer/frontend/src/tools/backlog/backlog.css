@@ -110,8 +110,10 @@
 .status-filter-button { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); width: 100%; min-width: 120px; max-width: 300px; text-align: left; }
 .status-filter-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .status-filter-list { position: absolute; top: 100%; left: 0; z-index: 10; display: grid; gap: var(--space-1); width: max-content; min-width: 100%; padding: var(--space-1); background: var(--surface); border-radius: var(--radius-md); box-shadow: var(--shadow-3); }
-.status-option { display: flex; align-items: center; gap: var(--space-2); min-height: 32px; margin: 0; font-size: var(--text-sm); }
-.status-option input:disabled + span { color: var(--disabled-text); }
+.status-option { display: flex; align-items: center; gap: var(--space-2); min-height: 32px; margin: 0; padding: 0 var(--space-2); font-size: var(--text-sm); }
+/* Disabled as elsewhere: a flat grey with readable text. The grey tells it apart, because the muted statuses look much like --disabled-text. */
+.status-option:has(input:disabled) { color: var(--disabled-text); background: var(--disabled-bg); cursor: not-allowed; }
+.status-option input:disabled + span { color: inherit; }
 /* The note wraps to the width the options give the list, so it does not widen it. */
 .status-filter-note { width: 0; min-width: 100%; margin: 0; font-size: var(--text-xs); }
 /* A phone: finger-sized controls, and the Status filter on a line of its own beside the clear button (44px and the gap). */
