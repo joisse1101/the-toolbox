@@ -1,6 +1,6 @@
 # Task Recipes
 
-This page gives the items to run, in order, for eight jobs: starting a repo, doing an OpenSpec change, building a feature from user stories, planning several things at once, committing and opening a pull request, writing an issue, taking minutes and setting up the docs. Each recipe names the commands exactly as you type them. What each item does is in the [Toolkit Guide](Toolkit-Guide.md), and how to install them is in [Install](Install.md).
+This page gives the items to run, in order, for nine jobs: starting a repo, doing an OpenSpec change, building a feature from user stories, planning several things at once, seeing where a long session stands, committing and opening a pull request, writing an issue, taking minutes and setting up the docs. Each recipe names the commands exactly as you type them. What each item does is in the [Toolkit Guide](Toolkit-Guide.md), and how to install them is in [Install](Install.md).
 
 An OpenSpec change is a folder `openspec/changes/<name>/` that holds a proposal, specs, a design and a `tasks.md` task list. It is how this repo plans work before it writes code.
 
@@ -112,6 +112,17 @@ Use this when you have several pieces of planning or design work and want one se
 2. Answer the questions in the sub-sessions.
 3. Ask the main session what is next. It checks the finished work and recommends one next step.
 4. Clear the main session whenever you like, then run `/jois-session-orchestrate` without tasks. It reads the mission file, checks it against the real state and carries on.
+
+## See where a long session stands
+
+Use this when a session has reported many small steps and you have lost track of what is done, running and next. It needs the skill `jois-session-status` installed, and `jois-story-plan` for the slice and planning tables (see [Install](Install.md)).
+
+1. Run `/jois-session-status` in that session. To narrow it, add names, such as `/jois-session-status mock-change`.
+2. Answer what the report lists under what needs you.
+
+The report changes nothing. It does not fetch, so run `git fetch` first when you need to know about work merged since the last fetch.
+
+Unchecked: whether a typed command waits while a long run, such as `/jois-code:run changes`, works in the same session. When the session is busy, start a second session in the same folder and run the command there. That report shows the slices, plans and changes, but not the first session's conversation, so name the ones you care about.
 
 ## Commit and open a pull request
 
