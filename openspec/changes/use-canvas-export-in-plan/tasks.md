@@ -2,10 +2,10 @@
 
 ## 1. The scripts that handle design copies
 
-- [ ] 1.1 In `read-diagrams.mjs`, look up each artboard's copy in `designs/<canvas>/` first, then directly in `designs/` (design D5), and name the canvas when two hold the same stem. Update the comment at the top. Verify: tests in `toolkit/tests/story/read-design-copies.test.mjs` cover each scenario of "Each design link maps to one saved copy" and "The slice read script reports the design copies".
-- [ ] 1.2 In `write-diagram.mjs`, remove through its record a pack whose canvas no `Design` line names, and keep a file that no record lists (design D5). Verify: tests in `toolkit/tests/story/write-diagram-design.test.mjs` cover a dropped canvas, a kept user file and a slice with older copies.
-- [ ] 1.3 In `canvas-export.mjs`, add an option to `pack` that removes the older copies of the packed screens directly in `designs/`, and the `design-system.*` files once no older copy is left. Verify: a test covers the scenario "Slice redrawn" and keeps a user's own file.
-- [ ] 1.4 Check that `remove-working-files.mjs` backs up, deletes and restores files in folders below `designs/`, and fix it when it does not. Verify: a test in `toolkit/tests/story/remove-working-files.test.mjs` with `designs/mock-pages/_runtime/support.js` passes for delete and restore.
+- [x] 1.1 In `read-diagrams.mjs`, look up each artboard's copy in `designs/<canvas>/` first, then directly in `designs/` (design D5), and name the canvas when two hold the same stem. Update the comment at the top. Verify: tests in `toolkit/tests/story/read-design-copies.test.mjs` cover each scenario of "Each design link maps to one saved copy" and "The slice read script reports the design copies".
+- [x] 1.2 In `write-diagram.mjs`, remove through its record a pack whose canvas no `Design` line names, and keep a file that no record lists (design D5). Verify: tests in `toolkit/tests/story/write-diagram-design.test.mjs` cover a dropped canvas, a kept user file and a slice with older copies.
+- [x] 1.3 In `canvas-export.mjs`, add an option to `pack` that removes the older copies of the packed screens directly in `designs/`, and the `design-system.*` files once no older copy is left. Verify: a test covers the scenario "Slice redrawn" and keeps a user's own file.
+- [x] 1.4 Check that `remove-working-files.mjs` backs up, deletes and restores files in folders below `designs/`, and fix it when it does not. Verify: a test in `toolkit/tests/story/remove-working-files.test.mjs` with `designs/mock-pages/_runtime/support.js` passes for delete and restore.
 
 ## 2. The ignore block
 

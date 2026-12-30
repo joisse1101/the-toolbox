@@ -13,8 +13,10 @@
 // hashes are computed here, never taken from the caller. Without the Mermaid packages (see parse-mermaid.mjs) it refuses.
 // A slice in slices/archived/ is moved back to slices/ before it is written, because it is open work again. A refused input
 // and --check move nothing.
-// A write also deletes each file of <slice>/designs/ whose stem (the name up to its first dot) no Design line of the written tasks.md
-// names, and nothing else; every file whose stem is design-system is kept (design-system.css and the canvas files copied beside it).
+// A write also deletes each .html file (.dc.html included) directly in <slice>/designs/ whose stem (the name up to its first dot) no
+// Design line of the written tasks.md names, and no other file there, so the user's own notes stay; every file whose stem is
+// design-system is kept too (design-system.css and the canvas files copied beside it). A pack in a folder of designs/ (one with a pack.json) whose canvas no Design line names is removed through its record:
+// the files the record lists and the record, never a file it does not list. A pack whose record cannot be read is left and named.
 // --check deletes nothing.
 // The data folder is the .plans folder in the current folder (see lib/skill-support/resolve-data-dir.mjs).
 
@@ -28,9 +30,11 @@ import { checkSlice, formatProblems } from './diagrams/checks.js';
 import { checkTasks, carryTicks } from './diagrams/tasks.js';
 import { readDependsOn } from './diagrams/document.js';
 import { describeParseError, writeAtomic } from './lib/skill-support/write-atomic.mjs';
-import { loadStories, slicePath, readSliceFolder, readDraft, readConventions, scopeText, designStems, listSlices, SOURCE_FILE, DESIGNS_DIR } from './read-diagrams.mjs';
+import { loadStories, slicePath, readSliceFolder, readDraft, readConventions, scopeText, designStems, canvasFolders, listSlices, SOURCE_FILE, DESIGNS_DIR } from './read-diagrams.mjs';
 import { parseMermaid, mermaidMissing } from './parse-mermaid.mjs';
 import { ARCHIVED_DIR, moveSlice } from './slice-folders.mjs';
+import { RECORD_NAME, recordedFiles } from './canvas-export/record.mjs';
+import { removePack } from './canvas-export/replace-pack.mjs';
 import { dataDirOrThrow } from './lib/skill-support/resolve-data-dir.mjs';
 import { backlogDir, listBacklogs, slicesDir } from './lib/storage/backlog-paths.mjs';
 import { shown } from './lib/skill-support/paths.mjs';
@@ -212,21 +216,56 @@ export async function checkDiagram(input) {
   return { ok: true, text: `Check passed; nothing was written. The document of the slice "${p.slice}" (${scopeText(p.scope)}, ${p.inScope.length} stor${p.inScope.length === 1 ? 'y' : 'ies'}) meets the conventions, and every diagram parses as Mermaid.` };
 }
 
-// Deletes each file of <slice>/designs/ whose stem (the name up to its first dot) no Design line of tasksText names, except the
-// design-system ones. Nothing else is touched, and a missing designs/ folder is left missing. -> the names deleted.
+// Deletes each screen copy (.html, .dc.html) directly in <slice>/designs/ whose stem (the name up to its first dot) no Design line of
+// tasksText names, except the design-system ones. Nothing else is touched, and a missing designs/ folder is left missing. -> the names deleted.
 function pruneDesigns(sliceDir, tasksText) {
   const dir = path.join(sliceDir, DESIGNS_DIR);
   if (!fs.existsSync(dir)) return [];
   const named = new Set(designStems(tasksText));
   const removed = [];
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (!entry.isFile()) continue;
+    if (!entry.isFile() || !/\.html$/i.test(entry.name)) continue;
     const stem = entry.name.split('.')[0];
     if (stem === DESIGN_SYSTEM || named.has(stem)) continue;
     fs.rmSync(path.join(dir, entry.name));
     removed.push(entry.name);
   }
   return removed;
+}
+
+// Removes each pack of <slice>/designs/ whose canvas no Design line of tasksText names. -> { removed: [folder], unread: [folder] }
+function prunePacks(sliceDir, tasksText, { dataDir, backlog }) {
+  const dir = path.join(sliceDir, DESIGNS_DIR);
+  const result = { removed: [], unread: [] };
+  if (!fs.existsSync(dir)) return result;
+  const named = [...canvasFolders({ tasksText, dataDir, backlog }).values()];
+  // An old link that has no number may own any of the numbered folders, so they all stay.
+  const unnumbered = named.includes(null);
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || named.includes(entry.name) || (unnumbered && /^canvas-\d+$/.test(entry.name))) continue;
+    const folder = path.join(dir, entry.name);
+    if (!fs.existsSync(path.join(folder, RECORD_NAME))) continue;
+    const record = recordedFiles(folder);
+    if (record.error) result.unread.push(entry.name);
+    else {
+      removePack(folder, record.files);
+      result.removed.push(entry.name);
+    }
+  }
+  return result;
+}
+
+// Both prunings of designs/ -> { pruned: [file], removedPacks: [folder], note: the sentences about them }.
+function pruneCopies(sliceDir, tasksText, where) {
+  const pruned = pruneDesigns(sliceDir, tasksText);
+  const { removed, unread } = prunePacks(sliceDir, tasksText, where);
+  const folders = (names) => names.map((name) => `${DESIGNS_DIR}/${name}/`).join(', ');
+  const note = [
+    pruned.length ? ` Deleted the design copies no Design line names: ${pruned.join(', ')}.` : '',
+    removed.length ? ` Removed the packed screens of a canvas no Design line names: ${folders(removed)}.` : '',
+    unread.length ? ` Left as it is, because its ${RECORD_NAME} cannot be read: ${folders(unread)}.` : '',
+  ].join('');
+  return { pruned, removedPacks: removed, note };
 }
 
 const sameStories = (a, b) => JSON.stringify(a?.stories ?? null) === JSON.stringify(b?.stories ?? null) && JSON.stringify(a?.scope ?? null) === JSON.stringify(b?.scope ?? null);
@@ -244,6 +283,7 @@ export async function writeDiagram(input) {
   const p = await prepare(input);
   if (!p.ok) return { ...p, text: problemsText(p.errors) };
   const { loaded, slice, scope, inScope, existing } = p;
+  const dataDir = input.dataDir ?? dataDirOrThrow();
   const keepDrawnAt = existing?.source?.drawnAt;
   const source = buildSource(inScope, scope, keepDrawnAt ?? p.now());
   const files = { ...p.files };
@@ -275,9 +315,8 @@ export async function writeDiagram(input) {
   const unchanged = existing && sameStories(existing.source, source) && Object.entries(files).every(([f, text]) => existing.files[f]?.replace(/\r\n/g, '\n') === text);
   const leftover = existing ? Object.keys(existing.files).filter((f) => !(f in files)) : [];
   if (unchanged) {
-    const pruned = pruneDesigns(sliceDir, files[TASKS_FILE]);
-    const prunedNote = pruned.length ? ` Deleted the design copies no Design line names: ${pruned.join(', ')}.` : '';
-    return { ok: true, changed: false, written: [], leftover, pruned, slice, base: loaded.base, text: `Nothing changed: the slice "${slice}" already holds exactly these files.${prunedNote}${movedNote}` };
+    const { pruned, removedPacks, note: prunedNote } = pruneCopies(sliceDir, files[TASKS_FILE], { dataDir, backlog: loaded.base });
+    return { ok: true, changed: false, written: [], leftover, pruned, removedPacks, slice, base: loaded.base, text: `Nothing changed: the slice "${slice}" already holds exactly these files.${prunedNote}${movedNote}` };
   }
 
   fs.mkdirSync(sliceDir, { recursive: true });
@@ -301,13 +340,12 @@ export async function writeDiagram(input) {
   }
   const written = [...Object.keys(files).filter((f) => existing?.files[f] !== files[f]), ...(sameStories(existing?.source, source) ? [] : [SOURCE_FILE])];
   const note = leftover.length ? ` Files in the folder that were not sent and were left as they are: ${leftover.join(', ')}.` : '';
-  const pruned = pruneDesigns(sliceDir, files[TASKS_FILE]);
-  const prunedNote = pruned.length ? ` Deleted the design copies no Design line names: ${pruned.join(', ')}.` : '';
+  const { pruned, removedPacks, note: prunedNote } = pruneCopies(sliceDir, files[TASKS_FILE], { dataDir, backlog: loaded.base });
   const taskLines = [
     ...carried.reset.map((t) => `\nreset: task ${t.id} "${t.title}" was ticked and is unticked again because a criterion it names changed`),
     ...carried.dropped.map((t) => `\ndropped: task ${t.id} "${t.title}" was ticked and is no longer in ${TASKS_FILE}`),
   ].join('');
-  return { ok: true, changed: true, written, leftover, reset: carried.reset, dropped: carried.dropped, pruned, slice, base: loaded.base, text: `Wrote the slice "${slice}" to ${loaded.base}/slices/${path.relative(loaded.dir, sliceDir).replace(/\\/g, '/')}/ (${written.join(', ')}); ${Object.keys(files).length} files and ${SOURCE_FILE}.${note}${prunedNote}${movedNote}${taskLines}` };
+  return { ok: true, changed: true, written, leftover, reset: carried.reset, dropped: carried.dropped, pruned, removedPacks, slice, base: loaded.base, text: `Wrote the slice "${slice}" to ${loaded.base}/slices/${path.relative(loaded.dir, sliceDir).replace(/\\/g, '/')}/ (${written.join(', ')}); ${Object.keys(files).length} files and ${SOURCE_FILE}.${note}${prunedNote}${movedNote}${taskLines}` };
 }
 
 // The slice sent as JSON on standard input.

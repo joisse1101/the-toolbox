@@ -382,3 +382,27 @@ test('--restore moves nothing over a leftover folder that holds a file', () => {
     cleanup(p);
   }
 });
+
+test('the files of a pack in folders below designs/ are backed up, deleted and restored', () => {
+  const p = project();
+  try {
+    const packed = ['designs/mock-pages/pack.json', 'designs/mock-pages/mock-settings.dc.html', 'designs/mock-pages/_runtime/support.js'];
+    for (const name of packed) {
+      fs.mkdirSync(path.dirname(path.join(p.sliceDir, name)), { recursive: true });
+      fs.writeFileSync(path.join(p.sliceDir, name), `${name}\n`);
+    }
+    const result = run(p, ['habits', 'streaks']);
+    assert.equal(result.status, 0, result.stderr);
+    for (const name of packed) assert.ok(result.stdout.includes(`deleted: ${name} (untracked)`), result.stdout);
+    assert.deepEqual(names(p), ['ARCHIVED.md', 'source.json']);
+    for (const name of packed) assert.equal(fs.readFileSync(path.join(backupDir(p), name), 'utf8'), `${name}\n`);
+    const restore = run(p, ['habits', 'streaks', '--restore']);
+    assert.equal(restore.status, 0, restore.stderr);
+    for (const name of packed) {
+      assert.ok(restore.stdout.includes(`restored: ${name}`), restore.stdout);
+      assert.equal(fs.readFileSync(path.join(p.sliceDir, name), 'utf8'), `${name}\n`);
+    }
+  } finally {
+    cleanup(p);
+  }
+});

@@ -149,3 +149,58 @@ test('the command line packs and exits 4, 3 for a missing screen, 1 for an unusa
     assert.match(r.stderr, /Usage: node canvas-export\.mjs pack/);
   }
 });
+
+// ---- --replace-older removes the older copies of the packed screens ----
+
+// A slice's designs/ folder with copies in the older form, and the folder of the new pack inside it.
+function redrawn(t) {
+  const w = workspace(t);
+  const designs = path.join(w.root, 'work', 'designs');
+  fs.mkdirSync(designs, { recursive: true });
+  for (const name of [`${HOME}.dc.html`, `${HOME}.html`, `${CARDS}.dc.html`, 'design-system.css', 'design-system.img-mock-logo.png', 'notes.md', 'mock-mine.txt']) fs.writeFileSync(path.join(designs, name), 'older');
+  const into = path.join(designs, 'mock-pages');
+  const files = () => fs.readdirSync(designs).sort();
+  return { ...w, designs, into, files };
+}
+
+test('slice redrawn: the older copies of the packed screens go, the shared files go with the last one, and a file of the user stays', async (t) => {
+  const w = redrawn(t);
+  fs.writeFileSync(w.zip, zipBytes(folderFiles()));
+  const first = await pack({ zip: w.zip, boards: [HOME], out: w.into, replaceOlder: w.designs, check: allComplete });
+  assert.equal(first.code, 0, first.lines.join('\n'));
+  assert.ok(first.lines.includes(`removed older copies from ${w.designs}: ${HOME}.dc.html, ${HOME}.html`), first.lines.join('\n'));
+  assert.deepEqual(w.files(), ['design-system.css', 'design-system.img-mock-logo.png', `${CARDS}.dc.html`, 'mock-mine.txt', 'mock-pages', 'notes.md'].sort());
+  const second = await pack({ zip: w.zip, boards: [HOME, CARDS], out: w.into, replaceOlder: w.designs, check: allComplete });
+  assert.ok(second.lines.includes(`removed older copies from ${w.designs}: ${CARDS}.dc.html, design-system.css, design-system.img-mock-logo.png`), second.lines.join('\n'));
+  assert.deepEqual(w.files(), ['mock-mine.txt', 'mock-pages', 'notes.md']);
+  assert.ok(fs.existsSync(path.join(w.into, `${HOME}.dc.html`)));
+  const third = await pack({ zip: w.zip, boards: [HOME], out: w.into, replaceOlder: w.designs, check: allComplete });
+  assert.doesNotMatch(third.lines.join('\n'), /older cop/);
+});
+
+test('a missing screen keeps its older copy, and nothing is removed when no pack is made', async (t) => {
+  const w = redrawn(t);
+  fs.writeFileSync(path.join(w.designs, 'mock-new-desktop.html'), 'older');
+  const before = w.files();
+  const none = await w.run(['mock-new-desktop']);
+  assert.equal(none.code, 1);
+  fs.writeFileSync(w.zip, zipBytes(folderFiles()));
+  assert.equal((await pack({ zip: w.zip, boards: ['mock-new-desktop'], out: w.into, replaceOlder: w.designs, check: allComplete })).code, 1);
+  assert.deepEqual(w.files(), before);
+  await pack({ zip: w.zip, boards: [HOME, 'mock-new-desktop'], out: w.into, replaceOlder: w.designs, check: allComplete });
+  assert.ok(w.files().includes('mock-new-desktop.html'));
+  assert.ok(w.files().includes('design-system.css'));
+});
+
+test('the command line takes --replace-older, needs a value for it and refuses the output folder itself', (t) => {
+  const w = redrawn(t);
+  fs.writeFileSync(w.zip, zipBytes(folderFiles()));
+  const same = run('pack', w.zip, '--boards', HOME, '--out', w.designs, '--replace-older', w.designs);
+  assert.equal(same.status, 1);
+  assert.match(same.stderr, /--replace-older names the output folder itself/);
+  assert.equal(run('pack', w.zip, '--boards', HOME, '--out', w.into, '--replace-older').status, 2);
+  assert.ok(w.files().includes(`${HOME}.html`));
+  const ok = run('pack', w.zip, '--boards', HOME, '--out', w.into, '--replace-older', w.designs);
+  assert.equal(ok.status, 4, ok.stderr);
+  assert.match(ok.stdout, /^removed older copies from .*: mock-home-desktop\.dc\.html, mock-home-desktop\.html$/m);
+});
