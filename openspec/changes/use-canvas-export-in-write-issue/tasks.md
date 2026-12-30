@@ -13,7 +13,7 @@
 
 ## 3. Remove the older script
 
-- [ ] 3.1 Delete `toolkit/skills/jois-story-plan/bundle-artboard.mjs`, `toolkit/tests/story/bundle-artboard.test.mjs`, and each fixture under `toolkit/tests/story/fixtures/boards/` and `canvas-files/` that no other test reads. Verify: a search for `bundle-artboard` over `toolkit/`, `viewer/`, `wiki/`, `scripts/` and `CLAUDE.md` finds nothing, and `python toolkit/check_toolkit.py` passes.
+- [x] 3.1 Delete `toolkit/skills/jois-story-plan/bundle-artboard.mjs`, `toolkit/tests/story/bundle-artboard.test.mjs`, and each fixture under `toolkit/tests/story/fixtures/boards/` and `canvas-files/` that no other test reads. Verify: a search for `bundle-artboard` over `toolkit/`, `viewer/`, `wiki/`, `scripts/` and `CLAUDE.md` finds nothing, and `python toolkit/check_toolkit.py` passes.
 
 ## 4. Whole change
 

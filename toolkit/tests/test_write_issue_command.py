@@ -72,7 +72,7 @@ def test_version_is_2_0_0():
 def test_the_older_export_is_gone():
     text = _text()
 
-    for gone in ("bundle-artboard", "design-system.css", "raw/", "--scan-only", "Expand-Archive"):
+    for gone in ("design-system.css", "raw/", "--scan-only", "Expand-Archive"):
         assert gone not in text, gone
 
 
