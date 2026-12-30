@@ -77,6 +77,13 @@ The design block SHALL say that the screens fill in only when they are opened th
 - **WHEN** a design block is written
 - **THEN** it SHALL contain the command and the reason beside the download-and-unzip step
 
+### Requirement: Each canvas of an issue has its own zip
+When the issue names screens of more than one canvas, the command SHALL pack each canvas into its own folder and SHALL write one zip for each, `.scratch/<name>-design-<canvas>.zip`.
+
+#### Scenario: Two canvases
+- **WHEN** the issue names screens of the canvases `mock-a` and `mock-b`
+- **THEN** the command SHALL write one zip for each, and the design block SHALL name both
+
 ## MODIFIED Requirements
 
 ### Requirement: Exported files are zipped for attaching

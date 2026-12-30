@@ -14,7 +14,7 @@ hooks:
           command: >-
             powershell -NoProfile -Command "Set-Variable In ([Console]::In.ReadToEnd()); if ((Get-Variable In -ValueOnly) -match '\bgit\s+(commit|push)\b|[\s\x22;&|(]gh\s') { [Console]::Error.WriteLine('ui-reviewer never commits, pushes or calls GitHub: report back and the main session handles it'); exit 2 }; if ((Get-Variable In -ValueOnly) -match '\brm\b(?=(?:[^;&|\x22\x5c]|\x5c[^n])*\s(?:-[a-z]*r[a-z]*|--recursive)\b)(?=(?:[^;&|\x22\x5c]|\x5c[^n])*\s(?:-[a-z]*f[a-z]*|--force)\b)') { [Console]::Error.WriteLine('ui-reviewer never runs rm -rf: leave the cleanup for the main session and say so in your report'); exit 2 }"
 metadata:
-  version: "1.3.0"
+  version: "1.4.0"
   last_updated: "2026-12-30"
 ---
 
@@ -65,7 +65,7 @@ Check each artboard in the order of the brief, and each state listed for it.
     - A part the record names as missing is not the design. It never makes an item `differs`: report it as `could not check`, with the record as the reason.
   - A copy with no `pack.json` is an older one. A bundled copy is `<stem>.html`, linked to `design-system.css` in the same folder. Open it in a browser over a local http server (`playwright-cli` blocks `file:` URLs) to see it as designed.
   - A raw copy is `<stem>.dc.html`. Read it as text.
-  - A brief that lists the files of an issue's design zip, unzipped under `.scratch/<name>-design/`, needs no artifact name and no link.
+  - A brief that lists the files of an issue's design zip, unzipped under `.scratch/<name>-design/`, needs no artifact name and no link. Such a zip keeps folders: each screen is a `<stem>.dc.html` with the runtime and the record `pack.json`, so read it as a packed screen above (an issue with more than one canvas has one zip and one record for each). An older issue's zip is flat and holds no `pack.json`, so read its files as the two older copies above.
 - A link: open it with the `Artifact` tool (`action: read`, `path: project/<file>`, `out_dir` under `.scratch/artifacts/`). In a session with no tool of that name, use `mcp__claude-artifacts__read_file` with the canvas link (without any `#artboard-...` part) as `slug` and the same `path`; it returns the text and saves nothing.
 - A link that fails to open, or a link in a session with neither tool, makes that artboard `could not check` with the reason. Never guess the design or give a verdict from memory.
 - An artboard with neither a link nor a saved copy is `could not check`, and the reason names the missing part.

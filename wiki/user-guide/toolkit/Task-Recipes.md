@@ -151,12 +151,12 @@ The command lists similar open issues first, then shows the whole draft, and cre
 
 ### Write an issue for a UI change designed on a canvas
 
-A design on a claude.ai design canvas cannot be linked from an issue, because the link is private. The issue names the artifact, pages and artboards instead, so the order below matters: the command reads those names from the conversation and cannot open the canvas itself.
+A design on a claude.ai design canvas cannot be linked from an issue, because the link is private. The issue names the artifact, pages and artboards instead, so the order below matters: the command reads those names from the conversation and opens the canvas only to list its files.
 
 1. Run `jois-design` with a description of the screens, in the repo the change is for. It asks once for your design system and pages canvas, then draws the artboards on the canvas, stops for you to look and correct them until you say "go to review", then reviews them, and ends with the canvas link, pages and artboard file names. In a repo with a story backlog, use `jois-story-design` instead.
-2. In the same session, run `/jois-git:write-issue <what you want>`. The conversation still holds the canvas link and board names, so the command saves each named board as a file that opens in a browser and zips them in `.scratch/`. It asks for any name it cannot find.
+2. In the same session, run `/jois-git:write-issue <what you want>`. The conversation still holds the canvas link and board names, so the command knows which screens to take. It asks you to export the canvas (reload it, then Share > Export > Entire project) and to save the zip in the folder it names, unless a saved export is still current. It then packs the named screens, tells you about any that are incomplete, and zips them in `.scratch/`. It asks for any name it cannot find.
 3. Drag the zip into the issue after it is created. The canvas is then free to change, because the issue carries its own copy of the design.
-4. In a new session, download the zip from the issue and unzip it into the `.scratch/` folder its design block names, by hand or by asking Claude.
+4. In a new session, download the zip from the issue and unzip it into the `.scratch/` folder its design block names, by hand or by asking Claude. Open the screens through a local web server, as the block says, because they fill in only then.
 5. Build the change from those files, following them over the issue text where they differ.
 6. Run the `ui-reviewer` agent on the files before you call the change done, and delete the folder after the merge. This is the one step that needs the agent installed (`-Agent ui-reviewer.md`, see [Install](Install.md)). Without it, compare the running page with the boards by hand.
 

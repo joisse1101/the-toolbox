@@ -6,10 +6,10 @@
 
 ## 2. The command
 
-- [ ] 2.1 In `toolkit/commands/jois-git/write-issue.md` step 5, replace the export items with: the ignore check, the script check, the export folder and its name (design D2), the current-export check, the request that ends the turn, the pack into a new folder, the choice on a problem, and the zip. Reduce `allowed-tools` as design D3 says and bump the version. Verify: `python -m pytest toolkit/tests/test_write_issue_command.py` passes with assertions for each scenario of the new requirements, and none for the old script.
-- [ ] 2.2 In the same file, update the design block (the server command, the folders, the incomplete screens), the criteria, the secret scan of step 6 and the presentation of step 7. Verify: the same test file asserts the new texts and that the file holds no `bundle-artboard`, `design-system.css` or `raw/`.
-- [ ] 2.3 In `toolkit/agents/ui-reviewer.md`, say that the design zip of an issue holds folders and a record, and keep the text for older flat zips. Verify: `python -m pytest toolkit/tests/test_ui_reviewer.py` passes.
-- [ ] 2.4 Docs task: modified wiki/contributing/toolkit/Command-Details.md, modified wiki/user-guide/toolkit/Toolkit-Guide.md, modified wiki/user-guide/toolkit/Task-Recipes.md. Describe the export steps of `write-issue`, the reuse of an export, the choice on a problem and the local web server, and remove the description of the older script. Verify: `python scripts/check_docs.py` passes.
+- [x] 2.1 In `toolkit/commands/jois-git/write-issue.md` step 5, replace the export items with: the ignore check, the script check, the export folder and its name (design D2), the current-export check, the request that ends the turn, the pack into a new folder, the choice on a problem, and the zip. Reduce `allowed-tools` as design D3 says and bump the version. Verify: `python -m pytest toolkit/tests/test_write_issue_command.py` passes with assertions for each scenario of the new requirements, and none for the old script.
+- [x] 2.2 In the same file, update the design block (the server command, the folders, the incomplete screens), the criteria, the secret scan of step 6 and the presentation of step 7. Verify: the same test file asserts the new texts and that the file holds no `bundle-artboard`, `design-system.css` or `raw/`.
+- [x] 2.3 In `toolkit/agents/ui-reviewer.md`, say that the design zip of an issue holds folders and a record, and keep the text for older flat zips. Verify: `python -m pytest toolkit/tests/test_ui_reviewer.py` passes.
+- [x] 2.4 Docs task: modified wiki/contributing/toolkit/Command-Details.md, modified wiki/user-guide/toolkit/Toolkit-Guide.md, modified wiki/user-guide/toolkit/Task-Recipes.md. Describe the export steps of `write-issue`, the reuse of an export, the choice on a problem and the local web server, and remove the description of the older script. Verify: `python scripts/check_docs.py` passes.
 
 ## 3. Remove the older script
 

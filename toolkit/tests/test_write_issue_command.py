@@ -45,32 +45,43 @@ def test_front_matter_is_manual_only_and_versioned():
     assert re.search(r'metadata:\n  version: "\d+\.\d+\.\d+"\n  last_updated: "\d{4}-\d{2}-\d{2}"', front)
 
 
-def test_allowed_tools_export_and_zip_but_never_edit():
+def test_allowed_tools_hold_only_what_the_export_needs():
     allowed = _allowed_line()
     entries = [e.strip() for e in allowed.removeprefix("allowed-tools:").split(",")]
     names = {re.sub(r"\(.*", "", e) for e in entries}
 
-    assert {"Artifact", "Write"} <= names
-    assert not names & {"Edit", "MultiEdit", "NotebookEdit"}
-    assert "Bash(git check-ignore:*)" in allowed
-    assert "Bash(node *jois-story-plan*bundle-artboard.mjs*)" in allowed
-    assert "Compress-Archive" in allowed
-    assert "Bash(zip -j:*)" in allowed
-    assert "Bash(powershell -NoProfile -Command Expand-Archive*)" in allowed
-    assert "Bash(unzip *)" in allowed
+    assert {"Write", "ToolSearch", "mcp__claude-artifacts__list_files"} <= names
+    assert not names & {"Edit", "MultiEdit", "NotebookEdit", "Artifact", "mcp__claude-artifacts__read_file"}
+    for entry in (
+        "Bash(git check-ignore:*)",
+        "Bash(git rev-parse:*)",
+        "Bash(node *jois-story-plan*canvas-export.mjs*)",
+        "Bash(mkdir -p *.scratch/*)",
+        "Bash(mkdir .scratch/*)",
+    ):
+        assert entry in entries
+    for gone in ("Compress-Archive", "Expand-Archive", "zip", "unzip", "Bash(cp "):
+        assert gone not in allowed, gone
 
 
-def test_version_is_1_8_0():
-    assert 'version: "1.8.0"' in _frontmatter()
-    assert 'last_updated: "2026-12-25"' in _frontmatter()
+def test_version_is_2_0_0():
+    assert 'version: "2.0.0"' in _frontmatter()
+    assert 'last_updated: "2026-12-30"' in _frontmatter()
+
+
+def test_the_older_export_is_gone():
+    text = _text()
+
+    for gone in ("bundle-artboard", "design-system.css", "raw/", "--scan-only", "Expand-Archive"):
+        assert gone not in text, gone
 
 
 def test_the_design_block_rules_name_each_incomplete_file_without_its_reference():
     text = _text()
 
     assert "`Incomplete: <file> misses <what>, so do not take that part from the file.`" in text
-    assert "Never put the claude.ai or `/_blob/` reference in the title or body." in text
-    assert "When every file is complete, write no such line." in text
+    assert "Never put a claude.ai or `/_blob/` reference in the title or body." in text
+    assert "When every screen is complete, write no such line." in text
 
 
 def test_the_criterion_of_an_incomplete_file_leaves_out_the_missing_part():
@@ -90,157 +101,136 @@ def test_the_choice_to_continue_is_not_the_confirmation_word():
     text = _text()
     present = text.split("7. **Present and stop.**", 1)[1].split("8. **Create**", 1)[0]
 
-    assert "(step 5, item 9) is not the confirmation word" in present
+    assert "(step 5, item 7) is not the confirmation word" in present
 
 
-def test_allowed_tools_include_the_replacement_read_tool():
-    allowed = _allowed_line()
-
-    assert "mcp__claude-artifacts__read_file" in allowed
-    assert "mcp__claude-artifacts__list_files" in allowed
-    assert "Bash(cp *.scratch/*)" in allowed
-    assert "Bash(mkdir -p *.scratch/*)" in allowed
-    assert "Bash(mkdir .scratch/*)" in allowed
+def _export_item(number):
+    """Return one numbered item of "Export the screens" in step 5."""
+    export = _text().split("**Export the screens**", 1)[1].split("\n     - Text in an artboard", 1)[0]
+    items = re.split(r"^       (\d)\. ", export, flags=re.MULTILINE)
+    return dict(zip(items[1::2], items[2::2]))[str(number)]
 
 
-def _export_items():
-    return _text().split("3. Let `<name>` be a lowercase slug", 1)[1].split("5. Run `node", 1)[0]
+def test_two_artboards_pack_only_the_named_screens():
+    pack = _export_item(6)
+
+    assert "--boards <every named stem of the canvas> --out .scratch/<name>-design`" in pack
+    assert "stems of its named screens" in _export_item(3)
 
 
-def test_export_makes_a_new_folder_and_numbers_the_name_while_it_exists():
-    export = _export_items()
+def test_the_command_never_claims_to_run_the_export_and_speaks_plainly():
+    text = _text()
 
-    assert "Run `mkdir -p .scratch/`, then `mkdir .scratch/<name>-design`." in export
-    assert "add `-2` to `<name>`, then `-3`, and so on, and use that `<name>` for the folder and the zip" in export
-    assert "files of an earlier run would otherwise be bundled, scanned or zipped again" in export
-    assert export.index("`mkdir .scratch/<name>-design`") < export.index("Save each named artboard")
+    assert "Never claim that you can run that export yourself." in text
+    assert 'say "screen" and "the zip", never an exit code or a script name' in text
+
+
+def test_a_missing_or_older_plan_skill_is_named_and_ends_the_turn():
+    check = _export_item(2)
+
+    assert "`~/.claude/skills/jois-story-plan/`" in check
+    assert "`.claude/skills/jois-story-plan/`" in check
+    assert "`canvas-export.mjs zip`" in check
+    assert "missing or older, name `Install-Toolkit.ps1 -Skill jois-story-plan`, write no file and end the turn" in check
+    assert "usage text" in check
+
+
+def test_a_scratch_folder_git_does_not_ignore_ends_the_turn():
+    check = _export_item(1)
+
+    assert "`git check-ignore .scratch/`" in check
+    assert "write no file, say `.scratch/` must be git-ignored first, and end the turn" in check
+
+
+def test_the_export_folder_is_named_without_any_part_of_the_link():
+    folder = _export_item(3)
+
+    assert "`.scratch/canvas-exports/<canvas>`" in folder
+    assert "`designs.json`" in folder
+    assert "or `canvas`. No part of the link goes into a path." in folder
+
+
+def test_no_held_export_gives_link_steps_and_path_and_ends_the_turn():
+    ask = _export_item(5)
+
+    assert "only when no current one is held" in ask
+    assert "`mkdir -p <export folder>`" in ask
+    assert "reload the canvas, then Share > Export > Entire project" in ask
+    assert "the folder's full path" in ask
+    assert "Present no draft and end the turn." in ask
+    assert "`<export> accept <export folder> --list <export folder>/list.txt`" in ask
+
+
+def test_a_zip_on_another_path_is_read_where_it_is():
+    ask = _export_item(5)
+
+    assert "pack that file where it is, with no `accept` or `status`" in ask
+    assert "only when the user typed it" in ask
+
+
+def test_an_unusable_zip_is_asked_for_again():
+    assert "not a zip, or it is another kind of export, say so, write nothing and ask again" in _export_item(5)
+
+
+def test_a_current_export_is_reused_without_asking():
+    current = _export_item(4)
+
+    assert "<export> status <export folder> --list <export folder>/list.txt --boards <stem>..." in current
+    assert "On `current: <zip>`, ask nothing and pack that zip." in current
+
+
+def test_without_a_list_tool_the_command_asks_whether_the_canvas_changed():
+    current = _export_item(4)
+
+    assert "Glob `<export folder>/*.zip`" in current
+    assert "ask whether the canvas changed since that export" in current
+
+
+def test_an_incomplete_screen_offers_a_new_export_or_continuing():
+    result = _export_item(7)
+
+    assert "name each screen and its problem in plain words" in result
+    assert "choose between a new export and continuing with these files, and end the turn" in result
+
+
+def test_a_private_link_stops_the_draft_with_no_choice_to_continue():
+    result = _export_item(7)
+
+    assert "the file and line that hold it, never the link" in result
+    assert "the link must be removed on the canvas and a new export made" in result
+    assert "Present no draft and end the turn. Continuing is not a choice." in result
+    assert "A screen missing from the export" in result
+
+
+def test_harmless_references_do_not_stop_the_draft():
+    assert "A web font, a `mailto:` link or a link such as `/settings` is no problem." in _export_item(7)
+
+
+def test_a_choice_to_continue_covers_only_the_named_problems():
+    assert "covers only the problems you named. When a later change brings a new one, ask again" in _export_item(7)
+
+
+def test_each_run_packs_into_a_new_folder():
+    pack = _export_item(6)
+
+    assert "a folder that did not exist before it" in pack
+    assert "Run `mkdir -p .scratch/`, then `mkdir .scratch/<name>-design`." in pack
+    assert "add `-2` to `<name>`, then `-3`" in pack
 
 
 def test_a_change_request_in_the_same_run_goes_on_in_the_same_folder():
-    export = _export_items()
+    pack = _export_item(6)
 
-    assert "A change request in the same run, such as one more board or a changed draft, goes on in the same folder." in export
-
-
-def test_export_reads_boards_with_either_tool_and_saves_them_under_raw():
-    export = _export_items()
-
-    assert "`.scratch/<name>-design/raw/<stem>.dc.html`" in export
-    assert "With the Artifact tool, read each named artboard" in export
-    assert "In a session with no tool of that name, download the boards first" in export
-    assert "When the session has neither tool, name the artboards, say the session cannot open a canvas link, present no draft and end the turn." in export
+    assert "goes on in the same folder: check the export again (item 4) and pack every named stem again." in pack
+    assert "adding `--replace` only when this run wrote that zip before" in _export_item(8)
 
 
-def test_export_without_the_artifact_tool_downloads_and_copies_the_files():
-    export = _export_items()
+def test_the_script_writes_the_zip_and_each_canvas_has_its_own():
+    zipping = _export_item(8)
 
-    assert "Call `mcp__claude-artifacts__list_files` with the canvas link (without any `#artboard-...` part) as `slug`" in export
-    assert "call `mcp__claude-artifacts__read_file` with the same `slug` and `paths`" in export
-    assert "at most 32 a call) and no `path`" in export
-    assert "`cp \"<printed path>\" .scratch/<name>-design/raw/<stem>.dc.html`" in export
-    assert "`project/canvas.json` into `raw/canvas.json` the same way as a board" in export
-    assert "`.scratch/<name>-design/raw/bundle.css` the same way, with that link as the `slug`" in export
-
-
-def test_export_reads_only_the_printed_paths_outside_the_project():
-    export = _export_items()
-
-    assert "Use only those printed paths, and read nothing else outside the project." in export
-
-
-def test_export_writes_the_text_only_when_a_download_is_refused_or_empty():
-    export = _export_items()
-
-    assert "Only when a download is refused (an artifact someone else has written to) or saves no file" in export
-    assert "write its text with `Write` to the same place under `raw/`" in export
-    assert "wraps the text in an `untrusted-document-...` tag that is not part of the file, so save only the text inside that tag" in export
-    assert "The fallback of item 3 applies to both files, without the tag." in export
-
-
-def test_missing_canvas_files_are_fetched_and_bundled_again_before_the_exit_code_is_final():
-    step = _text().split("5. Run `node", 1)[1].split("6. Zip only the bundled files", 1)[0]
-
-    assert "`missing canvas file: project/<path>`" in step
-    assert "Fetch each one that the canvas's file list holds" in step
-    assert "`.scratch/<name>-design/raw/<path>`, without `project/`" in step
-    assert "The fallback of item 3 applies to a text file, without the tag." in step
-    assert "run the script once more, and only once, before you read the exit code as final" in step
-    assert "A canvas script is never fetched." in step
-    assert "`<stem>.html: components not shown: <names>`" in step
-    assert step.index("run the script once more") < step.index("Read the exit code of the last run:")
-
-
-def test_both_zip_commands_take_every_design_system_file_and_never_raw():
-    text = _text()
-
-    assert text.count("<the .html files and design-system.* files>") == 2
-    assert "Take every `.html` and `design-system.*` file at the top of `.scratch/<name>-design/`, never `raw/`" in text
-    assert "each `design-system.*` file included" in text
-
-
-def test_exit_code_3_offers_two_choices_and_ends_the_turn():
-    text = _text()
-
-    assert "On 3, the page misses something it needs or points at claude.ai" in text
-    assert "Name each board and reference from its lines, present no draft" in text
-    assert "1. Continue with these files. The issue will say what is missing." in text
-    assert "2. Give the path of a canvas export zip (Share > Export in claude.ai)." in text
-    assert "Recommend choice 2 when a script is missing" in text
-    assert "and choice 1 otherwise. A path in the reply means choice 2. Then end the turn." in text
-    assert "Ask for the manual export only on exit 3, never up front." in text
-    assert "Never claim that you can run that export yourself." in text
-
-
-def test_the_continue_reply_zips_scans_and_asks_again_only_for_a_new_leftover():
-    text = _text()
-    reply = text.split("9. **The user replies that it should continue**", 1)[1].split("\n     - Text in an artboard", 1)[0]
-
-    assert "after an exit code 3, or a leftover in their zip" in reply
-    assert "Zip the files as they are, as in item 6." in reply
-    assert "Run the step 6 scan and go on to the draft. A secret still blocks it." in reply
-    assert "The choice covers only the leftovers you named." in reply
-    assert "brings a leftover you did not name, ask again for that one." in reply
-
-
-def test_a_note_line_does_not_stop_either_export():
-    text = _text()
-
-    assert text.count("A `note:` line does not stop the export") == 2
-
-
-def test_present_lists_the_notes_and_says_they_stay_in_the_zip():
-    text = _text()
-
-    assert "list each noted file and reference, and say that they stay in the zip" in text
-
-
-def test_the_zip_reply_unzips_scans_and_presents_only_when_clean():
-    text = _text()
-
-    assert "**The user replies with an export zip's path**" in text
-    assert "-Command Expand-Archive -LiteralPath <zip> -DestinationPath <export folder>/`" in text
-    assert "`unzip <zip> -d <export folder>/`" in text
-    assert "The unzip writes nothing besides the zip's contents." in text
-    assert "bundle-artboard.mjs --scan-only <export folder>/`" in text
-    assert "name the file and the reference, present no draft, offer the two choices of item 5 again and end the turn" in text
-    assert "say so, write nothing and ask again" in text
-
-
-def test_a_given_zip_gets_its_own_new_folder_and_keeps_the_zip_name():
-    reply = _text().split("8. **The user replies with an export zip's path**", 1)[1].split("9. **The user replies", 1)[0]
-
-    assert "Run `mkdir .scratch/<name>-export`." in reply
-    assert "add `-2` to the end of the folder's name, then `-3`" in reply
-    assert "That number never goes on `<name>`, so the final zip is still `.scratch/<name>-design.zip`." in reply
-    assert "Scan the text of the HTML files in `<export folder>` for secrets" in reply
-    assert "`.scratch/<name>-design/`" not in reply
-    assert reply.index("`mkdir .scratch/<name>-export`") < reply.index("Expand-Archive")
-
-
-def test_the_zip_step_names_the_folder_of_a_given_zip():
-    step = _text().split("6. Zip only the bundled files", 1)[1].split("7. When an artboard fails", 1)[0]
-
-    assert "After a given zip (item 8), take the files that zip holds from the folder item 8 made" in step
+    assert "`<export> zip .scratch/<name>-design .scratch/<name>-design.zip`" in zipping
+    assert ".scratch/<name>-design-<canvas>.zip" in zipping
+    assert "present no draft and end the turn" in zipping
 
 
 def test_never_list_allows_only_tracked_free_design_files_under_scratch():
@@ -250,22 +240,12 @@ def test_never_list_allows_only_tracked_free_design_files_under_scratch():
     assert "under `.scratch/`, which git ignores" in text
 
 
-def test_step_5_exports_bundles_and_zips_the_artboards():
-    text = _text()
-
-    assert "Run `git check-ignore .scratch/`" in text
-    assert "bundle-artboard.mjs" in text
-    assert "`.scratch/<name>-design/raw/`" in text
-    assert "say the plan skill is not installed, name `Install-Toolkit.ps1`" in text
-    assert ".scratch/<name>-design.zip" in text
-    assert "so `raw/` stays out of the zip" in text
-    assert "present no draft and end the turn" in text
-
-
 def test_the_scan_covers_the_exported_files_and_names_the_line():
     text = _text()
 
     assert "scan the text of every exported file" in text
+    assert "its runtime and `pack.json` included" in text
+    assert "`password` in the runtime's code is not a secret by itself" in text
     assert "A hit in a file names the file and the line." in text
 
 
@@ -275,6 +255,7 @@ def test_present_gives_the_zip_path_and_report_says_to_drag_it_in():
     assert "give the zip's full path and the list of files in it" in text
     assert "tell the user to drag the zip into the issue" in text
     assert "Do not try to upload it" in text
+    assert "Name each screen that was not checked." in text
 
 
 def test_task_template_lists_design_visuals_as_optional():
@@ -296,6 +277,14 @@ def test_feature_design_block_holds_the_source_of_truth_statement():
     assert "the deviation is recorded" in block
 
 
+def test_the_design_block_says_how_to_open_the_screens():
+    step = next(l for l in _design_block().splitlines() if l.startswith("Before writing code"))
+
+    assert "keeping the files in their folders" in step
+    assert "fill in only when a local web server serves them" in step
+    assert "`npx --yes http-server . -a 127.0.0.1`" in step
+
+
 def test_feature_design_block_ends_with_the_ui_reviewer_line_then_the_delete_line():
     lines = _design_block().strip().splitlines()
 
@@ -315,7 +304,7 @@ def test_the_design_block_example_uses_only_mock_names():
     block = _design_block()
     zip_name = re.search(r"^Design files: `([^`]+)`", block, re.MULTILINE).group(1)
     pages = re.findall(r"^\| (\S+) \|", block, re.MULTILINE)
-    files = re.findall(r"`([^`]+\.html)`", block)
+    files = re.findall(r"\(`([^`]+\.dc\.html)`\)", block)
 
     assert zip_name.startswith("mock-") and zip_name.endswith(".zip")
     assert all(p.startswith("mock-") for p in pages if p not in ("Page", "---"))

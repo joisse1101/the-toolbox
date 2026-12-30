@@ -39,3 +39,4 @@ Wiki pages:
 
 - modified wiki/contributing/toolkit/Command-Details.md
 - modified wiki/user-guide/toolkit/Toolkit-Guide.md
+- modified wiki/user-guide/toolkit/Task-Recipes.md
