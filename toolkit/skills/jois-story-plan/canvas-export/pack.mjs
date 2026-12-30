@@ -3,7 +3,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { notChecked } from './check.mjs';
+import { checkScreens } from './check.mjs';
 import { RUNTIME_SCRIPT, filesOfScreen, screensByStem } from './choose-files.mjs';
 import { recordText, recordedFiles, RECORD_NAME } from './record.mjs';
 import { replacePack } from './replace-pack.mjs';
@@ -74,7 +74,7 @@ function writeFiles(folder, entries, files) {
 }
 
 // -> { code: one of EXIT, lines: [what was done], errors: [why nothing was written] }
-export async function pack({ zip, boards, out, check = notChecked }) {
+export async function pack({ zip, boards, out, check = checkScreens }) {
   const opened = openExport(zip);
   if (opened.reason) return unusable(opened.reason);
   const { entries, unsafe } = opened;

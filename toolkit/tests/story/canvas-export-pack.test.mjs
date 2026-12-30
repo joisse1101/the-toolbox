@@ -11,7 +11,8 @@ import { folderFiles, zipBytes } from './helpers/canvas-export-zip.mjs';
 import { CARDS, HOME, LIVE, allComplete, tree, workspace } from './helpers/canvas-export-pack.mjs';
 
 const SCRIPT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'skills', 'jois-story-plan', 'canvas-export.mjs');
-const run = (...args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
+// The command line runs the real check, which this variable keeps from opening a browser.
+const run = (...args) => spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8', env: { ...process.env, CANVAS_EXPORT_NO_BROWSER: '1' } });
 const record = (folder) => JSON.parse(fs.readFileSync(path.join(folder, 'pack.json'), 'utf8'));
 
 test('a zip of PNG files writes nothing and is said to be no "Entire project" export', async (t) => {

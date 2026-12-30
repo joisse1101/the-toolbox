@@ -71,7 +71,7 @@ A stem is matched the way claude.ai builds an artboard link: the path without `.
 
 ### D4. The check runs in a real browser, through `playwright-cli`
 
-The script starts a web server on `127.0.0.1` with a free port and serves only the pack. Each response carries a Content-Security-Policy header that allows the server itself, inline code and `eval`, and no other address. That blocks the network without a browser setting, and keeps canvas scripts, which other people can write, away from the outside.
+The script starts a web server on `127.0.0.1` with a free port and serves only the pack. Each response carries a Content-Security-Policy header that allows the server itself, inline code and `eval`, and no other address. That stops a screen from loading anything from outside, without a browser setting. The frames cannot open windows or leave the page.
 
 The server adds a small script to the top of each screen it serves, never to the file on disk. It collects script errors. A check page of the server loads each screen in a frame at its own width, waits until its text stops changing or a time limit passes, and reads the result: visible text for `{{`, failed files, collected errors, and for each `component-from-global-scope` value whether that name exists on the frame's `window`. The script opens this page with `playwright-cli` in a session of its own, reads one JSON result with `eval`, then closes that session and the server, also after a failure. It closes no other session.
 
@@ -92,5 +92,6 @@ The script writes and checks a new pack in a temporary folder next to the output
 - [claude.ai changes the layout of its export] → The script follows references and looks for the runtime by the screen's own script tags. A zip it does not understand is a stop with a reason, not a wrong pack.
 - [`playwright-cli` is missing, or changes its options] → The result is "not checked", with its own exit code, and never a pass.
 - [An export made from an old browser tab] → The script cannot see it. The skills tell the user to reload the canvas first.
+- [A hostile canvas script could still send what it can read, the packed screens, to an outside address, by steering the check page itself, because a frame shares its origin] → Accepted: the server serves only the pack, the session holds no sign-in, and the zip comes from the user's own canvas. A frame with an origin of its own would close the gap, but the runtime could no longer load imported screens or use the browser's storage.
 - [Many large screens make the check slow] → Screens load a few at a time, each with its own time limit, and the check has one overall limit.
 - [The fixtures only imitate the real runtime] → The first real export with live components settles it. Until then the wiki lists it as unchecked.

@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pack } from '../../../skills/jois-story-plan/canvas-export/pack.mjs';
+import { notChecked } from '../../../skills/jois-story-plan/canvas-export/check.mjs';
 import { folderFiles, zipBytes } from './canvas-export-zip.mjs';
 
 export const HOME = 'mock-home-desktop';
@@ -22,8 +23,8 @@ export function workspace(t) {
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const zip = path.join(root, 'mock-export.zip');
   const out = path.join(root, 'work', 'designs');
-  // Zips `extra` on top of the made-up export and packs `boards` of it.
-  const run = (boards, { extra = {}, files, into = out, check } = {}) => {
+  // Zips `extra` on top of the made-up export and packs `boards` of it. No browser is opened unless a test gives its own check.
+  const run = (boards, { extra = {}, files, into = out, check = notChecked } = {}) => {
     fs.writeFileSync(zip, zipBytes(files ?? { ...folderFiles(), ...extra }));
     return pack({ zip, boards, out: into, check });
   };
