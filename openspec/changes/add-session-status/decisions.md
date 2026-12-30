@@ -1,0 +1,5 @@
+- take-it-away: May the script run `git fetch` first? | fetch as run-slices status does, or no fetch | no fetch, with a note that merged work is known as of the last fetch | the report is read-only, and a fetch can hang without the network or a VPN
+- take-it-away: What counts as planned? | a story listed in a slice, or a frozen story | a frozen story | the plan skill freezes a story when its slice is written, and the change story-status-column uses the same meaning
+- take-it-away: How are OpenSpec changes read? | the openspec tool, or folders and branches directly | folders and branches directly | the tool sees only the working folder, while finished work may be only on a branch
+- take-it-away: What happens without the plan skill? | stop, copy its code, or go on with a note | go on with a note | the changes part needs no backlog, and copied rules would drift apart
+- take-it-away: How is finished work ordered when it is folded? | alphabetical, or newest first | five newest merged items, and all unmerged ones | unmerged work still needs the user to open or merge a PR
