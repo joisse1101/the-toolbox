@@ -13,6 +13,8 @@ const READ_RESULT = '() => window.canvasCheckDone';
 // `open` and `close` have limits of their own and are not stopped by the caller.
 const OPEN_MS = 60000;
 const CLOSE_MS = 30000;
+// How long the work folder may stay in use after that.
+const REMOVE_MS = 30000;
 
 const isFile = (file) => fs.statSync(file, { throwIfNoEntry: false })?.isFile() === true;
 
@@ -58,9 +60,11 @@ function call(tool, args, { cwd, signal }) {
   });
 }
 
-// The folder stays in use for a moment after the session has closed, which Windows refuses with more than one error code.
+// The folder stays in use for a moment after the session has closed, which Windows refuses with more than one error code. On a busy
+// computer that moment can last longer than 5 seconds.
 async function remove(folder) {
-  for (let attempt = 0; attempt < 25; attempt += 1) {
+  const deadline = Date.now() + REMOVE_MS;
+  while (Date.now() < deadline) {
     try {
       fs.rmSync(folder, { recursive: true, force: true });
       return;

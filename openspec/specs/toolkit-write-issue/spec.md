@@ -413,31 +413,8 @@ When the repository's template for the type has a section for designs, the block
 - **WHEN** the repository's feature template has no design or visuals section
 - **THEN** the command SHALL append a Design / Visuals section with the block and name the addition at confirmation
 
-### Requirement: Artboards are exported as standalone files
-For a feature or task issue whose conversation holds a design, the command SHALL save each named artboard and the canvas's design system stylesheet through the conversation's link, and run the plan skill's artboard bundle script on them into `.scratch/<name>-design/`.
-
-#### Scenario: Links between exported boards
-- **WHEN** an exported board links to another exported board
-- **THEN** the link SHALL open that board's `.html` file in the same folder
-
-#### Scenario: Two artboards exported
-- **WHEN** the conversation names a desktop and a phone artboard of one canvas
-- **THEN** `.scratch/<name>-design/` SHALL hold one HTML file for each and one `design-system.css`, and each HTML file SHALL open on its own in a browser
-
-#### Scenario: An artboard cannot be exported
-- **WHEN** an artboard fails to open, the canvas names no design system whose stylesheet can be read, or the bundle script fails
-- **THEN** the command SHALL name the artboard and the reason, SHALL NOT present a draft, and SHALL end its turn
-
-#### Scenario: Plan skill not installed
-- **WHEN** the plan skill's bundle script is in neither the user's nor the project's skills folder
-- **THEN** the command SHALL say the plan skill is not installed, name the installer, write no design file, and end its turn
-
-#### Scenario: Scratch folder not ignored
-- **WHEN** git does not ignore `.scratch/` in the repository
-- **THEN** the command SHALL write no design file, SHALL say that `.scratch/` must be git-ignored first, and SHALL end its turn
-
 ### Requirement: Exported files are zipped for attaching
-The command SHALL zip the exported files into `.scratch/<name>-design.zip`, with the files at the top level of the zip. `<name>` SHALL be a lowercase slug of the issue's scope or subject, with a number added when an earlier run used it. At confirmation the command SHALL give the zip's full path and say that the user attaches it to the issue after it is created, because the host's CLI cannot attach a file.
+The command SHALL zip the exported files into `.scratch/<name>-design.zip`, with the screens at the top level of the zip and each shared file in its folder. `<name>` SHALL be a lowercase slug of the issue's scope or subject, with a number added when an earlier run used it. At confirmation the command SHALL give the zip's full path and say that the user attaches it to the issue after it is created, because the host's CLI cannot attach a file.
 
 #### Scenario: Zip ready at confirmation
 - **WHEN** the draft with a design block is presented
@@ -454,128 +431,12 @@ Before presenting a draft with a design block, the command SHALL scan the text o
 - **WHEN** an exported artboard holds an API token in sample text
 - **THEN** the command SHALL NOT present the draft and SHALL name the file and the line
 
-### Requirement: A leftover claude.ai reference stops the export
-When the bundle script reports a leftover in a bundled file, the command SHALL name the board and the reference, SHALL NOT present a draft, SHALL ask the user to choose between continuing with the files as they are and giving a canvas export zip, and SHALL end its turn. The script SHALL exit with a code of its own for this case, and SHALL still write the files it bundled. A reference the script reports as a note SHALL NOT stop the export.
-
-#### Scenario: A second stylesheet
-- **WHEN** a board holds two `/_blob/` stylesheet links with different hashes
-- **THEN** the script SHALL name both hashes, and the command SHALL stop and name the board
-
-#### Scenario: A script other than the canvas's own
-- **WHEN** a board loads a script such as `bundle.js` from a path other than `support.js`
-- **THEN** the script SHALL name that script and the board, and the command SHALL stop
-
-#### Scenario: A clean board
-- **WHEN** a board holds one `/_blob/` link, no script besides `support.js` and the logic script, and no other claude.ai reference
-- **THEN** the script SHALL report no leftover reference and exit as it does today
-
-#### Scenario: Only notes
-- **WHEN** the boards hold a link to `/settings`, a `mailto:` link and a web font from a public address, and no leftover
-- **THEN** the command SHALL go on to the zip and the draft
-
-### Requirement: A canvas export zip can replace the bundling
-When an export stops on a leftover, one of the two choices SHALL be that the user exports the canvas with Share > Export in claude.ai and gives the zip's path. Given it, the command SHALL unzip it into a new folder of its own, write no other file, run the same leftover and secret scans on its HTML files, and go on to the zip and the draft as after bundling. It SHALL NOT claim that it can run the claude.ai export itself.
-
-#### Scenario: The user gives a zip
-- **WHEN** the user replies with the path of a canvas export zip
-- **THEN** the command SHALL unzip it into a new folder under `.scratch/`, scan its HTML files, and present the draft when no leftover reference or secret is found
-
-#### Scenario: Clean zip after a flagged export
-- **WHEN** the first export left flagged files in `.scratch/<name>-design/` and the given zip holds no leftover
-- **THEN** the command SHALL scan and zip only the files of the given zip, and present the draft
-
-#### Scenario: The zip path is not a readable zip
-- **WHEN** the path does not exist or the file is not a zip
-- **THEN** the command SHALL say so, write nothing, and ask again
-
-#### Scenario: The zip still holds a leftover reference
-- **WHEN** a file in the given zip holds a reference that fails the scan
-- **THEN** the command SHALL name the file and the reference, SHALL NOT present a draft, and SHALL offer the same two choices again
-
-### Requirement: Exported boards open on their own
-Each `<stem>.html` SHALL open in a browser with no claude.ai session and look as it does on the canvas, because a raw board loads files that exist only on claude.ai. The bundle script SHALL report every distinct `/_blob/` stylesheet link a board holds and every script tag other than the canvas's own, and SHALL scan each bundled file for a reference that only claude.ai can serve.
-
-#### Scenario: Foreign stylesheet in a board
-- **WHEN** a board holds a second `/_blob/` stylesheet link
-- **THEN** the script reports that link and the board
-
-### Requirement: Artboards are read with either tool set
-The command SHALL read each board, `project/canvas.json` and the design system's `bundle.css` with the `Artifact` tool or, in a session with no tool of that name, with the `mcp__claude-artifacts__*` read tools, and SHALL save each under `.scratch/<name>-design/raw/`. With the replacement tools it SHALL download the files where the tool allows, and otherwise write the text it read with `Write`.
-
-#### Scenario: Replacement tools only
-- **WHEN** the session has the `mcp__claude-artifacts__*` read tools and no `Artifact` tool
-- **THEN** the command SHALL download each board, `project/canvas.json` and `bundle.css`, SHALL copy each into `.scratch/<name>-design/raw/`, and SHALL run the bundle script on those files as usual
-
-#### Scenario: Download refused
-- **WHEN** the tool refuses to download a file, or saves none
-- **THEN** the command SHALL read that file's text with `read_file`, and SHALL save it under `.scratch/<name>-design/raw/` with `Write` without the wrapper tag that `read_file` adds around the text
-
-#### Scenario: Neither tool
-- **WHEN** the session has neither the `Artifact` tool nor `mcp__claude-artifacts__read_file`
-- **THEN** the command SHALL name the artboards, say that the session cannot open a canvas link, SHALL NOT present a draft, and SHALL end its turn
-
-### Requirement: Notes are shown with the draft
-When the bundle script reports notes, the command SHALL list each noted file and reference when it presents the draft, and SHALL say that they stay in the zip, because anyone who can read the issue can download it.
-
-#### Scenario: Mail address in a board
-- **WHEN** an exported board links to `mailto:alice@example.com`
-- **THEN** the reply that presents the draft SHALL name the file and that link
-
-#### Scenario: No notes
-- **WHEN** the script reports no note
-- **THEN** the reply SHALL say nothing about notes
-
-### Requirement: The user can continue with incomplete files
-When the user chooses to continue after a leftover, the command SHALL zip the files as they are and go on to the secret scan and the draft. The choice SHALL cover only the leftovers it named, and SHALL NOT count as the confirmation word that creates the issue.
-
-#### Scenario: The user continues
-- **WHEN** the command named a missing script in `mock-list.html` and the user replies that it should continue
-- **THEN** the command SHALL zip the bundled files, scan them for secrets and present the draft
-
-#### Scenario: Secret in an incomplete file
-- **WHEN** the user chose to continue and a file holds an API token
-- **THEN** the command SHALL NOT present the draft and SHALL name the file and the line
-
-#### Scenario: New leftover after a change
-- **WHEN** the user chose to continue, then asks for one more board, and that board holds a leftover
-- **THEN** the command SHALL ask again for the new leftover
-
-### Requirement: The issue names its incomplete files
-When the user continued with a leftover, the design block SHALL name each incomplete file and say in plain words what it misses, and the acceptance criterion of that file SHALL leave out the missing part. The issue SHALL NOT hold the claude.ai or `/_blob/` reference itself.
-
-#### Scenario: Missing components
-- **WHEN** `mock-list.html` was kept without the script that draws its buttons
-- **THEN** the design block SHALL say that `mock-list.html` is incomplete because its buttons do not show, and its criterion SHALL exclude them
-
-#### Scenario: Complete files
-- **WHEN** no file has a leftover
-- **THEN** the design block SHALL hold no line about incomplete files
-
-### Requirement: The export includes the canvas files a board links
-When the bundle script names missing canvas files, the command SHALL download those the canvas holds into `.scratch/<name>-design/raw/` and run the script once more before it reads the exit code as final. The zip SHALL hold every file the script wrote.
-
-#### Scenario: Canvas with its own stylesheets
-- **WHEN** the named boards link three stylesheets stored on their canvas and nothing else is missing
-- **THEN** the command SHALL fetch them, bundle again, and present the draft without asking for a canvas export
-
-#### Scenario: Still missing after the second run
-- **WHEN** a file the script names is not on the canvas or cannot be downloaded
-- **THEN** the command SHALL name it and ask the user to choose, as for any leftover
-
-#### Scenario: Files in the zip
-- **WHEN** the script copied two canvas stylesheets beside `design-system.css`
-- **THEN** the zip SHALL hold them at its top level, and the reply that presents the draft SHALL list them
-
-#### Scenario: Secret in a copied file
-- **WHEN** a copied canvas file holds an API token
-- **THEN** the command SHALL NOT present the draft and SHALL name the file and the line
-
 ### Requirement: Each export starts in a new folder
-Each run of the command that exports a design SHALL save the boards, the stylesheet and the canvas files into a folder that did not exist before the run. It SHALL NOT bundle, scan or zip a file of an earlier run, and SHALL NOT delete or overwrite one.
+Each run of the command that packs a design SHALL write into a folder that did not exist before the run. It SHALL NOT scan or zip a file of an earlier run, and SHALL NOT delete or overwrite one.
 
 #### Scenario: Stylesheet changed on the canvas
-- **WHEN** an earlier run saved `app/tokens.css` and the canvas now holds another version of it
-- **THEN** a new run for the same subject SHALL fetch the file again and export the new version
+- **WHEN** an earlier run packed `app/tokens.css` and the canvas now holds another version of it
+- **THEN** a new run for the same subject SHALL ask for a new export and pack the new version
 
 #### Scenario: Earlier run with another board
 - **WHEN** an earlier run for the same subject exported a board that this issue does not name
@@ -584,3 +445,85 @@ Each run of the command that exports a design SHALL save the boards, the stylesh
 #### Scenario: Change request in the same run
 - **WHEN** the user asks for one more board before the issue is created
 - **THEN** the command SHALL go on in the folder of this run
+
+### Requirement: The design files of an issue come from the canvas export
+For a feature or task issue whose conversation holds a design, the command SHALL pack the named artboards from the canvas's "Entire project" export into `.scratch/<name>-design/` with the plan skill's export script. It SHALL NOT claim that it can run the claude.ai export itself.
+
+#### Scenario: Two artboards
+- **WHEN** the conversation names a desktop and a phone artboard of one canvas and the export is held
+- **THEN** `.scratch/<name>-design/` SHALL hold the two screens, the files they load, the runtime and the record, and no other screen of the canvas
+
+#### Scenario: Plan skill not installed or too old
+- **WHEN** the export script is in neither the user's nor the project's skills folder
+- **THEN** the command SHALL say that the plan skill is missing or older, name the installer, write no design file, and end its turn
+
+#### Scenario: Scratch folder not ignored
+- **WHEN** git does not ignore `.scratch/` in the repository
+- **THEN** the command SHALL write no design file, SHALL say that `.scratch/` must be git-ignored first, and SHALL end its turn
+
+### Requirement: The command asks for an export only when it needs one
+When no current export of the canvas is held, the command SHALL give the canvas link, the steps (reload the canvas, then Share > Export > Entire project) and the full path of the folder under `.scratch/` to save it in, present no draft and end its turn. It SHALL reuse a held export when the export script says that the named artboards are unchanged.
+
+#### Scenario: No export held
+- **WHEN** the design's canvas has no zip in its export folder
+- **THEN** the command SHALL make the folder, give the link, the steps and the path, and end its turn
+
+#### Scenario: The user gives another path
+- **WHEN** the user replies with the full path of a zip that lies elsewhere
+- **THEN** the command SHALL read that zip where it is
+
+#### Scenario: Not a usable zip
+- **WHEN** the file does not exist, is not a zip, or is another kind of export
+- **THEN** the command SHALL say so, write nothing, and ask again
+
+#### Scenario: Export still current
+- **WHEN** planning saved an export of the same canvas in this worktree and the named artboards are unchanged
+- **THEN** the command SHALL use it and ask for nothing
+
+#### Scenario: No tool that lists the canvas's files
+- **WHEN** the session cannot list the canvas's files and an export is held
+- **THEN** the command SHALL ask whether the canvas changed since that export
+
+### Requirement: A problem of a screen is shown before the draft
+When the script reports a screen as incomplete or not checked, the command SHALL name the screen and the problem in plain words, SHALL ask the user to choose between a new export and continuing, and SHALL end its turn. A screen refused for a private link, or not in the export, SHALL stop the draft without the choice to continue.
+
+#### Scenario: Component does not draw
+- **WHEN** `mock-list.dc.html` is recorded as not drawing `Mock.Button`
+- **THEN** the command SHALL name the file and its buttons, and offer the two choices
+
+#### Scenario: Private link
+- **WHEN** a named artboard was refused because it holds a claude.ai link
+- **THEN** the command SHALL name the artboard, say that the link must be removed on the canvas and a new export made, and present no draft
+
+#### Scenario: Harmless references
+- **WHEN** the screens hold a web font, a `mailto:` link and a link to `/settings`, and each screen is complete
+- **THEN** the command SHALL go on to the zip and the draft
+
+### Requirement: The issue names its incomplete screens
+When the user continued with a problem, the design block SHALL name each incomplete screen and say in plain words what it misses, and the acceptance criterion of that screen SHALL leave out the missing part. A choice to continue SHALL cover only the problems it named, and SHALL NOT count as the confirmation word that creates the issue.
+
+#### Scenario: Missing components
+- **WHEN** `mock-list.dc.html` was kept although its buttons do not draw
+- **THEN** the design block SHALL say so, and its criterion SHALL exclude the buttons
+
+#### Scenario: Complete screens
+- **WHEN** every screen is complete
+- **THEN** the design block SHALL hold no line about incomplete screens
+
+#### Scenario: Another board added
+- **WHEN** the user chose to continue, then asks for one more board, and that board has a problem
+- **THEN** the command SHALL ask again for the new problem
+
+### Requirement: The issue says how to open the screens
+The design block SHALL say that the screens fill in only when they are opened through a local web server, SHALL give one command that starts such a server in the unzipped folder, and SHALL say that the files stay in their folders.
+
+#### Scenario: Statement present
+- **WHEN** a design block is written
+- **THEN** it SHALL contain the command and the reason beside the download-and-unzip step
+
+### Requirement: Each canvas of an issue has its own zip
+When the issue names screens of more than one canvas, the command SHALL pack each canvas into its own folder and SHALL write one zip for each, `.scratch/<name>-design-<canvas>.zip`.
+
+#### Scenario: Two canvases
+- **WHEN** the issue names screens of the canvases `mock-a` and `mock-b`
+- **THEN** the command SHALL write one zip for each, and the design block SHALL name both

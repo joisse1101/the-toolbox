@@ -160,7 +160,7 @@ test('the screens are packed from the noted zip after the read-back and before v
   assert.match(body, /`copies:` section with one line per artboard stem/);
   assert.match(body, /\*\*You write only the slice, the copies of its design artboards in the slice's `designs\/` folder, the context map/);
   assert.match(sectionOf(body, 'Files this skill writes'), /`slices\/<slice>\/designs\/<canvas>\/`[\s\S]*`_runtime\/` and the record of the check/);
-  assert.doesNotMatch(body, /bundle-artboard|Save the design copies|flagged|`note:`|--files|design copies step|copy again/);
+  assert.doesNotMatch(body, /Save the design copies|flagged|`note:`|--files|design copies step|copy again/);
 });
 
 test('the write command takes the draft folder and sends no document text', () => {
