@@ -51,7 +51,7 @@ A story with no epic has no ID yet, and one is assigned once an epic is set. The
 - Depends On, which lists the stories this one depends on and the stories that depend on it. A choice that would close a cycle is not offered.
 - Notes, and Clarifications as numbered questions with answers, where an empty answer is an open question.
 
-The story header has a **No design needed** checkbox, off by default, for a story that never needs screens (a data fix, a background job). Ticking it saves the mark with the story, and the Stories tab then shows Not needed in its Design column. On a frozen story the checkbox is disabled and shows its saved value. On a phone the header controls wrap onto several lines, and the Stories table keeps all its columns and scrolls sideways.
+The story header has a **No design needed** checkbox, off by default, for a story that never needs screens (a data fix, a background job). Ticking it saves the mark with the story, and the Stories tab then shows No design needed in its Status column, unless the story is frozen. On a frozen story the checkbox is disabled and shows its saved value. On a phone the header controls wrap onto several lines, and the Stories table keeps all its columns and scrolls sideways.
 
 A **frozen** story shows a snowflake mark in the list and says in its form that it is frozen and read-only: every field is read-only, and it cannot be dragged, moved to Proposed or deleted. The form has no control that freezes or unfreezes a story. **Move to Proposed** takes an unfrozen story out of the backlog and puts it in the Proposed tab under a new placeholder ID. **Delete story** removes it after a confirmation. When the review has suggestions for the open story, they appear next to the field they concern with Apply and Dismiss buttons; on a frozen story Apply stays off.
 
@@ -71,18 +71,42 @@ A **frozen** story is reference only. Only the `jois-story-plan` skill freezes s
 
 ## Stories tab
 
-The Stories tab shows every story in one read-only table: ID, epic, feature, title, points, depends on and design. Click a column header to sort ascending, then descending, then back to backlog order, and drag a column border to resize it (double-click fits the column to its text). The search box looks for a word in any field of a story, and two dropdowns filter by epic and feature. Clicking a title opens the story in the Editor.
+The Stories tab shows every story in one read-only table: ID, epic, feature, title, points, depends on and status. Click a column header to sort ascending, then descending, then back to backlog order, and drag a column border to resize it (double-click fits the column to its text). The search box looks for a word in any field of a story, and three filters narrow it by epic, feature and [status](#filtering-by-status). Clicking a title opens the story in the Editor.
 
-The **Design** column shows how far the story's design has got, read from the backlog's `design-index.csv`, the file the `jois-story-design` skill writes. The viewer only reads that file and never changes it. A story with no rows in the file and no mark has an empty cell. The cell has a word and an icon, and a tooltip that also shows when the cell has keyboard focus. There are four states:
+### The Status column
 
-- **Designed**: the story's title and criteria match its rows and every criterion has an artboard (a failure criterion needs one whose name holds `error`). The tooltip says the design is complete and that the next step is to plan the story with `jois-story-plan`.
-- **Out of date**: the title or the criteria differ from the rows. The tooltip lists the criteria removed and added since the design, says when the title changed, and names `jois-story-design` as the next step.
-- **Gaps**: the rows match the story but a criterion has no artboard, or a failure criterion has no error-state artboard. The tooltip lists those criteria and names `jois-story-design` as the next step.
-- **Not needed**: you ticked **No design needed** on the story in the Editor tab. The mark wins over any design rows the story has, and it still shows when `design-index.csv` cannot be read, because the mark is saved in the backlog (in the `No design` column, as `Yes`). The tooltip says the story needs no design and names `jois-story-plan` as the next step.
+The **Status** column shows how far each story has got, as a word with an icon. A story gets the first status that applies, in this order: Built, Planned, No design needed, Design in progress, Design complete, Not started. The tooltip says what the status means and names the next step. It shows on hover and when the cell has keyboard focus. A status is blank only while the files are being read or when [its file cannot be read](#when-a-file-cannot-be-read).
 
-A story that is both out of date and has gaps shows Out of date, because a changed story needs its design redone before its gaps matter. The state follows the stories in memory, so rewording a criterion in the Editor tab shows Out of date as soon as you switch to this tab, before the autosave. Sorting by the Design header puts Out of date first, then Gaps, then Designed, then Not needed, with empty cells last in both directions. "Designed" means the index is complete and matches the story. It does not mean you signed the design off, because the skill writes the rows while its review rounds are still running.
+| Status | What it means | Next step |
+| --- | --- | --- |
+| Not started | The story has no design and is not frozen. | `jois-story-design`, or `jois-story-plan` |
+| Design in progress | The story changed after its design, or the design has gaps. | `jois-story-design` |
+| Design complete | The design matches the story and every criterion has an artboard (a failure criterion needs one whose name holds `error`). | `jois-story-plan` |
+| No design needed | You ticked **No design needed** on the story in the Editor tab. | `jois-story-plan` |
+| Planned | The story is frozen. | `/jois-code:apply` |
+| Built | The story is frozen and its slice is archived. | Nothing left to do |
 
-The file is read when the backlog opens and when the browser tab regains focus (and by Reload). A backlog with no `design-index.csv` shows empty cells and no message. A file that cannot be read or parsed shows one warning above the table that names `design-index.csv` and the reason, such as the row with a Kind other than `main` or `failure`, and every Design cell stays empty (except Not needed) while the rest of the tab works.
+The design statuses come from the backlog's `design-index.csv`, the file the `jois-story-design` skill writes, which the viewer reads and never changes. A Design in progress tooltip lists what changed since the design (the old title, and the criteria removed and added) or, for an unchanged story, the criteria without an artboard or without an error screen. The status follows the stories in memory, so rewording a criterion in the Editor tab shows Design in progress as soon as you switch to this tab, before the autosave. Design complete means that the index is complete and matches the story. It does not mean that you signed the design off, because the skill writes the rows while its review rounds are still running. A **No design needed** mark wins over any design rows the story has.
+
+A frozen story is Built when a finished slice of its backlog lists it by ID and title and no unfinished slice lists it. A slice is finished when its folder holds `ARCHIVED.md` and no `tasks.md`, whether or not archive moved it to `slices/archived/<slice>/`. Built follows the data folder the viewer serves, so a story reads Planned until that folder holds the archived slice, for example while the archive commit is still on another branch.
+
+Earlier versions had a Design column instead. Its Designed is now Design complete, its Out of date and Gaps are both Design in progress, and its Not needed is No design needed.
+
+Sorting by the Status header orders the statuses as in the table, with blank cells last in both directions.
+
+### Filtering by status
+
+The **Status** button beside Epic and Feature opens a list of the six statuses with tick boxes. The table shows the stories with a ticked status, and every story when none is ticked. The filter combines with the search and the other two filters, the count and the X button cover it, and it is not saved.
+
+1. Open the list with the **Status** button.
+2. Tick one or more statuses, such as Design complete and No design needed to see what is ready to plan.
+3. Close the list with Escape or by clicking outside it.
+
+### When a file cannot be read
+
+The design index and the slices are read when the backlog opens, when the browser tab regains focus and on Reload. A backlog with no `design-index.csv` shows no message.
+
+A `design-index.csv` that cannot be read or parsed shows one warning above the table that names the file and the reason, such as the row with a Kind other than `main` or `failure`. Built, Planned and No design needed still show, and every other status is blank. The filter disables Not started, Design in progress and Design complete, and ignores their ticks until the file can be read. When the slices, or the `source.json` of a finished slice, cannot be read, a second warning names what could not be read, and some built stories may show as Planned.
 
 The tick boxes drive bulk actions on the selected stories: set Epic or Feature on all of them (confirmed first, because it cannot be undone and a new epic renumbers stories), delete, or **Migrate** them to another backlog of the data folder. Frozen stories are marked with a snowflake and cannot be ticked: their checkbox is disabled (hint: "A frozen story cannot be changed in bulk"), select-all and shift-click ranges skip them, and a story that becomes frozen while ticked drops out of the selection. The select-all box counts as fully ticked when every non-frozen row shown is ticked, and is disabled when every row shown is frozen. Shift-click ticks a range, and ticks the search or filters hide are left alone by select-all.
 

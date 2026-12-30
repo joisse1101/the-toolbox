@@ -2,7 +2,7 @@
 // Errors are thrown as FileApiError with a readable message; `locked` is true when the file
 // is held open by another program (for example Excel).
 
-import type { BacklogKind, LexiconMergeReply, LexiconMergeStatus, RelinkReply, SavedProject } from '#shared/types.ts';
+import type { BacklogKind, BuiltStoriesReply, LexiconMergeReply, LexiconMergeStatus, RelinkReply, SavedProject } from '#shared/types.ts';
 
 export class FileApiError extends Error {
   status: number;
@@ -204,6 +204,11 @@ export function migrateOlderLayout() {
 // per file it could not rewrite; a refused call throws.
 export function relink(from: string, changes: ReadonlyMap<string, string>, only?: readonly string[]) {
   return call<RelinkReply>('POST', '/api/relink', { json: { from, changes: Object.fromEntries(changes), only } }); // an undefined `only` is left out of the JSON
+}
+
+// The stories of the finished slices of one backlog, and the slices that cannot be read. Changes nothing.
+export function getBuiltStories(name: string) {
+  return call<BuiltStoriesReply>('GET', `/api/built-stories/${encodeURIComponent(name)}`);
 }
 
 // `kind` is one of backlog, review, proposals. Files are named by backlog, without ".csv".

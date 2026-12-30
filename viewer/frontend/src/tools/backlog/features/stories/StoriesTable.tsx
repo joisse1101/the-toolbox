@@ -8,22 +8,18 @@ import { COLUMNS, CHECK_WIDTH, COLUMN_LIMITS } from './storiesColumns.ts';
 import type { Column } from './storiesColumns.ts';
 import type { SortDir } from './story-table.ts';
 import type { Story } from '#shared/types.ts';
-import { designLabel, designTooltip } from './design-status.ts';
-import type { DesignEntry, DesignState } from './design-status.ts';
-
-const DESIGN_ICONS: Record<DesignState, string> = { designed: '✓', outdated: '↻', gaps: '⚠', notNeeded: '○' };
-
-// The CSS class of each state: kebab-case, because the state names are camelCase.
-const DESIGN_CLASSES: Record<DesignState, string> = { designed: 'designed', outdated: 'outdated', gaps: 'gaps', notNeeded: 'not-needed' };
+import { statusClass, statusTooltip } from './story-status.ts';
+import type { StatusEntry } from './story-status.ts';
+import StatusWord from './StatusWord.tsx';
 
 const TIP_GAP = 4; // the gap between the cell and its tooltip (space-1)
 const TIP_EDGE = 12; // the least room kept between the tooltip and the window edge
 const TIP_CLOSE_DELAY_MS = 150; // lets the pointer cross the gap from the mark into the tooltip
 
-// The Design cell: the state's word with an icon, so colour is not the only sign. The mark takes keyboard focus. Its tooltip is a
+// The Status cell: the status's word with an icon. The mark takes keyboard focus. Its tooltip is a
 // manual popover (top layer), so the cell's `overflow: hidden` cannot clip it; it shows on hover and focus. It hides on blur and Escape,
 // and shortly after the pointer leaves the mark or the tooltip, so the pointer can move into the tooltip to read or select text.
-function DesignCell({ entry }: { entry: DesignEntry | undefined }) {
+function StatusCell({ entry }: { entry: StatusEntry | undefined }) {
   const [open, setOpen] = useState(false);
   const mark = useRef<HTMLSpanElement>(null);
   const tipEl = useRef<HTMLDivElement>(null);
@@ -58,9 +54,12 @@ function DesignCell({ entry }: { entry: DesignEntry | undefined }) {
       if (e.key === 'Escape') close();
     };
     document.addEventListener('keydown', onKey);
-    window.addEventListener('scroll', close, true);
+    // Keyboard focus can scroll the table to its cell, and that scroll event arrives after this effect: listening from the
+    // next frame on keeps it from closing the tooltip it has just opened.
+    const listen = window.requestAnimationFrame(() => window.addEventListener('scroll', close, true));
     window.addEventListener('resize', close);
     return () => {
+      window.cancelAnimationFrame(listen);
       document.removeEventListener('keydown', onKey);
       window.removeEventListener('scroll', close, true);
       window.removeEventListener('resize', close);
@@ -68,26 +67,27 @@ function DesignCell({ entry }: { entry: DesignEntry | undefined }) {
     };
   }, [open]);
 
-  if (!entry) return <td />;
-  const tip = designTooltip(entry);
-  // An empty title stops this cell inheriting the row's title (the completeness reasons), so the browser's native tooltip does not show beside this one.
+  // An empty title stops this cell inheriting the row's title (the completeness reasons), so the browser's native tooltip
+  // does not show beside this one, and a blank cell has none at all.
+  if (!entry) return <td title="" />;
+  const tip = statusTooltip(entry);
   return (
     <td title="">
       <span
-        ref={mark} className={`design-mark ${DESIGN_CLASSES[entry.state]}`} tabIndex={0} aria-describedby={tipId}
+        ref={mark} className={`status-mark ${statusClass(entry.status)}`} tabIndex={0} aria-describedby={tipId}
         onMouseEnter={openTip} onMouseLeave={closeSoon} onFocus={openTip} onClick={openTip} onBlur={() => { cancelClose(); setOpen(false); }}
       >
-        <span aria-hidden="true">{DESIGN_ICONS[entry.state]}</span> {designLabel(entry.state)}
+        <StatusWord status={entry.status} />
       </span>
-      <div ref={tipEl} id={tipId} className="design-tip" role="tooltip" popover="manual" onMouseEnter={cancelClose} onMouseLeave={() => { cancelClose(); setOpen(false); }}>
-        <p className="design-tip-summary">{tip.summary}</p>
+      <div ref={tipEl} id={tipId} className="status-tip" role="tooltip" popover="manual" onMouseEnter={cancelClose} onMouseLeave={() => { cancelClose(); setOpen(false); }}>
+        <p className={`status-tip-summary ${statusClass(entry.status)}`}>{tip.summary}</p>
         {tip.sections.map((section) => (
-          <div key={section.heading} className="design-tip-section">
-            <p className="design-tip-heading">{section.heading}</p>
+          <div key={section.heading} className="status-tip-section">
+            <p className="status-tip-heading">{section.heading}</p>
             {section.items.length > 0 && <ul>{section.items.map((item) => <li key={item}>{item}</li>)}</ul>}
           </div>
         ))}
-        <p className="design-tip-next">{tip.next}</p>
+        <p className="status-tip-next">{tip.next}</p>
       </div>
     </td>
   );
@@ -100,8 +100,8 @@ const cellTitle = (text: string, rowTip: string | undefined) => [text, rowTip].f
 
 // The read-only table: tick column, sortable headers with resize handles, one row per story.
 // `wrapRef`, `tableRef` and `selectAllRef` are the refs StoriesTab measures and updates.
-export default function StoriesTable({ rows, designs, tickable, problems, checked, shownChecked, sort, widthOf, wrapRef, tableRef, selectAllRef, onSort, onResize, onCommitWidths, onFit, onCheckAll, onTick, onOpen }: {
-  rows: Story[]; designs: ReadonlyMap<string, DesignEntry>; tickable: number[]; problems: ReadonlyMap<number, string[]>; checked: ReadonlySet<number>; shownChecked: number;
+export default function StoriesTable({ rows, statuses, tickable, problems, checked, shownChecked, sort, widthOf, wrapRef, tableRef, selectAllRef, onSort, onResize, onCommitWidths, onFit, onCheckAll, onTick, onOpen }: {
+  rows: Story[]; statuses: ReadonlyMap<number, StatusEntry>; tickable: number[]; problems: ReadonlyMap<number, string[]>; checked: ReadonlySet<number>; shownChecked: number;
   sort: { key: string; dir: SortDir } | null; widthOf: (column: Column) => number;
   wrapRef: RefObject<HTMLDivElement | null>; tableRef: RefObject<HTMLTableElement | null>; selectAllRef: RefObject<HTMLInputElement | null>;
   onSort: (key: string) => void; onResize: (key: string, width: number) => void; onCommitWidths: () => void; onFit: (key: string) => void;
@@ -165,7 +165,7 @@ export default function StoriesTable({ rows, designs, tickable, problems, checke
                 <td title={cellTitle(storyLabel(s), tip)}><button type="button" className="link-btn" onClick={() => onOpen(s.id)}><StateMark kind={issueClass(errors, warnings)} iconOnly />{storyLabel(s)}</button></td>
                 <td className="num">{s.points}</td>
                 <td title={cellTitle(s.dependsOn.join(', '), tip)}>{s.dependsOn.join(', ')}</td>
-                <DesignCell entry={designs.get(s.code)} />
+                <StatusCell entry={statuses.get(s.id)} />
               </tr>
             );
           })}
