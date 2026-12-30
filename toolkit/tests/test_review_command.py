@@ -23,6 +23,57 @@ def _last_step(number):
     return _text().split(f"\n{number}. **", 1)[1]
 
 
+WRITE_PR = TOOLKIT / "commands" / "jois-git" / "write-pr.md"
+
+
+def _subsection(text, name):
+    return text.split(f"\n### {name}\n", 1)[1].split("\n### ", 1)[0].split("\n## ", 1)[0].strip()
+
+
+def _host_section():
+    return _text().split("\n## Host\n", 1)[1].split("\n## ", 1)[0]
+
+
+def test_host_subsections_are_word_for_word_those_of_write_pr():
+    write_pr = WRITE_PR.read_text(encoding="utf-8")
+    for name in ("Reading the host", "Classifying the host", "Finding glab"):
+        assert _subsection(_text(), name) == _subsection(write_pr, name), name
+
+
+def test_host_section_is_for_a_number_target_and_comes_before_the_steps():
+    host = _host_section()
+    assert "This section is for a number target only" in host
+    assert "A branch, slice or change target skips it: it reads no host and needs no `origin`" in host
+    assert "goes to validate only, which reads the host itself" in host
+    assert "read the host before any call to a hosting CLI" in host
+    assert _text().index("\n## Host\n") < _text().index("\n## Steps\n")
+
+
+def test_calls_table_names_each_call_on_both_hosts():
+    calls = _subsection(_host_section(), "Calls")
+    rows = [line for line in calls.splitlines() if line.startswith("| ")]
+    assert [row.split("|")[1].strip() for row in rows] == ["Call", "View", "Fetch the code"]
+    for command in (
+        "`gh pr view <n> --json number,title,author,body,headRefName,baseRefName,closingIssuesReferences`",
+        "`glab mr view <n> -F json`",
+        "`git fetch origin <target_branch>`, then `git fetch origin merge-requests/<n>/head`",
+    ):
+        assert command in calls
+
+
+def test_host_section_uses_gitlab_words():
+    wording = _subsection(_host_section(), "Wording")
+    assert 'call the item a "merge request" and number it `!<n>`' in wording
+    assert 'On GitHub, keep "PR" and `#<n>`' in wording
+
+
+def test_command_allows_only_read_side_glab():
+    allowed = _allowed_tools()
+    assert [tool for tool in allowed if "glab" in tool] == ["Bash(glab auth status:*)", "Bash(glab mr view:*)"]
+    for tool in ("git remote get-url", "git fetch", "git check-ignore", "git worktree"):
+        assert f"Bash({tool}:*)" in allowed
+
+
 def test_command_only_orchestrates_and_writes_only_review_md():
     allowed = _allowed_tools()
     assert "Skill" in allowed
@@ -51,6 +102,79 @@ def test_command_resolves_a_pr_a_branch_and_main():
     assert "nothing to review against `main`, run no check and stop" in step
     assert "Announce the resolved target before any check" in step
     assert "Any other argument is refused" in _text()
+
+
+def test_command_reads_a_number_with_the_view_call_of_its_host():
+    step = _step(1, 2)
+    assert "read the host as the Host section says" in step
+    assert "Check the number exists with the View call of the Calls table. If the read fails, say so and stop" in step
+    assert step.index("`slice` together with `change` is refused") < step.index("read the host as the Host section says")
+
+
+def test_command_refuses_comment_on_a_merge_request_before_any_check():
+    step = _step(1, 2)
+    assert "On GitLab with `--comment`, refuse it as soon as the host is known, before the View call, any fetch and any check" in step
+    assert "Posting to GitLab is not supported, so findings can only be printed. Run `/jois-code:review <number>` without `--comment`." in step
+    assert "run no check, post nothing and stop" in step
+    assert step.index("On GitLab with `--comment`") < step.index("Check the number exists")
+
+
+def test_command_fetches_the_merge_request_in_order_and_notes_its_commit():
+    step = _step(1, 2)
+    order = [
+        "Check the number exists",
+        "`git fetch origin <target_branch>`",
+        "`git fetch origin merge-requests/<n>/head`",
+        "`git rev-parse FETCH_HEAD`",
+        "`git check-ignore`",
+        "`git worktree add --detach .scratch/review-mr-<n> <commit>`",
+    ]
+    positions = [step.index(part) for part in order]
+    assert positions == sorted(positions)
+    assert "Right after that fetch, before anything else fetches" in step
+    assert "never switch the user's branch, change their files or run the fetched code" in step
+
+
+def test_command_stops_when_the_head_or_the_checkout_cannot_be_had():
+    step = _step(1, 2)
+    assert "say the code can no longer be fetched, run no check and stop" in step
+    assert "that the path `.scratch/review-mr-<n>` is ignored. If it is not, say so, run no check and stop" in step
+    assert "If any of these commands fails, say so, run no check and stop" in step
+
+
+def test_static_check_of_a_merge_request_gets_the_commit_range_and_checkout():
+    step = _step(3, 4)
+    assert "do not pass the number" in step
+    assert "Pass the commit range `origin/<target_branch>...<commit>` with the folder `.scratch/review-mr-<n>`" in step
+    assert "not in the user's working tree" in step
+    assert "When the skill cannot review that range, or reviews other code, the static check was not run" in step
+    assert "say the static check was not run and give the skill's reason" in _step(6, 7)
+
+
+def test_schema_check_of_a_merge_request_reads_the_same_range_in_the_checkout():
+    step = _step(5, 6)
+    assert "`git diff origin/<target_branch>...<commit>`, the same range as step 3" in step
+    assert "the paths of the changed schema files inside `.scratch/review-mr-<n>`" in step
+
+
+def test_checkout_of_a_merge_request_is_removed_before_the_report_also_after_a_failure():
+    step = _step(6, 7)
+    assert "`git worktree remove --force .scratch/review-mr-<n>`" in step
+    assert "once the static check and the data-model check have ended and before the report" in step
+    assert "also when a check failed or did not run, or validate stopped" in step
+    assert "Remove nothing else" in step
+
+
+def test_report_of_a_merge_request_uses_gitlab_words():
+    assert 'On a GitLab host, say "merge request" and `!<n>` in the report' in _last_step(8)
+    assert '"Reviewing merge request !<number>"' in _step(1, 2)
+
+
+def test_description_forms_and_rule_name_both_hosts():
+    text = _text()
+    assert "a GitHub PR or GitLab merge request" in text.split("---", 2)[1]
+    assert "that GitHub PR or GitLab merge request" in text.split("\n## Forms\n", 1)[1].split("\n## ", 1)[0]
+    assert "never write to GitHub or GitLab yourself" in text.split("\n## Rules\n", 1)[1].split("\n## ", 1)[0]
 
 
 def test_command_refuses_fix_everywhere():
