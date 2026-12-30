@@ -18,4 +18,4 @@
 ## 4. Whole change
 
 - [x] 4.1 Try the steps with mock data under `.scratch/`: pack two screens of the made-up export into an issue folder, zip them, read the zip back into a new folder and run the browser check there. Create no issue. Verify: both screens are complete from the zip.
-- [ ] 4.2 Run the project's test commands for the whole change, the independent suites at the same time, and fix what fails. Verify: `python toolkit/check_toolkit.py`, `python -m pytest toolkit`, `node --test toolkit/tests/story/*.test.mjs`, and from `viewer/` `npm run lint`, `npm run typecheck` and `npm test` all pass.
+- [x] 4.2 Run the project's test commands for the whole change, the independent suites at the same time, and fix what fails. Verify: `python toolkit/check_toolkit.py`, `python -m pytest toolkit`, `node --test toolkit/tests/story/*.test.mjs`, and from `viewer/` `npm run lint`, `npm run typecheck` and `npm test` all pass.
