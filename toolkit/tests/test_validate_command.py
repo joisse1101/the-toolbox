@@ -333,6 +333,59 @@ def test_a_change_run_resumes_from_its_result_file():
 
 
 CODE_VALIDATOR = TOOLKIT / "agents" / "code-validator.md"
+WRITE_PR = TOOLKIT / "commands" / "jois-git" / "write-pr.md"
+
+
+def _subsection(text, name):
+    return text.split(f"\n### {name}\n", 1)[1].split("\n### ", 1)[0].strip()
+
+
+def _host_section():
+    return _text().split("\n## Host\n", 1)[1].split("\n## ", 1)[0]
+
+
+def test_host_subsections_are_word_for_word_those_of_write_pr():
+    write_pr = WRITE_PR.read_text(encoding="utf-8")
+    for name in ("Reading the host", "Classifying the host", "Finding glab"):
+        assert _subsection(_text(), name) == _subsection(write_pr, name), name
+
+
+def test_host_section_is_for_the_pr_form_and_comes_before_any_host_call():
+    host = _host_section()
+    assert "The slice form and the change form skip it: they read no host and need no `origin`" in host
+    assert "read the host before any call to a hosting CLI" in host
+    assert _text().index("\n## Host\n") < _text().index("\n## Steps\n")
+    assert "read the host as the Host section says, before any `gh` or `glab` call" in _step(1, 2)
+
+
+def test_calls_table_names_each_call_on_both_hosts():
+    calls = _subsection(_host_section(), "Calls")
+    rows = [line for line in calls.splitlines() if line.startswith("| ")]
+    assert [row.split("|")[1].strip() for row in rows] == [
+        "Call", "View", "Linked issues", "Read an issue", "Fetch the head",
+    ]
+    for command in (
+        "`gh pr view <n> --json title,body,author,headRefName,headRefOid,baseRefName,closingIssuesReferences`",
+        "`glab mr view <n> -F json`",
+        "`glab mr issues <n>`",
+        "`gh issue view <issue>`",
+        "`glab issue view <issue> -F json`",
+        "`git fetch origin pull/<n>/head`",
+        "`git fetch origin merge-requests/<n>/head`",
+    ):
+        assert command in calls
+
+
+def test_command_allows_only_read_side_glab_and_no_glab_api():
+    allowed = _allowed_tools()
+    assert [tool for tool in allowed if "glab" in tool] == [
+        "Bash(glab auth status:*)",
+        "Bash(glab mr view:*)",
+        "Bash(glab mr issues:*)",
+        "Bash(glab issue view:*)",
+    ]
+    assert "Bash(git remote get-url:*)" in allowed
+    assert not any("glab api" in tool for tool in allowed)
 
 
 def test_validator_reads_the_record_and_serves_a_packed_screen_locally():
@@ -351,3 +404,46 @@ def test_claims_take_a_packed_screen_from_the_checkout_when_tracked():
     assert "Plan commits copies" in step
     assert "record `pack.json`" in step
     assert "served from its folder over a local http server bound to 127.0.0.1" in _step(6, 7)
+
+
+def test_description_forms_and_rule_name_both_hosts():
+    text = _text()
+    frontmatter = text.split("---", 2)[1]
+    assert "a GitHub PR or GitLab merge request" in frontmatter
+    assert "writes to GitHub or GitLab" in frontmatter
+    assert "for a GitHub PR or a GitLab merge request" in text.split("\n## Forms\n", 1)[1].split("\n## ", 1)[0]
+    assert "never write to GitHub or GitLab" in text.split("\n## Rules\n", 1)[1].split("\n## ", 1)[0]
+
+
+def test_command_reads_the_request_and_its_closing_issues_by_the_calls_table():
+    step = _step(3, 4)
+    assert "with the View call of the Calls table, then each issue it closes" in step
+    assert "The read calls of that table are the only `gh` or `glab` commands you run, apart from the `glab auth status` check" in step
+    assert "On GitLab, run the Linked issues call" in step
+    assert "run the Read an issue call for each" in step
+
+
+def test_command_names_an_issue_it_cannot_read_and_goes_on():
+    assert "name it, say it was not read and go on with what you could read" in _step(3, 4)
+
+
+def test_command_compares_the_merge_request_author_with_only_read_calls_before_the_yes():
+    step = _step(4, 5)
+    assert "`author.username` and `author.name` on GitLab" in step
+    assert "`git config user.name`" in step
+    assert "on GitLab only its `glab mr view`, `glab mr issues` and `glab issue view`" in step
+
+
+def test_command_tests_the_fetched_head_and_stops_when_it_is_gone():
+    step = _step(5, 6)
+    assert "runs the Fetch the head call of the Calls table and, right after it, checks out `FETCH_HEAD`" in step
+    assert "If the head ref cannot be fetched, say the code can no longer be fetched, test nothing and stop" in step
+    assert "never test another commit in its place" in step
+
+
+def test_command_lists_changed_test_files_against_the_target_branch_on_gitlab():
+    assert "`baseRefName` of the PR, or `target_branch` on GitLab" in _step(6, 7)
+
+
+def test_report_uses_gitlab_words_on_gitlab():
+    assert 'PR form on GitLab: say "merge request" and `!<n>`' in _step(7, 8)

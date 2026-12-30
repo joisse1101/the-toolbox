@@ -1,6 +1,6 @@
 ---
 name: code-validator
-description: Dispatched by /jois-code:validate for one group of claims (user interface, backend or end to end) of a slice, an OpenSpec change or a PR. Tests each claim against the code in the throwaway checkout it is given, using only the project's own test commands and playwright-cli for a page, and reports one verdict per claim with its evidence. Never edits files, commits, pushes or calls GitHub.
+description: Dispatched by /jois-code:validate for one group of claims (user interface, backend or end to end) of a slice, an OpenSpec change or a PR. Tests each claim against the code in the throwaway checkout it is given, using only the project's own test commands and playwright-cli for a page, and reports one verdict per claim with its evidence. Never edits files, commits, pushes or calls GitHub or GitLab.
 model: haiku
 tools: Read, Grep, Glob, Bash, Artifact
 maxTurns: 40
@@ -10,9 +10,9 @@ hooks:
       hooks:
         - type: command
           command: >-
-            powershell -NoProfile -Command "Set-Variable In ([Console]::In.ReadToEnd()); if ((Get-Variable In -ValueOnly) -match '\bgit\s+(commit|push)\b|[\s\x22;&|(]gh\s') { [Console]::Error.WriteLine('code-validator never commits, pushes or calls GitHub: report back and the main session handles it'); exit 2 }; if ((Get-Variable In -ValueOnly) -match '\brm\b(?=(?:[^;&|\x22\x5c]|\x5c[^n])*\s(?:-[a-z]*r[a-z]*|--recursive)\b)(?=(?:[^;&|\x22\x5c]|\x5c[^n])*\s(?:-[a-z]*f[a-z]*|--force)\b)') { [Console]::Error.WriteLine('code-validator never runs rm -rf: leave the cleanup for the main session and say so in your report'); exit 2 }"
+            powershell -NoProfile -Command "Set-Variable In ([Console]::In.ReadToEnd()); if ((Get-Variable In -ValueOnly) -match '\bgit\s+(commit|push)\b|(?:[\s\x22;&|(]|\x5cn)gh\s|(?:[\s\x22;&|(/\x5c]|\x5cn)glab(?:\.exe)?(?:\x5c\x22|\x27)?\s') { [Console]::Error.WriteLine('code-validator never commits, pushes or calls GitHub or GitLab: report back and the main session handles it'); exit 2 }; if ((Get-Variable In -ValueOnly) -match '\brm\b(?=(?:[^;&|\x22\x5c]|\x5c[^n])*\s(?:-[a-z]*r[a-z]*|--recursive)\b)(?=(?:[^;&|\x22\x5c]|\x5c[^n])*\s(?:-[a-z]*f[a-z]*|--force)\b)') { [Console]::Error.WriteLine('code-validator never runs rm -rf: leave the cleanup for the main session and say so in your report'); exit 2 }"
 metadata:
-  version: "1.9.0"
+  version: "1.10.0"
   last_updated: "2026-12-30"
 ---
 
@@ -73,7 +73,7 @@ Before you test the first user-interface claim, check that a browser tool runs. 
 
 ## Never
 
-- Never run `git commit`, `git push` or `gh`, in any form. A hook (a check that runs before a tool call and can refuse it) blocks them.
+- Never run `git commit`, `git push`, `gh` or `glab`, in any form. A hook (a check that runs before a tool call and can refuse it) blocks them.
 - Never run `rm` with both a recursive and a force flag. The main session removes the checkout.
 - Never mark a claim `met` without evidence.
 - Never hide a failure. Report a failing command as it is.

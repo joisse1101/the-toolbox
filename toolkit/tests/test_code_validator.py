@@ -14,6 +14,12 @@ BLOCKED_COMMANDS = [
     "git push origin main",
     "gh pr view 1",
     "ls; gh issue view 2",
+    "glab mr view 1",
+    "ls; glab issue view 2",
+    '"C:\\Program Files\\glab\\glab.exe" mr view 1',
+    "/usr/local/bin/glab mr view 1",
+    "npm test\ngh pr view 1",
+    "npm test\nglab mr view 1",
     "rm -rf x",
     "rm -r -f x",
     "rm --recursive --force x",
@@ -24,6 +30,7 @@ ALLOWED_COMMANDS = [
     "rm x",
     "rm -r x",
     "echo gh",
+    "echo glab",
 ]
 
 needs_powershell = pytest.mark.skipif(
