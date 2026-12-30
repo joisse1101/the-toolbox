@@ -22,4 +22,4 @@
 
 ## 5. Whole change
 
-- [ ] 5.1 Run the project's test commands for the whole change, the independent suites at the same time, and fix what fails. Verify: `python toolkit/check_toolkit.py`, `python -m pytest toolkit`, `node --test toolkit/tests/story/*.test.mjs`, and from `viewer/` `npm run lint`, `npm run typecheck` and `npm test` all pass.
+- [x] 5.1 Run the project's test commands for the whole change, the independent suites at the same time, and fix what fails. Verify: `python toolkit/check_toolkit.py`, `python -m pytest toolkit`, `node --test toolkit/tests/story/*.test.mjs`, and from `viewer/` `npm run lint`, `npm run typecheck` and `npm test` all pass.
