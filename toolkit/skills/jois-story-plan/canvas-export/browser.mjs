@@ -16,6 +16,10 @@ const CLOSE_MS = 30000;
 // How long the work folder may stay in use after that.
 const REMOVE_MS = 30000;
 
+// The browser of every session: Playwright's own small headless one. Without this the tool starts the installed Chrome, and on Windows
+// each new Chrome or Edge profile can cause a failed sign-in of the user, enough of which lock the account. So there is no fallback.
+const BROWSER = { browser: { browserName: 'chromium', isolated: true, launchOptions: { channel: 'chromium-headless-shell' } } };
+
 const isFile = (file) => fs.statSync(file, { throwIfNoEntry: false })?.isFile() === true;
 
 // How to start the tool: { command, args }, or null when it is not on the PATH. On Windows npm installs it as a .cmd file, which only a
@@ -60,6 +64,14 @@ function call(tool, args, { cwd, signal }) {
   });
 }
 
+// A new folder for one session: the tool writes its snapshot files there, finds its sessions by it and reads its configuration from it.
+function sessionFolder(prefix) {
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+  fs.mkdirSync(path.join(cwd, '.playwright'));
+  fs.writeFileSync(path.join(cwd, '.playwright', 'cli.config.json'), JSON.stringify(BROWSER));
+  return cwd;
+}
+
 // The folder stays in use for a moment after the session has closed, which Windows refuses with more than one error code. On a busy
 // computer that moment can last longer than 5 seconds.
 async function remove(folder) {
@@ -80,8 +92,7 @@ export async function playwrightBrowser(url, { signal } = {}) {
   const tool = findTool();
   if (!tool) throw new Error(`${TOOL} was not found; install it with: npm install -g @playwright/cli`);
   const session = `-s=cc-${randomBytes(4).toString('hex')}`;
-  // The tool writes snapshot files into its current folder, and finds its sessions by that folder.
-  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'canvas-check-'));
+  const cwd = sessionFolder('canvas-check-');
   try {
     // Stopping `open` midway would leave the browser it has started, with no session to close yet. So it is let finish.
     signal?.throwIfAborted();
@@ -102,7 +113,7 @@ export async function openSession() {
   const tool = findTool();
   if (!tool) throw new Error(`${TOOL} was not found; install it with: npm install -g @playwright/cli`);
   const session = `-s=cs-${randomBytes(4).toString('hex')}`;
-  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'canvas-session-'));
+  const cwd = sessionFolder('canvas-session-');
   const runCode = async (file, signal) => JSON.parse(await call(tool, [session, 'run-code', '--filename', file, '--raw'], { cwd, signal }));
   const close = async () => {
     await call(tool, [session, 'close'], { cwd, signal: AbortSignal.timeout(CLOSE_MS) }).catch(() => {});
