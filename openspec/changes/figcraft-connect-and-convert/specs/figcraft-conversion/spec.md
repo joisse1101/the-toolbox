@@ -145,6 +145,21 @@ The converter SHALL compare each frame with a picture of the original screen tak
 - **WHEN** no browser tool is found
 - **THEN** each screen is `not checked` with the reason, and none is `good`
 
+### Requirement: Small drawn details count in the comparison
+A screen or component SHALL also be `poor` when a drawn detail of the original is missing or different in the file: the style of a border (solid, dashed or dotted), an outline, an underline, a strike-through, the `…` of a shortened text, or an edge of a box more than 2 px out of place. The converter SHALL read these from the original's drawn result and from the file, and SHALL NOT rely on the picture comparison alone.
+
+#### Scenario: Dashed border drawn solid
+- **WHEN** a box has a dashed border in the original and a solid one in the file
+- **THEN** the screen is `poor` and the report names the box and both styles
+
+#### Scenario: Link without its underline
+- **WHEN** an underlined link has no underline in the file
+- **THEN** the screen is `poor` and the report names the text
+
+#### Scenario: Shortened text
+- **WHEN** the original shows "Online Sales Orders,…" and the file shows it without the `…`
+- **THEN** the screen is `poor` and the report gives both texts
+
 ### Requirement: The conversion ends with a report
 The converter SHALL write a report beside the file that lists each screen with its result and reasons, the counts of screens, layers, automatic and fixed layouts, and everything that was not carried over. It SHALL exit with a code that tells all good, some poor, not checked, and unusable input apart.
 
