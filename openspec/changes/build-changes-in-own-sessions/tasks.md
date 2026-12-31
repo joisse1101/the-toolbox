@@ -21,10 +21,10 @@
 
 ## 5. The run-changes command
 
-- [ ] 5.1 Write `toolkit/commands/jois-code/run-changes.md` with the arguments, project checks, check message, build worktree, start of a change (branch, copy, proposal commit, removal, answers commit, session), waiting, blocked change, end, ready list, `status` and resuming. Allow only the tools it needs, with no push and no `rm`. Verify: a new `toolkit/tests/test_run_changes_command.py` covers each requirement of the `code-multi-change-run` delta, and that the flags of the start line equal those in `run-slices.md`.
-- [ ] 5.2 Add the command to `MODEL_STARTABLE_COMMANDS` in `toolkit/check_toolkit.py` and to the comment above it. Verify: `python check_toolkit.py` in `toolkit/` passes, and a test in `test_check_toolkit.py` covers the new entry.
-- [ ] 5.3 In `run-slices.md`, name the branch when a session works in the build worktree on something that is no slice. Verify: a test in `test_run_slices_command.py` covers the sentence.
-- [ ] 5.4 Name `/jois-code:run-changes` in the exceptions of `toolkit/rules/jois-git-commit-hygiene.md` and `toolkit/rules/jois-env-subagents.md`, and raise their versions. Verify: `test_commit_rule.py` checks the new name and no longer the old one.
+- [x] 5.1 Write `toolkit/commands/jois-code/run-changes.md` with the arguments, project checks, check message, build worktree, start of a change (branch, copy, proposal commit, removal, answers commit, session), waiting, blocked change, end, ready list, `status` and resuming. Allow only the tools it needs, with no push and no `rm`. Verify: a new `toolkit/tests/test_run_changes_command.py` covers each requirement of the `code-multi-change-run` delta, and that the flags of the start line equal those in `run-slices.md`.
+- [x] 5.2 Add the command to `MODEL_STARTABLE_COMMANDS` in `toolkit/check_toolkit.py` and to the comment above it. Verify: `python check_toolkit.py` in `toolkit/` passes, and a test in `test_check_toolkit.py` covers the new entry.
+- [x] 5.3 In `run-slices.md`, name the branch when a session works in the build worktree on something that is no slice. Verify: a test in `test_run_slices_command.py` covers the sentence.
+- [x] 5.4 Name `/jois-code:run-changes` in the exceptions of `toolkit/rules/jois-git-commit-hygiene.md` and `toolkit/rules/jois-env-subagents.md`, and raise their versions. Verify: `test_commit_rule.py` checks the new name and no longer the old one.
 
 ## 6. Hand over from take-it-away and remove run changes
 

@@ -83,7 +83,8 @@ def test_push_section_still_needs_the_word_for_every_push():
 
 def test_checks_section_allows_the_wip_commit_of_a_blocked_change():
     section = _section(RULE.read_text(encoding="utf-8"), "Checks and message")
-    assert "`/jois-code:run changes`" in section
+    assert "`/jois-code:run-changes` makes for a blocked change" in section
+    assert "`/jois-code:run changes`" not in section
     assert "change's own branch, `feat/<change>`" in section
     assert "`chore(<change>): wip, run stopped at <stage>`" in section
 

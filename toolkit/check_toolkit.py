@@ -37,10 +37,11 @@ SHARED_PR_SECTIONS = ("PR body template", "Author Verification", "Sync with the 
 SHARED_RESTACK_SECTIONS = ("Old base",)
 # `/jois-code:review` starts validate through the Skill tool, `/jois-code:apply` starts review the
 # same way, `/jois-code:run` starts apply, archive, write-pr and update-pr the same way, and
-# `/jois-code:take-it-away` starts run and run-slices. The Skill tool refuses a command with
+# `/jois-code:take-it-away` starts run, run-slices and run-changes. The Skill tool refuses a command with
 # `disable-model-invocation: true`. Validate keeps its own confirmation before it runs a foreign PR,
 # review never edits, commits or pushes, apply and archive refuse an unready slice, write-pr and
-# update-pr still need the confirmation word before a push, and run and run-slices never push by themselves.
+# update-pr still need the confirmation word before a push, and run, run-slices and run-changes never push
+# by themselves.
 MODEL_STARTABLE_COMMANDS = (
     "commands/jois-code/validate.md",
     "commands/jois-code/review.md",
@@ -48,6 +49,7 @@ MODEL_STARTABLE_COMMANDS = (
     "commands/jois-code/archive.md",
     "commands/jois-code/run.md",
     "commands/jois-code/run-slices.md",
+    "commands/jois-code/run-changes.md",
     "commands/jois-git/write-pr.md",
     "commands/jois-git/update-pr.md",
 )

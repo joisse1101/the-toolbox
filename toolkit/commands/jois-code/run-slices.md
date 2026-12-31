@@ -3,8 +3,8 @@ name: "JOIS: Run Slices"
 description: "Start only when the user asks or from /jois-code:take-it-away. Build planned slices one after another to committed branches, each in a fresh session: `[<backlog> | <backlog>/<slice> ...]`, or `status`. Never pushes or opens a PR"
 allowed-tools: Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Write(**/.scratch/slice-queue/*), Bash(node *jois-story-plan*read-slice-queue.mjs*), Bash(node *jois-story-plan*wait-for-session.mjs*), Bash(git remote), Bash(git fetch:*), Bash(git check-ignore:*), Bash(git log:*), Bash(git ls-tree:*), Bash(git ls-files:*), Bash(git worktree list:*), Bash(git worktree add --detach:*), Bash(git -C *slice-queue* status:*), Bash(git -C *slice-queue* switch:*), Bash(git -C *slice-queue* add -- *), Bash(git -C *slice-queue* commit -m *), Bash(cp *.env* *slice-queue*), Bash(claude agents:*), Bash(claude --bg:*), Bash(MSYS_NO_PATHCONV=1 claude --bg:*), Bash(claude stop:*), PowerShell(Push-Location:*), PowerShell(Pop-Location), PowerShell(claude --bg:*), PowerShell(claude stop:*), AskUserQuestion
 metadata:
-  version: "1.1.0"
-  last_updated: "2026-12-23"
+  version: "1.2.0"
+  last_updated: "2026-12-31"
 ---
 
 Build several planned slices one after another without the user. Each slice ends as a committed, archived branch `feat/<slice>`, built by its own fresh Claude session, while the user keeps working.
@@ -59,7 +59,7 @@ Stop and name the reason before anything is created when one holds:
 3. `git check-ignore -q .trees/slice-queue/x` or `git check-ignore -q .scratch/x` fails: `.trees/` and `.scratch/` must be git-ignored.
 4. The script reports an error that stops.
 
-When `buildWorktree.working` is true, say which slice is being built (`buildWorktree.slice`) and start nothing.
+When `buildWorktree.working` is true, say which slice is being built (`buildWorktree.slice`) and start nothing. When `buildWorktree.slice` is empty, the session works on something that is no slice, such as a change of `/jois-code:run-changes`: name `buildWorktree.branch` instead.
 
 ## The check message
 
