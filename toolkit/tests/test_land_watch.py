@@ -2,14 +2,14 @@
 
 import os
 import re
-import shutil
 import subprocess
-import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+
+from bash_finder import find_bash
 
 LAND = Path(__file__).resolve().parents[1] / "commands" / "jois-git" / "land.md"
 END_TIMEOUT = 300  # seconds; a safety net, far above the 30 polls of a loaded Windows machine
@@ -21,21 +21,7 @@ FAKE_SLEEP = f'sleep() {{ [ ! -e "$STUB_DIR/stop" ] && [ "$SECONDS" -lt {END_TIM
 HOSTS = ["github", "gitlab"]
 
 
-def _find_bash():
-    if sys.platform != "win32":
-        return shutil.which("bash")
-    # plain `bash` resolves to WSL on Windows, so take the one that ships with git
-    git = shutil.which("git")
-    if git is None:
-        return None
-    for parent in Path(git).resolve().parents[1:3]:
-        candidate = parent / "bin" / "bash.exe"
-        if candidate.is_file():
-            return str(candidate)
-    return None
-
-
-BASH = _find_bash()
+BASH = find_bash()
 pytestmark = pytest.mark.skipif(BASH is None, reason="no bash found (on Windows: Git Bash)")
 
 

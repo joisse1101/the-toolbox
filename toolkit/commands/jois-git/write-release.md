@@ -9,10 +9,10 @@ hooks:
       hooks:
         - type: command
           command: >-
-            powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\\\s]+(release\s+(delete|edit|update|upload)|api\b.*(-X|--method)\W*DELETE)|git(\.exe)?\s+(tag\b.*(\s-[a-zA-Z]*d|--delete)|push\b)') { [Console]::Error.WriteLine('write-release never deletes or edits a release, never deletes a tag and never pushes: the release call creates the tag on the host'); exit 2 }"
+            powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\x5C\s]+(release\s+(delete|edit|update|upload)|api\b.*(-X|--method)\W*DELETE)|git(\.exe)?\s+(tag\b.*(\s-[a-zA-Z]*d|--delete)|push\b)') { [Console]::Error.WriteLine('write-release never deletes or edits a release, never deletes a tag and never pushes: the release call creates the tag on the host'); exit 2 }"
 metadata:
-  version: "1.0.0"
-  last_updated: "2026-12-09"
+  version: "1.0.1"
+  last_updated: "2026-12-31"
 ---
 
 # Write Release

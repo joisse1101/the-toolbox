@@ -10,9 +10,9 @@ hooks:
       hooks:
         - type: command
           command: >-
-            powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\\\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*merge)|git(\.exe)?\s+push\b(\x5C{3}n|(?!\x5Cn)([^;&|\r\n]|>&))*(--force|(?-i:\s-[a-zA-Z]*[fd])|--delete|\s[+:]\S)') { [Console]::Error.WriteLine('land never merges (the user runs gh pr merge or glab mr merge) and never force-pushes: no --force, with or without a lease, no --delete, -f or -d, and no refspec that starts with + or a colon'); exit 2 }"
+            powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\x5C\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*merge)|git(\.exe)?\s+push\b(\x5C{3}n|(?!\x5Cn)([^;&|\r\n]|>&))*(--force|(?-i:\s-[a-zA-Z]*[fd])|--delete|\s[+:]\S)') { [Console]::Error.WriteLine('land never merges (the user runs gh pr merge or glab mr merge) and never force-pushes: no --force, with or without a lease, no --delete, -f or -d, and no refspec that starts with + or a colon'); exit 2 }"
 metadata:
-  version: "2.2.0"
+  version: "2.2.1"
   last_updated: "2026-12-31"
 ---
 
