@@ -9,26 +9,23 @@ import subprocess
 from pathlib import Path
 from typing import NamedTuple
 
-import pytest
+from land_git import (
+    BODY,
+    DEFAULT,
+    Landing,
+    clone,
+    commit_file,
+    find_old_base,
+    git,
+    is_ancestor,
+    landing_of_a,
+    squash_merge,
+    stack,  # noqa: F401 - the fixture
+    untraced_commits,
+    write_file,
+)
 
-DEFAULT = "main"
-# Ten lines, so an edit of one line still looks like the same commit to range-diff.
-BODY = "".join(f"line {i}\n" for i in range(10))
-PAIR_LINE =re.compile(r"^\s*(\d+|-):\s+\S+\s+([=!<>])\s+(\d+|-):\s+\S+")
-
-
-def git(cwd: Path, *args: str) -> str:
-    result = subprocess.run(
-        ["git", *args], cwd=cwd, check=True, capture_output=True, text=True
-    )
-    return result.stdout.strip()
-
-
-def commit_file(repo: Path, name: str, content: str, message: str) -> str:
-    (repo / name).write_text(content, encoding="utf-8")
-    git(repo, "add", name)
-    git(repo, "commit", "-m", message)
-    return git(repo, "rev-parse", "HEAD")
+PAIR_LINE = re.compile(r"^\s*(\d+|-):\s+\S+\s+([=!<>])\s+(\d+|-):\s+\S+")
 
 
 def pair_statuses(range_diff_output: str) -> list[str]:
@@ -40,120 +37,9 @@ def pair_statuses(range_diff_output: str) -> list[str]:
     return statuses
 
 
-def clone(remote: Path, path: Path) -> Path:
-    git(path.parent, "clone", str(remote), str(path))
-    git(path, "config", "user.name", "alice")
-    git(path, "config", "user.email", "alice@example.com")
-    git(path, "config", "commit.gpgsign", "false")
-    return path
-
-
-@pytest.fixture
-def stack(tmp_path):
-    """A remote with a published three-commit stack, one branch per commit."""
-    remote = tmp_path / "remote.git"
-    git(tmp_path, "init", "--bare", "-b", DEFAULT, str(remote))
-    work = tmp_path / "work"
-    work.mkdir()
-    git(work, "init", "-b", DEFAULT)
-    git(work, "config", "user.name", "alice")
-    git(work, "config", "user.email", "alice@example.com")
-    git(work, "config", "commit.gpgsign", "false")
-    git(work, "remote", "add", "origin", str(remote))
-    commit_file(work, "readme.txt", "start\n", "chore: start")
-    git(work, "push", "origin", DEFAULT)
-
-    git(work, "switch", "-c", "feat/a")
-    commit_file(work, "a.txt", "a\n", "feat: a")
-    git(work, "push", "origin", "feat/a")
-    git(work, "switch", "-c", "feat/b")
-    commit_file(work, "b.txt", BODY, "feat: b")
-    git(work, "push", "origin", "feat/b")
-    git(work, "switch", "-c", "feat/c")
-    commit_file(work, "c.txt", "c\n", "feat: c")
-    git(work, "push", "origin", "feat/c")
-
-    # Squash-merge feat/a on the remote: new commit, so feat/a is never its ancestor.
-    git(work, "switch", DEFAULT)
-    git(work, "merge", "--squash", "feat/a")
-    git(work, "commit", "-m", "feat: a (#1)")
-    git(work, "push", "origin", DEFAULT)
-    git(work, "fetch", "origin")
-    return {"work": work, "remote": remote, "tmp": tmp_path}
-
-
-# old base: the rules of the `## Old base` section of land.md and update-pr.md
-
-
-class Landing(NamedTuple):
-    last_head: str
-    merge_commit: str
-
-
-def author_lines(work: Path, head: str) -> list[tuple[str, str]]:
-    """(sha, "email|author date|subject") of each commit not on the default branch, tip first."""
-    log = git(work, "log", "--format=%H|%ae|%at|%s", f"origin/{DEFAULT}..{head}")
-    return [tuple(line.split("|", 1)) for line in log.splitlines()]
-
-
-def shared_commit(work: Path, branch: str, landing: Landing) -> str | None:
-    result = subprocess.run(
-        ["git", "merge-base", landing.last_head, branch], cwd=work, capture_output=True, text=True
-    )
-    shared = result.stdout.strip()
-    if not shared or is_ancestor(work, shared, f"origin/{DEFAULT}"):
-        return None
-    return shared
-
-
-def same_author_line(work: Path, branch: str, landing: Landing) -> str | None:
-    merged = {line for _, line in author_lines(work, landing.last_head)}
-    return next((sha for sha, line in author_lines(work, branch) if line in merged), None)
-
-
-def find_old_base(work: Path, branch: str, landings: list[Landing]) -> str | None:
-    """The result nearest the tip of both rules, over the landings the branch does not already hold."""
-    candidates = {
-        rule(work, branch, landing)
-        for landing in landings
-        if not is_ancestor(work, landing.merge_commit, branch)
-        for rule in (shared_commit, same_author_line)
-    }
-    newest_first = git(work, "rev-list", f"origin/{DEFAULT}..{branch}").splitlines()
-    return next((sha for sha in newest_first if sha in candidates), None)
-
-
-def untraced_commits(work: Path, old_base: str, landings: list[Landing]) -> list[str]:
-    merged = {line for landing in landings for _, line in author_lines(work, landing.last_head)}
-    return [
-        sha
-        for sha, line in author_lines(work, old_base)
-        if line not in merged and not any(is_ancestor(work, sha, landing.last_head) for landing in landings)
-    ]
-
-
-def landing_of_a(work: Path) -> Landing:
-    return Landing(git(work, "rev-parse", "origin/feat/a"), git(work, "rev-parse", f"origin/{DEFAULT}"))
-
-
 def restack_b(work: Path) -> None:
     git(work, "switch", "feat/b")
     git(work, "rebase", "--onto", f"origin/{DEFAULT}", "origin/feat/a", "feat/b")
-
-
-def squash_merge(work: Path, branch: str, subject: str) -> Landing:
-    last_head = git(work, "rev-parse", branch)
-    git(work, "switch", DEFAULT)
-    git(work, "merge", "--squash", branch)
-    git(work, "commit", "-m", subject)
-    git(work, "push", "origin", DEFAULT)
-    return Landing(last_head, git(work, "rev-parse", "HEAD"))
-
-
-def is_ancestor(work: Path, ancestor: str, descendant: str) -> bool:
-    return subprocess.run(
-        ["git", "merge-base", "--is-ancestor", ancestor, descendant], cwd=work
-    ).returncode == 0
 
 
 class Restack(NamedTuple):
@@ -225,7 +111,7 @@ def test_an_edited_commit_marks_a_pair_changed(stack):
     git(work, "switch", "feat/b")
     git(work, "rebase", "--onto", f"origin/{DEFAULT}", old_a, "feat/b")
     # edit the restacked commit, as a squash merge or a conflict fix would
-    (work / "b.txt").write_text(BODY.replace("line 9", "line 9 edited"), encoding="utf-8")
+    write_file(work, "b.txt", BODY.replace("line 9", "line 9 edited"))
     git(work, "add", "b.txt")
     git(work, "commit", "--amend", "--no-edit")
     new_b = git(work, "rev-parse", "HEAD")
@@ -351,7 +237,7 @@ def test_a_waiting_branch_goes_back_to_its_old_head_and_no_other_branch_moves(st
     old_c = git(work, "rev-parse", "origin/feat/c")
     restack = restack_next(work, "feat/b", [landing_of_a(work)])
     # the restack was edited, so it is changed and must wait for the word
-    (work / "b.txt").write_text(BODY.replace("line 9", "line 9 edited"), encoding="utf-8")
+    write_file(work, "b.txt", BODY.replace("line 9", "line 9 edited"))
     git(work, "add", "b.txt")
     git(work, "commit", "--amend", "--no-edit")
     diff = git(work, "range-diff", f"{restack.old_base}..{restack.old_head}", f"origin/{DEFAULT}..feat/b")
@@ -442,7 +328,7 @@ def test_a_base_that_gained_a_commit_gives_its_last_commit_the_branch_holds(stac
 def test_a_base_whose_commit_content_changed_is_found_by_its_author_line(stack):
     work = stack["work"]
     restack_b(work)
-    (work / "b.txt").write_text(BODY.replace("line 9", "line 9 edited"), encoding="utf-8")
+    write_file(work, "b.txt", BODY.replace("line 9", "line 9 edited"))
     git(work, "add", "b.txt")
     git(work, "commit", "--amend", "--no-edit")
     landing = squash_merge(work, "feat/b", "feat: b (#2)")
@@ -455,7 +341,7 @@ def test_a_base_whose_commit_content_changed_is_found_by_its_author_line(stack):
 def test_a_base_amended_without_a_restack_gives_its_old_commit_not_the_lower_one(stack):
     work = stack["work"]
     git(work, "switch", "feat/b")
-    (work / "b.txt").write_text(BODY.replace("line 9", "line 9 edited"), encoding="utf-8")
+    write_file(work, "b.txt", BODY.replace("line 9", "line 9 edited"))
     git(work, "add", "b.txt")
     git(work, "commit", "--amend", "--no-edit")
     landing = squash_merge(work, "feat/b", "feat: b (#2)")
