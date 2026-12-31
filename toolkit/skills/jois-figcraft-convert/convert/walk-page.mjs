@@ -178,9 +178,12 @@ function walkScreen() {
   return { fill, nodes, missing: [...context.missing], dropped: [...context.dropped], origin: location.origin };
 }
 
-// The source of a function that walks the page it is run in.
-export function walkScript() {
+// The source of the walk's functions, for a page script that walks something else than a whole screen.
+export function walkSource() {
   const parts = [...Object.values(paints), ...Object.values(texts), ...Object.values(controls), around, boxOf, nameOf, drawingOf, pictureOf, clipInside, textChild, flowOf, walk, walkScreen];
   const functions = parts.filter((part) => typeof part === 'function').map(String);
-  return `() => {\nconst REPLACED = ${JSON.stringify(controls.REPLACED)};\n${functions.join('\n')}\nreturn walkScreen();\n}`;
+  return `const REPLACED = ${JSON.stringify(controls.REPLACED)};\n${functions.join('\n')}`;
 }
+
+// The source of a function that walks the page it is run in.
+export const walkScript = () => `() => {\n${walkSource()}\nreturn walkScreen();\n}`;

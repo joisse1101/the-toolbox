@@ -45,6 +45,14 @@ test('an element 3 px out of place is poor and one 2 px out is not', () => {
   assert.match(seen.reasons.join(), /looks moved by -3, 0 px/);
 });
 
+test('a move to outside the picture is no move, because nothing can have been found there', () => {
+  const doc = layers();
+  Object.assign(doc.nodes[1], { width: 200, height: 90 });
+  const seen = (offset) => compared(doc, { differences: [{ kind: 'position', id: 2, name: 'mock', offset }] }).result;
+  assert.equal(seen({ x: -16, y: 0 }), 'good');
+  assert.equal(seen({ x: 0, y: 16 }), 'poor');
+});
+
 test('another number of lines is poor', () => {
   assert.match(compared(layers({ height: 40 })).reasons.join(), /has 2 lines and the original 1/);
 });

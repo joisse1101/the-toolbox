@@ -1,84 +1,22 @@
 {
-  "pages": [
-    {
-      "id": "mock-page-1",
-      "name": "Mock desktop"
-    },
-    {
-      "id": "mock-page-2",
-      "name": "Mock phone"
-    }
+  "artboards": [
+    { "file": "mock-home-desktop.dc.html", "x": 0, "y": 0, "w": 1440, "h": 900, "title": "mock-home-desktop", "expand": "fill", "page": "mock-page-1", "is_interactive": true },
+    { "file": "mock-live-desktop.dc.html", "x": 1540, "y": 0, "w": 1440, "h": 900, "title": "mock-live-desktop", "expand": "fill", "page": "mock-page-1", "is_interactive": true },
+    { "file": "mock-cards-desktop.dc.html", "x": 3080, "y": 0, "w": 1440, "h": 900, "title": "mock-cards-desktop", "expand": "fill", "page": "mock-page-1", "is_interactive": true },
+    { "file": "MockCard.dc.html", "x": 4620, "y": 0, "w": 1440, "h": 900, "title": "MockCard", "expand": "fill", "page": "mock-page-1", "is_interactive": true },
+    { "file": "mock-table-desktop.dc.html", "x": 0, "y": 1100, "w": 1280, "h": 720, "title": "mock-table-desktop", "expand": "fill", "page": "mock-page-1", "is_interactive": true },
+    { "file": "mock-form-desktop.dc.html", "x": 1540, "y": 1100, "w": 1280, "h": 800, "title": "mock-form-desktop", "expand": "fill", "page": "mock-page-1", "is_interactive": true },
+    { "file": "mock-dialog-desktop.dc.html", "x": 3080, "y": 1100, "w": 1280, "h": 720, "title": "mock-dialog-desktop", "expand": "fill", "page": "mock-page-1", "is_interactive": true },
+    { "file": "mock-text-desktop.dc.html", "x": 4620, "y": 1100, "w": 800, "h": 1000, "title": "mock-text-desktop", "expand": "fill", "page": "mock-page-1", "is_interactive": true },
+    { "file": "mock-settings-mobile.dc.html", "x": 0, "y": 0, "w": 390, "h": 844, "title": "mock-settings-mobile", "expand": "fill", "page": "mock-page-2", "is_interactive": true }
   ],
-  "boards": {
-    "mock-home-desktop.dc.html": {
-      "x": 0,
-      "y": 0,
-      "w": 1440,
-      "h": 900
-    },
-    "mock-live-desktop.dc.html": {
-      "x": 1540,
-      "y": 0,
-      "w": 1440,
-      "h": 900,
-      "page": "mock-page-1"
-    },
-    "mock-cards-desktop.dc.html": {
-      "x": 3080,
-      "y": 0,
-      "w": 1440,
-      "h": 900
-    },
-    "MockCard.dc.html": {
-      "x": 4620,
-      "y": 0,
-      "w": 1440,
-      "h": 900,
-      "page": "mock-page-1"
-    },
-    "mock-table-desktop.dc.html": {
-      "x": 0,
-      "y": 1100,
-      "w": 1280,
-      "h": 720
-    },
-    "mock-form-desktop.dc.html": {
-      "x": 1540,
-      "y": 1100,
-      "w": 1280,
-      "h": 800,
-      "page": "mock-page-1"
-    },
-    "mock-dialog-desktop.dc.html": {
-      "x": 3080,
-      "y": 1100,
-      "w": 1280,
-      "h": 720
-    },
-    "mock-text-desktop.dc.html": {
-      "x": 4620,
-      "y": 1100,
-      "w": 800,
-      "h": 1000,
-      "page": "mock-page-1"
-    },
-    "mock-settings-mobile.dc.html": {
-      "x": 0,
-      "y": 0,
-      "w": 390,
-      "h": 844,
-      "page": "mock-page-2"
-    }
-  },
-  "order": [
-    "mock-home-desktop.dc.html",
-    "mock-live-desktop.dc.html",
-    "mock-cards-desktop.dc.html",
-    "MockCard.dc.html",
-    "mock-table-desktop.dc.html",
-    "mock-form-desktop.dc.html",
-    "mock-dialog-desktop.dc.html",
-    "mock-text-desktop.dc.html",
-    "mock-settings-mobile.dc.html"
+  "annotations": [
+    { "id": "row-1", "x": 0, "y": -140, "w": 240, "maxW": 3430, "text": "Mock desktop screens", "kind": "title1", "page": "mock-page-1" },
+    { "id": "note-1", "x": -320, "y": 0, "w": 240, "text": "Ask Alice about this row.", "page": "mock-page-1" }
+  ],
+  "launch": { "view": "canvas", "page": "mock-page-2" },
+  "pages": [
+    { "id": "mock-page-1", "name": "Mock desktop" },
+    { "id": "mock-page-2", "name": "Mock phone" }
   ]
 }

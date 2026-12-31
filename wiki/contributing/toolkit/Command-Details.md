@@ -452,7 +452,8 @@ The tests in `toolkit/tests/story/canvas-export-*.test.mjs` run the script on ma
 | Module under `convert/` | Job |
 | --- | --- |
 | `convert-export.mjs` | Batches, the state file, the refusal to replace a file, links, the report and exit codes |
-| `export-screens.mjs` | Screens, pages, places and sizes from `canvas.json` |
+| `export-screens.mjs`, `canvas-pages.mjs` | Pages, screens, places, titles and notes from `canvas.json` (`pages`, `artboards`, `annotations`, `launch`), and the page counts of the report |
+| `ds-*.mjs`, `css-values.mjs` | The design system: tokens, previews, components, bound colours, README documents and the completeness counts |
 | `read-screens.mjs` | One browser session; up to 3 screens read side by side, each with its picture |
 | `walk-*.mjs` | The page script: boxes, text lines, form values, markers, pseudo elements, images and drawings |
 | `fit.mjs`, `layout.mjs`, `build.mjs` | Text sizing, automatic layouts and `node.create` parameters |
@@ -482,9 +483,13 @@ A frame without a picture, or a screen that could not be read, is `not checked`.
 | 3 | A screen is poor |
 | 4 | No screen is poor and one is not checked |
 
+### The design system
+
+`--design-system <zip or folder>` is converted before the screens, onto the page `Design system`. Each token becomes a variable (a mode for each theme, references kept) or, for a shadow or a text style, a style. The theme the previews are drawn in is the first mode. Each direct part of a preview's row or stack becomes a variant; a preview without one is taken whole. A colour is bound to a token's variable when the browser shows that the colour changes with the token. The README of the system and of each component becomes a document. The conversion is `poor` when a component or a document is missing or a component is `poor`. A preview that uses React takes it from the canvas export's `_runtime/`.
+
 ### State and speed
 
-The working folder `<file>.figcraft.work` holds the state file, whose key is the zip's hash, the chosen screens and `VERSION` in `convert-export.mjs`. Raise `VERSION` when what the converter builds changes. A batch is 9 screens.
+The working folder `<file>.figcraft.work` holds the state file, whose key is a hash of the zip, the canvas layout with the chosen screens, the design system and `VERSION` in `convert-export.mjs`. Raise `VERSION` when what the converter builds changes. A batch is 9 screens.
 
 Measured on the made-up screens on one Windows computer: reading a screen took about 0.85 s, mostly the wait for it to settle, before screens were read side by side; a whole run took about 2 to 3 s for each screen and more when the computer was busy. Each batch loads and saves the whole file: on a made file of 500 frames of 150 layers one such run took about 6 s. Unchecked: a real canvas of about 500 screens.
 

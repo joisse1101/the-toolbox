@@ -10,9 +10,9 @@ import { placeScreens } from './frames.mjs';
 
 const DRIFT_PX = 1;
 
-const textNodes = (nodes) => nodes.flatMap((n) => [...(n.kind === 'text' ? [n] : []), ...textNodes(n.kids ?? [])]);
+export const textNodes = (nodes) => nodes.flatMap((n) => [...(n.kind === 'text' ? [n] : []), ...textNodes(n.kids ?? [])]);
 
-async function measure(cli, work, nodes) {
+export async function measure(cli, work, nodes) {
   const { keys, commands } = probeScript(nodes);
   const widths = new Map();
   if (keys.length) {
@@ -25,14 +25,14 @@ async function measure(cli, work, nodes) {
 }
 
 // -> the nodes whose automatic layout put an item more than 1 px from where the browser shows it.
-function drifted(build, doc) {
+export function drifted(build, doc) {
   const frame = build.record.id;
   return build.auto
     .filter((record) => record.children.some((child) => !child.node.absolute && offBy(child.node, boxIn(doc, child.id, frame)) > DRIFT_PX))
     .map((record) => record.node);
 }
 
-async function compare(cli, work, scratch, screens) {
+export async function compare(cli, work, scratch, screens) {
   const shown = screens.filter((s) => s.picture);
   if (!shown.length) return;
   const commands = shown.map((s) => ({ command: 'inspect.compare', params: { id: s.build.record.id, path: s.picture } }));

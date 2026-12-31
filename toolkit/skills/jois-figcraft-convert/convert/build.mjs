@@ -104,16 +104,22 @@ function layerOf(node, origin, state) {
 // `placed` is { name, x, y, width, height } on the page. `widthOf(node, text)` is the FigCraft width of a line in the node's style.
 // `fixed` holds the nodes whose automatic layout moved their items.
 export function buildScreen(placed, tree, widthOf, fixed = new Set()) {
-  const state = { widthOf, fixed, auto: [], fixedCount: 0, drawings: [] };
   const root = { kind: 'box', name: placed.name, x: 0, y: 0, w: placed.width, h: placed.height, paint: { fill: tree.fill }, clip: true, kids: tree.nodes };
+  return buildTree(placed, root, widthOf, fixed);
+}
+
+// The same for a tree that has its own outer box, such as a component: `root` is a box node at 0, 0.
+export function buildTree(placed, root, widthOf, fixed = new Set()) {
+  const state = { widthOf, fixed, auto: [], fixedCount: 0, drawings: [] };
   const { params, record } = layerOf(root, root, state);
-  Object.assign(params, { type: 'frame', x: placed.x, y: placed.y, children: params.children ?? [] });
+  Object.assign(params, { type: 'frame', name: placed.name, x: placed.x, y: placed.y, children: params.children ?? [] });
   return { params, record, auto: state.auto, fixedCount: state.fixedCount, drawings: state.drawings };
 }
 
 // Matches the ids of a node.create result, which mirrors the parameters, to the record.
 export function assignIds(record, result) {
   record.id = result.id;
+  if (record.sides) record.sideIds = result.children.slice(0, record.sides).map((child) => child.id);
   let at = record.sides ?? 0;
   for (const child of record.children) if (!child.drawing) assignIds(child, result.children[at++]);
 }

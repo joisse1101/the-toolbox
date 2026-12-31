@@ -70,13 +70,23 @@ function placeProblems(records, doc, frameId) {
   });
 }
 
+// Whether content found at the layer's place plus the offset would still be in the picture, which is as large as the frame. Outside it
+// nothing was found, which FigCraft's comparison reports as a move, mostly on frames as low as a component's.
+function inPicture(doc, id, frameId, offset) {
+  if (!doc.nodes[id]) return true;
+  const box = boxIn(doc, id, frameId);
+  const { width, height } = doc.nodes[frameId];
+  const [x, y] = [box.x + (offset?.x ?? 0), box.y + (offset?.y ?? 0)];
+  return x >= -LIMIT_PX && y >= -LIMIT_PX && x + box.w <= width + LIMIT_PX && y + box.h <= height + LIMIT_PX;
+}
+
 // `picture` is { differences } from inspect.compare, or { reason } when there was no comparison with a picture.
 // `records` are those of the layers of the frame. -> { result: 'good' | 'poor' | 'not checked', reasons, notes }
 export function judge({ records, doc, frameId, picture }) {
   const reasons = [...textProblems(records, doc, frameId), ...placeProblems(records, doc, frameId)];
   const notes = [];
-  for (const { kind, offset, name } of picture.differences ?? []) {
-    const moved = kind === 'position' && Math.max(Math.abs(offset?.x ?? 0), Math.abs(offset?.y ?? 0)) > LIMIT_PX;
+  for (const { kind, offset, name, id } of picture.differences ?? []) {
+    const moved = kind === 'position' && Math.max(Math.abs(offset?.x ?? 0), Math.abs(offset?.y ?? 0)) > LIMIT_PX && inPicture(doc, id, frameId, offset);
     if (moved) reasons.push(`"${name}" looks moved by ${offset.x}, ${offset.y} px`);
     // Text edges are drawn differently by the two, so a difference that is not a move is only reported.
     else if (kind !== 'position') notes.push(`${kind} differs: ${name}`);

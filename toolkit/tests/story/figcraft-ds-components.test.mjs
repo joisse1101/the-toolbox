@@ -1,0 +1,128 @@
+// The made-up design system, with previews that use classes and one drawn by a script, through the installed FigCraft once: its
+// components and variants, the bound colours, the README documents and the completeness of the report. It is skipped without FigCraft
+// or playwright-cli.
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { convertExport, EXIT, reportFile } from '../../skills/jois-figcraft-convert/convert/convert-export.mjs';
+import { variantNames } from '../../skills/jois-figcraft-convert/convert/ds-names.mjs';
+import { summarize, systemLines } from '../../skills/jois-figcraft-convert/convert/ds-report.mjs';
+import { readDocument, runScript } from '../../skills/jois-figcraft-convert/convert/figcraft-run.mjs';
+import { folderFiles } from './helpers/canvas-export-zip.mjs';
+import { tools, workFolder } from './helpers/figcraft.mjs';
+
+const FOLDER = fileURLToPath(new URL('fixtures/figcraft-design-system', import.meta.url));
+const { cli, skip } = tools();
+
+const example = (over) => ({ settings: {}, classes: [], disabled: false, label: '', tag: 'button', ...over });
+
+test('a variant is named after its settings, class or label, with a number for a second one', () => {
+  const names = variantNames([
+    example({ settings: { tone: 'info', title: 'Saved' }, classes: ['x'] }),
+    example({ settings: { tone: 'info', loading: true }, classes: ['x'] }),
+    example({ classes: ['x', 'primary'] }),
+    example({ classes: ['x', 'primary'] }),
+    example({ classes: ['x'], disabled: true }),
+    example({ classes: ['x'], label: 'Keep, a=b' }),
+  ]);
+  assert.deepEqual(names, ['info', 'info loading', 'primary', 'primary 2', 'disabled', 'Keep a b']);
+});
+
+test('a missing component or document makes the conversion poor', () => {
+  const system = { name: 'Mock Kit', components: [{ name: 'MockButton', readme: 'a' }, { name: 'MockTag', readme: null }], others: [] };
+  const plan = { sources: [], unmatched: [], effects: [] };
+  const documents = [{ name: 'MockButton' }];
+  const doc = (...nodes) => ({ nodes: { 1: { children: nodes.map((n, i) => i + 2) }, ...Object.fromEntries(nodes.map((n, i) => [i + 2, n])) } });
+  const [button, tag, rule] = [{ type: 'component', name: 'MockButton' }, { type: 'component', name: 'MockTag' }, { type: 'frame', name: 'MockButton', markdown: 'a' }];
+  const of = (...nodes) => summarize({ system, plan, documents, doc: doc(...nodes), pageId: 1, results: [{ name: 'MockButton', result: 'good' }] });
+  assert.equal(of(button, tag, rule).result, 'good');
+  assert.deepEqual([of(button, rule).result, of(button, rule).components.missing], ['poor', ['MockTag']]);
+  assert.deepEqual([of(button, tag).result, of(button, tag).documents.missing], ['poor', ['MockButton']]);
+  assert.ok(systemLines(of(button, rule)).join('\n').includes('Missing components:\n- MockTag'));
+});
+
+test('the made-up design system comes over whole', { skip, timeout: 240000 }, async (t) => {
+  const { root } = workFolder(t);
+  const out = path.join(root, 'mock.figcraft');
+  const result = await convertExport({ designSystem: FOLDER, out, cli });
+
+  const output = path.join(root, 'read.json');
+  await runScript({ cli, work: root, commands: [{ command: 'page.list', params: {} }], input: out, output });
+  const doc = readDocument(output);
+  const nodes = Object.values(doc.nodes);
+  const page = nodes.find((n) => n.type === 'page' && n.name === 'Design system');
+  const top = page.children.map((id) => doc.nodes[id]);
+  const component = (name) => top.find((n) => n.name === name && (n.type === 'component' || n.type === 'componentSet'));
+  const variants = (name) => component(name).children.map((id) => doc.nodes[id]);
+  const inside = (node) => [node, ...(node.children ?? []).flatMap((id) => inside(doc.nodes[id]))];
+  const variable = (name) => doc.variables.variables.find((v) => v.name === name).id;
+  const report = fs.readFileSync(reportFile(out), 'utf8');
+
+  await t.test('every component is good and the report counts the whole system', () => {
+    assert.deepEqual(result.system.components.results.filter((r) => r.result !== 'good'), [], report);
+    assert.equal(result.code, EXIT.good, report);
+    assert.match(report, /Tokens: 10 in the source, 9 in the file/);
+    assert.match(report, /Components: 3 in the source, 3 in the file \(9 variants\)/);
+    assert.match(report, /Documents: 3 in the source, 3 in the file/);
+    assert.match(report, /mock-warning: its value/);
+    assert.match(report, /Components without written rules:\n- MockPanel/);
+    assert.match(report, /Previews that are no component in the list of the system:\n- MockCover/);
+  });
+
+  await t.test('each example of a class preview is a variant, and a name used twice gets a number', () => {
+    assert.equal(component('MockButton').type, 'componentSet');
+    assert.deepEqual(variants('MockButton').map((v) => v.name), ['primary', 'Cancel', 'danger', 'disabled', 'primary 2'].map((n) => `Variant=${n}`));
+  });
+
+  await t.test('a preview drawn by a script gives the layers the browser shows', () => {
+    assert.deepEqual(variants('MockTag').map((v) => v.name), ['Variant=info', 'Variant=quiet', 'Variant=quiet 2']);
+    assert.deepEqual(variants('MockTag').flatMap((v) => inside(v).filter((n) => n.type === 'text').map((n) => n.characters)), ['Draft', 'Sent', 'Read']);
+  });
+
+  await t.test('a preview that cannot be split is one component, and the report says so', () => {
+    assert.equal(component('MockPanel').type, 'component');
+    assert.match(report, /could not be told apart:\n- MockPanel/);
+  });
+
+  await t.test('a colour that the source takes from a token is bound, and a written-out one is not', () => {
+    const [primary, , danger] = variants('MockButton');
+    assert.equal(primary.bound.fill, variable('accent'));
+    assert.equal(primary.bound.stroke, variable('accent'));
+    assert.equal(danger.bound?.fill, undefined);
+    assert.equal(variants('MockTag')[0].bound.fill, variable('mock-blue'));
+    assert.equal(inside(component('MockPanel')).find((n) => n.name === 'mock-panel').bound.stroke, variable('mock-blue'));
+  });
+
+  await t.test('a rule is read back through FigCraft under its component', async () => {
+    const rule = top.find((n) => n.name === 'MockButton' && n.markdown !== undefined);
+    const file = path.join(root, 'rule.md');
+    await runScript({ cli, work: root, commands: [{ command: 'file.exportMarkdown', params: { id: rule.id, path: file } }], input: out });
+    assert.match(fs.readFileSync(file, 'utf8'), /Use one \*\*primary\*\* button on a screen\./);
+  });
+
+  await t.test('a preview that needs React and finds none is reported, and the theme the previews are drawn in comes first', async () => {
+    const source = path.join(root, 'no-runtime');
+    for (const [name, content] of Object.entries(folderFiles(FOLDER))) {
+      if (name.startsWith('_runtime/')) continue;
+      fs.mkdirSync(path.dirname(path.join(source, name)), { recursive: true });
+      fs.writeFileSync(path.join(source, name), content);
+    }
+    // Like a stylesheet copied from an app whose own colours are those of the second theme.
+    fs.appendFileSync(path.join(source, 'components/bundle.css'), ':root { --mock-blue: #60a5fa; --surface: #111827; --ink: #f9fafb; }\n');
+    const dark = path.join(root, 'without.figcraft');
+    const without = await convertExport({ designSystem: source, out: dark, cli });
+    const read = path.join(root, 'without.json');
+    await runScript({ cli, work: root, commands: [{ command: 'page.list', params: {} }], input: dark, output: read });
+    const file = readDocument(read);
+    assert.deepEqual(file.variables.collections[0].modes.map((m) => m.name), ['Dark', 'Light']);
+    const accent = file.variables.variables.find((v) => v.name === 'accent').id;
+    assert.equal(Object.values(file.nodes).find((n) => n.name === 'Variant=primary').bound.fill, accent);
+    assert.equal(without.code, EXIT.poor);
+    const tag = without.system.components.results.find((r) => r.name === 'MockTag');
+    assert.deepEqual([tag.result, /needs React/.test(tag.reasons[0])], ['not converted', true]);
+    assert.deepEqual(without.system.components.missing, ['MockTag']);
+  });
+});

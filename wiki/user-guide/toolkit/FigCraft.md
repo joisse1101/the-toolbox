@@ -12,7 +12,7 @@ This page says what the toolkit uses FigCraft for and how to connect Claude Code
 
 ## What it is for
 
-A claude.ai canvas holds at most 512 files, and FigCraft states no limit on pages or frames. The toolkit's converter turns a claude.ai canvas into a FigCraft file. No design skill uses FigCraft yet, and the converter does not bring the design system over yet.
+A claude.ai canvas holds at most 512 files, and FigCraft states no limit on pages or frames. The toolkit's converter turns a claude.ai canvas into a FigCraft file. No design skill uses FigCraft yet.
 
 ## What you need
 
@@ -42,7 +42,7 @@ The setup adds the entry with `claude mcp add --scope user`. When a `figcraft` e
 
 ## Convert a canvas
 
-The converter builds one FigCraft file from a canvas export: one page for each canvas page and one frame for each screen, with text, boxes, images and drawings as layers you can edit, and links between screens as prototype links. It uses no model and contacts no outside address.
+The converter builds one FigCraft file from a canvas export: one page for each canvas page, one frame for each screen at its place, the canvas's titles and notes, with text, boxes, images and drawings as layers you can edit, and links between screens as prototype links. It uses no model and contacts no outside address.
 
 You need FigCraft, `playwright-cli` (`npm install -g @playwright/cli`) and the `jois-story-plan` skill installed beside `jois-figcraft-convert`.
 
@@ -54,6 +54,8 @@ You need FigCraft, `playwright-cli` (`npm install -g @playwright/cli`) and the `
    ```
 
 3. Read `mock.report.md` beside the file, then open the file in FigCraft.
+
+To bring the design system too, add `--design-system <its zip or folder>`. It gets a page named `Design system` with its components, rules and, as variables and styles, its tokens. Leave the canvas zip out to convert the design system alone; one whose previews use React needs the canvas zip, which carries React.
 
 | To | Add |
 | --- | --- |

@@ -27,14 +27,25 @@ test('the made-up export becomes one file in which every screen is good', { skip
     assert.match(report, /link without a target in the file: mock-table-desktop to mock-none-desktop\.dc\.html/);
   });
 
-  const { pages, nodes } = await readFigcraft(cli, out);
-  const frame = (name) => pages.flatMap((p) => p.frames).find((f) => f.name === name);
+  const { pages, nodes, opening } = await readFigcraft(cli, out);
+  // By id, because a text on the canvas may have the name of a screen.
+  const frame = (name) => nodes[result.screens.find((s) => s.name === name).frameId];
   const inside = (node) => [node, ...(node.children ?? []).flatMap((id) => inside(nodes[id]))];
   const texts = (name) => inside(frame(name)).filter((n) => n.type === 'text').map((n) => n.characters);
 
   await t.test('one page per canvas page and one frame per screen, with its name and size', () => {
     assert.deepEqual(pages.map((p) => [p.name, p.frames.map((f) => f.name)]), [['Mock desktop', DESKTOP], ['Mock phone', ['mock-settings-mobile']]]);
     assert.deepEqual([frame('mock-settings-mobile').width, frame('mock-settings-mobile').height], [390, 844]);
+  });
+
+  await t.test('the titles and notes lie at their place, and the file opens on the page the canvas opened on', () => {
+    assert.deepEqual(pages[0].notes.map((n) => [n.characters, n.transform?.[4] ?? 0, n.transform?.[5] ?? 0]), [['Mock desktop screens', 0, -140], ['Ask Alice about this row.', -320, 0]]);
+    const title = pages[0].notes[0];
+    assert.ok(title.transform[5] + title.height <= (frame('mock-home-desktop').transform?.[5] ?? 0), 'the title is above its row');
+    assert.equal(opening, pages[1].id);
+    const report = fs.readFileSync(reportFile(out), 'utf8');
+    assert.match(report, /- Mock desktop: 8 screens in the export, 8 in the file; 2 notes in the export, 2 in the file/);
+    assert.match(report, /- Mock phone: 1 screens in the export, 1 in the file; 0 notes in the export, 0 in the file/);
   });
 
   await t.test('the content is layers: the filled-in list, the image, no hidden menu', () => {

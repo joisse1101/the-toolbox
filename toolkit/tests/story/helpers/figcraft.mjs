@@ -35,13 +35,17 @@ export function workFolder(t) {
   return { root, write };
 }
 
-// -> { pages: [{ name, frames: [node] }], nodes } of a .figcraft file.
+// -> { pages: [{ id, name, frames: [node], notes: [node] }], nodes, opening: the id of the page it opens on } of a .figcraft file.
 export async function readFigcraft(cli, file) {
   const output = `${file}.read.json`;
-  await runScript({ cli, work: path.dirname(file), commands: [{ command: 'page.list', params: {} }], input: file, output });
+  const [listed] = await runScript({ cli, work: path.dirname(file), commands: [{ command: 'page.list', params: {} }], input: file, output });
   const { nodes } = readDocument(output);
   const pages = Object.values(nodes)
     .filter((node) => node.type === 'page')
-    .map((page) => ({ name: page.name, frames: (page.children ?? []).map((id) => nodes[id]) }));
-  return { pages, nodes };
+    .map((page) => {
+      const layers = (page.children ?? []).map((id) => nodes[id]);
+      // The titles and notes of the canvas are text layers beside the frames.
+      return { id: page.id, name: page.name, frames: layers.filter((n) => n.type !== 'text'), notes: layers.filter((n) => n.type === 'text') };
+    });
+  return { pages, nodes, opening: listed.find((page) => page.current).id };
 }

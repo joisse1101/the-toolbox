@@ -1,11 +1,14 @@
 // The report beside the converted file: each screen with its result, the counts and what was not carried over.
 
+import { pageLines } from './canvas-pages.mjs';
+import { systemLines } from './ds-report.mjs';
+
 export const RESULTS = ['good', 'poor', 'not checked'];
 
 const list = (items) => [...new Set(items)].sort().join(', ');
 
 // `screens` is [{ name, result, reasons, notes, layers, auto, fixed, dropped, missing }]; `unlinked` the links with no target.
-export function reportText({ screens, unlinked = [], fonts = [], written }) {
+export function reportText({ screens, unlinked = [], fonts = [], written, system, pages }) {
   const count = (key) => screens.reduce((total, screen) => total + (screen[key] ?? 0), 0);
   const lines = ['# Conversion report', ''];
   lines.push(`Screens: ${screens.length} (${RESULTS.map((r) => `${screens.filter((s) => s.result === r).length} ${r}`).join(', ')})`);
@@ -13,6 +16,8 @@ export function reportText({ screens, unlinked = [], fonts = [], written }) {
   lines.push(`Automatic layouts: ${count('auto')}`);
   lines.push(`Fixed layouts: ${count('fixed')}`);
   if (!written) lines.push('No file was written.');
+  if (system) lines.push(...systemLines(system));
+  if (pages) lines.push(...pageLines(pages));
   lines.push('', '## Screens', '');
   for (const { name, result, reasons = [], notes = [] } of screens) {
     lines.push(`- ${name}: ${result}${reasons.length ? ` - ${reasons.join('; ')}` : ''}`);

@@ -63,7 +63,7 @@ function exportPath(src, origin) {
 }
 
 // Puts the bytes of each picture into its node. An SVG file becomes a drawing, so that it stays editable.
-function loadImages(nodes, dir, origin, dropped) {
+export function loadImages(nodes, dir, origin, dropped) {
   const load = (src) => {
     const data = /^data:([^;,]*)(;base64)?,([\s\S]*)$/.exec(src);
     if (data) return { type: data[1], bytes: data[2] ? Buffer.from(data[3], 'base64') : Buffer.from(decodeURIComponent(data[3])) };
