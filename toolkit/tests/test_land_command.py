@@ -1,5 +1,6 @@
 import json
 import re
+import time
 from pathlib import Path
 
 import pytest
@@ -122,6 +123,11 @@ ALLOWED_PUSHES = [
     "git push origin feat/b\nglab mr list -F json",
     "git push origin feat/b",
     "git push -u origin feat/b",
+    "git -C sub push origin feat/b",
+    r"git -C C:\mock\repo push origin feat/b",
+    "git log --grep push -d",
+    "git -C sub log --grep push -d",
+    "git -C .scratch/land/5 add -- push.md",
 ]
 BLOCKED_PUSHES = [
     "git push 2>&1 --force origin feat/b",
@@ -141,7 +147,28 @@ BLOCKED_PUSHES = [
     "git push origin :feat/b",
     "git push origin +abc123:refs/heads/feat/b",
     "git push origin +feat/b",
+    "git -C sub push --force",
+    r"git -C C:\mock\repo push --force",
+    'git -C "my folder" push --force origin feat/b',
+    "git -C 'my folder' push -f origin feat/b",
+    'git -C "my folder" -c a.b=c push origin :feat/b',
+    'git -c user.name="Test User" push --force origin feat/b',
+    "git --git-dir=x push --force",
+    'git --git-dir="my folder/.git" push --force',
+    "git --work-tree x push --delete origin feat/b",
+    "git --no-pager push -d origin feat/b",
+    "git -C sub push origin +feat/b",
+    r'"C:\Program Files\Git\cmd\git.exe" push --force origin feat/b',
+    "& 'git.exe' -C sub push --force",
 ]
+# many options and no push: a pattern that can read one option two ways takes far too long on these
+LONG_COMMANDS = [
+    "git" + " -C" * 5000,
+    "git" + " -C sub" * 5000,
+    "git" + " --git-dir=x" * 5000,
+    "git" + ' -c "a b"' * 5000,
+]
+SECONDS_TO_JUDGE = 5  # far below what a bad pattern takes, far above a busy machine
 
 
 @pytest.mark.parametrize("call", BLOCKED_PUSHES)
@@ -152,6 +179,15 @@ def test_the_hook_blocks_an_unsafe_push(call):
 @pytest.mark.parametrize("call", ALLOWED_PUSHES)
 def test_the_hook_lets_a_safe_push_through(call):
     assert not re.search(_hook_expression(), _hook_input(call), re.IGNORECASE)
+
+
+@pytest.mark.parametrize("call", LONG_COMMANDS, ids=lambda call: call[:20])
+def test_the_hook_judges_a_long_command_quickly(call):
+    start = time.perf_counter()
+    found = re.search(_hook_expression(), _hook_input(call), re.IGNORECASE)
+
+    assert time.perf_counter() - start < SECONDS_TO_JUDGE
+    assert not found
 
 
 @pytest.mark.parametrize("call", BLOCKED_CALLS)

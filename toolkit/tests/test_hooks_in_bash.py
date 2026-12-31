@@ -79,7 +79,11 @@ CALLS = {
     "agents/ui-designer.md Bash": AGENT_CALLS,
     "agents/ui-reviewer.md Bash": AGENT_CALLS,
     "commands/jois-code/triage.md Bash": [blocked("gh pr merge 5"), allowed("gh pr view 5")],
-    "commands/jois-git/land.md Bash": MERGE_CALLS,
+    "commands/jois-git/land.md Bash": [
+        *MERGE_CALLS,
+        blocked('git -C "my folder" push --force'),
+        allowed("git -C sub push origin mock"),
+    ],
     "commands/jois-git/update-pr.md Bash": MERGE_CALLS,
     "commands/jois-git/write-pr.md Bash": MERGE_CALLS,
     "commands/jois-git/write-release.md Bash": [
