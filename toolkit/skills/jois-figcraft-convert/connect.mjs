@@ -38,7 +38,10 @@ function allowedFolder(given) {
   const folder = fs.realpathSync.native(given);
   const ask = 'name the folder that holds your projects';
   if (path.relative(path.parse(folder).root, folder) === '') throw new Error(`${folder} is the root of a drive; ${ask}`);
-  if (path.relative(fs.realpathSync.native(os.homedir()), folder) === '') throw new Error(`${folder} is your home folder; ${ask}`);
+  // From the folder down to the home folder: empty for the home folder itself, a path that climbs nowhere for one that contains it.
+  const toHome = path.relative(folder, fs.realpathSync.native(os.homedir()));
+  if (toHome === '') throw new Error(`${folder} is your home folder; ${ask}`);
+  if (toHome !== '..' && !toHome.startsWith(`..${path.sep}`) && !path.isAbsolute(toHome)) throw new Error(`${folder} contains your home folder; ${ask}`);
   return folder;
 }
 

@@ -112,12 +112,13 @@ test('an entry with other values is shown beside the new one and kept', async (t
   assert.equal(read('mock-calls.txt'), 'get\n');
 });
 
-test('a missing folder, a file, the home folder and a drive root are refused', async (t) => {
+test('a missing folder, a file, the home folder, a folder above it and a drive root are refused', async (t) => {
   const { root, home, cli, connect, read } = setUp(t);
   const refused = [
     [path.join(root, 'mock-none'), /does not exist/],
     [cli, /does not exist/],
     [home, /is your home folder; name the folder that holds your projects/],
+    [root, /contains your home folder; name the folder that holds your projects/],
     [path.parse(root).root, /is the root of a drive/],
   ];
   for (const [folder, why] of refused) {
