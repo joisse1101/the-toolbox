@@ -8,6 +8,7 @@ under pytest's temporary folders and touches no real remote.
 """
 
 import subprocess
+import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -87,13 +88,18 @@ def find_start(
     return start_from_merged_request(work, old_base, fork, old_head, last_head, tree)
 
 
+def commits_above(work: Path, old_base: str, last_head: str) -> list[str]:
+    """The merged request's commits above the old base, oldest first: where its own merge can be."""
+    return git(
+        work, "rev-list", "--topo-order", "--reverse", "--ancestry-path", f"{old_base}..{last_head}"
+    ).splitlines()
+
+
 def start_from_merged_request(
     work: Path, old_base: str, fork: str, old_head: str, last_head: str, conflict: Tree
 ) -> tuple[str | None, tuple[str, ...]]:
     """The merged request's own merge of the default branch, when the checks of the design pass."""
-    candidates = git(
-        work, "rev-list", "--topo-order", "--reverse", "--ancestry-path", f"{old_base}..{last_head}"
-    ).splitlines()
+    candidates = commits_above(work, old_base, last_head)
     commit = next((sha for sha in candidates if is_ancestor(work, fork, sha)), None)
     if commit is None:
         return None, ()
@@ -403,6 +409,30 @@ def test_an_upper_branch_that_edits_the_conflicting_file_stops(merged_each_branc
     assert_stops_without_moving_a_ref(work, push_and_squash_a(work, DEFAULT, "feat/a", "feat/b"))
 
 
+def test_a_merged_request_with_no_merge_commit_to_start_from_stops(two_branches):
+    work = two_branches
+    git(work, "switch", DEFAULT)
+    main_edit = commit_file(work, "shared.txt", A_FROM_MAIN, "fix: main edits the same line")
+    merge_solving_conflict(work, "feat/b", DEFAULT)
+    # a later commit of feat/a, so that land has a commit to look at and finds it lacks the merge
+    git(work, "switch", "feat/a")
+    commit_file(work, "a.txt", "a\n", "fix: review comment")
+    # without its edit, main takes feat/a cleanly, so feat/a never needs to merge it
+    git(work, "switch", DEFAULT)
+    commit_file(work, "shared.txt", BODY, "revert: main takes its edit back")
+    first = push_and_squash_a(work, DEFAULT, "feat/a", "feat/b")
+    old_base = find_old_base(work, "feat/b", [first])
+
+    fork = git(work, "merge-base", "origin/feat/b", DEFAULT_REF)
+    candidates = commits_above(work, old_base, first.last_head)
+
+    assert fork == main_edit and not is_ancestor(work, fork, old_base)
+    assert merge_tree(work, old_base, fork).conflicted == ["shared.txt"]
+    # the reason to stop: the search has a commit to check, and no commit holds the common one
+    assert candidates and not any(is_ancestor(work, fork, sha) for sha in candidates)
+    assert_stops_without_moving_a_ref(work, first)
+
+
 def test_main_merged_into_the_upper_branch_only_stays_unchanged(two_branches):
     work = two_branches
     git(work, "switch", DEFAULT)
@@ -660,7 +690,10 @@ def ignore_scratch(work: Path) -> None:
 def build_standalone(root: Path) -> None:
     """feat/s adds a glossary entry where main adds one too. feat/t only adds its own file."""
     new_repos(root)
-    work = root / "work"
+    add_standalone_requests(root / "work")
+
+
+def add_standalone_requests(work: Path) -> None:
     ignore_scratch(work)
     commit_page(work, "docs: glossary", page())
     git(work, "switch", "-c", "feat/t")
@@ -810,3 +843,168 @@ def test_a_docs_page_solved_two_ways_keeps_the_content_of_both(tmp_path, tmp_pat
     assert content(work, new_head, "b.txt") == "b\n"
     assert own_changes_unchanged(work, b.start, b.old_head, new_head, b.pages)
     assert_no_worktree(work)
+
+
+# The docs check of "Resolve a conflict". The mock project brings its own, which fails on one word.
+
+DOCS_CHECK = "scripts/check_docs.py"
+FORBIDDEN_WORD = "TBD"
+DOCS_CHECK_SOURCE = f"""import sys
+from pathlib import Path
+
+bad = [page.as_posix() for page in Path("wiki").rglob("*.md")
+       if "{FORBIDDEN_WORD}" in page.read_text(encoding="utf-8")]
+for name in bad:
+    print(f"{{name}}: holds {FORBIDDEN_WORD}")
+sys.exit(1 if bad else 0)
+"""
+
+
+class Resolution(NamedTuple):
+    new_head: str
+    is_unchanged: bool
+    has_marker: bool
+    docs_check: subprocess.CompletedProcess
+
+
+def run_docs_check(folder: Path) -> subprocess.CompletedProcess:
+    """The check reads the pages of the current folder, so the folder decides which copy it judges."""
+    return subprocess.run([sys.executable, DOCS_CHECK], cwd=folder, capture_output=True, text=True)
+
+
+def publish_resolved(work: Path, branch: str, files: dict[str, str]) -> Resolution:
+    """Resolves in the temporary worktree and pushes only when every check of the resolution passes."""
+    start, old_head, tree = merge_standalone(work, branch)
+    assert resolvable_as_docs(tree)
+    with conflict_worktree(work, old_head, tree) as (worktree, _):
+        new_head = commit_update(work, branch, old_head, resolved_tree(worktree, files))
+        check = run_docs_check(worktree)
+    result = Resolution(
+        new_head,
+        own_changes_unchanged(work, start, old_head, new_head, tuple(tree.conflicted)),
+        has_leftover_marker(work, new_head, tuple(tree.conflicted)),
+        check,
+    )
+    if result.is_unchanged and not result.has_marker and check.returncode == 0:
+        push(work, branch, new_head).check_returncode()
+    return result
+
+
+def build_checked_standalone(root: Path) -> None:
+    """The standalone requests, in a project whose docs check is on main before the branches start."""
+    new_repos(root)
+    work = root / "work"
+    (work / DOCS_CHECK).parent.mkdir()
+    commit_file(work, DOCS_CHECK, DOCS_CHECK_SOURCE, "chore: docs check")
+    add_standalone_requests(work)
+
+
+@pytest.fixture
+def checked_standalone(tmp_path, tmp_path_factory):
+    source = template(tmp_path_factory, "checked-standalone", build_checked_standalone)
+    return copy_repos(source, tmp_path)["work"]
+
+
+def test_a_failing_docs_check_publishes_nothing_and_leaves_no_worktree(checked_standalone):
+    work = checked_standalone
+    remote = work.parent / "remote.git"
+    before = refs(work), refs(remote), git(work, "status", "--porcelain")
+    # the user's own copy passes, so a check that read it instead of the worktree would publish
+    assert run_docs_check(work).returncode == 0
+
+    result = publish_resolved(work, "feat/s", {PAGE: page("- from main", "- from s", FORBIDDEN_WORD)})
+
+    assert result.is_unchanged and not result.has_marker, "only the docs check may stop this one"
+    assert result.docs_check.returncode == 1
+    assert f"{PAGE}: holds {FORBIDDEN_WORD}" in result.docs_check.stdout
+    assert (refs(work), refs(remote), git(work, "status", "--porcelain")) == before
+    assert_no_worktree(work)
+
+
+def test_a_passing_docs_check_reads_the_resolved_page_and_is_pushed(checked_standalone):
+    work = checked_standalone
+    # an unfinished edit of the user: a check that read this copy would fail
+    write_file(work, PAGE, page(FORBIDDEN_WORD))
+    assert run_docs_check(work).returncode == 1
+
+    result = publish_resolved(work, "feat/s", {PAGE: BOTH})
+
+    assert result.docs_check.returncode == 0, result.docs_check.stdout + result.docs_check.stderr
+    assert git(work.parent / "remote.git", "rev-parse", "feat/s") == result.new_head
+    assert (work / PAGE).read_text(encoding="utf-8") == page(FORBIDDEN_WORD)
+    assert_no_worktree(work)
+
+
+# Renames. The default branch renames a code file and a docs page that requests above feat/a edit.
+
+GUIDE = BODY.replace("line", "guide")
+
+
+def build_renames(root: Path) -> None:
+    """feat/a is squash-merged, then main renames app.py and the guide, editing one line of the guide."""
+    new_repos(root)
+    work = root / "work"
+    ignore_scratch(work)
+    commit_file(work, "app.py", BODY, "chore: app")
+    commit_file(work, "util.py", BODY.replace("line", "util"), "chore: util")
+    commit_page(work, "docs: guide", GUIDE, "wiki/guide.md")
+    git(work, "switch", "-c", "feat/a")
+    commit_file(work, "a.txt", "a\n", "feat: a")
+    git(work, "switch", "-c", "feat/code", "feat/a")
+    commit_file(work, "app.py", lines("2 from code"), "feat: code")
+    git(work, "switch", "-c", "feat/page", "feat/a")
+    commit_page(work, "docs: page", GUIDE.replace("guide 2\n", "guide 2 from page\n"), "wiki/guide.md")
+    git(work, "switch", "-c", "feat/moves", "feat/a")
+    git(work, "mv", "util.py", "helpers.py")
+    git(work, "commit", "-m", "refactor: move util")
+    git(work, "push", "origin", DEFAULT, "feat/a", "feat/code", "feat/page", "feat/moves")
+    squash_merge(work, "feat/a", "feat: a (#1)")
+    git(work, "mv", "app.py", "core.py")
+    git(work, "mv", "wiki/guide.md", "wiki/manual.md")
+    commit_page(work, "refactor: rename", GUIDE.replace("guide 2\n", "guide 2 from main\n"), "wiki/manual.md")
+    git(work, "push", "origin", DEFAULT)
+
+
+@pytest.fixture
+def renames(tmp_path, tmp_path_factory) -> tuple[Path, Landing]:
+    work = copy_repos(template(tmp_path_factory, "renames", build_renames), tmp_path)["work"]
+    # the squash of feat/a lies one commit below the rename
+    landing = git(work, "rev-parse", "origin/feat/a"), git(work, "rev-parse", f"{DEFAULT_REF}~1")
+    return work, Landing(*landing)
+
+
+def test_a_rename_on_main_of_an_edited_code_file_counts_as_changed(renames):
+    work, first = renames
+
+    update = update_above(work, "feat/code", [first])
+
+    # git merges cleanly under the new name, and the check without rename detection still sees it
+    assert content(work, update.new_head, "core.py") == lines("2 from code")
+    assert not is_unchanged(work, update)
+
+
+def test_a_rename_on_main_of_a_page_both_sides_edited_is_not_published_without_the_word(renames):
+    work, first = renames
+
+    update = update_above(work, "feat/page", [first])
+    tree = merge_tree(work, f"--merge-base={update.start}", update.old_head, DEFAULT_REF)
+
+    assert update.new_head is None
+    # git names only the new path and calls it a content conflict, so it can pass for a docs conflict
+    assert tree.conflicted == ["wiki/manual.md"] and tree.kinds == {"content"}
+    both = GUIDE.replace("guide 2\n", "guide 2 from main\nguide 2 from page\n")
+    with conflict_worktree(work, update.old_head, tree) as (worktree, _):
+        new_tree = resolved_tree(worktree, {"wiki/manual.md": both})
+    new_head = commit_update(work, "feat/page", update.old_head, new_tree)
+    # the old path is still in the diff before the merge, so leaving out the new one cannot hide it
+    assert not own_changes_unchanged(work, update.start, update.old_head, new_head, ("wiki/manual.md",))
+    assert_no_worktree(work)
+
+
+def test_a_rename_in_the_request_of_an_untouched_file_stays_unchanged(renames):
+    work, first = renames
+
+    update = update_above(work, "feat/moves", [first])
+
+    assert is_unchanged(work, update)
+    assert content(work, update.new_head, "helpers.py") == BODY.replace("line", "util")
