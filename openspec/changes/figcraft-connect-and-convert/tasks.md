@@ -28,8 +28,11 @@
 
 ## 4. Try this repo's own designs
 
-- [ ] 4.1 Convert this repo's design system and canvas from the paths in `.scratch/figcraft-trial/README.md` into `.scratch/figcraft-trial/`. Block when the zip is missing. Verify: the file opens with `figcraft-cli info` and holds every screen of the export.
-- [ ] 4.2 Fix the converter, with a made-up screen and a test for each kind of problem, until no screen and no design system component is `poor` or `not checked`, and each linked screen shows its own theme. Verify: the report shows it, and a dark screen and its components are compared by eye with the original; when it does not, stop as blocked and give the counts and reasons. Do not start group 5.
+- [x] 4.1 Convert this repo's design system and canvas from the paths in `.scratch/figcraft-trial/README.md` into `.scratch/figcraft-trial/`. Block when the zip is missing. Verify: the file opens with `figcraft-cli info` and holds every screen of the export.
+- [x] 4.2 Fix the converter, with a made-up screen and a test for each kind of problem, until no screen and no design system component is `poor` or `not checked`, and each linked screen shows its own theme. Verify: the report shows it, and a dark screen and its components are compared by eye with the original; when it does not, stop as blocked and give the counts and reasons. Do not start group 5.
+- [ ] 4.3 Link the uses that stay plain because "its layers differ" (every Table and StoryList, most Suggestions): find the first layer that has no match, fix the cause, and test it with made-up components. Verify: on this repo's canvas most uses of these three are instances, and a changed main Table shows on a screen.
+- [ ] 4.4 Keep the design system page tidy: add a variant to a component only when an instance uses it, and lay the added variants out without overlap, each beside its component. Verify: a test finds no unused added variant and no two overlapping variants, and the picture of the page of this repo's design system is looked at.
+- [ ] 4.5 Make the converter faster without changing a result: profile one linked batch and the design system step, and remove the largest waste. Verify: the seconds per linked screen before and after are measured on an otherwise idle computer, with 8 seconds as the aim, and the reports of both runs are equal.
 
 ## 5. Try the large real canvas
 
