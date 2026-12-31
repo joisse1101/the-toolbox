@@ -1,0 +1,38 @@
+# Tasks
+
+## 1. Find and connect FigCraft
+
+- [x] 1.1 Create `toolkit/skills/jois-figcraft-convert/` with a module that finds `figcraft-cli` (environment variable, PATH, usual install folder) and reads its version. Verify: a new test in `toolkit/tests/story/` covers each place, none found, and another version, with stand-in programs.
+- [x] 1.2 Add `connect.mjs` with `--folder`, `--write` and `--check` as design D8 says. Verify: tests with a stand-in `claude` cover the preview, an existing entry, a refused folder and the check; `connect.mjs --folder <this repo> --check` lists the needed tools on the installed FigCraft.
+- [x] 1.3 Docs task: added wiki/user-guide/toolkit/FigCraft.md (what FigCraft is for, how to connect it, what the folder limit means), modified wiki/_Sidebar.md, modified wiki/Home.md, modified wiki/user-guide/toolkit/Toolkit-Guide.md. Verify: `python scripts/check_docs.py` passes.
+
+## 2. Convert made-up screens
+
+- [ ] 2.1 Write the page script that returns the drawn tree of a screen (boxes, styles, text lines, images, inline SVG, links), reusing the server and browser call of `canvas-export`. Verify: a browser test on the made-up export in `toolkit/tests/story/fixtures/canvas-export/` finds the filled-in list, the component and the image.
+- [ ] 2.2 Write the module that turns a drawn tree into FigCraft commands, with automatic layouts as design D4 says. Verify: unit tests cover text, box, border, corners, shadow, image, drawing, row and column.
+- [ ] 2.3 Add `convert.mjs`: pages, frames, chosen screens, batches, resuming, the refusal to replace a file, and the exit codes. Verify: tests run it on the made-up export with the installed FigCraft, and skip with a message when it is not installed; the file holds the expected pages and frames.
+- [ ] 2.4 Add the links between screens. Verify: a test reads the link of the made-up home screen back from the file.
+- [ ] 2.5 Add the comparison and the report as design D5 says. Verify: tests cover a good screen, a missing word, an element moved by 3 px, and no browser tool.
+- [ ] 2.6 Add made-up screens for a table, a form, a dialog over a page, wrapped text and a phone-sized screen, and fix the converter until each is `good`. Verify: the report of the whole made-up export lists every screen as `good`; when one stays `poor`, stop as blocked.
+- [ ] 2.7 Docs task: modified wiki/contributing/toolkit/Command-Details.md (how the converter works, the bar and the exit codes), modified wiki/user-guide/toolkit/FigCraft.md (how to convert a canvas). Verify: `python scripts/check_docs.py` passes.
+
+## 3. Convert a design system
+
+- [ ] 3.1 Convert `tokens.json` into variables and each `components/<name>/preview.html` into a component on the page `Design system`. Verify: tests on a made-up design system cover colour, size and font tokens, a token with no match and a component; the file lists them by name.
+- [ ] 3.2 Write the skill's `SKILL.md`: when to use it, asking for the export zip, reading a design system's files, running the converter and explaining the report. Verify: `python toolkit/check_toolkit.py` accepts the skill.
+
+## 4. Try this repo's own designs
+
+- [ ] 4.1 Convert this repo's design system and canvas from the paths in `.scratch/figcraft-trial/README.md` into `.scratch/figcraft-trial/`. Block when the zip is missing. Verify: the file opens with `figcraft-cli info` and holds every screen of the export.
+- [ ] 4.2 Fix the converter, with a made-up screen and a test for each kind of problem, until no screen is `poor` or `not checked`. Verify: the report shows it; when it does not, stop as blocked and give the counts and reasons. Do not start group 5.
+
+## 5. Try the large real canvas
+
+- [ ] 5.1 Convert the large real canvas and its design system the same way, to `.scratch/figcraft-trial/` only. Block when the zip is missing. Verify: `figcraft-cli info` shows every screen and page of the export, and the time and file size are noted.
+- [ ] 5.2 Fix the converter as in 4.2, with made-up content only in tests, until the report meets the bar. Verify: no screen is `poor` or `not checked`; otherwise stop as blocked, because the next changes must not start.
+- [ ] 5.3 Docs task: modified wiki/user-guide/toolkit/FigCraft.md (known limits found in the trial, in counts and kinds, with no name or content of the large canvas). Verify: `python scripts/check_docs.py` passes.
+
+## 6. Connect and test the whole change
+
+- [ ] 6.1 Run `connect.mjs --folder <the folder that holds this repo and its sibling projects>` as a preview, then with `--write`, which the user approved. Verify: `claude mcp get figcraft` shows the entry and `--check` passes. No machine path enters a tracked file.
+- [ ] 6.2 Run the project's tests and fix what fails. Verify: `cd toolkit; python check_toolkit.py; python -m pytest`, `node --test` over `toolkit/tests/story/*.test.mjs`, and in `viewer/` `npm test`, `npm run lint` and `npm run typecheck` pass.

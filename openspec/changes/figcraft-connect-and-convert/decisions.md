@@ -1,0 +1,5 @@
+- take-it-away: What happens when the conversion is poor? | stop before the skills, carry on | stop before the skills | the user chose it: lost text or an element more than 2 px out of place stops the run
+- take-it-away: Where is the MCP connection set up? | in each project, once for all projects | once for all projects | the user chose it, knowing it writes to their home folder and needs a wider folder
+- take-it-away: What is the converter tried on? | made-up screens only, real canvases too | made-up screens, then this repo's canvas, then a large real canvas | the user asked for the real ones in this order; their output stays git-ignored
+- take-it-away: How is the real canvas named in tracked files? | its name, a neutral name | the large real canvas | the repo may become public; the name and paths are in the git-ignored .scratch/figcraft-trial/README.md
+- take-it-away: How are layers made in FigCraft? | one MCP call per layer by a model, a command script run by figcraft-cli | a command script | it needs no model, gives the same result each time, and a small trial of it worked on 0.21.0
