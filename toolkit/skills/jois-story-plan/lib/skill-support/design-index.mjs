@@ -1,8 +1,9 @@
 // GENERATED. Do not edit this copy.
 // The story index of a design (viewer/shared/guidelines/design-conventions.md): builds it from the rows of `design-index.csv`
 // (see ../design/design-index-csv.ts), compares it with the backlog's stories by story ID and exact criterion text, and checks
-// that every criterion has an artboard. Pure: no file is read or written, so jois-story-design and jois-story-plan each run it
-// from their own script. The comparison uses the categories of read-diagrams.mjs (changed, missing, new); a story with an open
+// that every criterion has an artboard, except a `no-screen` one, which has nothing to draw. Pure: no file is read or written,
+// so jois-story-design and jois-story-plan each run it from their own script.
+// The comparison uses the categories of read-diagrams.mjs (changed, missing, new); a story with an open
 // clarification is left out of a design on purpose, so it is never reported as new. A story marked `noDesign` is left out too:
 // its rows are ignored, so it is never new, changed or a coverage gap.
 
@@ -290,8 +291,8 @@ export function compareIndex(index             , backlogStories                 
  
 
 // What the index itself can prove. Whether each flow clicks through needs the artboards' links, which only a read of the
-// canvas shows, so it is not checked here. With `backlogStories`, a story the backlog marks `noDesign` is skipped, so its rows
-// never count as gaps.
+// canvas shows, so it is not checked here. A `no-screen` criterion is never a gap. With `backlogStories`, a story the backlog
+// marks `noDesign` is skipped, so its rows never count as gaps.
 export function checkCoverage(index             , backlogStories                   = [])                {
   const noArtboard                    = [];
   const noErrorArtboard                    = [];
@@ -299,6 +300,7 @@ export function checkCoverage(index             , backlogStories                
   for (const story of index.stories) {
     if (marked.has(story.storyId)) continue;
     for (const criterion of story.criteria) {
+      if (criterion.kind === 'no-screen') continue;
       const problem = { storyId: story.storyId, story: story.title, criterion: criterion.text };
       if (criterion.artboards.length === 0) noArtboard.push(problem);
       if (criterion.kind === 'failure' && !criterion.artboards.some((stem) => stem.includes(ERROR_STATE))) noErrorArtboard.push(problem);

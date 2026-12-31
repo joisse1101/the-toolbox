@@ -7,14 +7,14 @@
 import { parseCsv, toCsv } from '../backlog/csv.mjs';
 
                                             
-                                               
+                                                              // no-screen: nothing to draw, so no artboard
 
 export const DESIGN_INDEX_COLUMNS = ['Story ID', 'Story', 'Criterion', 'Kind', 'Artboards', 'Viewports', 'Canvas']         ;
 
                                                     
 
 const VIEWPORTS                      = ['desktop', 'mobile'];
-const KINDS                           = ['main', 'failure'];
+const KINDS                           = ['main', 'failure', 'no-screen'];
 const LIST_SEPARATOR = ';';
 
                                  
@@ -88,7 +88,8 @@ function readViewports(cell        , line        )             {
 
 // Reads the text of a design-index.csv. An empty file holds no rows. Throws an IndexError that names the row and the column at
 // fault: a missing or repeated column, an empty Story ID, Criterion or Canvas, a Kind or Viewports value that is not allowed,
-// a row with more cells than the header, or a second row for the same story and criterion. A row of empty cells is skipped.
+// a no-screen row that names an artboard, a row with more cells than the header, or a second row for the same story and
+// criterion. A row of empty cells is skipped.
 export function parseDesignIndexCsv(text        )                   {
   const table = parseCsv(text);
   if (table.length === 0) return [];
@@ -103,7 +104,9 @@ export function parseDesignIndexCsv(text        )                   {
     const storyId = requiredText(cellAt(cells, 'Story ID'), line, 'Story ID');
     const criterion = requiredText(cellAt(cells, 'Criterion'), line, 'Criterion');
     const kind = KINDS.find((k) => k === cellAt(cells, 'Kind').trim());
-    if (!kind) throw new IndexError('column "Kind" must be "main" or "failure"', { line, field: 'Kind' });
+    if (!kind) throw new IndexError('column "Kind" must be "main", "failure" or "no-screen"', { line, field: 'Kind' });
+    const artboards = splitList(cellAt(cells, 'Artboards'));
+    if (kind === 'no-screen' && artboards.length > 0) throw new IndexError('column "Artboards" must be empty for a "no-screen" row', { line, field: 'Artboards' });
     const key = `${storyId}\n${criterion}`;
     if (seen.has(key)) throw new IndexError(`column "Criterion" repeats a criterion of ${storyId}`, { line, field: 'Criterion' });
     seen.add(key);
@@ -112,7 +115,7 @@ export function parseDesignIndexCsv(text        )                   {
       story: cellAt(cells, 'Story').trim(),
       criterion,
       kind,
-      artboards: splitList(cellAt(cells, 'Artboards')),
+      artboards,
       viewports: readViewports(cellAt(cells, 'Viewports'), line),
       canvas: requiredText(cellAt(cells, 'Canvas'), line, 'Canvas'),
       extra: Object.fromEntries(extra.map(({ name, at }) => [name, cells[at] ?? ''])),

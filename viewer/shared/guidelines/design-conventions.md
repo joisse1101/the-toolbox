@@ -14,6 +14,7 @@ The header is `Story ID,Story,Criterion,Kind,Artboards,Viewports,Canvas`.
 Story ID,Story,Criterion,Kind,Artboards,Viewports,Canvas
 H1-HT-0001,See my current streak,Given ... when ... then the card shows the current streak,main,streaks-card-default-desktop;streaks-card-default-mobile,desktop;mobile,habits-pages
 H1-HT-0001,See my current streak,Given ... when ... then it says the name is taken,failure,streaks-card-error-desktop;streaks-card-error-mobile;streaks-name-taken-interaction,desktop;mobile,habits-pages
+H1-HT-0001,See my current streak,Given ... when ... then an audit record is saved,no-screen,,desktop;mobile,habits-pages
 ```
 
 ### Columns
@@ -23,8 +24,8 @@ H1-HT-0001,See my current streak,Given ... when ... then it says the name is tak
 | `Story ID` | The story's ID in the backlog. With `Criterion` it is the row's key. The portal rewrites this column when a story is renumbered or deleted, and moves the rows with a story that migrates to another backlog. |
 | `Story` | The story's Title, for a person reading the file. It is not a key, and a Title that no longer matches the backlog is reported as a change. |
 | `Criterion` | The criterion's text verbatim, as written after its `AC<n>:` label. A row is found by this exact text. |
-| `Kind` | `main` or `failure` (below). |
-| `Artboards` | The file stems of the artboards that show the criterion, one per screen state and viewport, and the interaction artboard when the criterion spans several states (section 2), joined by `;`. It may be empty (a design problem, below). |
+| `Kind` | `main`, `failure` or `no-screen` (below). |
+| `Artboards` | The file stems of the artboards that show the criterion, one per screen state and viewport, and the interaction artboard when the criterion spans several states (section 2), joined by `;`. It is empty on a `no-screen` row, which must name none. On a `main` or `failure` row an empty cell is a design problem (below). |
 | `Viewports` | `desktop`, `mobile` or `desktop;mobile`: the sizes drawn for this row. A page stem in `Artboards` ends in one of these; an interaction stem ends in `-interaction` instead. A design for one size only is recorded as that value on every row of the design. |
 | `Canvas` | The canvas **name** (section 3), repeated on every row, never a link. A row that migrates with its story keeps the name of the canvas that holds its artboards, and the name still resolves because names are unique in the data folder. A row from before canvas names may hold a full link ("old links", section 3). |
 
@@ -38,7 +39,9 @@ A row does not store the scope. `designs.json` holds `{ scope, canvas }` for eac
 
 ### The `Kind` values
 
-`main` marks a criterion that describes what happens on the way to the goal. `failure` marks a criterion that describes what happens when something goes wrong, such as a name already taken or a rejected input. A failure criterion must point to at least one **error-state artboard**, one whose name holds `error` as its state (section 2), so the user sees the message. A criterion of either kind with an empty `Artboards` cell is a design problem.
+`main` marks a criterion that describes what happens on the way to the goal. `failure` marks a criterion that describes what happens when something goes wrong, such as a name already taken or a rejected input. A failure criterion must point to at least one **error-state artboard**, one whose name holds `error` as its state (section 2), so the user sees the message. A `main` or `failure` criterion with an empty `Artboards` cell is a design problem.
+
+`no-screen` marks a criterion that has nothing to draw, because the user cannot see its outcome on a screen, such as an audit record being saved. It names no artboard, and a row that names one is refused. It is never a design problem, whether the criterion is about success or failure. A missing or hard to draw screen is not a reason for the mark. A story with nothing to draw at all gets no `no-screen` rows: it uses the `No design` mark of the backlog instead (Keys and scope, above).
 
 ### `Main`, the cover page
 
