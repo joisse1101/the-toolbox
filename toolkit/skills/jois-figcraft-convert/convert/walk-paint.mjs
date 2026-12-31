@@ -3,6 +3,8 @@
 
 /* global document, getComputedStyle */
 
+/* global notchOf */
+
 // -> '#rrggbbaa', or null for a colour that shows nothing.
 export function colorOf(value) {
   if (!value || value === 'none' || value === 'transparent') return null;
@@ -88,9 +90,16 @@ export function paintOf(element, box, dropped) {
   const sides = ['Top', 'Right', 'Bottom', 'Left'];
   const colors = sides.map((side) => (['none', 'hidden'].includes(style[`border${side}Style`]) ? null : colorOf(style[`border${side}Color`])));
   const widths = sides.map((side, i) => (colors[i] ? parseFloat(style[`border${side}Width`]) : 0));
-  if (widths.some(Boolean)) paint.border = { widths, colors };
-  else if (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0 && colorOf(style.outlineColor)) {
-    paint.outline = { width: parseFloat(style.outlineWidth), color: colorOf(style.outlineColor) };
+  if (widths.some(Boolean)) {
+    paint.border = { widths, colors, styles: sides.map((side) => (['dashed', 'dotted'].includes(style[`border${side}Style`]) ? style[`border${side}Style`] : 'solid')) };
+    if (style.borderCollapse === 'collapse' && style.display.startsWith('table')) paint.border.collapsed = true;
+    const notch = notchOf(element, style, box);
+    if (notch) paint.border.notch = notch;
+  }
+  const outline = parseFloat(style.outlineWidth);
+  if (style.outlineStyle !== 'none' && outline > 0 && colorOf(style.outlineColor)) {
+    const kind = ['dashed', 'dotted'].includes(style.outlineStyle) ? style.outlineStyle : 'solid';
+    paint.outline = { width: outline, color: colorOf(style.outlineColor), style: kind, offset: parseFloat(style.outlineOffset) || 0 };
   }
   const shadows = shadowsOf(style.boxShadow);
   if (shadows.length) paint.shadows = shadows;

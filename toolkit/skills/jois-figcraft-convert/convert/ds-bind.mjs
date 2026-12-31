@@ -2,6 +2,8 @@
 // takes it from a token and it is still that token's own in the screen's theme; everything else stays a plain value and is counted.
 // Nothing here runs FigCraft.
 
+import { isStroke } from './borders.mjs';
+
 const SAME_PX = 0.5;
 const SIDES = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft'];
 
@@ -110,12 +112,13 @@ export function bindTree(nodes, mode, table, counts) {
         colour('fill', token.fill, paint.fill);
         const border = paint.border;
         const used = border?.colors.filter((c, i) => border.widths[i]);
-        if (used && new Set(used).size === 1) colour('stroke', token.stroke, used[0]);
-        else if (used && token.sides) {
-          bind.sides = used.map((c, i) => (colourIs(token.sides[i], c) ? token.sides[i] : null));
+        if (used?.length && isStroke(border)) colour('stroke', token.stroke, used[0]);
+        // A border drawn as boxes of its own takes its tokens on those boxes: a stroke bound on the box itself would add a border.
+        else if (used && (token.sides || token.stroke)) {
+          bind.sides = used.map((c, i) => [token.sides?.[i] ?? token.stroke].find((name) => colourIs(name, c)) ?? null);
           used.forEach((c, i) => count(counts, c, bind.sides[i], table.colours, mode));
         }
-        if (paint.outline) colour('stroke', token.stroke, paint.outline.color);
+        if (paint.outline) colour('outline', token.stroke, paint.outline.color);
         if (paint.radius && new Set(paint.radius).size === 1) number('cornerRadius', token.cornerRadius, paint.radius[0]);
         const effect = table.effects[token.effect];
         if (effect && paint.shadows && sameShadows(paint.shadows, effect, mode)) {
@@ -155,7 +158,7 @@ export function bindCommands(record, mode, table, doc, counts) {
   const visit = (at) => {
     // An instance takes its bindings from its main component.
     if (at.instance) return;
-    const { id, node, sideIds, drawing } = at;
+    const { id, node, sideIds, sideOf, drawing } = at;
     for (const [field, name] of Object.entries(node.bind ?? {})) {
       if (field === 'fill' || field === 'stroke') bindTo(id, field, table.colours[name].id);
       else if (['cornerRadius', 'fontSize', 'width', 'height'].includes(field)) bindTo(id, field, table.numbers[name].id);
@@ -167,7 +170,11 @@ export function bindCommands(record, mode, table, doc, counts) {
       if (counts) counts.bound += 1;
     }
     // Sides of different colours are thin boxes of their own.
-    if (node.bind?.sides && sideIds) sideIds.forEach((side, i) => node.bind.sides[i] && bindTo(side, 'fill', table.colours[node.bind.sides[i]].id));
+    if (node.bind?.outline && sideIds) sideIds.forEach((side, i) => sideOf[i].of === 'outline' && bindTo(side, 'stroke', table.colours[node.bind.outline].id));
+    if (node.bind?.sides && sideIds) sideIds.forEach((side, i) => {
+      const name = node.bind.sides[sideOf[i].of];
+      if (name) bindTo(side, sideOf[i].field, table.colours[name].id);
+    });
     if (drawing && node.bind?.drawing) {
       for (const layer of layersIn(doc, id)) {
         for (const [field, paints] of [['fill', doc.nodes[layer].fills], ['stroke', doc.nodes[layer].strokes]]) {

@@ -8,7 +8,7 @@ import { runScript } from './figcraft-run.mjs';
 import { placeScreens } from './frames.mjs';
 import { rootOf, textOf } from './look.mjs';
 
-const ROUNDS = 3;
+const ROUNDS = 4;
 const SAME_SIZE = 0.25;
 // A swapped instance has other layers, so what is inside it is set in a further pass, one for each depth of nesting.
 const SYNCS = 4;
@@ -18,12 +18,13 @@ const DEPTH = 64;
 export function documentOf(trees) {
   const nodes = {};
   const add = (layer, parent) => {
-    const { id, type, width, height, x, y, characters, fills, strokes, mainComponent, name } = layer;
-    nodes[id] = { id, parent, type: type.toLowerCase(), name, width, height, transform: [1, 0, 0, 1, x, y], characters, fills, strokes, mainComponent, children: (layer.children ?? []).map((child) => child.id) };
+    const { id, type, width, height, x, y, characters, fills, strokes, mainComponent, name, visible, strokeWeight, strokeAlign, strokeSides, dashes, textDecoration } = layer;
+    nodes[id] = { id, parent, type: type.toLowerCase(), name, width, height, transform: [1, 0, 0, 1, x, y], characters, fills, strokes, mainComponent, visible, strokeWeight, strokeAlign, strokeSides, dashes, textDecoration, children: (layer.children ?? []).map((child) => child.id) };
     (layer.children ?? []).forEach((child) => add(child, id));
   };
   trees.forEach((tree) => add(tree));
-  return { nodes };
+  // `drawn`: these layers hold their strokes and text styles, so the small drawn details can be read from them.
+  return { nodes, drawn: true };
 }
 
 export async function readLayers({ cli, work, file, ids }) {
@@ -72,7 +73,9 @@ function fault(record, doc, frameId) {
   if (all.some(({ id }) => !doc.nodes[id])) return 'its layers differ from those of the component';
   const { x, y } = record.node;
   const inside = all.slice(1).map(({ node, id }) => ({ id, node: { ...node, x: node.x - x, y: node.y - y, lines: node.lines?.map((line) => ({ ...line })) } }));
-  const { reasons } = judge({ records: inside, doc, frameId: record.id, picture: { differences: [] } });
+  // The instance's own border counts among the lines it draws.
+  const own = { id: record.id, node: { ...record.node, x: 0, y: 0, lines: record.node.lines?.map((line) => ({ ...line })) } };
+  const { reasons } = judge({ records: [own, ...inside], doc, frameId: record.id, picture: { differences: [] } });
   if (offBy(record.node, boxIn(doc, record.id, frameId)) > LIMIT_PX) reasons.push('out of place');
   if (!reasons.length) return null;
   if (reasons.some((r) => /^missing|does not show/.test(r))) return 'a text would be lost or changed';

@@ -2,6 +2,10 @@
 // FigCraft. The layer then gets a width at which FigCraft breaks the lines where the browser does, or, when no width does that, the
 // browser's line breaks.
 
+// How far off a width may be before the spacing of the letters makes it up, and how much of the line it may make up.
+const NEAR_PX = 1;
+const NEAR_SHARE = 0.06;
+
 const nextWord = (line) => /^\s*\S+/.exec(line)?.[0].trimStart() ?? '';
 
 export function textProps(style, align) {
@@ -47,6 +51,8 @@ const leftOf = (node, width, anchorWidth) => {
 // -> { x, width, text, autoResize } of the layer, `widthOf(text)` giving the FigCraft width of a line in the node's style.
 export function fitText(node, widthOf) {
   const lines = node.lines.map((line) => line.text);
+  // A symbol keeps the box the browser gave it, whatever the width of its glyph in FigCraft.
+  if (node.symbol) return { x: node.x, width: node.w, text: lines[0], autoResize: 'none' };
   const widest = Math.max(...lines.map(widthOf));
   if (lines.length > 1) {
     const atLeast = Math.ceil(widest);
@@ -58,5 +64,11 @@ export function fitText(node, widthOf) {
       return { x: leftOf(node, width, node.w), width, text: lines.join(' '), autoResize: 'height' };
     }
   }
-  return { x: leftOf(node, widest, node.w), width: widest, text: lines.join('\n'), autoResize: 'widthAndHeight' };
+  const fitted = { x: leftOf(node, widest, node.w), width: widest, text: lines.join('\n'), autoResize: 'widthAndHeight' };
+  // A long line that FigCraft draws a little wider or narrower than the browser gets the spacing that gives it the browser's width.
+  const spare = lines.length === 1 ? node.w - widest : 0;
+  if (Math.abs(spare) > NEAR_PX && Math.abs(spare) <= node.w * NEAR_SHARE && lines[0].length > 1) {
+    return { ...fitted, x: node.x, width: node.w, letterSpacing: node.style.letterSpacing + spare / lines[0].length };
+  }
+  return fitted;
 }

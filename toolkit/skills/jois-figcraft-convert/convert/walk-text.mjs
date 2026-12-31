@@ -4,6 +4,11 @@
 
 /* global colorOf */
 
+// Characters that a text font often lacks, so that the browser draws them with another one.
+export const SYMBOL_SOURCE = /[\u2190-\u2bff\u{1f000}-\u{1faff}]/u;
+
+/* global SYMBOL */
+
 // Whether a family name draws with its own face in this browser.
 export function hasFont(name) {
   const context = document.createElement('canvas').getContext('2d');
@@ -74,7 +79,8 @@ export function wordsOf(node, pre, letters) {
       continue;
     }
     const rects = measure(match.index, match.index + word.length);
-    if (rects.length === 1 && !letters) words.push({ text: word, space, rect: rects[0] });
+    // A symbol is measured by itself, because it becomes a layer of its own.
+    if (rects.length === 1 && !letters && !SYMBOL.test(word)) words.push({ text: word, space, rect: rects[0] });
     else {
       let at = match.index;
       for (const letter of word) {
@@ -95,15 +101,20 @@ export function linesOf(node, clip, ellipsis) {
   const lines = [];
   for (const word of wordsOf(node, pre, Boolean(ellipsis))) {
     const { rect } = word;
+    // Below the last line of a block that shows only so many lines.
+    if (ellipsis?.bottom && rect.top + rect.height / 2 > ellipsis.bottom) continue;
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
     if (cx < clip.left || cx > clip.right || cy < clip.top || cy > clip.bottom) continue;
     let line = lines.at(-1);
-    if (!line || Math.abs(cy - line.cy) > rect.height / 2) lines.push((line = { text: '', x: rect.left, right: rect.right, cy, h: rect.height }));
-    if (ellipsis && (line.cut || rect.right > ellipsis.right - ellipsis.width)) {
-      if (!line.cut) line.text += '…';
-      line.cut = true;
-      line.right = Math.max(line.right, Math.min(rect.left + ellipsis.width, ellipsis.right));
+    const symbol = SYMBOL.test(word.text);
+    if (!line || Math.abs(cy - line.cy) > rect.height / 2 || line.symbol !== symbol) lines.push((line = { text: '', x: rect.left, right: rect.right, cy, h: rect.height, symbol }));
+    const last = !ellipsis?.bottom || cy > ellipsis.bottom - ellipsis.pitch;
+    if (ellipsis && last && (line.cut || rect.right > ellipsis.right - ellipsis.width)) {
+      // The "…" stands where the first letter that did not fit would have started, after the space before it when there is one.
+      // The browser never leaves out the first letter of a line: where it alone does not fit, it is shown cut off, with no "…".
+      if (!line.cut && !line.text) Object.assign(line, { cut: true, text: transformed(word.text, style.textTransform), right: rect.right });
+      else if (!line.cut) Object.assign(line, { cut: true, text: `${line.text}${line.text ? word.space : ''}…`, right: Math.max(line.right, Math.min(rect.left + ellipsis.width, ellipsis.right)) });
       continue;
     }
     // The layer starts at its first word, so the spaces before it are in the place of the layer and not in its characters.
@@ -111,7 +122,9 @@ export function linesOf(node, clip, ellipsis) {
     line.x = Math.min(line.x, rect.left);
     line.right = Math.max(line.right, rect.right);
   }
-  return lines.map(({ text, x, right, cy, h }) => ({ text, x, w: right - x, cy, h }));
+  // The last line of a block that shows only so many lines ends in "…" also when its words leave room for it.
+  if (ellipsis?.bottom && lines.length && !lines.at(-1).cut) lines.at(-1).text += '…';
+  return lines.map(({ text, x, right, cy, h, symbol }) => ({ text, x, w: right - x, cy, h, symbol }));
 }
 
 // -> the text layers of the lines of one text node. Lines that share an edge or a middle and are evenly spaced become one layer.
@@ -119,6 +132,11 @@ export function textNodes(lines, style, textAlign, limit) {
   if (!lines.length || style.color === '#00000000') return [];
   const same = (value) => lines.every((line) => Math.abs(value(line) - value(lines[0])) <= 1);
   let align = textAlign === 'right' || textAlign === 'end' ? 'right' : textAlign === 'center' ? 'center' : 'left';
+  // Symbols and what stands beside them on their line are each placed where the browser has them.
+  if (lines.some((line) => line.symbol)) {
+    if (lines.length > 1) return lines.flatMap((line) => textNodes([line], style, textAlign, limit));
+    align = 'center';
+  }
   if (lines.length > 1) {
     align = same((l) => l.x) ? 'left' : same((l) => l.x + l.w / 2) ? 'center' : same((l) => l.x + l.w) ? 'right' : null;
     const pitch = (lines.at(-1).cy - lines[0].cy) / (lines.length - 1);
@@ -130,6 +148,7 @@ export function textNodes(lines, style, textAlign, limit) {
   const x = Math.min(...lines.map((l) => l.x));
   return [{
     kind: 'text',
+    symbol: lines[0].symbol || undefined,
     lines: lines.map((l) => ({ text: l.text, x: l.x, w: l.w })),
     style: { ...style, lineHeight },
     align,

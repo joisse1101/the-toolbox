@@ -1,6 +1,11 @@
 // Compares a frame with its original (design D5). The texts are compared as lists of words and each layer's place with the place of
 // what it was made from; FigCraft's own comparison with the picture adds what looks moved. A screen is poor when a text is missing or
-// changed or wraps into another number of lines, or when something is more than 2 px out of place. Nothing else makes it poor.
+// changed or wraps into another number of lines, when something is more than 2 px out of place, or when a small drawn detail (see
+// check-details.mjs) is missing. Nothing else makes it poor. A layer measured here is not judged by FigCraft's picture comparison: on
+// real screens it reported moves of up to 16 px for layers that stood within 2 px, because it matches repeated text and empty boxes to
+// other places of the picture.
+
+import { detailProblems } from './check-details.mjs';
 
 export const LIMIT_PX = 2;
 
@@ -83,10 +88,12 @@ function inPicture(doc, id, frameId, offset) {
 // `picture` is { differences } from inspect.compare, or { reason } when there was no comparison with a picture.
 // `records` are those of the layers of the frame. -> { result: 'good' | 'poor' | 'not checked', reasons, notes }
 export function judge({ records, doc, frameId, picture }) {
-  const reasons = [...textProblems(records, doc, frameId), ...placeProblems(records, doc, frameId)];
+  const reasons = [...textProblems(records, doc, frameId), ...placeProblems(records, doc, frameId), ...(doc.drawn ? detailProblems(records, doc, frameId) : [])];
+  // A layer whose place was measured here and is right stays where it is, whatever FigCraft finds in the picture.
+  const measured = new Set(records.flatMap((record) => [record.id, ...(record.sideIds ?? [])]));
   const notes = [];
   for (const { kind, offset, name, id } of picture.differences ?? []) {
-    const moved = kind === 'position' && Math.max(Math.abs(offset?.x ?? 0), Math.abs(offset?.y ?? 0)) > LIMIT_PX && inPicture(doc, id, frameId, offset);
+    const moved = kind === 'position' && !measured.has(id) && Math.max(Math.abs(offset?.x ?? 0), Math.abs(offset?.y ?? 0)) > LIMIT_PX && inPicture(doc, id, frameId, offset);
     if (moved) reasons.push(`"${name}" looks moved by ${offset.x}, ${offset.y} px`);
     // Text edges are drawn differently by the two, so a difference that is not a move is only reported.
     else if (kind !== 'position') notes.push(`${kind} differs: ${name}`);

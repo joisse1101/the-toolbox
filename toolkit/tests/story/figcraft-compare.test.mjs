@@ -48,7 +48,9 @@ test('an element 3 px out of place is poor and one 2 px out is not', () => {
 test('a move to outside the picture is no move, because nothing can have been found there', () => {
   const doc = layers();
   Object.assign(doc.nodes[1], { width: 200, height: 90 });
-  const seen = (offset) => compared(doc, { differences: [{ kind: 'position', id: 2, name: 'mock', offset }] }).result;
+  // A layer whose place is not measured here; a measured one stands on its own measurement.
+  doc.nodes[4] = { ...doc.nodes[2], id: 4 };
+  const seen = (offset) => compared(doc, { differences: [{ kind: 'position', id: 4, name: 'mock', offset }] }).result;
   assert.equal(seen({ x: -16, y: 0 }), 'good');
   assert.equal(seen({ x: 0, y: 16 }), 'poor');
 });

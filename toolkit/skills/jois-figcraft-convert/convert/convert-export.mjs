@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { findTool, TOOL } from '../../jois-story-plan/canvas-export/browser.mjs';
 import { convertBatch } from './batch.mjs';
+import { cacheKey, loadSystem, saveSystem } from './ds-cache.mjs';
 import { countPages, makePages } from './canvas-pages.mjs';
 import { convertDesignSystem, PAGE } from './ds-convert.mjs';
 import { uncheckedSystem } from './ds-report.mjs';
@@ -96,11 +97,17 @@ async function finish({ cli, work, state, layout, out }) {
 }
 
 // The design system takes one turn of the working file, and a run that goes on after it keeps what it made.
-async function addSystem({ state, system, runtime, cli, work, save, say }) {
+async function addSystem({ state, system, runtime, pages, out, cli, work, save, say }) {
   if (!system || state.system) return;
   const input = path.join(work, `file-${state.turn}.figcraft`);
   const output = path.join(work, `file-${state.turn + 1}.figcraft`);
-  state.system = await convertDesignSystem({ cli, work, system, runtime, pageId: state.dsPage, input, output, say });
+  const key = cacheKey({ system, before: pages, runtime });
+  state.system = loadSystem(out, key, output);
+  if (state.system) say('the design system is taken from an earlier run of the same input');
+  else {
+    state.system = await convertDesignSystem({ cli, work, system, runtime, pageId: state.dsPage, input, output, say });
+    saveSystem(out, key, output, state.system);
+  }
   state.turn += 1;
   save();
   fs.rmSync(input, { force: true });
@@ -145,7 +152,7 @@ export async function convertExport({ zip, designSystem, out, chosen = [], repla
     fs.renameSync(next, path.join(work, 'state.json'));
   };
   save();
-  await addSystem({ state, system, runtime: entries, cli, work, save, say });
+  await addSystem({ state, system, runtime: entries, pages: [layout.pages, layout.notes], out, cli, work, save, say });
   const dir = path.join(work, 'export');
   unpack(entries, dir);
   const finished = new Set(state.done.map((s) => s.path));

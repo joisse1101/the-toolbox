@@ -11,7 +11,7 @@ import { probeKey, probeScript } from './fit.mjs';
 import { readDocument, runScript } from './figcraft-run.mjs';
 import { placeScreens } from './frames.mjs';
 import { linkedLinks, usesOf } from './link-report.mjs';
-import { misplaced, placeLinked } from './linked.mjs';
+import { misplaced, placeLinked, readLayers } from './linked.mjs';
 import { resolveUses } from './variants.mjs';
 
 const DRIFT_PX = 1;
@@ -43,7 +43,12 @@ export async function compare(cli, work, scratch, screens) {
   if (!shown.length) return;
   const commands = shown.map((s) => ({ command: 'inspect.compare', params: { id: s.build.record.id, path: s.picture } }));
   const results = await runScript({ cli, work, commands, input: scratch });
-  shown.forEach((s, i) => (s.compared = results[i]));
+  // The layers as FigCraft gives them hold the strokes and text styles that the drawn details are read from.
+  const doc = await readLayers({ cli, work, file: scratch, ids: shown.map((s) => s.build.record.id) });
+  shown.forEach((s, i) => {
+    s.compared = results[i];
+    s.doc = doc;
+  });
 }
 
 const summary = (screen) => {

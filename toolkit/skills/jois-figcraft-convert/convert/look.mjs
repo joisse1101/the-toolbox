@@ -12,9 +12,9 @@ export const rootOf = (node) => (node.kind === 'box' ? node : { kind: 'box', nam
 
 function paintKey({ paint, bind = {} }) {
   if (!paint) return null;
-  const border = paint.border && [paint.border.widths, bind.stroke ?? bind.sides ?? paint.border.colors];
+  const border = paint.border && [paint.border.widths, bind.stroke ?? bind.sides ?? paint.border.colors, paint.border.styles, paint.border.collapsed, paint.border.notch];
   return [
-    bind.fill ?? paint.fill, border, paint.outline && [paint.outline.width, bind.stroke ?? paint.outline.color], paint.radius?.map(round),
+    bind.fill ?? paint.fill, border, paint.outline && [paint.outline.width, bind.outline ?? paint.outline.color, paint.outline.style, paint.outline.offset], paint.radius?.map(round),
     bind.effect ?? paint.shadows, paint.gradient?.stops, paint.image?.data && hash(paint.image.data),
   ];
 }

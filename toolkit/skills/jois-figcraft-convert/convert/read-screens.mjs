@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { openSession } from '../../jois-story-plan/canvas-export/browser.mjs';
 import { startServer } from '../../jois-story-plan/canvas-export/server.mjs';
+import { nameSymbolFonts } from './walk-fonts.mjs';
 import { walkScript } from './walk-page.mjs';
 
 export const LIMITS = { baseMs: 40000, perScreenMs: 12000 };
@@ -13,6 +14,7 @@ const AT_ONCE = 3;
 // Runs in the browser tool, not in the page: one call reads every screen, because each call of the tool takes seconds to start.
 const script = (origin, screens, options) => `async (page) => {
   const walk = ${walkScript(options)};
+  const nameSymbolFonts = ${nameSymbolFonts};
   const screens = ${JSON.stringify(screens)};
   const found = [];
   let next = 0;
@@ -24,7 +26,10 @@ const script = (origin, screens, options) => `async (page) => {
       const screen = screens[i];
       try {
         await page.setViewportSize({ width: screen.width, height: screen.height });
-        await page.goto(${JSON.stringify(origin)} + screen.url, { timeout: 8000 });
+        // A page that does not load in time is asked for once more, with longer to wait.
+        const open = (ms) => page.goto(${JSON.stringify(origin)} + screen.url, { timeout: ms, waitUntil: 'domcontentloaded' });
+        await open(10000).catch(() => open(30000));
+        await page.waitForLoadState('load', { timeout: 8000 }).catch(() => {});
         await page.evaluate(() => Promise.race([document.fonts.ready, new Promise((done) => setTimeout(done, 3000))]));
         // Waits until what is drawn stops changing, because the screen's own script fills it after it has loaded.
         let last, since = Date.now();
@@ -39,7 +44,9 @@ const script = (origin, screens, options) => `async (page) => {
         } catch (error) {
           picture = null;
         }
-        found[i] = { tree: await page.evaluate(walk), picture };
+        const tree = await page.evaluate(walk);
+        await nameSymbolFonts(page, tree.nodes);
+        found[i] = { tree, picture };
       } catch (error) {
         found[i] = { error: String(error.message).split('\\n')[0] };
       }

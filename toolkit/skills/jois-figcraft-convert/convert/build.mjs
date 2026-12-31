@@ -2,6 +2,7 @@
 // tree it was made from, so that the ids FigCraft gives back can be matched to it. Nothing here runs FigCraft.
 
 import crypto from 'node:crypto';
+import { extraBoxes, isStroke, strokeProps } from './borders.mjs';
 import { fitText, textProps } from './fit.mjs';
 import { autoLayout, componentLayout } from './layout.mjs';
 
@@ -19,38 +20,18 @@ function fillsOf(paint) {
   return fills;
 }
 
-// The number of thin boxes that the border of a box becomes.
-export const sidesOf = (paint) => {
-  const border = paint?.border;
-  if (!border) return 0;
-  const used = new Set(border.colors.filter((color, i) => border.widths[i]));
-  return used.size === 1 ? 0 : border.widths.filter(Boolean).length;
-};
-
-// Sides of different colours cannot be one stroke, so each becomes a thin box of its own.
-function sideBoxes({ widths, colors }, w, h) {
-  const places = [[0, 0, w, widths[0]], [w - widths[1], 0, widths[1], h], [0, h - widths[2], w, widths[2]], [0, 0, widths[3], h]];
-  return places.flatMap(([x, y, width, height], i) =>
-    widths[i] ? [{ type: 'rectangle', name: 'border', x, y, width, height, props: { fills: [colors[i]], absolute: true } }] : []);
-}
+// The number of layers that a box holds before its content, for its border and outline.
+export const sidesOf = (paint) => extraBoxes(paint, 1e4, 1e4).length;
 
 // -> { props, sides } for what a box paints.
 function paintProps(paint, node) {
   const props = { fills: [] };
-  let sides = [];
-  if (!paint) return { props, sides };
+  if (!paint) return { props, sides: [] };
   props.fills = fillsOf(paint);
   if (paint.radius) props.cornerRadius = paint.radius;
   if (paint.shadows) props.effects = effectsOf(paint.shadows);
-  if (paint.border) {
-    const { widths, colors } = paint.border;
-    const used = [...new Set(colors.filter((color, i) => widths[i]))];
-    if (used.length === 1) {
-      Object.assign(props, { strokes: used, strokeAlign: 'inside', strokeWeight: Math.max(...widths) });
-      if (new Set(widths).size > 1) ['Top', 'Right', 'Bottom', 'Left'].forEach((side, i) => (props[`stroke${side}Weight`] = widths[i]));
-    } else sides = sideBoxes(paint.border, node.w, node.h);
-  } else if (paint.outline) Object.assign(props, { strokes: [paint.outline.color], strokeAlign: 'outside', strokeWeight: paint.outline.width });
-  return { props, sides };
+  if (paint.border && isStroke(paint.border)) Object.assign(props, strokeProps(paint.border));
+  return { props, sides: extraBoxes(paint, node.w, node.h) };
 }
 
 // The layer of one node of the tree, placed inside a parent at `origin`. -> { params, record }
@@ -66,6 +47,8 @@ function layerOf(node, origin, state) {
     const props = { ...textProps(node.style, node.align), ...extra, textAutoResize: fit.autoResize };
     const params = { type: 'text', x: fit.x - origin.x, y: place.y, text: fit.text, props };
     if (fit.autoResize === 'height') params.width = fit.width;
+    if (fit.autoResize === 'none') Object.assign(params, { width: fit.width, height: node.h });
+    if (fit.letterSpacing !== undefined) props.letterSpacing = fit.letterSpacing;
     record.box = { x: fit.x, y: node.y, w: fit.width, h: node.h };
     return { params, record };
   }
@@ -79,8 +62,11 @@ function layerOf(node, origin, state) {
   Object.assign(props, extra);
   if (!node.kids.length && !sides.length) return { params: { type: 'rectangle', ...place, props }, record };
 
-  const children = [...sides];
+  const children = sides.map((box) => ({ ...box, side: undefined }));
   record.sides = sides.length;
+  // Which of the used sides each of those layers draws, for the tokens that are bound to them.
+  const used = (node.paint?.border?.widths ?? []).flatMap((width, i) => (width ? [i] : []));
+  record.sideOf = sides.map((box) => ({ of: box.side === undefined ? 'outline' : used.indexOf(box.side), field: box.props.strokes ? 'stroke' : 'fill' }));
   props.clip = Boolean(node.clip);
   const flowing = [];
   for (const kid of node.kids) {

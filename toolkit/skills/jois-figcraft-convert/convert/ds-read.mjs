@@ -3,6 +3,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { nameSymbolFonts } from './walk-fonts.mjs';
 import { openSession } from '../../jois-story-plan/canvas-export/browser.mjs';
 import { startServer } from '../../jois-story-plan/canvas-export/server.mjs';
 import { splitScript, walkExamplesScript } from './ds-preview-page.mjs';
@@ -29,6 +30,7 @@ const script = (origin, previews, colours, families, walk) => `async (page) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(String(error.message).split('\\n')[0]));
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  const nameSymbolFonts = ${nameSymbolFonts};
   const walkExamples = ${walkExamplesScript()};
   const previews = ${JSON.stringify(previews.map((p) => ({ url: p.url })))};
   const splits = [${previews.map((p) => p.split).join(',\n')}];
@@ -58,6 +60,7 @@ const script = (origin, previews, colours, families, walk) => `async (page) => {
         }
       }
       const walked = await page.evaluate(walkExamples, { colours: ${JSON.stringify(colours)}, families: ${JSON.stringify(families)}, ...${JSON.stringify(walk)}, boxes: split.examples.map((e) => e.box) });
+      await nameSymbolFonts(page, walked.trees);
       found[i] = { ...split, ...walked, pictures, errors: [...errors] };
     } catch (error) {
       found[i] = { error: errors[0] ?? String(error.message).split('\\n')[0] };

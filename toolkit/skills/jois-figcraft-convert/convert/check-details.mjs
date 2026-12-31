@@ -1,0 +1,111 @@
+// Whether a frame shows the small drawn details of its original: borders with their style and place, outlines, underlines,
+// strike-throughs and the "…" of a shortened text. It reads them from the layers FigCraft gives back, not from the records the frame
+// was built with, so a detail that was built wrong is found.
+
+import { LIMIT_PX } from './compare.mjs';
+
+const SPARE = 3;
+const THIN = 4;
+// A line may be this much thicker than the original's before it counts as a second line beside it.
+const THICKER = 0.75;
+
+const shown = (paint) => (paint ?? []).some((p) => p.visible !== false && p.opacity !== 0);
+
+// -> 'solid', 'dashed' or 'dotted' for the dash list of a stroke of the given weight.
+const styleOf = (dashes, weight) => (!dashes?.length ? 'solid' : dashes[0] <= weight * 1.5 ? 'dotted' : 'dashed');
+
+// The lines that a layer draws, in the pixels of its frame: its stroke, or itself when it is a thin filled box.
+function linesOfLayer(layer, box) {
+  const { x, y, w, h } = box;
+  if (layer.type === 'rectangle' && shown(layer.fills) && (w <= THIN || h <= THIN)) {
+    const level = h <= w;
+    return [{ h: level, at: level ? y + h / 2 : x + w / 2, from: level ? x : y, to: level ? x + w : y + h, w: level ? h : w, style: 'solid' }];
+  }
+  if (!shown(layer.strokes)) return [];
+  const align = layer.strokeAlign;
+  const inward = { inside: 0.5, center: 0, outside: -0.5 }[align] ?? 0.5;
+  const weights = layer.strokeSides ?? Array(4).fill(layer.strokeWeight);
+  return weights.flatMap((width, i) => {
+    if (!width) return [];
+    const level = i % 2 === 0;
+    const edge = [y, x + w, y + h, x][i];
+    const at = edge + (i === 1 || i === 2 ? -1 : 1) * inward * width;
+    const grow = align === 'outside' ? width : 0;
+    return [{ h: level, at, from: (level ? x : y) - grow, to: (level ? x + w : y + h) + grow, w: width, style: styleOf(layer.dashes, width) }];
+  });
+}
+
+// -> { lines, texts } of everything inside a frame that can be seen, texts as { characters, decoration, box }.
+export function drawnIn(doc, frameId) {
+  const lines = [];
+  const texts = [];
+  const visit = (id, x, y) => {
+    const layer = doc.nodes[id];
+    if (!layer || layer.visible === false) return;
+    const box = id === frameId ? { x: 0, y: 0, w: layer.width, h: layer.height } : { x: x + (layer.transform?.[4] ?? 0), y: y + (layer.transform?.[5] ?? 0), w: layer.width, h: layer.height };
+    if (layer.type === 'text') texts.push({ characters: layer.characters ?? '', decoration: layer.textDecoration, box });
+    else lines.push(...linesOfLayer(layer, box));
+    (layer.children ?? []).forEach((child) => visit(child, box.x, box.y));
+  };
+  visit(frameId, 0, 0);
+  return { lines, texts };
+}
+
+const overlap = (a, b) => Math.min(a.to, b.to) - Math.max(a.from, b.from);
+const near = (a, b) => a.h === b.h && Math.abs(a.at - b.at) <= LIMIT_PX;
+
+// The thickness that the lines of one place cover together.
+function thickness(lines) {
+  const bands = lines.map((l) => [l.at - l.w / 2, l.at + l.w / 2]).sort((a, b) => a[0] - b[0]);
+  let end = -Infinity;
+  return bands.reduce((sum, [from, to]) => {
+    const added = Math.max(0, to - Math.max(from, end));
+    end = Math.max(end, to);
+    return sum + added;
+  }, 0);
+}
+
+// The part of a line's length that no line of the file covers.
+function uncovered(line, there) {
+  let at = line.from;
+  let gap = 0;
+  for (const other of [...there].sort((a, b) => a.from - b.from)) {
+    if (other.from > at) gap += Math.max(0, Math.min(other.from, line.to) - at);
+    at = Math.max(at, other.to);
+  }
+  return gap + Math.max(0, line.to - at);
+}
+
+const round = (value) => Math.round(value * 10) / 10;
+
+function lineProblem(line, name, wanted, drawn) {
+  const what = `${line.style} ${line.h ? 'level' : 'upright'} edge of ${name} at ${round(line.at)} px`;
+  const there = drawn.filter((other) => near(line, other) && overlap(line, other) > 0);
+  if (uncovered(line, there) > Math.max(SPARE, (line.to - line.from) * 0.1)) return `the ${what} is missing`;
+  const main = there.filter((other) => overlap(line, other) > (line.to - line.from) / 2);
+  const other = main.find((o) => o.style !== line.style);
+  if (other && !main.some((o) => o.style === line.style)) return `the ${what} is ${other.style} in the file`;
+  if (thickness(main) > thickness(wanted.filter((o) => near(line, o) && overlap(line, o) > (line.to - line.from) / 2)) + THICKER) return `the ${what} is drawn double`;
+  return null;
+}
+
+const nameOf = (node) => (node.kind === 'text' ? `"${node.lines[0].text.slice(0, 40)}"` : `${node.kind} "${node.name}"`);
+
+// -> the reasons why the frame lacks a detail of the original. `records` are those of the layers of the frame.
+export function detailProblems(records, doc, frameId) {
+  const wanted = records.flatMap(({ node }) => (node.drawn?.lines ?? []).map((line) => {
+    const [across, along] = line.h ? [node.y, node.x] : [node.x, node.y];
+    return { ...line, at: line.at + across, from: line.from + along, to: line.to + along, name: nameOf(node) };
+  }));
+  const { lines, texts } = drawnIn(doc, frameId);
+  const reasons = wanted.flatMap((line) => lineProblem(line, line.name, wanted, lines) ?? []);
+  for (const { node } of records) {
+    if (node.kind !== 'text' || !node.drawn) continue;
+    const here = texts.filter(({ box }) => box.y < node.y + node.h && box.y + box.h > node.y && box.x < node.x + node.w && box.x + box.w > node.x);
+    for (const decoration of node.drawn.decoration ?? []) {
+      if (!here.some((t) => t.decoration === decoration && Math.min(t.box.x + t.box.w, node.x + node.w) - Math.max(t.box.x, node.x) >= node.w - SPARE)) reasons.push(`${nameOf(node)} has no ${decoration}`);
+    }
+    if (node.drawn.shortened && !here.some((t) => t.characters.includes('…'))) reasons.push(`${nameOf(node)} is shortened in the original and shows no "…" (the file shows "${here[0]?.characters ?? ''}")`);
+  }
+  return reasons;
+}

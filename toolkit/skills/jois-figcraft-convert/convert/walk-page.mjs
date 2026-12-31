@@ -3,8 +3,9 @@
 
 /* global window, document, getComputedStyle, location, Node, XMLSerializer */
 
-/* global colorOf, paintOf, radiusOf, textStyleOf, linesOf, textNodes, materialize, fieldText, controlMarks, markerOf, mountFinder, markTokens */
+/* global linesDrawn, decorationOf, shorteningOf, colorOf, paintOf, radiusOf, textStyleOf, linesOf, textNodes, materialize, fieldText, controlMarks, markerOf, mountFinder, markTokens */
 
+import * as details from './walk-details.mjs';
 import * as controls from './walk-controls.mjs';
 import * as paints from './walk-paint.mjs';
 import * as texts from './walk-text.mjs';
@@ -99,14 +100,29 @@ function textChild(node, context) {
   const blockStyle = getComputedStyle(block);
   const r = block.getBoundingClientRect();
   const limit = r.right - parseFloat(blockStyle.borderRightWidth) - parseFloat(blockStyle.paddingRight);
+  const shortening = shorteningOf(block);
   let ellipsis;
-  if (blockStyle.textOverflow === 'ellipsis' && block.scrollWidth > block.clientWidth) {
+  if (shortening) {
     const probe = document.createElement('canvas').getContext('2d');
-    probe.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    probe.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     ellipsis = { right: limit, width: probe.measureText('…').width };
+    if (shortening === 'lines') {
+      const pitch = parseFloat(blockStyle.lineHeight) || parseFloat(blockStyle.fontSize) * 1.2;
+      const top = r.top + parseFloat(blockStyle.borderTopWidth) + parseFloat(blockStyle.paddingTop);
+      Object.assign(ellipsis, { pitch, bottom: top + pitch * Number(blockStyle.webkitLineClamp) });
+    }
   }
   const ref = refOf(parent, context);
-  return textNodes(linesOf(node, context.clip, ellipsis), textStyleOf(parent, context.missing), style.textAlign, limit).map((found) => ({ ...found, ref }));
+  const decoration = decorationOf(parent);
+  const textStyle = { ...textStyleOf(parent, context.missing), decoration: decoration[0] ?? null };
+  const found = textNodes(linesOf(node, context.clip, ellipsis), textStyle, style.textAlign, limit);
+  return found.map((text, i) => {
+    // Only what is left out at the end of the last line shown is marked with "…".
+    const shortened = i === found.length - 1 && shortening && /…$/.test(text.lines.at(-1).text);
+    // The list of fonts it was styled with, to ask the browser which one drew the symbol.
+    const css = text.symbol ? style.fontFamily : undefined;
+    return { ...text, ref, css, drawn: decoration.length || shortened ? { decoration, shortened } : undefined };
+  });
 }
 
 // The row or column an element sets its children in, or null.
@@ -179,6 +195,7 @@ function walkElement(element, context) {
   const clips = style.overflow !== 'visible' && element.scrollWidth + element.scrollHeight > element.clientWidth + element.clientHeight && items.length > 0;
   const faded = Number(style.opacity) < 1 && items.length > 1;
   const laid = flow && items.length > 1;
+  const lines = paint ? linesDrawn(element, style, box) : [];
   if (!paint && !clips && !faded && !laid) {
     if (Number(style.opacity) < 1) items = items.map((n) => ({ ...n, opacity: Number(style.opacity) * (n.opacity ?? 1) }));
     return finish(items);
@@ -187,6 +204,7 @@ function walkElement(element, context) {
   // The padding of the style, borders included, which tells whether a box is only as large as what it holds.
   const pad = ['Top', 'Right', 'Bottom', 'Left'].map((side) => parseFloat(style[`padding${side}`]) + parseFloat(style[`border${side}Width`]));
   const node = { kind: 'box', name: nameOf(element), ...(box.w && box.h ? box : around(items)), paint, clip: clips, kids: items, flow: laid ? flow : undefined, pad, ref: refOf(element, context) };
+  if (lines.length) node.drawn = { lines };
   if (Number(style.opacity) < 1) node.opacity = Number(style.opacity);
   return finish([node]);
 }
@@ -209,9 +227,9 @@ function walkScreen(options = {}) {
 
 // The source of the walk's functions, for a page script that walks something else than a whole screen.
 export function walkSource() {
-  const parts = [...Object.values(paints), ...Object.values(texts), ...Object.values(controls), ...Object.values(mounts), ...Object.values(tokens), refOf, around, boxOf, nameOf, drawingOf, pictureOf, clipInside, textChild, flowOf, walk, walkElement, walkScreen];
+  const parts = [...Object.values(paints), ...Object.values(texts), ...Object.values(controls), ...Object.values(mounts), ...Object.values(tokens), ...Object.values(details), refOf, around, boxOf, nameOf, drawingOf, pictureOf, clipInside, textChild, flowOf, walk, walkElement, walkScreen];
   const functions = parts.filter((part) => typeof part === 'function').map(String);
-  return `const REPLACED = ${JSON.stringify(controls.REPLACED)};\nconst COLOR_MARK = ${tokens.COLOR_MARK_SOURCE};\n${functions.join('\n')}`;
+  return `const REPLACED = ${JSON.stringify(controls.REPLACED)};\nconst COLOR_MARK = ${tokens.COLOR_MARK_SOURCE};\nconst SYMBOL = ${texts.SYMBOL_SOURCE};\n${functions.join('\n')}`;
 }
 
 // The source of a function that walks the page it is run in.

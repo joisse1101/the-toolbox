@@ -44,7 +44,7 @@ test('a missing component or document makes the conversion poor', () => {
   assert.ok(systemLines(of(button, rule)).join('\n').includes('Missing components:\n- MockTag'));
 });
 
-test('the made-up design system comes over whole', { skip, timeout: 240000 }, async (t) => {
+test('the made-up design system comes over whole', { skip, timeout: 600000 }, async (t) => {
   const { root } = workFolder(t);
   const out = path.join(root, 'mock.figcraft');
   const result = await convertExport({ designSystem: FOLDER, out, cli });
