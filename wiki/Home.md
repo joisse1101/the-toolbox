@@ -19,6 +19,7 @@ Welcome. This wiki holds the docs for this project, one page per topic. The proj
 - [Task Recipes](user-guide/toolkit/Task-Recipes.md)
 - [Install](user-guide/toolkit/Install.md)
 - [Rules](user-guide/toolkit/Rules.md)
+- [FigCraft](user-guide/toolkit/FigCraft.md): connect Claude Code to the FigCraft design app, and what the folder limit means
 
 ## Contributing
 

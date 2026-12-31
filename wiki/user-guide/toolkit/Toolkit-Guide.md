@@ -52,6 +52,8 @@ The toolkit holds fourteen skills, in `toolkit/skills/`.
 
 The six story skills are explained for their users in [Story Skills](../viewer/Story-Skills.md), and their internals in [Story Skills Internals](../../contributing/viewer/architecture/Story-Skills-Internals.md).
 
+The folder `toolkit/skills/jois-figcraft-convert/` is not yet one of these skills. It holds `connect.mjs`, which connects Claude Code to the FigCraft design app, and it has no `SKILL.md`, so the installer does not copy it: see [FigCraft](FigCraft.md).
+
 ## Commands
 
 The toolkit holds twenty commands, in `toolkit/commands/`, in five namespaces.
