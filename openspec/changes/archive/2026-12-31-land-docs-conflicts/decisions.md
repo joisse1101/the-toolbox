@@ -5,3 +5,5 @@
 - take-it-away: where are conflicts resolved | the user's checkout, or a temporary worktree | a temporary worktree under .scratch/land | the user's files and running builds stay untouched
 - run: two branches solved the same docs conflict differently | stop, or resolve it like any docs conflict | resolve it, with the content of both kept | the user chose docs without asking, and stacked branches often add to the same page
 - run: two branches solved the same code conflict differently | stop with no way on, or propose a fix and wait for the word | propose a fix and wait | every other code conflict works that way
+- archive: which change | ask or take the argument | land-docs-conflicts | run mode names the change
+- archive: sync the delta specs into the main specs | sync or skip | sync | run mode syncs without asking
