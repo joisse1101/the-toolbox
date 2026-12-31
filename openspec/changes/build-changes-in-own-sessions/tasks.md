@@ -2,7 +2,7 @@
 
 ## 1. Share the git reading of the slice queue
 
-- [ ] 1.1 Move the readers that are not about slices (git calls, path compare, refs, default branch, objects, build worktree, Claude sessions) from `toolkit/skills/jois-story-plan/read-slice-queue.mjs` to a new `queue-git.mjs` beside it, and keep every export that tests or scripts use. Verify: `node --test toolkit/tests/story/read-slice-queue-*.test.mjs` passes with no test edited.
+- [x] 1.1 Move the readers that are not about slices (git calls, path compare, refs, default branch, objects, build worktree, Claude sessions) from `toolkit/skills/jois-story-plan/read-slice-queue.mjs` to a new `queue-git.mjs` beside it, and keep every export that tests or scripts use. Verify: `node --test toolkit/tests/story/read-slice-queue-*.test.mjs` passes with no test edited.
 
 ## 2. Read the change queue
 
