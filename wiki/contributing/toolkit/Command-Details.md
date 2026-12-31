@@ -195,7 +195,27 @@ Then it tidies up. None of it loses unpublished work:
 - A local branch whose PR merged is deleted with `git branch -D` only when its tip equals the PR's last head commit on the host. A squash-merged branch is never an ancestor, so `git branch -d` would refuse it. A branch with extra local commits is kept and named.
 - It never deletes a remote branch, because deleting a base branch closes the requests based on it on GitLab.
 
-A run with no PR to update changes no branch and no file, so it is safe to repeat. It touches no slice, because archive reduces a slice before its PR opens. To watch for a merge, type `/loop <interval> /jois-git:land` yourself. Claude cannot start the command on its own, but `/loop` sends it as a typed prompt. The summary lists what was updated, with the old base and the commits kept, what was pushed, what was kept and why, and which PRs are waiting. It also names the standalone PRs updated, each resolved page with what was kept, and whether a docs check ran.
+A run with no PR to update changes no branch and no file, so it is safe to repeat. It touches no slice, because archive reduces a slice before its PR opens. The summary lists what was updated, with the old base and the commits kept, what was pushed, what was kept and why, and which PRs are waiting. It also names the standalone PRs updated, each resolved page with what was kept, and whether a docs check ran. It also says which PR is ready to merge next.
+
+#### Watching for the next merge
+
+You start the command once for a stack and then only merge. After its summary it starts one background command that reads the list of your open PRs every 60 seconds. No Claude run happens while the list stays the same, so waiting costs no tokens. When a watched PR leaves the list, merged or closed, the command runs all its steps again in the same session and starts a new wait. It keeps nothing from the earlier run, so a rerun after the conversation was compacted gives the same result.
+
+The wait is a command that exits once, which gives one notification per change. A Monitor (a watcher of at most 30 minutes) was rejected because each expiry would start a Claude run, and `/loop` was rejected as the default because every tick is a full run. A failed read never counts as a merge, and 60 seconds stays far below both hosts' rate limits.
+
+The watch lasts as long as the session, and it pushes unchanged updates and resolved docs conflicts without asking. Say stop to end it. It also ends by itself, always with a message:
+
+| The watch ends when | What the command says |
+| --- | --- |
+| No open PR of yours is left | Nothing is left. No new wait starts |
+| 30 polls in a row fail (about half an hour) | The last error from the host |
+| Something else stops the wait, such as Claude Code when memory runs low | Merges are no longer noticed, and `/jois-git:land` starts the watch again |
+
+A session runs one wait at a time, and a new run replaces it, so the watched list is the current one. No wait starts when the open list came back full at 100, because it cannot show whether a PR left it. A PR you open during the wait is picked up by the next run.
+
+`/jois-git:land once` does one run and starts no wait. To run it on a timer instead, type `/loop <interval> /jois-git:land once`. Claude cannot start the command on its own, but `/loop` sends it as a typed prompt.
+
+Unchecked: whether the command's `allowed-tools` still apply in a turn that the notification starts. When they do not, you may see permission prompts for the git and host calls.
 
 ### /jois-git:write-issue
 
