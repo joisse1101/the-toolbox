@@ -1,0 +1,101 @@
+// Part of the page script: reads what an element paints from its computed style. These functions run in the browser as source text,
+// joined with the other walk files, so they use nothing but each other.
+
+/* global document, getComputedStyle */
+
+// -> '#rrggbbaa', or null for a colour that shows nothing.
+export function colorOf(value) {
+  if (!value || value === 'none' || value === 'transparent') return null;
+  let rgba = /^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)$/.exec(value);
+  if (rgba) rgba = [+rgba[1], +rgba[2], +rgba[3], rgba[4] === undefined ? 255 : +rgba[4] * 255];
+  else {
+    // Any other colour space is read back from a painted pixel.
+    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    context.fillStyle = value;
+    context.fillRect(0, 0, 1, 1);
+    rgba = [...context.getImageData(0, 0, 1, 1).data];
+  }
+  return rgba[3] < 1 ? null : `#${rgba.map((part) => Math.round(part).toString(16).padStart(2, '0')).join('')}`;
+}
+
+// The parts of a list such as two shadows, split at the commas that are outside brackets.
+export function listOf(value) {
+  const parts = [''];
+  let depth = 0;
+  for (const letter of value) {
+    if (letter === '(') depth += 1;
+    else if (letter === ')') depth -= 1;
+    if (letter === ',' && !depth) parts.push('');
+    else parts[parts.length - 1] += letter;
+  }
+  return parts.map((part) => part.trim());
+}
+
+export function shadowsOf(value) {
+  if (value === 'none') return [];
+  return listOf(value).flatMap((part) => {
+    const color = colorOf(/(?:rgba?|hsla?|color|oklab|oklch|lab|lch)\([^)]*\)|#[0-9a-f]+/i.exec(part)?.[0] ?? 'black');
+    const [x = 0, y = 0, blur = 0, spread = 0] = (part.replace(/\([^)]*\)/g, '').match(/-?[\d.]+px/g) ?? []).map(parseFloat);
+    return color ? [{ x, y, blur, spread, color, inset: /\binset\b/.test(part) }] : [];
+  });
+}
+
+// -> { from, to, stops: [[colour, position]] } in fractions of the box, or null for a gradient that is not a plain linear one.
+export function gradientOf(value, width, height) {
+  const body = /^linear-gradient\((.*)\)$/.exec(value)?.[1];
+  if (!body) return null;
+  const parts = listOf(body);
+  let angle = 180;
+  const first = parts[0];
+  if (/deg$/.test(first)) angle = parseFloat(parts.shift());
+  else if (first.startsWith('to ')) {
+    parts.shift();
+    angle = { 'to top': 0, 'to right': 90, 'to bottom': 180, 'to left': 270 }[first] ?? 135;
+  }
+  const stops = parts.map((part, i) => {
+    const position = /\s(-?[\d.]+)%$/.exec(part);
+    return [colorOf(part.replace(/\s-?[\d.]+(%|px)$/, '')) ?? '#00000000', position ? position[1] / 100 : i / (parts.length - 1)];
+  });
+  const radians = (angle * Math.PI) / 180;
+  const [sin, cos] = [Math.sin(radians), -Math.cos(radians)];
+  // The CSS gradient line is long enough for both corners to take the end colours.
+  const half = (Math.abs(width * sin) + Math.abs(height * cos)) / 2;
+  const point = (sign) => [0.5 + (sign * half * sin) / width, 0.5 + (sign * half * cos) / height];
+  return { from: point(-1), to: point(1), stops };
+}
+
+export function radiusOf(style, width, height) {
+  const corners = [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius];
+  const radius = corners.map((c) => Math.min(c.endsWith('%') ? (parseFloat(c) / 100) * Math.min(width, height) : parseFloat(c), Math.min(width, height) / 2));
+  return radius.some(Boolean) ? radius : null;
+}
+
+// -> what the element itself paints, or null when it paints nothing. `dropped` collects what cannot be carried over.
+export function paintOf(element, box, dropped) {
+  const style = getComputedStyle(element);
+  const paint = {};
+  const fill = colorOf(style.backgroundColor);
+  if (fill) paint.fill = fill;
+  if (style.backgroundImage !== 'none') {
+    for (const layer of listOf(style.backgroundImage)) {
+      const url = /^url\("(.*)"\)$/.exec(layer)?.[1];
+      const gradient = gradientOf(layer, box.w, box.h);
+      if (url) paint.image = { src: url, fit: style.backgroundSize === 'contain' ? 'fit' : 'fill' };
+      else if (gradient) paint.gradient = gradient;
+      else dropped.add(`background ${layer.slice(0, layer.indexOf('('))}`);
+    }
+  }
+  const sides = ['Top', 'Right', 'Bottom', 'Left'];
+  const colors = sides.map((side) => (['none', 'hidden'].includes(style[`border${side}Style`]) ? null : colorOf(style[`border${side}Color`])));
+  const widths = sides.map((side, i) => (colors[i] ? parseFloat(style[`border${side}Width`]) : 0));
+  if (widths.some(Boolean)) paint.border = { widths, colors };
+  else if (style.outlineStyle !== 'none' && parseFloat(style.outlineWidth) > 0 && colorOf(style.outlineColor)) {
+    paint.outline = { width: parseFloat(style.outlineWidth), color: colorOf(style.outlineColor) };
+  }
+  const shadows = shadowsOf(style.boxShadow);
+  if (shadows.length) paint.shadows = shadows;
+  if (!Object.keys(paint).length) return null;
+  const radius = radiusOf(style, box.w, box.h);
+  if (radius) paint.radius = radius;
+  return paint;
+}

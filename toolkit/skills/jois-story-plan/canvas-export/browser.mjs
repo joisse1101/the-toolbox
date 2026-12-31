@@ -94,3 +94,25 @@ export async function playwrightBrowser(url, { signal } = {}) {
     await remove(cwd);
   }
 }
+
+// A session for a caller with work of its own, such as the FigCraft converter, kept open for many calls because starting the browser
+// takes seconds. -> { cwd, runCode(file, signal), close() }: the folder the tool works in, a call of a Playwright script that answers
+// with what the script returns, and the end of the session, which removes the folder.
+export async function openSession() {
+  const tool = findTool();
+  if (!tool) throw new Error(`${TOOL} was not found; install it with: npm install -g @playwright/cli`);
+  const session = `-s=cs-${randomBytes(4).toString('hex')}`;
+  const cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'canvas-session-'));
+  const runCode = async (file, signal) => JSON.parse(await call(tool, [session, 'run-code', '--filename', file, '--raw'], { cwd, signal }));
+  const close = async () => {
+    await call(tool, [session, 'close'], { cwd, signal: AbortSignal.timeout(CLOSE_MS) }).catch(() => {});
+    await remove(cwd);
+  };
+  try {
+    await call(tool, [session, 'open'], { cwd, signal: AbortSignal.timeout(OPEN_MS) });
+  } catch (err) {
+    await close();
+    throw err;
+  }
+  return { cwd, runCode, close };
+}
