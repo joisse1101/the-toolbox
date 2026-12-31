@@ -8,13 +8,13 @@
 
 ## 2. Convert made-up screens
 
-- [ ] 2.1 Write the page script that returns the drawn tree of a screen (boxes, styles, text lines, images, inline SVG, links), reusing the server and browser call of `canvas-export`. Verify: a browser test on the made-up export in `toolkit/tests/story/fixtures/canvas-export/` finds the filled-in list, the component and the image.
-- [ ] 2.2 Write the module that turns a drawn tree into FigCraft commands, with automatic layouts as design D4 says. Verify: unit tests cover text, box, border, corners, shadow, image, drawing, row and column.
-- [ ] 2.3 Add `convert.mjs`: pages, frames, chosen screens, batches, resuming, the refusal to replace a file, and the exit codes. Verify: tests run it on the made-up export with the installed FigCraft, and skip with a message when it is not installed; the file holds the expected pages and frames.
-- [ ] 2.4 Add the links between screens. Verify: a test reads the link of the made-up home screen back from the file.
-- [ ] 2.5 Add the comparison and the report as design D5 says. Verify: tests cover a good screen, a missing word, an element moved by 3 px, and no browser tool.
-- [ ] 2.6 Add made-up screens for a table, a form, a dialog over a page, wrapped text and a phone-sized screen, and fix the converter until each is `good`. Verify: the report of the whole made-up export lists every screen as `good`; when one stays `poor`, stop as blocked.
-- [ ] 2.7 Docs task: modified wiki/contributing/toolkit/Command-Details.md (how the converter works, the bar and the exit codes), modified wiki/user-guide/toolkit/FigCraft.md (how to convert a canvas). Verify: `python scripts/check_docs.py` passes.
+- [x] 2.1 Write the page script that returns the drawn tree of a screen (boxes, styles, text lines, images, inline SVG, links), reusing the server and browser call of `canvas-export`. Verify: a browser test on the made-up export in `toolkit/tests/story/fixtures/canvas-export/` finds the filled-in list, the component and the image.
+- [x] 2.2 Write the module that turns a drawn tree into FigCraft commands, with automatic layouts as design D4 says. Verify: unit tests cover text, box, border, corners, shadow, image, drawing, row and column.
+- [x] 2.3 Add `convert.mjs`: pages, frames, chosen screens, batches, resuming, the refusal to replace a file, and the exit codes. Verify: tests run it on the made-up export with the installed FigCraft, and skip with a message when it is not installed; the file holds the expected pages and frames.
+- [x] 2.4 Add the links between screens. Verify: a test reads the link of the made-up home screen back from the file.
+- [x] 2.5 Add the comparison and the report as design D5 says. Verify: tests cover a good screen, a missing word, an element moved by 3 px, and no browser tool.
+- [x] 2.6 Add made-up screens for a table, a form, a dialog over a page, wrapped text and a phone-sized screen, and fix the converter until each is `good`. Verify: the report of the whole made-up export lists every screen as `good`; when one stays `poor`, stop as blocked.
+- [x] 2.7 Docs task: modified wiki/contributing/toolkit/Command-Details.md (how the converter works, the bar and the exit codes), modified wiki/user-guide/toolkit/FigCraft.md (how to convert a canvas). Verify: `python scripts/check_docs.py` passes.
 
 ## 3. Convert a design system
 

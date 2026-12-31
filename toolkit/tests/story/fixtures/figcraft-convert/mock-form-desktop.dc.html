@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body { margin: 0; font-family: Arial, sans-serif; color: #1c1c28; background: #f5f6fa; }
+* { box-sizing: border-box; }
+
+form { display: flex; flex-direction: column; gap: 14px; width: 420px; margin: 32px auto; padding: 24px; background: #fff; border: 1px solid #d5d8e0; border-radius: 8px; }
+h2 { margin: 0; font-size: 22px; }
+label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; }
+input[type="text"], input[type="email"], select, textarea { font: 14px Arial, sans-serif; padding: 8px 10px; border: 1px solid #b9bdc9; border-radius: 6px; background: #fff; color: #1c1c28; }
+textarea { resize: none; line-height: 20px; }
+.row { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.row input { margin: 0; width: 14px; height: 14px; }
+.actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+button { font: 14px Arial, sans-serif; padding: 8px 16px; border: 1px solid #b9bdc9; border-radius: 6px; background: #fff; color: #1c1c28; }
+button.main { background: #2f4acb; border-color: #2f4acb; color: #fff; }
+</style>
+</helmet>
+<form>
+<h2>New mock order</h2>
+<label>Owner<input type="text" value="alice"></label>
+<label>Mail<input type="email" placeholder="alice@example.com"></label>
+<label>State<select><option>Open</option><option selected>Paid</option></select></label>
+<label>Note<textarea rows="3">A mock note that is long enough to wrap onto a second line inside this field, so there are two.</textarea></label>
+<div class="row"><input type="checkbox" checked><span>Send a copy</span></div>
+<div class="row"><input type="radio" name="when" checked><span>Now</span><input type="radio" name="when"><span>Later</span></div>
+<div class="actions"><button type="button">Cancel</button><button type="button" class="main">Save order</button><a href="mock-table-desktop.dc.html">Back</a></div>
+</form>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1280, "height": 800}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

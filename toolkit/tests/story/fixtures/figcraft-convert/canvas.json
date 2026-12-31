@@ -1,0 +1,84 @@
+{
+  "pages": [
+    {
+      "id": "mock-page-1",
+      "name": "Mock desktop"
+    },
+    {
+      "id": "mock-page-2",
+      "name": "Mock phone"
+    }
+  ],
+  "boards": {
+    "mock-home-desktop.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900
+    },
+    "mock-live-desktop.dc.html": {
+      "x": 1540,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "page": "mock-page-1"
+    },
+    "mock-cards-desktop.dc.html": {
+      "x": 3080,
+      "y": 0,
+      "w": 1440,
+      "h": 900
+    },
+    "MockCard.dc.html": {
+      "x": 4620,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "page": "mock-page-1"
+    },
+    "mock-table-desktop.dc.html": {
+      "x": 0,
+      "y": 1100,
+      "w": 1280,
+      "h": 720
+    },
+    "mock-form-desktop.dc.html": {
+      "x": 1540,
+      "y": 1100,
+      "w": 1280,
+      "h": 800,
+      "page": "mock-page-1"
+    },
+    "mock-dialog-desktop.dc.html": {
+      "x": 3080,
+      "y": 1100,
+      "w": 1280,
+      "h": 720
+    },
+    "mock-text-desktop.dc.html": {
+      "x": 4620,
+      "y": 1100,
+      "w": 800,
+      "h": 1000,
+      "page": "mock-page-1"
+    },
+    "mock-settings-mobile.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 844,
+      "page": "mock-page-2"
+    }
+  },
+  "order": [
+    "mock-home-desktop.dc.html",
+    "mock-live-desktop.dc.html",
+    "mock-cards-desktop.dc.html",
+    "MockCard.dc.html",
+    "mock-table-desktop.dc.html",
+    "mock-form-desktop.dc.html",
+    "mock-dialog-desktop.dc.html",
+    "mock-text-desktop.dc.html",
+    "mock-settings-mobile.dc.html"
+  ]
+}

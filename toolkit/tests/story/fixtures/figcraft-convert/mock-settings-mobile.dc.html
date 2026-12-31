@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body { margin: 0; font-family: Arial, sans-serif; color: #1c1c28; background: #f5f6fa; }
+* { box-sizing: border-box; }
+
+header { height: 56px; display: flex; align-items: center; justify-content: center; background: #2f4acb; color: #fff; font-size: 18px; font-weight: 700; }
+ul { list-style: none; margin: 0; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+li { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: #fff; border-radius: 12px; border: 1px solid #e2e4ec; }
+li div { display: flex; flex-direction: column; gap: 4px; }
+small { font-size: 13px; color: #666c7e; }
+.switch { display: flex; justify-content: flex-end; width: 44px; height: 24px; padding: 2px; border-radius: 12px; background: #2f8f4e; }
+.switch span { width: 20px; height: 20px; border-radius: 50%; background: #fff; }
+nav { position: fixed; bottom: 0; left: 0; right: 0; height: 64px; display: flex; justify-content: space-around; align-items: center; background: #fff; border-top: 1px solid #d5d8e0; font-size: 13px; }
+</style>
+</helmet>
+<header><span>Mock settings</span></header>
+<ul>
+<sc-for list="{{ rows }}" as="r">
+<li><div><b>{{ r.name }}</b><small>{{ r.hint }}</small></div><span class="switch"><span></span></span></li>
+</sc-for>
+</ul>
+<nav><a href="mock-home-desktop.dc.html">Home</a><a href="mock-table-desktop.dc.html">Orders</a><a>Profile of jdoe</a></nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { rows: [
+      { name: 'Mail alerts', hint: 'Sent to bob@example.com' },
+      { name: 'Weekly mock report', hint: 'Every Monday morning' },
+      { name: 'Dark mode', hint: 'Follows the phone' },
+    ] };
+  }
+}
+</script>
+</body>
+</html>

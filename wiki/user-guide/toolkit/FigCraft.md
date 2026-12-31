@@ -5,13 +5,14 @@ This page says what the toolkit uses FigCraft for and how to connect Claude Code
 | I want to | Do this |
 | --- | --- |
 | Connect Claude Code to FigCraft | [Connect once](#connect-once) |
+| Turn a claude.ai canvas into a FigCraft file | [Convert a canvas](#convert-a-canvas) |
 | Know what Claude may read and write | [The folder limit](#the-folder-limit) |
 | Test the connection | [Check the connection](#check-the-connection) |
 | Change the folder | [Change the folder](#change-the-folder) |
 
 ## What it is for
 
-A claude.ai canvas holds at most 512 files, and FigCraft states no limit on pages or frames. The toolkit is gaining a converter that turns a claude.ai canvas into a FigCraft file. No design skill uses FigCraft yet.
+A claude.ai canvas holds at most 512 files, and FigCraft states no limit on pages or frames. The toolkit's converter turns a claude.ai canvas into a FigCraft file. No design skill uses FigCraft yet, and the converter does not bring the design system over yet.
 
 ## What you need
 
@@ -39,9 +40,42 @@ The connection is one entry named `figcraft` in your own Claude Code settings, s
 
 The setup adds the entry with `claude mcp add --scope user`. When a `figcraft` entry with other values already exists, it shows both, changes nothing and names the command that removes the old one.
 
+## Convert a canvas
+
+The converter builds one FigCraft file from a canvas export: one page for each canvas page and one frame for each screen, with text, boxes, images and drawings as layers you can edit, and links between screens as prototype links. It uses no model and contacts no outside address.
+
+You need FigCraft, `playwright-cli` (`npm install -g @playwright/cli`) and the `jois-story-plan` skill installed beside `jois-figcraft-convert`.
+
+1. On claude.ai, open the canvas and choose Share, then Export, then Entire project. Save the zip.
+2. Run the converter from the folder that holds this repo:
+
+   ```
+   node toolkit/skills/jois-figcraft-convert/convert.mjs <zip> --out <folder>/mock.figcraft
+   ```
+
+3. Read `mock.report.md` beside the file, then open the file in FigCraft.
+
+| To | Add |
+| --- | --- |
+| Convert only some screens | `--screen <name>`, once for each |
+| Replace a file that exists | `--replace` |
+| Change how many screens are converted at a time (9) | `--batch <number>` |
+
+A large canvas takes a while: on the made-up screens a screen took a few seconds, and real screens are expected to take longer. When a run stops, run the same command again. It goes on where it stopped, using the folder `<file>.figcraft.work` beside the output, which it removes when every screen is converted. When the zip or the chosen screens differ, it starts over and says so.
+
+### Read the report
+
+| Result | Meaning |
+| --- | --- |
+| good | Every text the browser shows is there, on the same number of lines, and nothing is more than 2 px out of place. |
+| poor | One of those does not hold. The report says which. |
+| not checked | The screen could not be read or compared with a picture. The report says why. |
+
+"Looks different, which does not count" lists layers whose pixels differ, mostly because the two draw letter edges and shadows differently. Look at those screens yourself when a difference matters. "Not carried over" lists what has no layer, such as a video, a filter or a rotated element, links to a screen that is not in the file, and fonts that are not on your computer. A screen can be good and still have an item there.
+
 ## The folder limit
 
-FigCraft is started with your folder as the only place it may read and write. Every project's session can therefore open and save design files anywhere under that folder, so name one no wider than you need. The setup refuses a folder that does not exist, the root of a drive and your home folder itself. It does not refuse a folder above your home folder, so never name one.
+FigCraft is started with your folder as the only place it may read and write. Every project's session can therefore open and save design files anywhere under that folder, so name one no wider than you need. The setup refuses a folder that does not exist, the root of a drive, your home folder and any folder that contains your home folder.
 
 The limit covers FigCraft's tools only, and Claude's other tools follow your Claude Code permissions. Assumed: FigCraft refuses a file outside the folder, because the folder is passed as its read and write root; no run has tried it.
 

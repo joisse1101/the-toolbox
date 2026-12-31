@@ -445,6 +445,49 @@ The tests in `toolkit/tests/story/canvas-export-*.test.mjs` run the script on ma
 - Unchecked: where the zip puts an uploaded image or font that a screen names as `/_blob/<id>`.
 - Unchecked: a screen whose path has a folder.
 
+## The FigCraft converter
+
+`toolkit/skills/jois-figcraft-convert/convert.mjs` turns a canvas export zip into one `.figcraft` file. It reads the drawn page, not the source, because values, lists and components appear only when the screen's own script runs. It reuses the zip reader, server and browser session of [the canvas export script](#the-canvas-export-script), so it needs the `jois-story-plan` skill beside it. Tested with FigCraft 0.21.0.
+
+| Module under `convert/` | Job |
+| --- | --- |
+| `convert-export.mjs` | Batches, the state file, the refusal to replace a file, links, the report and exit codes |
+| `export-screens.mjs` | Screens, pages, places and sizes from `canvas.json` |
+| `read-screens.mjs` | One browser session; up to 3 screens read side by side, each with its picture |
+| `walk-*.mjs` | The page script: boxes, text lines, form values, markers, pseudo elements, images and drawings |
+| `fit.mjs`, `layout.mjs`, `build.mjs` | Text sizing, automatic layouts and `node.create` parameters |
+| `frames.mjs`, `figcraft-run.mjs` | `figcraft-cli run` |
+| `batch.mjs`, `compare.mjs`, `report.mjs` | One batch from browser to file, the bar and the report |
+
+### How a batch is converted
+
+1. The browser reads each screen and takes a picture at one device pixel per CSS pixel.
+2. Each line of text is measured in FigCraft, which measures a little differently from the browser. A wrapped paragraph gets a width at which FigCraft breaks it where the browser does, and keeps the browser's line breaks when no width does.
+3. The screens are built in a file of their own. A row or column becomes an automatic layout when its gaps are equal; when the built layout puts an item more than 1 px off, it is built again with fixed places.
+4. Each frame is compared, then the same commands are added to the working file.
+
+Images are placed once and deleted, which leaves the picture in the file for a fill to name by its SHA-256. An SVG can only be imported at the top of a page, so a second run selects the page, imports it and moves it into its frame.
+
+### The bar
+
+A screen is `poor` when a text is missing or changed, wraps into another number of lines, or when a layer is more than 2 px from what the browser showed, or FigCraft's `inspect.compare` reports a move of more than 2 px. Its colour and content differences are only reported, because it reports them for letter edges and shadows on a correct screen. So something the page script does not read at all would show only as a content difference; the script lists what it knows it drops.
+
+A frame without a picture, or a screen that could not be read, is `not checked`. Without `playwright-cli` nothing can be read, so every screen is `not checked` and no file is written.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Every screen is good |
+| 1 | The input cannot be used; no file is written |
+| 2 | Wrong usage |
+| 3 | A screen is poor |
+| 4 | No screen is poor and one is not checked |
+
+### State and speed
+
+The working folder `<file>.figcraft.work` holds the state file, whose key is the zip's hash, the chosen screens and `VERSION` in `convert-export.mjs`. Raise `VERSION` when what the converter builds changes. A batch is 9 screens.
+
+Measured on the made-up screens on one Windows computer: reading a screen took about 0.85 s, mostly the wait for it to settle, before screens were read side by side; a whole run took about 2 to 3 s for each screen and more when the computer was busy. Each batch loads and saves the whole file: on a made file of 500 frames of 150 layers one such run took about 6 s. Unchecked: a real canvas of about 500 screens.
+
 ## The jois-design-ui-principles skill
 
 It gives Claude visual-design rules and frontend structure rules, so an interface looks designed and its code is grouped and easy to work with. The folder is `toolkit/skills/jois-design-ui-principles/`, and you install it with `.\Install-Toolkit.ps1 -Skill jois-design-ui-principles`.
