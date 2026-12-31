@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" />
+<script src="_runtime/react.js"></script>
+<script src="_runtime/react-dom.js"></script>
+<link rel="stylesheet" href="ds/mock-link/tokens.css">
+<link rel="stylesheet" href="ds/mock-link/components/bundle.css">
+<script src="ds/mock-link/components/bundle.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<div class="mock-row"><span class="mock-chip">Ready</span><div class="mock-card">Alice or Bob</div></div>
+<div style="width:120px;height:40px;background:#ffffff"></div>
+<div style="width:120px;height:40px;background:var(--surface);border:1px solid var(--ink)"></div>
+<p style="margin:8px 0;color:var(--accent)">Token text for carol</p>
+<script>
+  var K = window.MockLink, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById("root")).render(h("div", { className: "mock-row" }, h(K.MockButton, { tone: "primary", icon: "cart" }, "Save alice"), h(K.MockButton, {}, "Not now"), h(K.MockButton, { tone: "danger" }, "Remove alice")));
+</script>
+</body></html>

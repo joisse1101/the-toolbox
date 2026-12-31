@@ -1,0 +1,154 @@
+// Places built trees that hold uses of components: the instances go in with the rest, their texts and nested instances are set, and each
+// is compared with what the browser shows. A use whose instance would miss the bar is built again as plain layers, and says why.
+
+import { allRecords, sidesOf } from './build.mjs';
+import { drifted } from './batch.mjs';
+import { judge, offBy, boxIn, LIMIT_PX } from './compare.mjs';
+import { runScript } from './figcraft-run.mjs';
+import { placeScreens } from './frames.mjs';
+import { rootOf, textOf } from './look.mjs';
+
+const ROUNDS = 3;
+const SAME_SIZE = 0.25;
+// A swapped instance has other layers, so what is inside it is set in a further pass, one for each depth of nesting.
+const SYNCS = 4;
+const DEPTH = 64;
+
+// -> the layers that node.get gave, as the converter's comparison reads a document.
+export function documentOf(trees) {
+  const nodes = {};
+  const add = (layer, parent) => {
+    const { id, type, width, height, x, y, characters, fills, strokes, mainComponent, name } = layer;
+    nodes[id] = { id, parent, type: type.toLowerCase(), name, width, height, transform: [1, 0, 0, 1, x, y], characters, fills, strokes, mainComponent, children: (layer.children ?? []).map((child) => child.id) };
+    (layer.children ?? []).forEach((child) => add(child, id));
+  };
+  trees.forEach((tree) => add(tree));
+  return { nodes };
+}
+
+export async function readLayers({ cli, work, file, ids }) {
+  if (!ids.length) return { nodes: {} };
+  return documentOf(await runScript({ cli, work, commands: ids.map((id) => ({ command: 'node.get', params: { id, depth: DEPTH } })), input: file }));
+}
+
+// Matches the layers of an instance to the tree it shows: -> a record like that of a built tree, with `missing` when they differ.
+export function pair(node, id, doc) {
+  const layer = doc.nodes[id];
+  // A use that is one text or drawing has an instance around it, which stands for a box of that size.
+  const root = node.use ? rootOf(node) : node;
+  const record = { node: root === node ? node : { ...root, link: node.link }, id, children: [], instance: true };
+  if (node.use) {
+    record.use = node.use;
+    record.main = layer?.mainComponent;
+    if (root !== node) record.children = [pair({ ...node, use: undefined }, layer?.children[0], doc)];
+    else record.children = kidsOf(node, layer, doc);
+  } else if (node.kind === 'box') record.children = kidsOf(node, layer, doc);
+  return record;
+}
+
+const kidsOf = (node, layer, doc) => node.kids.map((kid, i) => pair(kid, layer?.children[sidesOf(node.paint) + i], doc));
+
+const flat = (record) => [record, ...record.children.flatMap(flat)];
+const words = (text) => (text ?? '').split(/\s+/).filter(Boolean).join(' ');
+
+// The texts and nested instances that the properties of the outer instance could not reach.
+function syncCommands(record, doc) {
+  const { node, id, use, main, children } = record;
+  const layer = doc.nodes[id];
+  if (!layer) return [];
+  if (node.kind === 'text') {
+    const differs = layer.type === 'text' && words(layer.characters) !== words(textOf(node));
+    return differs ? [{ command: 'text.set', params: { id, characters: textOf(node) } }] : [];
+  }
+  if (use && layer.type === 'instance' && main !== use.id) return [{ command: 'instance.swap', params: { ids: [id], component: use.id } }];
+  return children.flatMap((child) => syncCommands(child, doc));
+}
+
+// -> why the instance does not show what the browser shows, or null.
+function fault(record, doc, frameId) {
+  const layer = doc.nodes[record.id];
+  if (layer?.type !== 'instance') return 'no instance was made';
+  const all = flat(record);
+  if (all.some(({ id }) => !doc.nodes[id])) return 'its layers differ from those of the component';
+  const { x, y } = record.node;
+  const inside = all.slice(1).map(({ node, id }) => ({ id, node: { ...node, x: node.x - x, y: node.y - y, lines: node.lines?.map((line) => ({ ...line })) } }));
+  const { reasons } = judge({ records: inside, doc, frameId: record.id, picture: { differences: [] } });
+  if (offBy(record.node, boxIn(doc, record.id, frameId)) > LIMIT_PX) reasons.push('out of place');
+  if (!reasons.length) return null;
+  if (reasons.some((r) => /^missing|does not show/.test(r))) return 'a text would be lost or changed';
+  return reasons.some((r) => / lines and /.test(r)) ? 'a text would wrap differently' : 'it would be out of place';
+}
+
+// -> whether an instance that is not of the size shown got that size, to be tried in the next round.
+function setSizes(records, doc) {
+  let changed = false;
+  for (const { id, node, source } of records) {
+    const layer = doc.nodes[id];
+    if (!layer || !source.use || source.use.sized || Math.max(Math.abs(layer.width - node.w), Math.abs(layer.height - node.h)) <= SAME_SIZE) continue;
+    source.use.size = { width: node.w, height: node.h };
+    source.use.sized = changed = true;
+  }
+  return changed;
+}
+
+// The layers that are out of place or wrap otherwise, by what the browser shows there.
+export function misplaced(records, doc, frameId) {
+  const key = ({ kind, x, y, w, h }) => [kind, x, y, w, h].map((v) => (typeof v === 'number' ? Math.round(v) : v)).join(' ');
+  return records.filter(({ node, id }) => {
+    const layer = doc.nodes[id];
+    if (!layer) return true;
+    const box = boxIn(doc, id, frameId);
+    return offBy(node, box) > LIMIT_PX || (node.kind === 'text' && Math.round(box.h / node.style.lineHeight) !== node.lines.length);
+  }).map(({ node }) => key(node));
+}
+
+const usesIn = (node) => [...(node.use ? [node] : []), ...(node.kids ?? []).flatMap(usesIn)];
+
+function plain(node, reason) {
+  node.use = undefined;
+  node.mount.reason = reason;
+}
+
+// `items` are [{ page, root, build: (fixed) => built tree }]. Each round places all of them from `input`, which stays as it is, into
+// `output`. -> { builds, doc: the placed layers of every frame }. A build's instance records hold the matched layers.
+export async function placeLinked({ cli, work, items, fixed = new Set(), input, output }) {
+  for (let round = 0; ; round++) {
+    const builds = items.map((item) => item.build(fixed));
+    await placeScreens({ cli, work, builds: items.map((item, i) => ({ build: builds[i], page: item.page })), input, output });
+    const ids = builds.map((build) => build.record.id);
+    let doc = await readLayers({ cli, work, file: output, ids });
+    const instancesOf = (build) => build.inserts.filter((insert) => insert.record.instance).map((insert) => insert.record);
+    for (const build of builds) for (const record of instancesOf(build)) record.source = record.node;
+    const paired = () => builds.map((build) => instancesOf(build).map((record) => Object.assign(record, pair(record.source, record.id, doc))));
+    let records = paired();
+    for (let pass = 0; pass < SYNCS; pass++) {
+      const commands = records.flat().flatMap((record) => syncCommands(record, doc));
+      if (!commands.length) break;
+      await runScript({ cli, work, commands, input: output, output });
+      doc = await readLayers({ cli, work, file: output, ids });
+      records = paired();
+    }
+    let again = false;
+    builds.forEach((build, i) => {
+      const found = records[i].map((record) => ({ record, reason: fault(record, doc, build.record.id) })).filter((f) => f.reason);
+      const moved = drifted(build, doc).filter((node) => !fixed.has(node));
+      // Looks come first: no instance may put out of place what the plain layers have in place.
+      const { known } = items[i];
+      const worse = known && records[i].length > 0 && misplaced(allRecords(build.record).slice(1), doc, build.record.id).some((at) => !known.has(at));
+      if (!found.length && !moved.length && !worse) return;
+      // An instance as large as its content can differ from the browser by a part of a pixel, which adds up along a row; before any
+      // use is given up, every instance of the screen gets the size that the browser shows.
+      if ((found.length || worse) && setSizes(records[i], doc)) {
+        again = true;
+        return;
+      }
+      again = true;
+      for (const node of moved) fixed.add(node);
+      // After some rounds a tree that still misses keeps no instance at all, so that the rounds end.
+      if (round >= ROUNDS) for (const node of usesIn(items[i].root)) plain(node, 'the screen would miss the bar with it');
+      else if (worse && !found.length) for (const node of usesIn(items[i].root)) plain(node, 'it would move other parts of the screen');
+      else for (const { record, reason } of found) plain(record.source, reason);
+    });
+    if (!again || round > ROUNDS) return { builds, doc };
+  }
+}

@@ -24,7 +24,7 @@ function complete(system, html, react) {
   return `${html.slice(0, end)}<meta charset="utf-8">${added}${html.slice(end)}`;
 }
 
-const script = (origin, previews, colours, families) => `async (page) => {
+const script = (origin, previews, colours, families, walk) => `async (page) => {
   const found = [];
   const errors = [];
   page.on('pageerror', (error) => errors.push(String(error.message).split('\\n')[0]));
@@ -57,7 +57,7 @@ const script = (origin, previews, colours, families) => `async (page) => {
           pictures.push(null);
         }
       }
-      const walked = await page.evaluate(walkExamples, { colours: ${JSON.stringify(colours)}, families: ${JSON.stringify(families)}, boxes: split.examples.map((e) => e.box) });
+      const walked = await page.evaluate(walkExamples, { colours: ${JSON.stringify(colours)}, families: ${JSON.stringify(families)}, ...${JSON.stringify(walk)}, boxes: split.examples.map((e) => e.box) });
       found[i] = { ...split, ...walked, pictures, errors: [...errors] };
     } catch (error) {
       found[i] = { error: errors[0] ?? String(error.message).split('\\n')[0] };
@@ -68,7 +68,7 @@ const script = (origin, previews, colours, families) => `async (page) => {
 
 // -> { previews: { <component>: { whole, examples: [{ tree, picture, ...description }], background, missing, dropped } | { error } },
 // fonts: [the family drawn for each list of `families`], drawn: { <colour token>: its value in the first preview } }. `runtime` is Map<path, () => Buffer> that may hold React, `work` a folder.
-export async function readPreviews({ system, runtime, work, colours, families }) {
+export async function readPreviews({ system, runtime, work, colours, families, walk = {} }) {
   const site = path.join(work, 'ds-site');
   const write = (name, content) => {
     fs.mkdirSync(path.dirname(path.join(site, name)), { recursive: true });
@@ -104,7 +104,7 @@ export async function readPreviews({ system, runtime, work, colours, families })
   try {
     session = await openSession();
     const file = path.join(session.cwd, 'previews.js');
-    fs.writeFileSync(file, script(server.origin, opened, colours, families));
+    fs.writeFileSync(file, script(server.origin, opened, colours, families, walk));
     const found = await session.runCode(file, AbortSignal.timeout(LIMITS.baseMs + LIMITS.perPreviewMs * opened.length));
     const { fonts, drawn } = found.find((f) => f.fonts) ?? {};
     found.forEach((entry, i) => {

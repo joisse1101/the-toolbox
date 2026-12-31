@@ -62,7 +62,7 @@ test('an image becomes a filled rectangle and a drawing is left for the second r
   const drawing = { kind: 'svg', name: 'mock', x: 5, y: 6, w: 8, h: 8, texts: [], markup: '<svg/>' };
   const made = built([box(2, 2, 50, 50, { kids: [box(3, 3, 4, 4), drawing] })]);
   assert.equal(made.params.children[0].children.length, 1);
-  assert.deepEqual([made.drawings[0].index, made.drawings[0].x, made.drawings[0].y], [1, 3, 4]);
+  assert.deepEqual([made.inserts[0].index, made.inserts[0].x, made.inserts[0].y], [1, 3, 4]);
 });
 
 const items = (places) => places.map(([x, y, w, h]) => box(x, y, w, h));

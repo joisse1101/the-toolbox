@@ -1,5 +1,5 @@
 // Puts built screens into a FigCraft file: the pictures first, then one node.create for each screen, then, in a second run, the
-// drawings, which FigCraft can only make at the top of a page and move from there.
+// instances of components and the drawings, which FigCraft can only make at the top of a page and move from there.
 
 import { allRecords, assignIds, imageHash } from './build.mjs';
 import { runScript } from './figcraft-run.mjs';
@@ -16,10 +16,25 @@ function pictureCommands(builds) {
   return [...pictures.values()].flatMap((data) => [{ command: 'image.place', params: { data, x: 0, y: 0 } }, { command: 'edit.delete', params: {} }]);
 }
 
-function drawingCommands({ record, parent, index, x, y, page }) {
-  const { node } = record;
-  // Inside an automatic layout the place comes from the layout, unless the drawing stands outside its flow.
-  const place = parent.node.flow && parent.laid && !node.absolute ? {} : { x, y };
+// Inside an automatic layout the place comes from the layout, unless the layer stands outside its flow.
+const placeOf = ({ record, parent, x, y }) => (parent.layout && !record.node.absolute ? {} : { x, y });
+
+function instanceCommands(insert) {
+  const { record: { node }, parent, index, page } = insert;
+  const { id, size, props } = node.use;
+  return [
+    { command: 'page.select', params: { id: page } },
+    // The new instance is selected, which the next commands rely on.
+    { command: 'instance.create', params: { component: id, parent: parent.id } },
+    { command: 'node.reparent', params: { parent: parent.id, index } },
+    { command: 'node.set', params: { name: node.name, ...(node.absolute ? { absolute: true } : {}), ...placeOf(insert), ...size } },
+    ...(Object.keys(props).length ? [{ command: 'instance.setProperties', params: { properties: props } }] : []),
+  ];
+}
+
+function drawingCommands(insert) {
+  const { record: { node }, parent, index, page } = insert;
+  const place = placeOf(insert);
   return [
     // A drawing is imported onto the current page and selected there, which the next two commands rely on.
     { command: 'page.select', params: { id: page } },
@@ -38,11 +53,14 @@ export async function placeScreens({ cli, work, builds, input, output }) {
   const made = await runScript({ cli, work, commands: first, input, output });
   builds.forEach(({ build }, i) => assignIds(build.record, made[skipped + i]));
 
-  const drawings = builds.flatMap(({ build, page }) => {
-    for (const record of build.auto) record.laid = true;
-    return build.drawings.map((drawing) => ({ ...drawing, page }));
+  const inserts = builds.flatMap(({ build, page }) => build.inserts.map((insert) => ({ ...insert, page })));
+  if (!inserts.length) return;
+  const commands = [];
+  const at = inserts.map((insert) => {
+    const start = commands.length;
+    commands.push(...(insert.record.instance ? instanceCommands(insert) : drawingCommands(insert)));
+    return start + 1;
   });
-  if (!drawings.length) return;
-  const results = await runScript({ cli, work, commands: drawings.flatMap(drawingCommands), input: output, output });
-  drawings.forEach(({ record }, i) => (record.id = results[i * 4 + 1].id));
+  const results = await runScript({ cli, work, commands, input: output, output });
+  inserts.forEach(({ record }, i) => (record.id = results[at[i]].id));
 }

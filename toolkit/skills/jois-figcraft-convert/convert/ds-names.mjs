@@ -4,11 +4,14 @@ const WORD = /^[\w-]{1,24}$/;
 // Settings that hold a text of the example, which says nothing about its look.
 const TEXT_SETTINGS = /^(label|title|text|name|id|key|message|value|placeholder|help|error|detail|description)/i;
 
-const choicesOf = (settings) =>
-  Object.entries(settings).flatMap(([key, value]) => {
+const choicesOf = (settings) => {
+  const found = Object.entries(settings).flatMap(([key, value]) => {
     if (value === true) return [key];
     return typeof value === 'string' && WORD.test(value) && !TEXT_SETTINGS.test(key) ? [value] : [];
   });
+  // A component that has no other choice, such as an icon, is told apart by its name.
+  return found.length || !WORD.test(settings.name ?? '') ? found : [settings.name];
+};
 
 // `examples` are [{ settings, classes, disabled, label, tag }] of one component. -> a name for each, all different.
 export function variantNames(examples) {

@@ -1,14 +1,16 @@
 // Builds the examples of one component on the page of the design system: compares each with its picture first, in a file of its own,
-// then places them, binds their colours, makes each a component and groups them as variants.
+// then makes each a main component with its bound values, its nested instances and its properties, grouped as variants.
 
 import path from 'node:path';
 import { compare, drifted, measure, textNodes } from './batch.mjs';
 import { allRecords, buildTree } from './build.mjs';
-import { bindCommands } from './ds-bind.mjs';
+import { bindTree, modeOf, newCounts } from './ds-bind.mjs';
 import { variantNames } from './ds-names.mjs';
 import { judge } from './compare.mjs';
-import { readDocument, runScript } from './figcraft-run.mjs';
+import { readDocument } from './figcraft-run.mjs';
 import { placeScreens } from './frames.mjs';
+import { keyOf, rootOf } from './look.mjs';
+import { makeVariants, resolveUses } from './variants.mjs';
 
 const GAP = 40;
 const ROW = 1600;
@@ -47,53 +49,55 @@ async function trial({ cli, work, items, widthOf, background }) {
     for (const node of moved) fixed.add(node);
   }
   await compare(cli, work, scratch, items);
-  const judged = items.map(({ build, picture, compared }) => {
+  return items.map(({ build, picture, compared }) => {
     const shown = compared?.capture.sameSize ? { differences: compared.differences } : { reason: picture ? 'the picture and the frame differ in size' : 'the picture of the original could not be taken' };
     return judge({ records: allRecords(build.record).slice(1), doc, frameId: build.record.id, picture: shown });
   });
-  return { judged, fixed };
+}
+
+// The uses of the component itself inside its own examples stay part of them.
+function withoutOwn(node, component) {
+  if (node.mount?.component === component) delete node.mount;
+  for (const kid of node.kids ?? []) withoutOwn(kid, component);
 }
 
 const worst = (results) => ['poor', 'not checked'].find((r) => results.includes(r)) ?? 'good';
 
-// -> { entry: { id, variants: [{ id, name, component, settings, tag, classes, label }] }, result, reasons, notes, height, output }
-export async function placeComponent({ cli, work, component, preview, tokens, pageId, top, input, output }) {
+// Adds the main components to `file` and their variants to `catalog`. -> { result, reasons, notes, bound, height }
+export async function placeComponent({ cli, work, component, preview, catalog, table, pageId, file }) {
   const names = variantNames(preview.examples);
   const single = preview.examples.length === 1;
-  const { places, height } = layOut(preview.examples, top);
-  const items = preview.examples.map((example, i) => ({ ...example, place: { ...places[i], name: single ? component : `Variant=${names[i]}` } }));
-  const widthOf = await measure(cli, work, items.flatMap((item) => textNodes([item.tree])));
-  const { judged, fixed } = await trial({ cli, work, items, widthOf, background: preview.background });
+  const roots = preview.examples.map((example) => {
+    const root = rootOf(example.tree);
+    delete root.mount;
+    (root.kids ?? []).forEach((kid) => withoutOwn(kid, component));
+    return root;
+  });
+  const widthOf = await measure(cli, work, textNodes(roots));
+  // As a picture of the preview shows it, with what a nested component draws as plain layers.
+  const judged = await trial({ cli, work, widthOf, background: preview.background, items: preview.examples.map((example, i) => ({ picture: example.picture, tree: structuredClone(roots[i]), place: { x: i * (ROW + GAP), y: 0, width: roots[i].w, height: roots[i].h, name: names[i] } })) });
 
-  for (const item of items) item.build = buildTree(item.place, item.tree, widthOf, fixed);
-  await placeScreens({ cli, work, builds: items.map((item) => ({ build: item.build, page: pageId })), input, output });
-  const doc = readDocument(await asJson({ cli, work, file: output }));
-  const commands = items.flatMap((item) => bindCommands(item.build.record, tokens, doc));
-  const bound = commands.length;
-  const ids = items.map((item) => item.build.record.id);
-  for (const id of ids) commands.push({ command: 'component.create', params: { ids: [id] } });
-  if (!single) commands.push({ command: 'component.combineVariants', params: { ids } });
-  const results = await runScript({ cli, work, commands, input: output, output });
-  let id = ids[0];
-  if (!single) {
-    id = results.at(-1).id;
-    await runScript({ cli, work, commands: [{ command: 'node.set', params: { ids: [id], name: component } }], input: output, output });
-  }
+  const counts = newCounts();
+  const mode = modeOf(roots, table);
+  bindTree(roots, mode, table, counts);
+  const top = catalog.bottom;
+  await resolveUses(roots.flatMap((root) => root.kids ?? []), { cli, work, catalog, table, file, pageId });
+
+  const { places } = layOut(roots.map((tree) => ({ tree })), catalog.bottom);
+  const group = (catalog.components[component] ??= { id: null, set: false, variants: [] });
+  const variants = preview.examples.map((example, i) => ({
+    component, key: keyOf(roots[i]), tree: roots[i], settings: example.settings, name: names[i], place: { ...places[i] }, texts: [], uses: [],
+  }));
+  group.variants.push(...variants);
+  catalog.bottom = Math.max(...places.map((p) => p.y + p.height)) + GAP;
+  await makeVariants(variants, { cli, work, catalog, table, file, pageId });
 
   const reasons = judged.flatMap((j, i) => j.reasons.map((reason) => (single ? reason : `${names[i]}: ${reason}`)));
   return {
-    entry: { id, variants: preview.examples.map((example, i) => ({ id: ids[i], name: names[i], component: example.component, settings: example.settings, tag: example.tag, classes: example.classes, label: example.label })) },
     result: worst(judged.map((j) => j.result)),
     reasons,
     notes: judged.flatMap((j) => j.notes),
-    bound,
-    height,
+    bound: counts.bound,
+    height: catalog.bottom - GAP - top,
   };
-}
-
-// The same file as readable JSON, which FigCraft writes by the name's ending.
-async function asJson({ cli, work, file }) {
-  const output = path.join(work, 'component-read.json');
-  await runScript({ cli, work, commands: [{ command: 'page.list', params: {} }], input: file, output });
-  return output;
 }

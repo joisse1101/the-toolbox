@@ -1,5 +1,4 @@
-// The page script of a component preview (design D10): splits it into its examples and walks each one as the screen walk does. A second
-// walk with each colour token set to a colour of its own shows which colours of the first one come from a token.
+// The page script of a component preview (design D10): splits it into its examples and walks each one as the screen walk does.
 
 /* global document, getComputedStyle, Node */
 
@@ -85,34 +84,6 @@ function treeOf(element, box, context) {
   return { kind: 'box', name: nameOf(element), ...box, kids: nodes.sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0)) };
 }
 
-// Notes in `plain` the token of each colour that differs in `marked`, the walk of the same page with the colours of the tokens changed.
-function markTokens(plain, marked, tokenOf) {
-  const bind = (key, value) => {
-    const token = tokenOf[value];
-    if (token) (plain.bound ??= {})[key] = token;
-  };
-  if (plain.kind === 'text') bind('fill', marked.style.color);
-  if (plain.kind === 'svg') {
-    const colours = (markup) => markup.match(/rgba?\([^)]*\)/g) ?? [];
-    const changed = colours(marked.markup);
-    colours(plain.markup).forEach((colour, i) => {
-      const token = tokenOf[colorOf(changed[i])];
-      if (token) (plain.drawingColors ??= {})[colorOf(colour)] = token;
-    });
-  }
-  if (plain.paint && marked.paint) {
-    bind('fill', marked.paint.fill);
-    const { border, outline } = marked.paint;
-    if (outline) bind('stroke', outline.color);
-    if (border) {
-      const used = border.colors.filter((colour, i) => border.widths[i]);
-      if (new Set(used).size === 1) bind('stroke', used[0]);
-      else if (used.some((colour) => tokenOf[colour])) (plain.bound ??= {}).sides = used.map((colour) => tokenOf[colour] ?? null);
-    }
-  }
-  (plain.kids ?? []).forEach((kid, i) => marked.kids?.[i]?.kind === kid.kind && markTokens(kid, marked.kids[i], tokenOf));
-}
-
 // -> the source of a function that finds the examples and marks them, and returns their boxes and descriptions.
 export const splitScript = (namespace, component) => `() => {
   ${walkSource()}
@@ -130,33 +101,26 @@ export const splitScript = (namespace, component) => `() => {
   };
 }`;
 
-// -> the source of a function that walks the marked examples. `colours` are the names of the colour tokens and `families` the font lists
-// to resolve.
-export const walkExamplesScript = () => `({ colours, families, boxes }) => {
+// -> the source of a function that walks the marked examples. `colours` are the names of the colour tokens, `families` the font lists to
+// resolve, `mounts` and `tokens` what the walk needs to know the uses of components and of tokens (see walk-mounts and walk-tokens).
+export const walkExamplesScript = () => `({ colours, families, boxes, mounts, tokens }) => {
   ${walkSource()}
-  ${[treeOf, markTokens].map(String).join('\n')}
+  ${[treeOf].map(String).join('\n')}
   materialize();
   const missing = new Set();
   const dropped = new Set();
-  const walkAll = () => boxes.map((box, i) => {
+  const elements = [];
+  const mountOf = mounts && mountFinder(mounts);
+  const trees = boxes.map((box, i) => {
     const screen = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
     const element = document.querySelector('[data-fc-example="' + i + '"]') ?? document.body;
-    return treeOf(element, box, { screen, clip: screen, rank: 0, link: null, missing, dropped });
+    return treeOf(element, box, { screen, clip: screen, rank: 0, link: null, missing, dropped, elements, mountOf });
   });
-  const trees = walkAll();
   // What each colour token holds here tells which theme the preview is drawn in.
   const root = getComputedStyle(document.documentElement);
   const drawn = Object.fromEntries(colours.map((name) => [name, colorOf(root.getPropertyValue('--' + name).trim() || 'none')]));
   const fonts = families.map((list) => familyOf(list, new Set()));
   const background = colorOf(getComputedStyle(document.body).backgroundColor) ?? colorOf(getComputedStyle(document.documentElement).backgroundColor) ?? '#ffffffff';
-  const hex = (i) => '#03' + i.toString(16).padStart(4, '0') + 'ff';
-  const sheet = document.createElement('style');
-  sheet.textContent = '*, *::before, *::after { transition: none !important; animation: none !important; } :root, [data-theme] {'
-    + colours.map((name, i) => '--' + name + ': rgb(3, ' + (i >> 8) + ', ' + (i & 255) + ') !important;').join('') + '}';
-  document.head.append(sheet);
-  const marked = walkAll();
-  sheet.remove();
-  const tokenOf = Object.fromEntries(colours.map((name, i) => [hex(i), name]));
-  trees.forEach((tree, i) => markTokens(tree, marked[i], tokenOf));
+  if (tokens) markTokens(trees, elements, tokens);
   return { trees, drawn, fonts, background, missing: [...missing], dropped: [...dropped], origin: location.origin };
 }`;

@@ -15,6 +15,42 @@ const directionOf = (dir, items) => {
   return same(items.map((i) => i.x)) ? 'vertical' : null;
 };
 
+// The layout of a box of a main component: that of its row or column, or of the one line of text it holds, sized by its content where
+// the box is only as large as that and its padding. `found` is the layout of its own flex row or column, when it has one.
+export function componentLayout(node, items, found) {
+  const only = node.kids.length === 1 && node.kids[0].kind === 'text' && node.kids[0].lines.length === 1;
+  let layout = found;
+  if (!layout && only) {
+    const [item] = items;
+    const [left, right] = [item.x - node.x, node.x + node.w - item.x - item.w];
+    const [top, bottom] = [item.y - node.y, node.y + node.h - item.y - item.h];
+    if (Math.min(left, right, top, bottom) < -SAME) return null;
+    const centred = Math.abs(left - right) <= SAME;
+    layout = {
+      layout: 'horizontal', gap: 0, padding: [top, right, bottom, left].map((v) => Math.max(0, v)),
+      mainAlign: centred ? 'center' : 'min', crossAlign: 'min', sizingH: 'fixed', sizingV: 'fixed',
+    };
+  }
+  if (!layout && !node.flow && node.kids.length > 1) layout = autoLayout(node, { dir: 'grid', justify: 'normal', padding: [0, 0, 0, 0] }, items);
+  if (!layout) return null;
+  // Only as large as its content: the style's own padding and borders around what it holds.
+  const pad = node.pad ?? [0, 0, 0, 0];
+  const across = layout.layout === 'horizontal';
+  const total = (size) => items.reduce((sum, item) => sum + item[size], 0) + layout.gap * (items.length - 1);
+  const most = (size) => Math.max(...items.map((item) => item[size]));
+  const [w, h] = [across ? total('w') : most('w'), across ? most('h') : total('h')];
+  const hugW = Math.abs(node.w - w - pad[1] - pad[3]) <= 2;
+  const hugH = Math.abs(node.h - h - pad[0] - pad[2]) <= 2;
+  node.hugW = hugW;
+  node.hugH = hugH;
+  return {
+    ...layout,
+    ...(hugW || hugH ? { padding: [hugH ? pad[0] : layout.padding[0], hugW ? pad[1] : layout.padding[1], hugH ? pad[2] : layout.padding[2], hugW ? pad[3] : layout.padding[3]] } : {}),
+    sizingH: hugW ? 'hug' : 'fixed',
+    sizingV: hugH ? 'hug' : 'fixed',
+  };
+}
+
 // -> the node.set keys of the layout, or null when the items must keep fixed positions. `items` are the boxes of the items in order.
 export function autoLayout(box, flow, items) {
   if (items.length < 2) return null;

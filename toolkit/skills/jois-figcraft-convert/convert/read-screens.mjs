@@ -11,8 +11,8 @@ export const LIMITS = { baseMs: 40000, perScreenMs: 12000 };
 const AT_ONCE = 3;
 
 // Runs in the browser tool, not in the page: one call reads every screen, because each call of the tool takes seconds to start.
-const script = (origin, screens) => `async (page) => {
-  const walk = ${walkScript()};
+const script = (origin, screens, options) => `async (page) => {
+  const walk = ${walkScript(options)};
   const screens = ${JSON.stringify(screens)};
   const found = [];
   let next = 0;
@@ -110,11 +110,11 @@ function sized(markup, width, height) {
   });
 }
 
-async function read({ session, origin, root, screens, pictures, limits }) {
+async function read({ session, origin, root, screens, pictures, options, limits }) {
   const { cwd, runCode } = session;
   const listed = screens.map((s) => ({ url: `/${s.path.split('/').map(encodeURIComponent).join('/')}`, width: Math.round(s.width), height: Math.round(s.height) }));
   const file = path.join(cwd, 'read.js');
-  fs.writeFileSync(file, script(origin, listed));
+  fs.writeFileSync(file, script(origin, listed, options));
   const found = await runCode(file, AbortSignal.timeout(limits.baseMs + limits.perScreenMs * screens.length));
   return found.map((entry, i) => {
     if (entry.error) return entry;
@@ -131,15 +131,15 @@ async function read({ session, origin, root, screens, pictures, limits }) {
 }
 
 // Calls `use` with a function that reads screens of the export unpacked in `dir`: (screens [{ path, width, height }], pictures folder)
-// -> [{ tree, picture } | { error }], in their order. One browser serves all the calls; after a failed one the next starts another.
+// -> [{ tree, picture } | { error }], in their order; `options` are those of the walk (see walkScript). One browser serves all the calls; after a failed one the next starts another.
 export async function withReader(dir, use, limits = LIMITS) {
   const root = path.resolve(dir);
   const server = await startServer({ dir: root, pagePath: '/fc-none', page: '', collector: '' });
   let session;
-  const reader = async (screens, pictures) => {
+  const reader = async (screens, pictures, options) => {
     session ??= await openSession();
     try {
-      return await read({ session, origin: server.origin, root, screens, pictures, limits });
+      return await read({ session, origin: server.origin, root, screens, pictures, options, limits });
     } catch (error) {
       await session.close();
       session = undefined;

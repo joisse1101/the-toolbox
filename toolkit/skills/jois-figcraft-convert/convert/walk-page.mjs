@@ -3,11 +3,20 @@
 
 /* global window, document, getComputedStyle, location, Node, XMLSerializer */
 
-/* global colorOf, paintOf, radiusOf, textStyleOf, linesOf, textNodes, materialize, fieldText, controlMarks, markerOf */
+/* global colorOf, paintOf, radiusOf, textStyleOf, linesOf, textNodes, materialize, fieldText, controlMarks, markerOf, mountFinder, markTokens */
 
 import * as controls from './walk-controls.mjs';
 import * as paints from './walk-paint.mjs';
 import * as texts from './walk-text.mjs';
+import * as mounts from './walk-mounts.mjs';
+import * as tokens from './walk-tokens.mjs';
+
+// The number under which an element is kept until the tokens of its node are read.
+function refOf(element, context) {
+  if (!context.elements) return undefined;
+  if (context.elements[element.fcRef] !== element) element.fcRef = context.elements.push(element) - 1;
+  return element.fcRef;
+}
 
 // The box that holds every one of the nodes.
 function around(nodes) {
@@ -96,7 +105,8 @@ function textChild(node, context) {
     probe.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
     ellipsis = { right: limit, width: probe.measureText('…').width };
   }
-  return textNodes(linesOf(node, context.clip, ellipsis), textStyleOf(parent, context.missing), style.textAlign, limit);
+  const ref = refOf(parent, context);
+  return textNodes(linesOf(node, context.clip, ellipsis), textStyleOf(parent, context.missing), style.textAlign, limit).map((found) => ({ ...found, ref }));
 }
 
 // The row or column an element sets its children in, or null.
@@ -108,7 +118,18 @@ function flowOf(style) {
   return { dir: flex ? style.flexDirection : 'grid', justify: style.justifyContent, padding };
 }
 
+// The nodes of an element. A use of a component is always one node, a box of its own when the element paints nothing itself.
 function walk(element, context) {
+  const mount = context.mountOf?.(element);
+  const nodes = walkElement(element, context);
+  if (!mount || !nodes.length) return nodes;
+  const own = nodes.length === 1 && nodes[0].ref !== undefined && context.elements?.[nodes[0].ref] === element;
+  const box = boxOf(element);
+  const node = own ? nodes[0] : { kind: 'box', ...(box.w && box.h ? box : around(nodes)), rank: Math.max(...nodes.map((n) => n.rank ?? 0)), link: context.link, kids: nodes, ref: refOf(element, context) };
+  return [{ ...node, name: mount.component ?? node.name, mount }];
+}
+
+function walkElement(element, context) {
   const style = getComputedStyle(element);
   if (style.display === 'none' || Number(style.opacity) === 0) return [];
   const box = boxOf(element);
@@ -126,11 +147,11 @@ function walk(element, context) {
   const finish = (nodes) => nodes.map((node) => ({ ...node, rank: Math.max(node.rank ?? 0, rank), link: node.link ?? link }));
   const outside = box.x >= context.screen.right || box.y >= context.screen.bottom || box.x + box.w <= 0 || box.y + box.h <= 0;
 
-  if (element.localName === 'svg') return seen && !outside && box.w && box.h ? finish([drawingOf(element, box)]) : [];
+  if (element.localName === 'svg') return seen && !outside && box.w && box.h ? finish([{ ...drawingOf(element, box), ref: refOf(element, context) }]) : [];
   if (element.localName === 'img' || element.localName === 'canvas') {
     const paint = seen && paintOf(element, box, context.dropped);
     const pictures = seen && !outside ? pictureOf(element, box, style, context.dropped) : [];
-    return finish(paint ? [{ kind: 'box', name: nameOf(element), ...box, paint, kids: pictures }] : pictures);
+    return finish(paint ? [{ kind: 'box', name: nameOf(element), ...box, paint, kids: pictures, ref: refOf(element, context) }] : pictures);
   }
   if (['video', 'iframe', 'object', 'embed'].includes(element.localName)) context.dropped.add(element.localName);
 
@@ -163,27 +184,35 @@ function walk(element, context) {
     return finish(items);
   }
   if (!laid) items.sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0));
-  const node = { kind: 'box', name: nameOf(element), ...(box.w && box.h ? box : around(items)), paint, clip: clips, kids: items, flow: laid ? flow : undefined };
+  // The padding of the style, borders included, which tells whether a box is only as large as what it holds.
+  const pad = ['Top', 'Right', 'Bottom', 'Left'].map((side) => parseFloat(style[`padding${side}`]) + parseFloat(style[`border${side}Width`]));
+  const node = { kind: 'box', name: nameOf(element), ...(box.w && box.h ? box : around(items)), paint, clip: clips, kids: items, flow: laid ? flow : undefined, pad, ref: refOf(element, context) };
   if (Number(style.opacity) < 1) node.opacity = Number(style.opacity);
   return finish([node]);
 }
 
-// -> { fill, nodes, missing: [font names], dropped: [what was not carried over] }
-function walkScreen() {
+// -> { fill, nodes, missing: [font names], dropped: [what was not carried over] }. `options` holds what tells the uses of components
+// (see mountFinder) and the tokens (see markTokens) of a design system.
+function walkScreen(options = {}) {
   materialize();
   const screen = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
-  const context = { screen, clip: screen, rank: 0, link: null, missing: new Set(), dropped: new Set() };
+  const elements = options.tokens ? [] : undefined;
+  const context = { screen, clip: screen, rank: 0, link: null, missing: new Set(), dropped: new Set(), elements, mountOf: options.mounts && mountFinder(options.mounts) };
   const nodes = walk(document.body, context).sort((a, b) => a.rank - b.rank);
   const fill = colorOf(getComputedStyle(document.body).backgroundColor) ?? colorOf(getComputedStyle(document.documentElement).backgroundColor) ?? '#ffffffff';
-  return { fill, nodes, missing: [...context.missing], dropped: [...context.dropped], origin: location.origin };
+  // The ground of the screen is a box of its own to read the token of its colour from.
+  const ground = colorOf(getComputedStyle(document.body).backgroundColor) ? document.body : document.documentElement;
+  const root = { kind: 'box', paint: { fill }, ref: refOf(ground, context), kids: [] };
+  if (options.tokens) markTokens([root, ...nodes], elements, options.tokens);
+  return { fill, fillToken: root.token?.fill, nodes, missing: [...context.missing], dropped: [...context.dropped], origin: location.origin };
 }
 
 // The source of the walk's functions, for a page script that walks something else than a whole screen.
 export function walkSource() {
-  const parts = [...Object.values(paints), ...Object.values(texts), ...Object.values(controls), around, boxOf, nameOf, drawingOf, pictureOf, clipInside, textChild, flowOf, walk, walkScreen];
+  const parts = [...Object.values(paints), ...Object.values(texts), ...Object.values(controls), ...Object.values(mounts), ...Object.values(tokens), refOf, around, boxOf, nameOf, drawingOf, pictureOf, clipInside, textChild, flowOf, walk, walkElement, walkScreen];
   const functions = parts.filter((part) => typeof part === 'function').map(String);
-  return `const REPLACED = ${JSON.stringify(controls.REPLACED)};\n${functions.join('\n')}`;
+  return `const REPLACED = ${JSON.stringify(controls.REPLACED)};\nconst COLOR_MARK = ${tokens.COLOR_MARK_SOURCE};\n${functions.join('\n')}`;
 }
 
 // The source of a function that walks the page it is run in.
-export const walkScript = () => `() => {\n${walkSource()}\nreturn walkScreen();\n}`;
+export const walkScript = (options = {}) => `() => {\n${walkSource()}\nreturn walkScreen(${JSON.stringify(options)});\n}`;

@@ -19,6 +19,8 @@ export function materialize() {
       const span = document.createElement('fc-pseudo');
       for (const property of style) span.style.setProperty(property, style.getPropertyValue(property));
       span.textContent = [...style.content.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1].replace(/\\(.)/g, '$1')).join('');
+      // What the tokens of this stand-in are is read from the pseudo-element it stands for.
+      Object.assign(span, { fcHost: element, fcSide: side });
       found.push({ element, side, span });
     }
   }

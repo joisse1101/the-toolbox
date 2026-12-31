@@ -3,7 +3,7 @@
 
 import crypto from 'node:crypto';
 import { fitText, textProps } from './fit.mjs';
-import { autoLayout } from './layout.mjs';
+import { autoLayout, componentLayout } from './layout.mjs';
 
 export const imageHash = (data) => crypto.createHash('sha256').update(Buffer.from(data, 'base64')).digest('hex');
 
@@ -18,6 +18,14 @@ function fillsOf(paint) {
   if (paint.image?.data) fills.push({ type: 'image', image: imageHash(paint.image.data), scaleMode: paint.image.fit });
   return fills;
 }
+
+// The number of thin boxes that the border of a box becomes.
+export const sidesOf = (paint) => {
+  const border = paint?.border;
+  if (!border) return 0;
+  const used = new Set(border.colors.filter((color, i) => border.widths[i]));
+  return used.size === 1 ? 0 : border.widths.filter(Boolean).length;
+};
 
 // Sides of different colours cannot be one stroke, so each becomes a thin box of its own.
 function sideBoxes({ widths, colors }, w, h) {
@@ -76,11 +84,13 @@ function layerOf(node, origin, state) {
   props.clip = Boolean(node.clip);
   const flowing = [];
   for (const kid of node.kids) {
-    if (kid.kind === 'svg') {
-      // FigCraft builds a drawing only at the top of a page; it is moved into this place afterwards.
-      const drawing = { node: kid, drawing: true, children: [] };
-      state.drawings.push({ record: drawing, parent: record, index: sides.length + record.children.length, x: kid.x - node.x, y: kid.y - node.y });
-      record.children.push(drawing);
+    // FigCraft builds a drawing only at the top of a page, and an instance only from a command of its own; both are moved into
+    // their place afterwards.
+    if (kid.use || kid.kind === 'svg') {
+      const later = { node: kid, [kid.use ? 'instance' : 'drawing']: true, children: [] };
+      state.inserts.push({ record: later, parent: record, index: sides.length + record.children.length, x: kid.x - node.x, y: kid.y - node.y });
+      record.children.push(later);
+      if (kid.use && !kid.absolute) flowing.push(later);
       continue;
     }
     const made = layerOf(kid, node, state);
@@ -88,15 +98,28 @@ function layerOf(node, origin, state) {
     record.children.push(made.record);
     if (!kid.absolute) flowing.push(made.record);
   }
-  const drawn = node.kids.some((kid) => kid.kind === 'svg' && !kid.absolute);
+  const later = node.kids.some((kid) => (kid.use || kid.kind === 'svg') && !kid.absolute);
+  // A drawing or an instance is in place only after the second run, so its box is counted as it is in the browser.
+  const items = () => node.kids.filter((kid) => !kid.absolute).map((kid) => (later && (kid.use || kid.kind === 'svg') ? kid : flowing.find((r) => r.node === kid)?.box ?? kid));
+  let layout = null;
   if (node.flow) {
-    // A drawing is in place only after the second run, so its box is counted as it is in the browser.
-    const items = node.kids.filter((kid) => !kid.absolute).map((kid) => (drawn && kid.kind === 'svg' ? kid : flowing.find((r) => r.node === kid)?.box ?? kid));
-    const layout = state.fixed.has(node) ? null : autoLayout(node, node.flow, items);
-    if (layout) {
-      Object.assign(props, layout);
-      state.auto.push(record);
-    } else state.fixedCount += 1;
+    layout = state.fixed.has(node) ? null : autoLayout(node, node.flow, items());
+    if (!layout) state.fixedCount += 1;
+  }
+  if (state.component) {
+    // A main component reflows when an instance changes its text, so it is laid out wherever that keeps everything in place.
+    layout = state.fixed.has(node) ? null : componentLayout(node, items(), layout);
+    node.laid = Boolean(layout);
+    // Without a layout the box does not follow its content, so an instance has to be given its size.
+    if (!layout) node.hugW = node.hugH = false;
+  }
+  if (layout) {
+    // FigCraft counts an inside stroke as part of the layout, so the padding of a main component leaves the border out.
+    const border = state.component && node.paint?.border;
+    if (border) layout = { ...layout, padding: layout.padding.map((v, i) => Math.max(0, v - border.widths[i])) };
+    Object.assign(props, layout);
+    record.layout = layout;
+    state.auto.push(record);
   }
   return { params: { type: 'frame', ...place, props, children }, record };
 }
@@ -109,11 +132,11 @@ export function buildScreen(placed, tree, widthOf, fixed = new Set()) {
 }
 
 // The same for a tree that has its own outer box, such as a component: `root` is a box node at 0, 0.
-export function buildTree(placed, root, widthOf, fixed = new Set()) {
-  const state = { widthOf, fixed, auto: [], fixedCount: 0, drawings: [] };
+export function buildTree(placed, root, widthOf, fixed = new Set(), component = false) {
+  const state = { widthOf, fixed, component, auto: [], fixedCount: 0, inserts: [] };
   const { params, record } = layerOf(root, root, state);
   Object.assign(params, { type: 'frame', name: placed.name, x: placed.x, y: placed.y, children: params.children ?? [] });
-  return { params, record, auto: state.auto, fixedCount: state.fixedCount, drawings: state.drawings };
+  return { params, record, auto: state.auto, fixedCount: state.fixedCount, inserts: state.inserts };
 }
 
 // Matches the ids of a node.create result, which mirrors the parameters, to the record.
@@ -121,7 +144,7 @@ export function assignIds(record, result) {
   record.id = result.id;
   if (record.sides) record.sideIds = result.children.slice(0, record.sides).map((child) => child.id);
   let at = record.sides ?? 0;
-  for (const child of record.children) if (!child.drawing) assignIds(child, result.children[at++]);
+  for (const child of record.children) if (!child.drawing && !child.instance) assignIds(child, result.children[at++]);
 }
 
 export const allRecords = (record) => [record, ...record.children.flatMap(allRecords)];

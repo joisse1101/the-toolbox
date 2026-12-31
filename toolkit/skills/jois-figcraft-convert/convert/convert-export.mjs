@@ -19,7 +19,7 @@ import { reportText } from './report.mjs';
 export const EXIT = { good: 0, unusable: 1, usage: 2, poor: 3, notChecked: 4 };
 export const BATCH = 9;
 // Raised when what the converter builds changes, so that a stopped run of an older converter starts over.
-const VERSION = 3;
+const VERSION = 4;
 
 export const reportFile = (out) => out.replace(/\.figcraft$/i, '') + '.report.md';
 
@@ -55,15 +55,19 @@ async function convertEach(options, screens) {
   try {
     return [await convertBatch({ ...options, screens })];
   } catch (error) {
-    if (screens.length === 1) return [{ done: [], failures: [{ path: screens[0].path, failed: error.message }], written: false }];
-    return null;
+    if (screens.length > 1) return null;
+    // A screen that FigCraft cannot link is still converted, as plain layers, and its uses say why.
+    if (options.system && !options.plainOnly) return convertEach({ ...options, system: { ...options.system, catalog: structuredClone(options.before) }, plainOnly: 'FigCraft refused the instances of this screen' }, screens);
+    return [{ done: [], failures: [{ path: screens[0].path, failed: error.message }], written: false }];
   }
 }
 
 async function addScreens({ state, screens, options, work, save }) {
+  // The variants a batch adds are kept only when the batch is, so it works on a copy of the catalog.
+  const system = state.system && { ...state.system, catalog: structuredClone(state.system.catalog), dsPage: state.dsPage };
   const input = path.join(work, `file-${state.turn}.figcraft`);
   const output = path.join(work, `file-${state.turn + 1}.figcraft`);
-  const [result] = (await convertEach({ ...options, input, output }, screens)) ?? [null];
+  const [result] = (await convertEach({ ...options, system, before: state.system?.catalog, input, output }, screens)) ?? [null];
   if (!result) {
     const failures = [];
     for (const screen of screens) failures.push(...(await addScreens({ state, screens: [screen], options, work, save })));
@@ -72,6 +76,7 @@ async function addScreens({ state, screens, options, work, save }) {
   if (result.written) {
     state.turn += 1;
     state.done.push(...result.done);
+    if (system) state.system.catalog = result.catalog;
     // The state names the new file before the old one goes, so that a run stopped at any point can go on.
     save();
     fs.rmSync(input, { force: true });
@@ -158,7 +163,9 @@ export async function convertExport({ zip, designSystem, out, chosen = [], repla
 
   const written = state.done.length > 0 || Boolean(state.system);
   const found = written ? await finish({ cli, work, state, layout, out: path.resolve(out) }) : {};
+  const variants = Object.values(state.system?.catalog.components ?? {}).reduce((n, c) => n + c.variants.length, 0);
   const result = write({
+    added: variants - (state.system?.made ?? 0),
     screens: screens.map((screen) => placed(screen, state.done.find((d) => d.path === screen.path)
       ?? unchecked(screen, `not converted: ${failures.find((f) => f.path === screen.path)?.failed ?? 'unknown reason'}`))),
     system: state.system?.summary,

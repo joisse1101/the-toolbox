@@ -47,7 +47,7 @@ export function systemLines(summary) {
     lines.push(`Tokens: ${tokens.source} in the source, ${tokens.file} in the file (${tokens.variables} variables, ${tokens.styles} styles)`);
     lines.push(`Components: ${components.source} in the source, ${components.file} in the file (${components.variants} variants)`);
     lines.push(`Documents: ${documents.source} in the source, ${documents.file} in the file`);
-    lines.push(`Colours bound to a variable: ${summary.bound}`);
+    lines.push(`Values of components bound to a token: ${summary.bound}`);
   }
   lines.push('');
   for (const { name, result, reasons = [], notes = [] } of components.results) {

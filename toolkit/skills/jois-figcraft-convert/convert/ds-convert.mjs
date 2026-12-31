@@ -3,29 +3,69 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { tableOf } from './ds-bind.mjs';
 import { placeComponent } from './ds-components.mjs';
 import { readPreviews } from './ds-read.mjs';
 import { summarize } from './ds-report.mjs';
 import { familyList, familyListsOf, planTokens, tokenCommands } from './ds-tokens.mjs';
 import { readDocument, runScript } from './figcraft-run.mjs';
+import { signatureOf } from './walk-mounts.mjs';
+import { newCatalog } from './variants.mjs';
 
 export const PAGE = 'Design system';
 const DOCUMENT_WIDTH = 600;
 const BETWEEN = 100;
 
+// A README without a title of its own gets the name above it, so that a reader sees what it is about.
+const titled = (name, markdown) => (/^\s*(<!--[\s\S]*?-->\s*)*# /.test(markdown) ? markdown : `# ${name}\n\n${markdown}`);
+
 // -> the documents to make: the system's own README, and that of each component that has one.
 export const documentsOf = (system) => [
-  ...(system.readme === null ? [] : [{ name: system.name, markdown: system.readme, system: true }]),
-  ...system.components.filter((c) => c.readme !== null).map((c) => ({ name: c.name, markdown: c.readme })),
+  ...(system.readme === null ? [] : [{ name: system.name, markdown: titled(system.name, system.readme), system: true }]),
+  ...system.components.filter((c) => c.readme !== null).map((c) => ({ name: c.name, markdown: titled(c.name, c.readme) })),
 ];
 
-// The file is read from `input`, which stays as it is, and saved to `output`. -> { tokens: { name: { id, value } },
-// styles: { name: id }, catalog: { component: { id, variants } }, summary }. `runtime` may hold React for the previews.
+// -> the components, each after those that its preview shows inside it.
+function innerFirst(components, previews) {
+  const names = new Set(components.map((c) => c.name));
+  const inside = (node) => [...(node.mount?.component ? [node.mount.component] : []), ...(node.kids ?? []).flatMap(inside)];
+  const uses = new Map(components.map(({ name }) => [name, new Set((previews[name].examples ?? []).flatMap((e) => inside(e.tree)).filter((n) => n !== name && names.has(n)))]));
+  const ordered = new Set();
+  const add = (name, above = new Set()) => {
+    if (ordered.has(name) || above.has(name)) return;
+    for (const inner of uses.get(name)) add(inner, new Set([...above, name]));
+    ordered.add(name);
+  };
+  components.forEach(({ name }) => add(name));
+  return [...ordered].map((name) => components.find((c) => c.name === name));
+}
+
+// The components that screens can only tell by classes, from the examples no script drew: { signature: component, or null for one
+// that two components show }.
+function classesOf(previews) {
+  const found = {};
+  for (const [name, preview] of Object.entries(previews)) {
+    for (const { component, tag, classes } of preview.examples ?? []) {
+      const signature = !component && signatureOf(tag, classes);
+      if (!signature) continue;
+      found[signature] = !(signature in found) || found[signature] === name ? name : null;
+    }
+  }
+  return found;
+}
+
+// The file is read from `input`, which stays as it is, and saved to `output`. -> { table: the tokens with their ids (see tableOf),
+// catalog: the main components and their variants, mounts: what tells a use of a component on a screen, made: the number of variants,
+// summary }. `runtime` may hold React for the previews.
 export async function convertDesignSystem({ cli, work, system, runtime, pageId, input, output, say = () => {} }) {
   const started = Date.now();
   const colours = planTokens(system.tokens).variables.filter((v) => v.type === 'color').map((v) => v.token);
   const lists = familyListsOf(system.tokens);
-  const { previews, fonts, drawn: shown } = await readPreviews({ system, runtime, work, colours, families: lists.map((list) => String(list)) });
+  const css = system.files.get('tokens.css')?.().toString('utf8') ?? '';
+  const names = system.components.map((c) => c.name);
+  const unmade = { variables: {}, styles: {} };
+  const walk = { tokens: tableOf(planTokens(system.tokens), unmade, system.name, css).names, mounts: { namespace: system.namespace, names } };
+  const { previews, fonts, drawn: shown } = await readPreviews({ system, runtime, work, colours, families: lists.map((list) => String(list)), walk });
   const families = new Map(lists.map((list, i) => [String(list), fonts?.[i]]));
   const plan = planTokens(system.tokens, (list) => families.get(String(list)) ?? familyList(list)[0], shown);
 
@@ -33,7 +73,7 @@ export async function convertDesignSystem({ cli, work, system, runtime, pageId, 
   const { commands, ids } = tokenCommands(plan, system.name);
   const tokenResults = await runScript({ cli, work, commands, input, output: current });
   const made = ids(tokenResults);
-  const tokens = Object.fromEntries(plan.variables.filter((v) => v.type === 'color').map((v) => [v.token, { id: made.variables[v.name], value: v.resolved }]));
+  const table = tableOf(plan, made, system.name, css);
 
   const documents = documentsOf(system);
   const placed = documents.length
@@ -43,11 +83,11 @@ export async function convertDesignSystem({ cli, work, system, runtime, pageId, 
   await runScript({ cli, work, commands: [{ command: 'page.list', params: {} }], input: current, output: read });
   const heights = new Map(documents.map((d, i) => [d.system ? null : d.name, { id: placed[i].id, height: readDocument(read).nodes[placed[i].id].height }]));
 
-  const catalog = {};
+  const catalog = newCatalog();
   const results = [];
   const moves = [];
   let top = 0;
-  for (const { name } of system.components) {
+  for (const { name } of innerFirst(system.components, previews)) {
     const preview = previews[name];
     const document = heights.get(name);
     let height = 0;
@@ -55,13 +95,16 @@ export async function convertDesignSystem({ cli, work, system, runtime, pageId, 
     else {
       // A component that cannot be built must leave the file as it was.
       const next = path.join(work, 'component.figcraft');
+      const held = structuredClone(catalog);
       try {
-        const built = await placeComponent({ cli, work, component: name, preview, tokens, pageId, top, input: current, output: next });
+        fs.copyFileSync(current, next);
+        catalog.bottom = top;
+        const built = await placeComponent({ cli, work, component: name, preview: structuredClone(preview), catalog, table, pageId, file: next });
         fs.copyFileSync(next, current);
-        catalog[name] = built.entry;
         height = built.height;
         results.push({ name, result: built.result, reasons: built.reasons, notes: built.notes, bound: built.bound, whole: preview.whole });
       } catch (error) {
+        Object.assign(catalog, held);
         results.push({ name, result: 'not converted', reasons: [error.message] });
       }
     }
@@ -69,6 +112,7 @@ export async function convertDesignSystem({ cli, work, system, runtime, pageId, 
     top += Math.max(height, document?.height ?? 0) + BETWEEN;
     say(`design system: ${results.length} of ${system.components.length} components`);
   }
+  catalog.bottom = top;
   await runScript({ cli, work, commands: moves, input: current, output });
 
   const final = path.join(work, 'system.json');
@@ -79,5 +123,7 @@ export async function convertDesignSystem({ cli, work, system, runtime, pageId, 
     dropped: Object.entries(previews).flatMap(([name, p]) => (p.dropped ?? []).map((item) => `${name}: ${item}`)),
     seconds: Math.round((Date.now() - started) / 1000),
   });
-  return { tokens, styles: made.styles, catalog, summary };
+  const mounts = { namespace: system.namespace, names, classes: classesOf(previews) };
+  const count = Object.values(catalog.components).reduce((n, c) => n + c.variants.length, 0);
+  return { table, catalog, mounts, made: count, summary };
 }

@@ -1,0 +1,4 @@
+{ "artboards": [
+  { "file": "mock-link-one-desktop.dc.html", "x": 0, "y": 0, "w": 600, "h": 400 },
+  { "file": "mock-link-two-desktop.dc.html", "x": 700, "y": 0, "w": 600, "h": 400 }
+] }
