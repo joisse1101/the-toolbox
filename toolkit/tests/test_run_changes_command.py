@@ -83,7 +83,7 @@ def test_run_resumes_on_a_change_branch():
 def test_run_gives_each_change_its_own_branch():
     part = _section("Starting a change")
     assert "switch --no-track -c feat/<name> <startFrom>" in part
-    assert "missingFromBranch" in part
+    assert "missingFromBranch" in part and "the user must rebase the branch" in part
 
 
 def test_run_brings_each_changes_state_to_its_branch():
@@ -112,6 +112,12 @@ def test_run_isolates_a_blocked_change():
     assert "comes from its branch, never from the log" in end
     assert "blocked at `archive`" in end
     assert end.index("Keep `lastLine`") < end.index("run `claude stop <id>`")
+
+
+def test_the_queue_makes_only_three_kinds_of_commit():
+    rules = _section("Rules")
+    assert "exactly three kinds of commit: the proposal commit, the answers commit and the `wip` commit" in rules
+    assert "never with `git add .` or `-A`" in rules
 
 
 def test_run_skips_the_dependents_of_a_blocked_change():

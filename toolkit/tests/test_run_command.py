@@ -25,15 +25,11 @@ ALLOWED_TOOLS = [
     "Bash(git branch --show-current:*)",
     "Bash(git log:*)",
     "Bash(git diff:*)",
-    "Bash(git switch:*)",
-    "Bash(git restore --source=*)",
     "Bash(git add:*)",
     "Bash(git commit:*)",
     "Bash(git merge-base:*)",
     "Bash(git range-diff:*)",
     "Bash(git rev-list:*)",
-    "Bash(git ls-tree:*)",
-    "Bash(git worktree list:*)",
     "Bash(openspec validate:*)",
     "Bash(openspec list:*)",
     "Bash(node *jois-story-plan*read-diagrams.mjs*)",
@@ -72,18 +68,6 @@ def test_description_says_when_claude_may_start_run():
     assert 'description: "Start only when the user asks or from /jois-code:take-it-away.' in _frontmatter()
 
 
-def test_approved_is_not_a_change_name():
-    part = _changes_part("Finding the names")
-    assert "When the first word after it is `--approved`" in part
-    assert "it is not a change name" in part
-    assert "Only `/jois-code:take-it-away` passes it" in part
-
-
-def test_approved_order_is_shown_without_a_question():
-    part = _changes_part("The order question")
-    assert "With `--approved`, show the same facts, ask nothing and go on" in part
-
-
 def test_allowed_tools_are_exactly_the_listed_ones():
     assert _allowed_tools() == ALLOWED_TOOLS
 
@@ -93,14 +77,12 @@ def test_metadata_is_present():
     assert "last_updated:" in _frontmatter()
 
 
-def test_no_push_tool_and_commit_only_for_the_two_listed_kinds():
+def test_no_push_tool_and_commit_only_what_a_stage_left():
     for tool in _allowed_tools():
         assert "git push" not in tool
     assert "Never run `git push`, open a PR or merge one" in _text()
-    rules = _changes_part("Rules of the changes form")
-    assert "two kinds of commit itself" in rules
-    assert "\"Committing what a stage leaves uncommitted\" and the work-in-progress commit" in rules
-    assert "Never use `git commit` for anything else" in rules
+    rules = _change_part("Rules of the change form")
+    assert "You commit only what \"Committing what a stage leaves uncommitted\" says.\n" in rules
 
 
 def test_check_toolkit_passes():
@@ -463,23 +445,18 @@ def test_no_pr_run_uses_an_answer_from_decisions_md():
 
 def _change_form():
     # Not `_section`: the fix group template inside this form holds its own `## ` line.
-    after = _text().split("\n## The change form\n", 1)[1]
-    return after.split("\n## The changes form\n", 1)[0]
+    return _text().split("\n## The change form\n", 1)[1]
 
 
 def _change_part(title):
     return _change_form().split(f"\n### {title}\n", 1)[1].split("\n### ", 1)[0]
 
 
-def _changes_part(title):
-    return _section("The changes form").split(f"\n### {title}\n", 1)[1].split("\n### ", 1)[0]
-
-
 def test_change_word_hands_over_to_the_change_form():
     finding = _section("Finding the slice")
     assert "starts with the word `change` or `changes`, this is not a slice" in finding
     assert "follow \"The change form\" below" in finding
-    assert "The command has three forms" in _text()
+    assert "The command has two forms" in _text()
     part = _change_part("Finding the change")
     assert "The word `change` is required, so a bare word stays a slice name" in part
     assert "ask which one with AskUserQuestion, and run no stage until the user answers" in part
@@ -708,173 +685,19 @@ def test_unattended_run_logs_the_warnings_of_verify_before_archive():
     assert "Write no bullet when it reported none" in part
 
 
-# Changes form
+# The word `changes`
 
-def test_changes_word_hands_over_to_the_changes_form():
-    finding = _section("Finding the slice")
-    assert "Look for no slice" in finding
-    assert "For `changes`, follow \"The changes form\" below" in finding
-    assert "one that starts with the word `changes` is always the changes form" in _text()
-    assert _text().index("\n## The change form\n") < _text().index("\n## The changes form\n")
-
-
-def test_changes_names_are_asked_for_when_missing():
-    part = _changes_part("Finding the names")
-    assert "The word `changes` is required" in part
-    assert "ask which ones to run with AskUserQuestion, and start nothing until the user answers" in part
-    assert "A start on `main`, `master` or a detached HEAD is accepted" in part
+def test_changes_word_names_take_it_away_and_starts_nothing():
+    part = _section("The word `changes`")
+    assert "is never a slice: look for no slice, run no stage and start nothing" in part
+    assert "Print `/jois-code:take-it-away changes <names>`, with the same names and without a leading `--approved`" in part
+    assert "follow \"The word `changes`\" above" in _section("Finding the slice")
 
 
-def test_each_change_follows_the_change_form():
-    intro = _section("The changes form").split("\n### ", 1)[0]
-    assert "Each change follows \"The change form\" above" in intro
-    assert "Say the advice of \"Opus session\" once" in intro
-
-
-def test_state_is_read_from_the_branch_then_the_tree_then_the_base():
-    part = _changes_part("Where each change stands")
-    assert "look at `feat/<name>` first, then the working tree, then the base" in part
-    assert "git ls-tree --name-only" in part
-    assert "merged: done, with nothing to do and no branch" in part
-    assert "a `wip` commit never counts as done" in part
-
-
-def test_depends_on_lines_name_the_dependencies():
-    part = _changes_part("Depends on lines")
-    assert "starts with `Depends on:` names, separated by commas" in part
-    assert "A missing line or the value `none` means no dependency" in part
-    assert "counts as met only when it is archived on the base" in part
-
-
-def test_each_check_stops_before_anything_changes():
-    part = _changes_part("Checks before the first stage")
-    assert "before the run changes anything" in part
-    assert "create no branch and start no stage" in part
-    for condition in (
-        "A needed stage is not installed",
-        "A named change does not exist",
-        "fails `openspec validate <name> --strict`",
-        "neither named nor archived on the base",
-        "form a cycle: name the cycle",
-        "cannot share one starting branch",
-        "holds neither the change folder nor its archived folder",
-        "checked out in another worktree",
-        "outside `openspec/changes/`: name each file",
-    ):
-        assert condition in part
-
-
-def test_resumed_run_keeps_its_edits_and_runs_that_change_first():
-    part = _changes_part("Checks before the first stage")
-    assert "current branch is `feat/<name>` of a named change" in part
-    assert "does not stop the run, and that change runs first" in part
-
-
-def test_order_puts_dependencies_first_and_keeps_the_typed_order():
-    part = _changes_part("Run order")
-    assert "after the changes it depends on" in part
-    assert "Otherwise keep the order the user typed" in part
-
-
-def test_branch_starts_from_the_base_or_the_containing_dependency():
-    part = _changes_part("Where a branch starts")
-    assert "no unmerged dependency starts from the base" in part
-    assert "one unmerged dependency starts from `feat/<dependency>`" in part
-    assert "the dependency branch that contains every other one" in part
-    assert "git merge-base --is-ancestor" in part
-    assert "Never stack a change on a change it does not depend on" in part
-
-
-def test_order_is_confirmed_once_before_any_branch():
-    part = _changes_part("The order question")
-    assert "delta specs for the same capability" in part
-    assert "one yes-or-no question" in part
-    assert "create no branch until the user says yes" in part
-    assert "When the user says no, change nothing and stop" in part
-    assert "Do not ask about the order again" in part
-
-
-def test_branch_is_created_or_reused_and_the_folder_restored():
-    part = _changes_part("Preparing a branch")
-    assert "git switch -c feat/<name> <starting point>" in part
-    assert "reuse it" in part
-    assert "say to rebase `feat/<name>`" in part
-    assert "git restore --source=<starting branch> --worktree -- openspec/changes/<name>" in part
-
-
-def test_folder_is_restored_only_when_missing_from_the_working_tree():
-    part = _changes_part("Preparing a branch")
-    assert "is in the working tree after the switch" in part
-    assert "An untracked folder that is already there is left as it is" in part
-    assert "is on the branch" not in part
-
-
-def test_change_form_rules_name_the_exception_of_the_changes_form():
-    rules = _change_part("Rules of the change form")
-    assert "You commit only what \"Committing what a stage leaves uncommitted\" says, and the work-in-progress commit of a blocked change in \"The changes form\"" in rules
-    assert "which also restores a change folder onto its branch and makes that work-in-progress commit" in rules
-
-
-def test_each_change_runs_the_change_loop_with_its_own_fix_rounds():
-    part = _changes_part("The loop over the changes")
-    assert "Follow \"The change loop\" of the change form" in part
-    assert "counted for each change separately" in part
-    assert "The base in the stage table and in `git log` is the starting point" in part
-    assert "does not by itself block the change" in part
-
-
-def test_dependents_of_a_blocked_change_are_skipped_and_the_rest_run():
-    part = _changes_part("The loop over the changes")
-    assert "directly or through another, is blocked or skipped, mark it skipped" in part
-    assert "go to the next" in part
-    assert "blocks this change and does not end the run" in part
-
-
-def test_blocked_change_is_committed_as_wip_without_other_change_folders():
-    part = _changes_part("A blocked change")
-    assert "files that are not archive's own are left uncommitted after its archive" in part
-    assert "even while checks fail" in part
-    assert "chore(<name>): wip, run stopped at <stage>" in part
-    assert "apart from other changes' folders, both active and archived" in part
-    assert "Its own change folder is one of them" in part
-    assert "Stage each file by explicit path" in part
-    assert "Never stage another change's folder" in part
-    assert "`decisions.md`" in part
-    assert "Never push the commit" in part
-
-
-def test_three_stops_end_the_whole_run():
-    part = _changes_part("Stops that end the whole run")
-    bullets = [line for line in part.splitlines() if line.startswith("- ")]
-    assert len(bullets) == 3
-    assert "no CRITICAL, WARNING or SUGGESTION labels" in bullets[0]
-    assert "Isolate the current change first" in bullets[0]
-    assert "asks for a confirmation word" in bullets[1]
-    assert "Isolate the current change first" in bullets[1]
-    assert "reinstall with `Install-Toolkit.ps1`" in bullets[1]
-    assert "The work-in-progress commit fails" in bullets[2]
-
-
-def test_summary_has_every_field_per_change():
-    part = _changes_part("The summary")
-    assert "run `git switch <starting branch>`" in part
-    for field in (
-        "Its state: done, blocked (with the reason) or skipped",
-        "Its branch and the starting point",
-        "Its commits",
-        "warnings and suggestions of its last verify",
-        "Its fix rounds",
-        "Its logged decisions",
-        "order to open the PRs, dependencies first",
-    ):
-        assert field in part
-
-
-def test_changes_form_pushes_nothing_and_opens_no_pr():
-    assert "The changes form pushes nothing and opens no PR" in _section("The changes form")
-    assert "The run pushes nothing and opens no PR" in _changes_part("The summary")
+def test_the_removed_changes_form_left_no_text_or_tool():
+    assert "## The changes form" not in _text() and "work-in-progress" not in _text()
     for tool in _allowed_tools():
-        assert "push" not in tool
+        assert not tool.startswith(("Bash(git switch", "Bash(git restore", "Bash(git ls-tree", "Bash(git worktree"))
 
 
 # Rebase in the PR stage

@@ -28,9 +28,9 @@
 
 ## 6. Hand over from take-it-away and remove run changes
 
-- [ ] 6.1 In `take-it-away.md`, add the word `changes`, the plans that already exist, the looser check of the working tree, the check for `jois-code:run-changes` and the hand-over with its resume line. Verify: `test_take_it_away_command.py` covers each scenario of the `code-take-it-away` delta.
-- [ ] 6.2 Replace "The changes form" in `run.md` with the lines that name `/jois-code:take-it-away changes` and start nothing, remove `--approved` and the tools only that form used, and move or remove its tests. Verify: `test_run_command.py` checks the pointer, and a search for `run changes` in `toolkit/` finds only that pointer and its test.
-- [ ] 6.3 Docs task: modified wiki/contributing/Workflow.md, modified wiki/contributing/toolkit/Command-Details.md, modified wiki/user-guide/toolkit/Task-Recipes.md, modified wiki/user-guide/toolkit/Toolkit-Guide.md. Describe the two words of `take-it-away`, `run-changes`, `--unattended`, where a proposal goes and when its copy is removed, and that the plan skill is needed. Mark a live run of the new command as unchecked. Verify: `python scripts/check_docs.py` passes, and no page describes `run changes` as working.
+- [x] 6.1 In `take-it-away.md`, add the word `changes`, the plans that already exist, the looser check of the working tree, the check for `jois-code:run-changes` and the hand-over with its resume line. Verify: `test_take_it_away_command.py` covers each scenario of the `code-take-it-away` delta.
+- [x] 6.2 Replace "The changes form" in `run.md` with the lines that name `/jois-code:take-it-away changes` and start nothing, remove `--approved` and the tools only that form used, and move or remove its tests. Verify: `test_run_command.py` checks the pointer, and a search for `run changes` in `toolkit/` finds only that pointer and its test.
+- [x] 6.3 Docs task: modified wiki/contributing/Workflow.md, modified wiki/contributing/toolkit/Command-Details.md, modified wiki/user-guide/toolkit/Task-Recipes.md, modified wiki/user-guide/toolkit/Toolkit-Guide.md. Describe the two words of `take-it-away`, `run-changes`, `--unattended`, where a proposal goes and when its copy is removed, and that the plan skill is needed. Mark a live run of the new command as unchecked. Verify: `python scripts/check_docs.py` passes, and no page describes `run changes` as working.
 
 ## 7. Final check
 
