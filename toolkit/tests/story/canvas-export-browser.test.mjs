@@ -50,6 +50,8 @@ test('a session for many calls opens it too', async (t) => {
   assert.deepEqual(await session.runCode('mock.js'), { ok: true });
   await session.close();
   assert.deepEqual(calls().map((call) => call.args[1]), ['open', 'run-code', 'close']);
+  // A session that a killed run leaves behind closes itself.
+  assert.deepEqual(calls()[0].args.slice(2), ['--idle-timeout=600000']);
   for (const call of calls()) assert.deepEqual(call.config, HEADLESS_SHELL);
   assert.equal(fs.existsSync(session.cwd), false);
 });

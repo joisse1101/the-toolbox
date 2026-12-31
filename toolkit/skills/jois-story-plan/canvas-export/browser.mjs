@@ -106,6 +106,10 @@ export async function playwrightBrowser(url, { signal } = {}) {
   }
 }
 
+// A run that is ended by force leaves its session, which then closes itself after this long without a call. The longest a run leaves
+// its session unused is the FigCraft work of one batch of screens, a few minutes.
+const IDLE_MS = 600_000;
+
 // A session for a caller with work of its own, such as the FigCraft converter, kept open for many calls because starting the browser
 // takes seconds. -> { cwd, runCode(file, signal), close() }: the folder the tool works in, a call of a Playwright script that answers
 // with what the script returns, and the end of the session, which removes the folder.
@@ -120,7 +124,7 @@ export async function openSession() {
     await remove(cwd);
   };
   try {
-    await call(tool, [session, 'open'], { cwd, signal: AbortSignal.timeout(OPEN_MS) });
+    await call(tool, [session, 'open', `--idle-timeout=${IDLE_MS}`], { cwd, signal: AbortSignal.timeout(OPEN_MS) });
   } catch (err) {
     await close();
     throw err;
