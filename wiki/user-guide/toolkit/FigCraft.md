@@ -12,7 +12,7 @@ This page says what the toolkit uses FigCraft for and how to connect Claude Code
 
 ## What it is for
 
-A claude.ai canvas holds at most 512 files, and FigCraft states no limit on pages or frames. The toolkit's converter turns a claude.ai canvas into a FigCraft file. No design skill uses FigCraft yet.
+A claude.ai canvas holds at most 512 files, and FigCraft states no limit on pages or frames. The toolkit's converter turns a claude.ai canvas into a FigCraft file, and the `jois-figcraft-convert` skill runs it for you: ask Claude to convert your canvas to FigCraft. No design skill uses FigCraft yet.
 
 ## What you need
 
@@ -44,7 +44,7 @@ The setup adds the entry with `claude mcp add --scope user`. When a `figcraft` e
 
 The converter builds one FigCraft file from a canvas export: one page for each canvas page, one frame for each screen at its place, the canvas's titles and notes, with text, boxes, images and drawings as layers you can edit, and links between screens as prototype links. It uses no model and contacts no outside address.
 
-You need FigCraft, `playwright-cli` (`npm install -g @playwright/cli`) and the `jois-story-plan` skill installed beside `jois-figcraft-convert`.
+You need FigCraft, `playwright-cli` (`npm install -g @playwright/cli`) and the `jois-story-plan` skill installed beside `jois-figcraft-convert`. The commands below are what the skill runs.
 
 1. On claude.ai, open the canvas and choose Share, then Export, then Entire project. Save the zip.
 2. Run the converter from the folder that holds this repo:
@@ -55,7 +55,7 @@ You need FigCraft, `playwright-cli` (`npm install -g @playwright/cli`) and the `
 
 3. Read `mock.report.md` beside the file, then open the file in FigCraft.
 
-To bring the design system too, add `--design-system <its zip or folder>`. It gets a page named `Design system` with its components, rules and, as variables and styles, its tokens. Leave the canvas zip out to convert the design system alone; one whose previews use React needs the canvas zip, which carries React.
+To bring the design system too, add `--design-system <its zip or folder>`; its zip comes from the same Share, then Export menu, on the design system. It gets a page named `Design system` with its components, rules and, as variables and styles, its tokens, and the screens are linked to it (see [What stays linked](#what-stays-linked)). Leave the canvas zip out to convert the design system alone; one whose previews use React needs the canvas zip, which carries React.
 
 | To | Add |
 | --- | --- |
@@ -74,6 +74,21 @@ A large canvas takes a while: on the made-up screens a screen took a few seconds
 | not checked | The screen could not be read or compared with a picture. The report says why. |
 
 "Looks different, which does not count" lists layers whose pixels differ, mostly because the two draw letter edges and shadows differently. Look at those screens yourself when a difference matters. "Not carried over" lists what has no layer, such as a video, a filter or a rotated element, links to a screen that is not in the file, and fonts that are not on your computer. A screen can be good and still have an item there.
+
+## What stays linked
+
+With a design system, a screen is tied to it in two ways, so that one change shows everywhere.
+
+| Part of a screen | In the file | A change that shows on it |
+| --- | --- | --- |
+| A component the screen uses | An instance: a copy that follows its main component on the `Design system` page, with its own texts and icons | A change of that main component |
+| A colour, size, corner or text style taken from a token | A value bound to the token's variable or style | A change of the variable or style |
+
+A screen drawn in another theme, such as dark, is set to that theme's variable mode, so its components take that theme's colours.
+
+A component with several looks has one variant for each, and a look that only your screens use becomes a new variant. A change of one variant reaches the instances of that variant, so restyle every variant to restyle the component.
+
+Some uses stay plain layers, which follow nothing. The report gives each component's uses, instances and plain ones with the reason, such as a text that would move its neighbours. A value written out in the design stays plain too, and the report lists the plain values that equal a token.
 
 ## The folder limit
 

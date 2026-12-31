@@ -264,8 +264,13 @@ def _check_skill_packages(root: Path) -> list[str]:
     return problems
 
 
+# The one folder of another skill that a skill may import from, by the importing skill's name. A second copy of those modules would
+# drift from the first, so the skill says to install the other one when they are missing.
+SHARED_SKILL_FOLDERS = {"jois-figcraft-convert": "jois-story-plan/canvas-export"}
+
+
 def _check_skill_imports(root: Path) -> list[str]:
-    """A skill runs from its own installed folder, so a script may not import a file outside it."""
+    """A skill runs from its own installed folder, so a script may not import a file outside it, but for a declared shared folder."""
     problems = []
     for skill in sorted(p for p in (root / "skills").glob("*") if p.is_dir()):
         for script in _skill_script_files(skill):
@@ -275,6 +280,9 @@ def _check_skill_imports(root: Path) -> list[str]:
                     if not specifier.startswith("."):
                         continue
                     target = (script.parent / specifier).resolve()
+                    shared = SHARED_SKILL_FOLDERS.get(skill.name)
+                    if shared and target.is_relative_to((root / "skills" / shared).resolve()):
+                        continue
                     if not target.is_relative_to(skill.resolve()):
                         problems.append(
                             f"{_rel(root, script)}:{number}: imports '{specifier}', which is outside the skill folder {_rel(root, skill)}"

@@ -536,3 +536,11 @@ def test_data_model_rule_checks_fail_on_paths_or_long_body():
     assert check_toolkit._rule_paths(with_paths)
     long_body = f"---\n{VERSION}\n---\n" + "line\n" * 16
     assert len(_body_lines(long_body)) > 15
+
+
+def test_a_skill_may_import_only_its_declared_shared_folder(tmp_path):
+    name = _skill_tree(tmp_path, "jois-figcraft-convert")
+    _skill_tree(tmp_path, "jois-story-plan")
+    _write(tmp_path, f"skills/{name}/read.mjs", "import { a } from '../jois-story-plan/canvas-export/zip.mjs';\nimport { b } from '../jois-story-plan/lib.mjs';\n")
+    problems = [p for p in _problems(tmp_path) if "outside the skill folder" in p]
+    assert len(problems) == 1 and "read.mjs:2" in problems[0]
