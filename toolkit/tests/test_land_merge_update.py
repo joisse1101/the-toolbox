@@ -2,10 +2,14 @@
 
 The helpers below follow openspec/changes/land-merge-update/design.md: find the start, merge with
 `git merge-tree`, commit with `git commit-tree`, compare own changes with `git patch-id --verbatim`
-and push plainly. Everything lives under pytest's temporary folders and touches no real remote.
+and push plainly. The conflict helpers follow openspec/changes/land-docs-conflicts/design.md: resolve
+in a temporary worktree, where the test plays Claude and writes the resolved page. Everything lives
+under pytest's temporary folders and touches no real remote.
 """
 
 import subprocess
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import NamedTuple
 
@@ -37,11 +41,13 @@ class Update(NamedTuple):
     start: str | None  # None: no start could be built, so the request stops as a conflict
     old_head: str
     new_head: str | None  # None: a conflict, and nothing to publish
+    pages: tuple[str, ...] = ()  # docs pages to compare that the merge itself may leave unmarked
 
 
 class Tree(NamedTuple):
     oid: str
     conflicted: list[str]  # empty for a clean merge
+    kinds: frozenset[str] = frozenset()  # of each "CONFLICT (<kind>)" message
 
 
 def run(work: Path, *args: str) -> subprocess.CompletedProcess:
@@ -56,50 +62,67 @@ def merge_tree(work: Path, *args: str) -> Tree:
     oid, *rest = result.stdout.splitlines()
     # on a conflict the file names follow the tree, up to the blank line before the messages
     conflicted = rest[: rest.index("")] if result.returncode == 1 else []
-    return Tree(oid, conflicted)
+    kinds = frozenset(
+        line.split("(", 1)[1].split(")", 1)[0] for line in rest if line.startswith("CONFLICT (")
+    )
+    return Tree(oid, conflicted, kinds)
 
 
-def find_start(work: Path, old_base: str, old_head: str, last_head: str) -> str | None:
+def is_docs_page(path: str) -> bool:
+    if path in ("README.md", "CHANGELOG.md"):
+        return True
+    return path.endswith(".md") and bool({"wiki", "docs"} & set(path.split("/")[:-1]))
+
+
+def find_start(
+    work: Path, old_base: str, old_head: str, last_head: str
+) -> tuple[str | None, tuple[str, ...]]:
+    """The start, and the docs pages that this request solved differently."""
     fork = git(work, "merge-base", old_head, DEFAULT_REF)
     if is_ancestor(work, fork, old_base):
-        return old_base
+        return old_base, ()
     tree = merge_tree(work, old_base, fork)
     if not tree.conflicted:
-        return git(work, "commit-tree", tree.oid, "-p", old_base, "-p", fork, "-m", "start")
+        return git(work, "commit-tree", tree.oid, "-p", old_base, "-p", fork, "-m", "start"), ()
     return start_from_merged_request(work, old_base, fork, old_head, last_head, tree)
 
 
 def start_from_merged_request(
     work: Path, old_base: str, fork: str, old_head: str, last_head: str, conflict: Tree
-) -> str | None:
-    """The merged request's own merge of the default branch, when both checks of the design pass."""
+) -> tuple[str | None, tuple[str, ...]]:
+    """The merged request's own merge of the default branch, when the checks of the design pass."""
     candidates = git(
         work, "rev-list", "--topo-order", "--reverse", "--ancestry-path", f"{old_base}..{last_head}"
     ).splitlines()
     commit = next((sha for sha in candidates if is_ancestor(work, fork, sha)), None)
     if commit is None:
-        return None
+        return None, ()
     edited = git(work, "diff", "--name-only", conflict.oid, commit).splitlines()
     if not set(edited) <= set(conflict.conflicted):
-        return None
+        return None, ()
     same = run(work, "diff", "--quiet", commit, old_head, "--", *conflict.conflicted)
     if same.returncode == 1:
-        return None
+        if all(map(is_docs_page, conflict.conflicted)):
+            return commit, tuple(conflict.conflicted)
+        return None, ()
     same.check_returncode()
-    return commit
+    return commit, ()
 
 
 def merge_update(work: Path, branch: str, old_base: str, landing: Landing) -> Update:
     old_head = git(work, "rev-parse", f"origin/{branch}")
-    start = find_start(work, old_base, old_head, landing.last_head)
+    start, pages = find_start(work, old_base, old_head, landing.last_head)
     if start is None:
         return Update(None, old_head, None)
     tree = merge_tree(work, f"--merge-base={start}", old_head, DEFAULT_REF)
-    if tree.conflicted:
-        return Update(start, old_head, None)
+    if tree.conflicted or pages:
+        return Update(start, old_head, None, pages)
+    return Update(start, old_head, commit_update(work, branch, old_head, tree.oid))
+
+
+def commit_update(work: Path, branch: str, old_head: str, tree: str) -> str:
     message = f"Merge branch '{DEFAULT}' into {branch}"
-    new_head = git(work, "commit-tree", tree.oid, "-p", old_head, "-p", DEFAULT_REF, "-m", message)
-    return Update(start, old_head, new_head)
+    return git(work, "commit-tree", tree, "-p", old_head, "-p", DEFAULT_REF, "-m", message)
 
 
 def update_above(work: Path, branch: str, landings: list[Landing]) -> Update:
@@ -107,11 +130,11 @@ def update_above(work: Path, branch: str, landings: list[Landing]) -> Update:
     return merge_update(work, branch, find_old_base(work, branch, landings), landings[-1])
 
 
-def patch_id(work: Path, from_commit: str, to_commit: str) -> str:
+def patch_id(work: Path, from_commit: str, to_commit: str, left_out: tuple[str, ...] = ()) -> str:
     """The first field of `git diff ... | git patch-id --verbatim`, empty when there is no change."""
     diff = subprocess.run(
         ["git", "diff", "--no-ext-diff", "--no-color", "--no-renames", "--binary", "--full-index",
-         "-U0", from_commit, to_commit],
+         "-U0", from_commit, to_commit, "--", *(f":(exclude){path}" for path in left_out)],
         cwd=work, check=True, capture_output=True,
     )
     # bytes in, so that no newline translation can change the hash
@@ -218,12 +241,14 @@ def build_conflicting_stack(root: Path) -> None:
     commit_file(work, "shared.txt", A_FROM_MAIN, "fix: main edits the same line")
 
 
-def merge_solving_conflict(work: Path, branch: str, source: str, solved: str = A_SOLVED) -> None:
+def merge_solving_conflict(
+    work: Path, branch: str, source: str, solved: str = A_SOLVED, name: str = "shared.txt"
+) -> None:
     git(work, "switch", branch)
     result = run(work, "merge", source)
     assert result.returncode != 0 and "CONFLICT" in result.stdout, f"{source} into {branch} must conflict"
-    write_file(work, "shared.txt", solved)
-    git(work, "add", "shared.txt")
+    write_file(work, name, solved)
+    git(work, "add", name)
     git(work, "commit", "-m", f"Merge branch '{source}' into {branch}")
 
 
@@ -551,3 +576,237 @@ def test_a_second_run_finds_the_branch_already_updated(stack):
     assert is_ancestor(work, first.merge_commit, "origin/feat/b")
     assert find_old_base(work, "origin/feat/b", [first]) is None
     assert git(stack["remote"], "rev-parse", "feat/b") == b.new_head
+
+
+# Conflicts. A standalone request is based on the default branch and shares no commit with a merged one.
+
+WORKTREE = ".scratch/land/61"
+PAGE = "wiki/glossary.md"
+
+
+def page(*entries: str) -> str:
+    return "".join(f"{line}\n" for line in ("# Glossary", "", "- alpha", *entries, "- omega"))
+
+
+BOTH = page("- from main", "- from s")
+SOLVED_BY_A = page("- from a", "- from main", "- noted while solving a")
+SOLVED_BY_B = page("- from main", "- from a", "- noted while solving b")
+
+
+def is_marked(work: Path, branch: str) -> bool:
+    result = run(work, "merge-tree", "--write-tree", DEFAULT_REF, f"origin/{branch}")
+    if result.returncode not in (0, 1):
+        result.check_returncode()
+    return result.returncode == 1
+
+
+def merge_standalone(work: Path, branch: str) -> tuple[str, str, Tree]:
+    old_head = git(work, "rev-parse", f"origin/{branch}")
+    start = git(work, "merge-base", old_head, DEFAULT_REF)
+    return start, old_head, merge_tree(work, f"--merge-base={start}", old_head, DEFAULT_REF)
+
+
+def resolvable_as_docs(tree: Tree) -> bool:
+    return all(map(is_docs_page, tree.conflicted)) and tree.kinds <= {"content", "add/add"}
+
+
+@contextmanager
+def conflict_worktree(work: Path, old_head: str, tree: Tree) -> Iterator[tuple[Path, str]]:
+    """The temporary worktree and the temporary commit that holds the markers. Always removed."""
+    git(work, "check-ignore", "-q", ".scratch/land")
+    marked = git(work, "commit-tree", tree.oid, "-p", old_head, "-m", "conflict")
+    git(work, "worktree", "add", "--detach", WORKTREE, marked)
+    try:
+        yield work / WORKTREE, marked
+    finally:
+        git(work, "worktree", "remove", "--force", WORKTREE)
+
+
+def resolved_tree(worktree: Path, files: dict[str, str]) -> str:
+    for name, text in files.items():
+        write_file(worktree, name, text)
+        git(worktree, "add", "--", name)
+    return git(worktree, "write-tree")
+
+
+def own_changes_unchanged(
+    work: Path, start: str, old_head: str, new_head: str, left_out: tuple[str, ...]
+) -> bool:
+    before = patch_id(work, start, old_head, left_out)
+    after = patch_id(work, DEFAULT_REF, new_head, left_out)
+    return before == after and (before != "" or bool(left_out))
+
+
+def has_leftover_marker(work: Path, new_head: str, pages: tuple[str, ...]) -> bool:
+    result = run(work, "diff", "--check", DEFAULT_REF, new_head, "--", *pages)
+    return "leftover conflict marker" in result.stdout
+
+
+def assert_no_worktree(work: Path) -> None:
+    assert not (work / WORKTREE).exists()
+    assert git(work, "worktree", "list", "--porcelain").count("worktree ") == 1
+
+
+def commit_page(work: Path, message: str, text: str, name: str = PAGE) -> None:
+    (work / name).parent.mkdir(exist_ok=True)
+    commit_file(work, name, text, message)
+
+
+def ignore_scratch(work: Path) -> None:
+    with (work / ".git" / "info" / "exclude").open("a", encoding="utf-8", newline="\n") as exclude:
+        exclude.write(".scratch/\n")
+
+
+def build_standalone(root: Path) -> None:
+    """feat/s adds a glossary entry where main adds one too. feat/t only adds its own file."""
+    new_repos(root)
+    work = root / "work"
+    ignore_scratch(work)
+    commit_page(work, "docs: glossary", page())
+    git(work, "switch", "-c", "feat/t")
+    commit_file(work, "t.txt", "t\n", "feat: t")
+    git(work, "switch", "-c", "feat/s", DEFAULT)
+    commit_page(work, "docs: s", page("- from s"))
+    commit_file(work, "s.py", "s = 1\n", "feat: s")
+    git(work, "switch", DEFAULT)
+    commit_page(work, "docs: main", page("- from main"))
+    git(work, "push", "origin", DEFAULT, "feat/s", "feat/t")
+
+
+@pytest.fixture
+def standalone(tmp_path, tmp_path_factory):
+    return copy_repos(template(tmp_path_factory, "standalone", build_standalone), tmp_path)["work"]
+
+
+def test_a_standalone_request_is_marked_only_when_it_conflicts(standalone):
+    assert is_marked(standalone, "feat/s")
+    assert not is_marked(standalone, "feat/t")
+
+
+def test_a_docs_conflict_is_resolved_in_a_worktree_and_pushed_without_the_marked_commit(standalone):
+    work = standalone
+    write_file(work, "readme.txt", "uncommitted edit\n")
+    status = git(work, "status", "--porcelain")
+    start, old_head, tree = merge_standalone(work, "feat/s")
+    assert tree.conflicted == [PAGE] and resolvable_as_docs(tree)
+
+    with conflict_worktree(work, old_head, tree) as (worktree, marked):
+        assert "<<<<<<<" in (worktree / PAGE).read_text(encoding="utf-8")
+        new_head = commit_update(work, "feat/s", old_head, resolved_tree(worktree, {PAGE: BOTH}))
+
+    assert own_changes_unchanged(work, start, old_head, new_head, (PAGE,))
+    assert not has_leftover_marker(work, new_head, (PAGE,))
+    push(work, "feat/s", new_head).check_returncode()
+    remote = work.parent / "remote.git"
+    assert git(remote, "rev-parse", "feat/s") == new_head
+    assert is_ancestor(remote, old_head, "feat/s")
+    assert marked not in git(work, "rev-list", new_head).splitlines()
+    assert content(work, new_head, PAGE) == BOTH
+    assert content(work, new_head, "s.py") == "s = 1\n"
+    assert_no_worktree(work)
+    assert git(work, "status", "--porcelain") == status
+    assert (work / "readme.txt").read_text(encoding="utf-8") == "uncommitted edit\n"
+
+
+def test_the_own_changes_check_leaves_out_only_the_conflicting_page(standalone):
+    work = standalone
+    start, old_head, tree = merge_standalone(work, "feat/s")
+    with conflict_worktree(work, old_head, tree) as (worktree, _):
+        new_tree = resolved_tree(worktree, {PAGE: BOTH, "s.py": "s = 2\n"})
+
+    new_head = commit_update(work, "feat/s", old_head, new_tree)
+
+    assert not own_changes_unchanged(work, start, old_head, new_head, (PAGE,))
+
+
+def test_a_stop_moves_no_ref_and_leaves_no_worktree(standalone):
+    work = standalone
+    remote = work.parent / "remote.git"
+    before = refs(work), refs(remote), git(work, "status", "--porcelain")
+    _, old_head, tree = merge_standalone(work, "feat/s")
+
+    with conflict_worktree(work, old_head, tree) as (worktree, _):
+        unsolved = (worktree / PAGE).read_text(encoding="utf-8")
+        new_head = commit_update(work, "feat/s", old_head, resolved_tree(worktree, {PAGE: unsolved}))
+
+    assert has_leftover_marker(work, new_head, (PAGE,))
+    assert (refs(work), refs(remote), git(work, "status", "--porcelain")) == before
+    assert_no_worktree(work)
+
+
+def test_a_page_that_is_the_whole_request_is_unchanged_with_both_sides_empty(standalone):
+    work = standalone
+    git(work, "switch", "-c", "feat/only", f"{DEFAULT}~1")
+    commit_page(work, "docs: only", page("- from only"))
+    git(work, "push", "origin", "feat/only")
+    start, old_head, tree = merge_standalone(work, "feat/only")
+    with conflict_worktree(work, old_head, tree) as (worktree, _):
+        new_tree = resolved_tree(worktree, {PAGE: page("- from main", "- from only")})
+
+    new_head = commit_update(work, "feat/only", old_head, new_tree)
+
+    assert patch_id(work, start, old_head, (PAGE,)) == ""
+    assert own_changes_unchanged(work, start, old_head, new_head, (PAGE,))
+
+
+@pytest.mark.parametrize(
+    "main_does, kind, resolvable",
+    [("delete", "modify/delete", False), ("add", "add/add", True)],
+)
+def test_only_a_content_or_add_add_conflict_is_resolved_as_docs(standalone, main_does, kind, resolvable):
+    work = standalone
+    name = PAGE if main_does == "delete" else "wiki/new.md"
+    git(work, "switch", "-c", "feat/kind")
+    commit_page(work, "docs: branch", "branch\n", name)
+    git(work, "switch", DEFAULT)
+    if main_does == "delete":
+        git(work, "rm", "-q", name)
+        git(work, "commit", "-m", "docs: delete")
+    else:
+        commit_page(work, "docs: add", "main\n", name)
+    git(work, "push", "origin", DEFAULT, "feat/kind")
+
+    _, _, tree = merge_standalone(work, "feat/kind")
+
+    assert tree.conflicted == [name]
+    assert tree.kinds == {kind}
+    assert resolvable_as_docs(tree) is resolvable
+
+
+def build_solved_differently(root: Path) -> None:
+    """A stack a <- b. Main was merged into each, and each solved the same page its own way."""
+    new_repos(root)
+    work = root / "work"
+    ignore_scratch(work)
+    commit_page(work, "docs: glossary", page())
+    git(work, "switch", "-c", "feat/a")
+    commit_page(work, "docs: a", page("- from a"))
+    git(work, "switch", "-c", "feat/b")
+    commit_file(work, "b.txt", "b\n", "feat: b")
+    git(work, "switch", DEFAULT)
+    commit_page(work, "docs: main", page("- from main"))
+    merge_solving_conflict(work, "feat/a", DEFAULT, SOLVED_BY_A, PAGE)
+    merge_solving_conflict(work, "feat/b", DEFAULT, SOLVED_BY_B, PAGE)
+    git(work, "push", "origin", DEFAULT, "feat/a", "feat/b")
+
+
+def test_a_docs_page_solved_two_ways_keeps_the_content_of_both(tmp_path, tmp_path_factory):
+    source = template(tmp_path_factory, "solved-differently", build_solved_differently)
+    work = copy_repos(source, tmp_path)["work"]
+    first = squash_merge(work, "feat/a", "docs: a (#1)")
+
+    b = update_above(work, "feat/b", [first])
+
+    assert b.start is not None and b.new_head is None
+    assert b.pages == (PAGE,)
+    tree = merge_tree(work, f"--merge-base={b.start}", b.old_head, DEFAULT_REF)
+    # the danger: the merge is clean, and it drops the entry that only the default branch holds
+    assert not tree.conflicted
+    assert content(work, tree.oid, PAGE) == SOLVED_BY_B
+    both = page("- from a", "- from main", "- noted while solving a", "- noted while solving b")
+    with conflict_worktree(work, b.old_head, tree) as (worktree, _):
+        new_head = commit_update(work, "feat/b", b.old_head, resolved_tree(worktree, {PAGE: both}))
+    assert content(work, new_head, PAGE) == both
+    assert content(work, new_head, "b.txt") == "b\n"
+    assert own_changes_unchanged(work, b.start, b.old_head, new_head, b.pages)
+    assert_no_worktree(work)

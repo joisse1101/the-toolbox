@@ -1,0 +1,9 @@
+- take-it-away: which files count as docs | every markdown file, or markdown by folder | markdown under wiki or docs plus the root README and CHANGELOG | commands, skills and CLAUDE.md are markdown that changes behaviour
+- take-it-away: which standalone requests are updated | all that are behind, or only those in conflict | only those in conflict | a clean one can be merged as it is, and a push only starts CI again
+- take-it-away: what if both sides of a docs conflict contradict each other | pick one, or ask | ask | keeping both would leave a wrong page and picking one drops a statement
+- take-it-away: what if the project has no docs check | wait for the word, or publish and say so | publish and say so | the user chose docs without asking
+- take-it-away: where are conflicts resolved | the user's checkout, or a temporary worktree | a temporary worktree under .scratch/land | the user's files and running builds stay untouched
+- run: two branches solved the same docs conflict differently | stop, or resolve it like any docs conflict | resolve it, with the content of both kept | the user chose docs without asking, and stacked branches often add to the same page
+- run: two branches solved the same code conflict differently | stop with no way on, or propose a fix and wait for the word | propose a fix and wait | every other code conflict works that way
+- archive: which change | ask or take the argument | land-docs-conflicts | run mode names the change
+- archive: sync the delta specs into the main specs | sync or skip | sync | run mode syncs without asking

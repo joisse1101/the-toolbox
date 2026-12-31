@@ -25,6 +25,13 @@ def test_push_section_lets_land_push_an_unchanged_update_without_force():
     assert "the push is not a force-push" in push
 
 
+def test_push_section_lets_land_push_a_resolved_docs_conflict_but_not_a_code_conflict():
+    push = _section(RULE.read_text(encoding="utf-8"), "Push")
+    assert "resolved a conflict in docs pages only" in push
+    assert "the request's own changes in every other file are unchanged" in push
+    assert "a conflict in any other file needs the word" in push
+
+
 def test_push_section_names_no_other_command():
     push = _section(RULE.read_text(encoding="utf-8"), "Push")
     commands = set(re.findall(r"`/jois-[a-z]+:[a-z-]+`", push))
