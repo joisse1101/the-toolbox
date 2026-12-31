@@ -17,7 +17,7 @@
 
 ## 4. The unattended change form
 
-- [ ] 4.1 Add `--unattended` to the change form of `toolkit/commands/jois-code/run.md`: no questions, answers from `decisions.md`, the last line, waiting for agents and the bullet for verify's warnings before archive. Name the flag in the description and raise the version. Verify: new tests in `toolkit/tests/test_run_command.py` cover each scenario of the `code-change-run` delta, and the tests of the change form still pass.
+- [x] 4.1 Add `--unattended` to the change form of `toolkit/commands/jois-code/run.md`: no questions, answers from `decisions.md`, the last line, waiting for agents and the bullet for verify's warnings before archive. Name the flag in the description and raise the version. Verify: new tests in `toolkit/tests/test_run_command.py` cover each scenario of the `code-change-run` delta, and the tests of the change form still pass.
 
 ## 5. The run-changes command
 

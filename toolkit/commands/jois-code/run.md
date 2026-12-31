@@ -1,10 +1,10 @@
 ---
 name: "JOIS: Run"
-description: "Start only when the user asks or from /jois-code:take-it-away. Carry planned work to committed branches: `slice <backlog>/<slice>` (build to PR; `--no-pr` stops after archive), `change <name>` or `changes <name> ...` (OpenSpec apply, verify, archive). Never pushes, opens a PR or merges without the user's word"
+description: "Start only when the user asks or from /jois-code:take-it-away. Carry planned work to committed branches: `slice <backlog>/<slice>` (build to PR; `--no-pr` stops after archive), `change <name>` (`--unattended` asks nothing) or `changes <name> ...` (OpenSpec apply, verify, archive). Never pushes, opens a PR or merges without the user's word"
 allowed-tools: Skill, Read, Glob, Write(**/slices/*/decisions.md), Edit(**/slices/*/decisions.md), Write(**/openspec/changes/*/tasks.md), Edit(**/openspec/changes/*/tasks.md), Write(**/openspec/changes/*/decisions.md), Edit(**/openspec/changes/*/decisions.md), Write(**/openspec/changes/archive/*/decisions.md), Edit(**/openspec/changes/archive/*/decisions.md), Bash(git status:*), Bash(git rev-parse:*), Bash(git branch --show-current:*), Bash(git log:*), Bash(git diff:*), Bash(git switch:*), Bash(git restore --source=*), Bash(git add:*), Bash(git commit:*), Bash(git merge-base:*), Bash(git range-diff:*), Bash(git rev-list:*), Bash(git ls-tree:*), Bash(git worktree list:*), Bash(openspec validate:*), Bash(openspec list:*), Bash(node *jois-story-plan*read-diagrams.mjs*), AskUserQuestion
 metadata:
-  version: "1.11.0"
-  last_updated: "2026-12-25"
+  version: "1.12.0"
+  last_updated: "2026-12-31"
 ---
 
 Run the stages after plan for one slice written by `jois-story-plan`, so the user types one command instead of one per stage.
@@ -172,7 +172,7 @@ Create the file only for the first bullet. When the run made no choice, write no
 
 ### Finding the change
 
-The word `change` is required, so a bare word stays a slice name. Take the name after `change`. When there is none, list the active changes with `openspec list` (or Glob `openspec/changes/*/tasks.md`, ignoring the `archive` folder), ask which one with AskUserQuestion, and run no stage until the user answers. A change is the folder `openspec/changes/<name>/`.
+The word `change` is required, so a bare word stays a slice name. Set a trailing `--unattended` aside (see "Running with --unattended"). Take the name after `change`. When there is none, list the active changes with `openspec list` (or Glob `openspec/changes/*/tasks.md`, ignoring the `archive` folder), ask which one with AskUserQuestion, and run no stage until the user answers. A change is the folder `openspec/changes/<name>/`.
 
 ### Rules of the change form
 
@@ -181,12 +181,27 @@ The word `change` is required, so a bare word stays a slice name. Take the name 
 - Never run `git push`, open a PR or merge one. The change form never starts write-pr or update-pr, and makes no host call.
 - Write only two things: the fix groups you append to the change's `tasks.md`, and `decisions.md` in the change folder. The one exception is "The changes form", which also restores a change folder onto its branch and makes that work-in-progress commit.
 - Run neither `openspec config profile` nor `openspec update`, and change none of the user's OpenSpec settings.
-- Answer a question yourself only for the two answers archive's run mode defines (see "Archive in run mode"). Every other question goes to the user.
+- Answer a question yourself only for the two answers archive's run mode defines (see "Archive in run mode"). Every other question goes to the user, except with `--unattended`.
 - Keep nothing only in the conversation. The change folder is the state, so a stopped run resumes by being run again.
 
 ### Opus session
 
 Say once, before the checks, that an Opus session suits this run, and that this command cannot set the session model. Then go on. Do not stop or ask because of the model, because the run has no way to act on the answer.
+
+### Running with --unattended
+
+`/jois-code:run change <name> --unattended` runs with nobody there. The flag comes after the name, and only the change form takes it. With it, this section overrides the other change form sections and the stages' own text.
+
+**No questions.** Never call AskUserQuestion or wait for an answer in any other way, neither in the run nor in a stage it started, because nobody is there and the session would hang. Read the change's `decisions.md` once the change is settled, and again before you treat any question as a stop. When a line `- take-it-away: <question> | <options> | <choice> | answered by the user before the run` answers the question, use its `<choice>` and log nothing new. The two answers of "Archive in run mode" and the stages' run-mode defaults still apply. Every other question is a stop, a missing change name included.
+
+**What verify left.** Before you start archive, append `- run: opsx:verify left warnings | fix or leave | leave | <short names>` to the change's `decisions.md`, naming the warnings and suggestions of the last verify, because nobody reads this session. Write no bullet when it reported none. Leave the file uncommitted: archive moves it with the change folder, and the archive commit, or the run's own commit after archive, takes it.
+
+**The end.** Print the final summary in short. The change is ready once it is archived on this branch and `git status --porcelain --untracked-files=all` lists nothing but other changes' folders. Another uncommitted file is a stop that names it. A change already archived on this branch at the start is ready without a stage.
+
+**The last line.** Wait for or stop every background agent a stage started. Then make the last line of your answer one of these, with nothing after it, not even the line about installing under "The final summary":
+
+- `Ready: <name>`
+- `Blocked at <stage>: <reason or question>`, at every stop, those before the first stage included. `<stage>` is the last stage this run started (`apply`, `verify` or `archive`), or `checks` when it started none. A question keeps its options in the line.
 
 ### Before the first stage of a change
 
@@ -223,7 +238,7 @@ Repeat these steps. Count the fix rounds of this run and start at zero. Remember
 4. **Read the result** and decide as the next section says. After apply or archive, go back to step 1. After verify, read its issues first.
    - A stage ends with its own summary, and often with a line that names the next command. That ends the stage, not the run. Do not end the turn and do not print that line as your answer: go straight back to step 1 and start the next stage yourself. Only the stops end the run.
 
-A question a stage asks the user is the user's. Pass it on, wait for the answer and let the stage go on. Do not answer it, apart from the two answers in "Archive in run mode".
+A question a stage asks the user is the user's. Pass it on, wait for the answer and let the stage go on. Do not answer it, apart from the two answers in "Archive in run mode". With `--unattended`, follow "Running with --unattended" instead.
 
 ### Committing what a stage leaves uncommitted
 

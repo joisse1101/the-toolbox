@@ -654,6 +654,60 @@ def test_slice_sections_are_still_before_the_change_form():
         assert _section(title)
 
 
+# Unattended change form
+
+def _unattended():
+    return _change_part("Running with --unattended")
+
+
+def test_description_names_the_unattended_flag():
+    description = next(line for line in _frontmatter().splitlines() if line.startswith("description:"))
+    assert "`--unattended`" in description
+
+
+def test_unattended_question_without_a_default_is_a_stop_without_waiting():
+    part = _unattended()
+    assert "Never call AskUserQuestion or wait for an answer" in part
+    assert "nor in a stage it started" in part
+    assert "Every other question is a stop" in part
+
+
+def test_unattended_run_uses_an_answer_from_decisions_md():
+    part = _unattended()
+    assert "again before you treat any question as a stop" in part
+    assert "- take-it-away: <question> | <options> | <choice> | answered by the user before the run" in part
+    assert "use its `<choice>` and log nothing new" in part
+
+
+def test_unattended_run_with_no_name_stops_at_its_checks_and_asks_nothing():
+    part = _unattended()
+    assert "a missing change name included" in part
+    assert "or `checks` when it started none" in part
+    assert "Set a trailing `--unattended` aside" in _change_part("Finding the change")
+
+
+def test_unattended_run_on_an_archived_change_ends_ready():
+    part = _unattended()
+    assert "once it is archived on this branch" in part
+    assert "lists nothing but other changes' folders" in part
+    assert "- `Ready: <name>`" in part
+    assert "with nothing after it" in part
+
+
+def test_unattended_run_with_a_failed_check_ends_blocked_at_checks():
+    part = _unattended()
+    assert "`Blocked at <stage>: <reason or question>`, at every stop, those before the first stage included" in part
+    assert "`apply`, `verify` or `archive`), or `checks`" in part
+    assert "Wait for or stop every background agent" in part
+
+
+def test_unattended_run_logs_the_warnings_of_verify_before_archive():
+    part = _unattended()
+    assert "Before you start archive" in part
+    assert "- run: opsx:verify left warnings | fix or leave | leave | <short names>" in part
+    assert "Write no bullet when it reported none" in part
+
+
 # Changes form
 
 def test_changes_word_hands_over_to_the_changes_form():
