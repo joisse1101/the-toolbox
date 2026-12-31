@@ -34,7 +34,7 @@
 
 ## 7. Final check
 
-- [ ] 7.1 Run the project's test commands for the whole change and fix any failure. Verify: in `toolkit/`, `python check_toolkit.py` and `python -m pytest` pass, and `node --test toolkit/tests/story/*.test.mjs`, and from `viewer/`, `npm run lint` pass.
+- [x] 7.1 Run the project's test commands for the whole change and fix any failure. Verify: in `toolkit/`, `python check_toolkit.py` and `python -m pytest` pass, and `node --test toolkit/tests/story/*.test.mjs`, and from `viewer/`, `npm run lint` pass.
 
 ## Workflow follow-up
 
