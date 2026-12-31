@@ -12,8 +12,8 @@
 
 ## 3. Copy and remove a proposal
 
-- [ ] 3.1 Add `change-proposal.mjs copy <name> --to <folder>`. Verify: a new `toolkit/tests/story/change-proposal.test.mjs` covers an untracked folder, a tracked one, an ignored file that is left out, an interrupted copy that is finished, and the refusal when the target holds a different file.
-- [ ] 3.2 Add `change-proposal.mjs remove <name> --commit <hash>`, all or nothing. Verify: tests cover the removal, a difference in line endings only, and a refusal that leaves every file for each of: edited file, extra file, ignored file, tracked file, staged file, link, unknown commit and a name such as `../x`.
+- [x] 3.1 Add `change-proposal.mjs copy <name> --to <folder>`. Verify: a new `toolkit/tests/story/change-proposal.test.mjs` covers an untracked folder, a tracked one, an ignored file that is left out, an interrupted copy that is finished, and the refusal when the target holds a different file.
+- [x] 3.2 Add `change-proposal.mjs remove <name> --commit <hash>`, all or nothing. Verify: tests cover the removal, a difference in line endings only, and a refusal that leaves every file for each of: edited file, extra file, ignored file, tracked file, staged file, link, unknown commit and a name such as `../x`.
 
 ## 4. The unattended change form
 

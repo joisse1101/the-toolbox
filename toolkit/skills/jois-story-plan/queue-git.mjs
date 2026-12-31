@@ -1,5 +1,6 @@
 // The git and session reading that the queue readers share: git calls, path compare, refs, default branch, objects, ignored
-// paths, the build worktree and the Claude sessions. It writes nothing, and it knows nothing of what a queue builds.
+// paths, the build worktree and the Claude sessions, and the compare of a folder with a commit. It writes nothing, and it
+// knows nothing of what a queue builds.
 // SLICE_QUEUE_CLAUDE names another program than claude (a .js or .mjs file runs with node).
 
 import fs from 'node:fs';
@@ -165,4 +166,43 @@ export function readBuildWorktree(cwd, listSessions, warnings) {
     uncommitted = status.split('\0').filter(Boolean).map((entry) => entry.slice(3));
   }
   return { path: at, exists: !!own, branch: own?.branch ?? null, slice: null, uncommitted, working: sessions.some((s) => s.state === 'working'), sessions };
+}
+
+// The files and links below a folder, as paths with "/". A link is listed and never followed.
+export function listFiles(folder, at = '') {
+  return fs.readdirSync(path.join(folder, at), { withFileTypes: true }).flatMap((entry) => {
+    const file = at ? `${at}/${entry.name}` : entry.name;
+    return entry.isDirectory() ? listFiles(folder, file) : [{ file, isLink: entry.isSymbolicLink() }];
+  });
+}
+
+// Bytes with CRLF read as LF. Bytes that hold a NUL are binary and are left as they are. latin1 keeps every byte.
+const lineEndingsAside = (bytes) => (bytes.includes(0) ? bytes.toString('latin1') : bytes.toString('latin1').replace(/\r\n/g, '\n'));
+
+// The folder `copyFolder` (from cwd) against the folder `refFolder` (from the repository root) of a commit or branch ->
+// { edited, extra, links, missing }, paths below the folder. Git's hash decides, with the filters of each path applied; a
+// file whose hash differs only because of its line endings does not count.
+export function compareWithCommit(cwd, ref, refFolder, copyFolder) {
+  // From the top folder, because hash-object reads the attributes of a path as it is given.
+  const [top, prefix] = gitText(cwd, ['rev-parse', '--show-toplevel', '--show-prefix']).split('\n');
+  const held = new Map(gitText(cwd, ['ls-tree', '-r', '-z', '--full-tree', ref, '--', refFolder]).split('\0').filter(Boolean)
+    .map((entry) => {
+      const tab = entry.indexOf('\t');
+      return [entry.slice(tab + 1 + refFolder.length + 1), entry.slice(0, tab).split(' ')[2]];
+    }));
+  const files = listFiles(path.join(cwd, copyFolder));
+  const both = files.filter((f) => !f.isLink && held.has(f.file));
+  const hashes = both.length
+    ? gitText(top, ['hash-object', '--stdin-paths'], `${both.map((f) => `${prefix}${copyFolder}/${f.file}`).join('\n')}\n`).split('\n')
+    : [];
+  const edited = both.filter((f, i) => hashes[i] !== held.get(f.file)
+    && lineEndingsAside(fs.readFileSync(path.join(cwd, copyFolder, f.file))) !== lineEndingsAside(git(cwd, ['cat-file', 'blob', held.get(f.file)])))
+    .map((f) => f.file);
+  const onDisk = new Set(files.map((f) => f.file));
+  return {
+    edited,
+    extra: files.filter((f) => !f.isLink && !held.has(f.file)).map((f) => f.file),
+    links: files.filter((f) => f.isLink).map((f) => f.file),
+    missing: [...held.keys()].filter((file) => !onDisk.has(file)),
+  };
 }

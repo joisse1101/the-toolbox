@@ -219,3 +219,54 @@ test('a repository without main or master has no default branch', () => {
 
   assert.deepEqual(kinds(read(root)), ['no-default-branch']);
 });
+
+test('a branch without the change whose tip the default branch holds counts as new, whatever its subject says', () => {
+  const root = changeRepo();
+  write(root, 'src/mock.txt', 'mock');
+  commit(root, 'chore: wip mock');
+  git(root, 'branch', 'feat/add-a');
+  commit(root, 'chore: later');
+  propose(root, 'add-a');
+
+  const result = read(root, { names: ['add-a'] });
+
+  assert.deepEqual(result.errors, []);
+  assert.equal(change(result, 'add-a').state, 'can start');
+  assert.equal(change(result, 'add-a').branchExists, true);
+  assert.equal(change(result, 'add-a').onBranch, false);
+  assert.equal(change(result, 'add-a').wip, null);
+  assert.deepEqual(result.order, ['add-a']);
+});
+
+test('a branch without the change at the tip of a needed branch counts as new, also under a wip subject', () => {
+  for (const [subject, state] of [['feat: build add-a', 'can start'], ['chore(add-a): wip, run stopped at apply', 'waiting']]) {
+    const root = changeRepo();
+    buildOn(root, 'add-a', { subject });
+    git(root, 'branch', 'feat/add-b', 'feat/add-a');
+    propose(root, 'add-b', { needs: 'add-a' });
+
+    const result = read(root);
+
+    assert.deepEqual(result.errors, []);
+    assert.equal(change(result, 'add-b').state, state);
+    assert.equal(change(result, 'add-b').branchExists, true);
+    assert.equal(change(result, 'add-b').onBranch, false);
+    assert.equal(change(result, 'add-b').wip, null);
+  }
+});
+
+test('a leftover copy that is not committed in the build worktree puts its change first', () => {
+  const root = changeRepo();
+  propose(root, 'add-a');
+  propose(root, 'add-b');
+  git(root, 'branch', 'feat/add-b');
+  const tree = buildTreeOn(root, 'feat/add-b');
+  propose(tree, 'add-b');
+
+  const result = read(root, { names: ['add-a', 'add-b'] });
+
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.buildWorktree.change, 'add-b');
+  assert.equal(change(result, 'add-b').state, 'can start');
+  assert.deepEqual(result.order, ['add-b', 'add-a']);
+});

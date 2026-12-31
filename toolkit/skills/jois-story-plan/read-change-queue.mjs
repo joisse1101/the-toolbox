@@ -13,7 +13,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { dependsOnLines } from './diagrams/document.js';
 import * as queue from './diagrams/slice-queue.js';
-import { gitText, readText, normal, listClaudeSessions, readRefs, defaultBranch, readObjects, readTreeEntries, readBuildWorktree } from './queue-git.mjs';
+import { gitText, readText, normal, listClaudeSessions, readRefs, defaultBranch, readObjects, readTreeEntries, readBuildWorktree, compareWithCommit } from './queue-git.mjs';
 
 const REASONS_DIR = '.scratch/change-queue';
 const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -23,7 +23,7 @@ const FEAT = 'feat/';
 const NOT_STARTED = ['merged', 'ready', 'being built', 'built elsewhere'];
 
 // "archive" is the folder of the archived changes, so it names no change.
-const isName = (name) => NAME.test(name) && name !== 'archive';
+export const isName = (name) => NAME.test(name) && name !== 'archive';
 
 // The changes a proposal says it needs: every name of every line that starts with "Depends on:".
 export function neededChanges(proposal) {
@@ -51,33 +51,10 @@ function listFolders(folder) {
   return fs.readdirSync(folder, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
 }
 
-// The files and links below a folder, as paths with "/". A link is listed and never followed.
-function listFiles(folder, at = '') {
-  return fs.readdirSync(path.join(folder, at), { withFileTypes: true }).flatMap((entry) => {
-    const file = at ? `${at}/${entry.name}` : entry.name;
-    return entry.isDirectory() ? listFiles(folder, file) : [{ file, isLink: entry.isSymbolicLink() }];
-  });
-}
-
-// The files of the user's copy that the branch does not hold in the same form -> paths below the change folder. Git's hash
-// decides; a file whose hash differs only because of its line endings does not count.
+// The files of the user's copy that the branch does not hold in the same form -> paths below the change folder.
 function differingFiles(cwd, ref, branchFolder, copyFolder) {
-  const onBranch = new Map(gitText(cwd, ['ls-tree', '-r', '-z', '--full-tree', ref, '--', branchFolder]).split('\0').filter(Boolean)
-    .map((entry) => {
-      const [info, file] = entry.split('\t');
-      return [file.slice(branchFolder.length + 1), info.split(' ')[2]];
-    }));
-  const files = listFiles(path.join(cwd, copyFolder));
-  const held = files.filter((f) => !f.isLink && onBranch.has(f.file));
-  const hashes = held.length
-    ? gitText(cwd, ['hash-object', '--stdin-paths'], `${held.map((f) => `${copyFolder}/${f.file}`).join('\n')}\n`).split('\n')
-    : [];
-  const changed = held.filter((f, i) => hashes[i] !== onBranch.get(f.file)).map((f) => f.file);
-  const { blobs } = readObjects(cwd, changed.map((file) => `${ref}:${branchFolder}/${file}`));
-  const lf = (text) => text?.replace(/\r\n/g, '\n');
-  const edited = changed.filter((file) => lf(readText(path.join(cwd, copyFolder, file))) !== lf(blobs.get(`${ref}:${branchFolder}/${file}`)));
-  const extra = files.filter((f) => f.isLink || !onBranch.has(f.file)).map((f) => f.file);
-  return [...edited, ...extra].sort();
+  const { edited, extra, links } = compareWithCommit(cwd, ref, branchFolder, copyFolder);
+  return [...edited, ...extra, ...links].sort();
 }
 
 // The user's checkout: what the build does not contain.
@@ -174,14 +151,19 @@ export function readChangeQueue({ cwd = process.cwd(), names = [], listSessions 
       else if (names.length && !requested.has(need) && !isMet(need)) fail('unmet', `${name} depends on ${need}, which is not named and is neither merged nor ready.`);
     }
   }
+  const commits = readCommits(cwd, base.ref);
+  const graph = new Map([...commits].map(([sha, commit]) => [sha, commit.parents]));
+  // A branch without the change and without commits of its own was left before the proposal commit: its change is new.
+  const hasNoOwnCommits = (name) => {
+    const tip = ownBranches.get(name)?.tip;
+    return !!tip && !branchFolder(name) && (!graph.has(tip) || needsOfLine(name).some((need) => ownBranches.get(need)?.tip === tip));
+  };
   for (const name of scope) {
-    if (!isMerged(name) && ownBranches.has(name) && !branchFolder(name)) fail('foreign-branch', `The branch ${FEAT}${name} exists and does not hold the change ${name}.`);
+    if (!isMerged(name) && ownBranches.has(name) && !branchFolder(name) && !hasNoOwnCommits(name)) fail('foreign-branch', `The branch ${FEAT}${name} exists and does not hold the change ${name}.`);
   }
   const cycle = queue.findCycle([...scope], needsOf);
   if (cycle) fail('cycle', `The "Depends on:" lines form a cycle: ${cycle.join(' needs ')}.`);
 
-  const commits = readCommits(cwd, base.ref);
-  const graph = new Map([...commits].map(([sha, commit]) => [sha, commit.parents]));
   const buildChange = build.branch?.startsWith(FEAT) ? build.branch.slice(FEAT.length) : null;
   build.change = buildChange !== null && exists(buildChange) ? buildChange : null;
 
@@ -191,7 +173,7 @@ export function readChangeQueue({ cwd = process.cwd(), names = [], listSessions 
     const branch = `${FEAT}${name}`;
     const own = ownBranches.get(name);
     const merged = isMerged(name);
-    const wipSubject = !merged && !!own && queue.isWip(own.subject);
+    const wipSubject = !merged && !!own && !hasNoOwnCommits(name) && queue.isWip(own.subject);
     if (!merged && wipSubject && archivedOnBranch(name)) wipArchived.add(name);
     const reasonFile = build.exists ? (readText(path.join(build.path, REASONS_DIR, `${name}.txt`)) ?? '').trim() : '';
     const state = queue.stateOf({
