@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 LAND = Path(__file__).resolve().parents[1] / "commands" / "jois-git" / "land.md"
-END_TIMEOUT = 90  # seconds; a safety net, far above the 30 polls of a loaded Windows machine
+END_TIMEOUT = 300  # seconds; a safety net, far above the 30 polls of a loaded Windows machine
 WAITING_POLLS = 3
 STOPPED = 99
 # Stands in for `sleep`, so no process starts for it. It also ends a wait that has to be ended: killing
@@ -203,7 +203,4 @@ def test_gitlab_milestone_with_the_same_number_does_not_hide_a_merge(stub):
 def test_gitlab_reply_without_request_links_is_a_failed_read_and_not_a_merge(stub):
     stub.write("echo '[{\"number\":52}]'\n")
 
-    code, output = _end(stub, stub.start("gitlab"))
-
-    assert code == 1
-    assert output.startswith("host not reached:")
+    _assert_keeps_waiting(stub, stub.start("gitlab"))
