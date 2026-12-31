@@ -87,6 +87,10 @@ When `feat/<name>` does not hold the change yet, the run SHALL copy the change f
 - **WHEN** the folder of `add-a` is untracked in the user's checkout
 - **THEN** `feat/add-a` holds it in a commit of its own before the session starts
 
+#### Scenario: Proposal already on the default branch
+- **WHEN** the default branch holds the active folder of `add-a` and there is no `feat/add-a`
+- **THEN** `feat/add-a` starts with that folder, no proposal commit is made, and a copy in the user's checkout that differs is named as not used
+
 #### Scenario: Proposal committed on the starting branch
 - **WHEN** the change folders are committed only on the branch the user is on
 - **THEN** each change's branch holds its own change folder, and none of that branch's other commits

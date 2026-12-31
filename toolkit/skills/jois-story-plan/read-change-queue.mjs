@@ -4,8 +4,8 @@
 // not fetch (the caller does).
 // Usage:
 //   node <skill folder>/read-change-queue.mjs [<name> ...] [--json]
-// No name means every change that is active in the current folder or held by its feat/<name> branch, and not merged. The
-// openspec folder is the one in the current folder. It exits 1 on an error that stops and 2 on a wrong call.
+// No name means every change that is active in the current folder, on the default branch or held by its feat/<name> branch,
+// and not merged. onStart says that a change without its own branch is already on its starting point. The openspec folder is the one in the current folder. It exits 1 on an error that stops and 2 on a wrong call.
 // Claude sessions come from `claude agents --json`; SLICE_QUEUE_CLAUDE names another program (a .js or .mjs file runs with node).
 
 import fs from 'node:fs';
@@ -110,22 +110,31 @@ export function readChangeQueue({ cwd = process.cwd(), names = [], listSessions 
     return folder ? `${changesFolder}/archive/${folder}` : null;
   };
   const activeOnBranch = (name) => ownBranches.has(name) && foldersIn(`${ownBranches.get(name).ref}:${changesFolder}`).includes(name);
+  const onDefault = new Set(foldersIn(`${base.ref}:${changesFolder}`).filter(isName));
   const archivedOnBranch = (name) => (ownBranches.has(name) ? archivedOn(ownBranches.get(name).ref, name) : null);
   // The change's folder on its own branch, archived or active, else null.
   const branchFolder = (name) => archivedOnBranch(name) ?? (activeOnBranch(name) ? `${changesFolder}/${name}` : null);
   const isMerged = (name) => isName(name) && !!archivedOn(base.ref, name);
-  const exists = (name) => inWorkingFolder.has(name) || isMerged(name) || (isName(name) && !!branchFolder(name));
+  const exists = (name) => inWorkingFolder.has(name) || onDefault.has(name) || isMerged(name) || (isName(name) && !!branchFolder(name));
 
-  const known = new Set([...inWorkingFolder, ...[...ownBranches.keys()].filter(branchFolder)]);
+  const known = new Set([...inWorkingFolder, ...onDefault, ...[...ownBranches.keys()].filter(branchFolder)]);
   const isReady = (name) => !isMerged(name) && !!archivedOnBranch(name) && !queue.isWip(ownBranches.get(name).subject);
   const isMet = (name) => isMerged(name) || isReady(name);
 
-  // Each proposal is read from the change's branch when it holds the change, else from the current folder.
+  // Each proposal is read from the change's branch when it holds the change, else from the default branch, which the change
+  // then starts with, else from the current folder.
   const unmerged = [...known].filter((name) => !isMerged(name));
   const onBranchSpec = (name, file) => `${ownBranches.get(name).ref}:${branchFolder(name)}/${file}`;
-  const { blobs } = readObjects(cwd, unmerged.filter(branchFolder)
-    .flatMap((name) => [onBranchSpec(name, 'proposal.md'), onBranchSpec(name, 'decisions.md')]));
-  const proposalOf = (name) => (branchFolder(name) ? blobs.get(onBranchSpec(name, 'proposal.md')) : readText(path.join(workingChanges, name, 'proposal.md')));
+  const onDefaultSpec = (name) => `${base.ref}:${changesFolder}/${name}/proposal.md`;
+  const { blobs } = readObjects(cwd, [
+    ...unmerged.filter(branchFolder).flatMap((name) => [onBranchSpec(name, 'proposal.md'), onBranchSpec(name, 'decisions.md')]),
+    ...unmerged.filter((name) => onDefault.has(name)).map(onDefaultSpec),
+  ]);
+  const proposalOf = (name) => {
+    if (branchFolder(name)) return blobs.get(onBranchSpec(name, 'proposal.md'));
+    if (onDefault.has(name)) return blobs.get(onDefaultSpec(name));
+    return readText(path.join(workingChanges, name, 'proposal.md'));
+  };
   const needs = new Map(unmerged.map((name) => [name, neededChanges(proposalOf(name))]));
   const needsOfLine = (name) => needs.get(name) ?? [];
   // The needs of a merged or ready change no longer order anything.
@@ -186,8 +195,6 @@ export function readChangeQueue({ cwd = process.cwd(), names = [], listSessions 
       unmet: needsOf(name).filter((need) => !isMet(need)),
     });
     if (state.state === 'blocked' && !reasonFile) state.reason = `${branch} holds the archived change, but its newest commit is a wip commit: finish it there with a commit`;
-    const copyFolder = `${changesFolder}/${name}`.slice(prefix.length);
-    const hasCopy = inWorkingFolder.has(name);
     changes.set(name, {
       name,
       requested: requested.has(name),
@@ -197,8 +204,9 @@ export function readChangeQueue({ cwd = process.cwd(), names = [], listSessions 
       branchExists: !!own,
       onBranch: activeOnBranch(name),
       startFrom: null,
+      onStart: false,
       missingFromBranch: [],
-      copy: { exists: hasCopy, differs: hasCopy && !merged && branchFolder(name) ? differingFiles(cwd, own.ref, branchFolder(name), copyFolder) : [] },
+      copy: { exists: inWorkingFolder.has(name), differs: [] },
       wip: wipSubject && !isReady(name) ? `${commits.get(own.tip)?.short ?? own.tip.slice(0, 7)} ${own.subject}` : null,
       ready: null,
     });
@@ -229,6 +237,31 @@ export function readChangeQueue({ cwd = process.cwd(), names = [], listSessions 
     }
   }
 
+  // A starting branch that this run has yet to create will hold what its own starting point holds.
+  const refOfStart = (startFrom) => {
+    if (startFrom === base.name) return base.ref;
+    const need = startFrom.slice(FEAT.length);
+    if (ownBranches.has(need)) return ownBranches.get(need).ref;
+    const before = changes.get(need)?.startFrom;
+    return before ? refOfStart(before) : null;
+  };
+  // Where the build of a change takes its folder from: its own branch, else a starting point that holds it.
+  const sourceOf = new Map();
+  for (const change of changes.values()) {
+    const { name } = change;
+    if (branchFolder(name)) {
+      sourceOf.set(name, { ref: ownBranches.get(name).ref, folder: branchFolder(name) });
+    } else if (!ownBranches.has(name) && change.startFrom) {
+      const ref = refOfStart(change.startFrom);
+      change.onStart = !!ref && foldersIn(`${ref}:${changesFolder}`).includes(name);
+      if (change.onStart) sourceOf.set(name, { ref, folder: `${changesFolder}/${name}` });
+    }
+    const source = sourceOf.get(name);
+    if (change.copy.exists && change.state !== 'merged' && source) {
+      change.copy.differs = differingFiles(cwd, source.ref, source.folder, `${changesFolder}/${name}`.slice(prefix.length));
+    }
+  }
+
   const ready = new Map([...scope].filter(isReady).map((name) => [name, ownBranches.get(name)]));
   const { stacked, baseOf } = queue.stackReady(ready, (name) => needsOfLine(name).filter((need) => ready.has(need)), graph, base.name);
   const tipOfBranch = new Map([...ready.values()].map((b) => [b.name, b.tip]));
@@ -243,9 +276,10 @@ export function readChangeQueue({ cwd = process.cwd(), names = [], listSessions 
     };
   }
 
-  const specTrees = readTreeEntries(cwd, order.filter(branchFolder).map((name) => onBranchSpec(name, 'specs')));
-  const capabilitiesOf = (name) => (branchFolder(name)
-    ? (specTrees.get(onBranchSpec(name, 'specs')) ?? []).filter((e) => e.isFolder).map((e) => e.name)
+  const specsSpec = (name) => `${sourceOf.get(name).ref}:${sourceOf.get(name).folder}/specs`;
+  const specTrees = readTreeEntries(cwd, order.filter((name) => sourceOf.has(name)).map(specsSpec));
+  const capabilitiesOf = (name) => (sourceOf.has(name)
+    ? (specTrees.get(specsSpec(name)) ?? []).filter((e) => e.isFolder).map((e) => e.name)
     : listFolders(path.join(workingChanges, name, 'specs')));
 
   return {
@@ -271,6 +305,7 @@ export function formatQueue(result) {
     lines.push('', `${c.name}: ${c.state}${c.reason ? ` - ${c.reason}` : ''}${c.requested ? '' : ' (needed, not asked for)'}`);
     lines.push(`  needs: ${c.needs.join(', ') || 'none'}`);
     lines.push(`  branch: ${c.branch}${c.branchExists ? '' : ' (new)'}${c.startFrom ? `, starts from ${c.startFrom}` : ''}`);
+    if (c.onStart) lines.push('  the starting point already holds the change');
     if (c.missingFromBranch.length) lines.push(`  the branch lacks the commits of: ${c.missingFromBranch.join(', ')}`);
     if (c.copy.differs.length) lines.push(`  your copy differs from the branch: ${c.copy.differs.join(', ')}`);
     if (c.wip) lines.push(`  wip commit: ${c.wip}`);

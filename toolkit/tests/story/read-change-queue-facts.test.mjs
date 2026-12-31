@@ -163,3 +163,66 @@ test('the text names the copy, the shared specs and what the build does not cont
   assert.match(text, /add-a and add-b change the same specs, a likely merge conflict: login/);
   assert.match(text, /uncommitted in your checkout, not part of the build: src\/mock\.txt/);
 });
+
+// A change whose proposal the default branch already holds, as after a merged proposal.
+function mergeProposal(root, name, options) {
+  propose(root, name, options);
+  git(root, 'add', '--', folder(name));
+  git(root, 'commit', '-q', '-m', `docs: propose ${name}`);
+}
+
+test('a change the default branch already holds is on its starting point, and one with its own branch is not', () => {
+  const root = changeRepo();
+  mergeProposal(root, 'add-a');
+  mergeProposal(root, 'add-b');
+  git(root, 'branch', 'feat/add-b');
+  propose(root, 'add-c');
+
+  const result = read(root, { names: ['add-a', 'add-b', 'add-c'] });
+
+  assert.equal(change(result, 'add-a').onStart, true);
+  assert.equal(change(result, 'add-b').onStart, false);
+  assert.equal(change(result, 'add-b').onBranch, true);
+  assert.equal(change(result, 'add-c').onStart, false);
+});
+
+test('a copy that differs from the starting point names its files', () => {
+  const root = changeRepo();
+  mergeProposal(root, 'add-a');
+  write(root, `${folder('add-a')}/tasks.md`, '- [ ] 1.1 Edited\n');
+
+  const { copy } = change(read(root, { names: ['add-a'] }), 'add-a');
+
+  assert.deepEqual(copy, { exists: true, differs: ['tasks.md'] });
+});
+
+test('a change only the default branch holds is found by name and without names', () => {
+  const root = changeRepo();
+  commitOn(root, 'mock-other', files('add-a', { capabilities: ['login'] }));
+  git(root, 'switch', '-q', '-c', 'mock-old', 'main');
+  git(root, 'branch', '-f', 'main', 'mock-other');
+
+  for (const names of [['add-a'], []]) {
+    const result = read(root, { names });
+
+    assert.deepEqual(result.errors, []);
+    assert.deepEqual(result.order, ['add-a']);
+    assert.equal(change(result, 'add-a').onStart, true);
+    assert.deepEqual(change(result, 'add-a').copy, { exists: false, differs: [] });
+  }
+});
+
+test('a need that only the default branch holds is found, and the dependent starts on a branch still to be made', () => {
+  const root = changeRepo();
+  mergeProposal(root, 'add-a');
+  mergeProposal(root, 'add-b', { needs: 'add-a', capabilities: ['login'] });
+  git(root, 'switch', '-q', '-c', 'mock-old', 'main~2');
+
+  const result = read(root, { names: ['add-a', 'add-b'] });
+
+  assert.deepEqual(result.errors, []);
+  assert.deepEqual(result.order, ['add-a', 'add-b']);
+  assert.deepEqual(change(result, 'add-b').needs, ['add-a']);
+  assert.equal(change(result, 'add-b').startFrom, 'feat/add-a');
+  assert.equal(change(result, 'add-b').onStart, true);
+});

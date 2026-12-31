@@ -71,6 +71,8 @@ A second worktree was rejected because nothing would then stop both queues from 
 
 The comparison is with the proposal commit and not with the end of the branch, because apply ticks the tasks there. It uses `git hash-object --path`, so a difference in line endings only does not count. It also refuses a name that is not kebab-case and a folder that holds or is a link, so that it never deletes outside the change folder.
 
+When the starting point already holds the change, for example because its proposal was merged, none of the three steps runs: the branch holds the change from its first commit. The reader reports this as `onStart`.
+
 Removing the copy right after the commit was chosen over waiting for the merge: a copy that stays would be found by the next `openspec list` and would look active after the PR merged. When the branch already holds the change and the user has a different copy, the branch is built and the check message names the copy.
 
 ### Answers come after the removal
