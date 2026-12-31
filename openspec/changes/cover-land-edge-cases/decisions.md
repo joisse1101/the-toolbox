@@ -1,0 +1,3 @@
+- take-it-away: also close the git -C gap in write-release and the agents' hooks | land only, or all | land only | the plan names land; the gap elsewhere is reported to the user
+- take-it-away: what may stand between git and push | anything, or only git options | only git options | a looser pattern would block harmless calls that mention push
+- take-it-away: what a rename on the default branch should do | push without the word, or ask | ask | the own changes then differ per file, and asking is the safe side
