@@ -1,7 +1,8 @@
 // The story index of a design (viewer/shared/guidelines/design-conventions.md): builds it from the rows of `design-index.csv`
 // (see ../design/design-index-csv.ts), compares it with the backlog's stories by story ID and exact criterion text, and checks
-// that every criterion has an artboard, except a `no-screen` one, which has nothing to draw. Pure: no file is read or written,
-// so jois-story-design and jois-story-plan each run it from their own script.
+// that every criterion has an artboard, except a `no-screen` one, which has nothing to draw. designStates joins the two checks
+// into one state per story. Pure: no file is read or written, so the portal calls it directly and jois-story-design and
+// jois-story-plan each run it from their own script.
 // The comparison uses the categories of read-diagrams.mjs (changed, missing, new); a story with an open
 // clarification is left out of a design on purpose, so it is never reported as new. A story marked `noDesign` is left out too:
 // its rows are ignored, so it is never new, changed or a coverage gap.
@@ -306,4 +307,46 @@ export function checkCoverage(index: DesignIndex, backlogStories: readonly Story
     }
   }
   return { noArtboard, noErrorArtboard, ok: noArtboard.length === 0 && noErrorArtboard.length === 0 };
+}
+
+export type GapReason = 'no-artboard' | 'no-error-artboard';
+
+export interface DesignGap {
+  criterion: string;
+  reason: GapReason;
+}
+
+// How finished one story's design is. A changed story also lists the gaps of its rows, which hold the criteria as they were
+// designed.
+export type DesignState =
+  | { state: 'no-design-needed' }
+  | { state: 'no-rows' }
+  | { state: 'changed'; oldTitle: string | null; removed: string[]; added: string[]; gaps: DesignGap[] }
+  | { state: 'gaps'; gaps: DesignGap[] }
+  | { state: 'complete' };
+
+// The design state of each story, keyed by its in-memory `story.id` (loadBacklog's stories), with the first that applies in
+// the order of DesignState. The one answer to "is this design finished" for the portal and the freeze writer. A story with no
+// ID never has rows. A failure criterion with no artboard at all is a gap for both reasons.
+export function designStates(rows: readonly DesignIndexRow[], backlogStories: readonly Story[]): Map<number, DesignState> {
+  const index = buildDesignIndex(rows);
+  // No designs entry is passed, so no story is reported as new: a story without rows is found here.
+  const changed = new Map(compareIndex(index, backlogStories, []).changed.map((c) => [c.storyId, c]));
+  const coverage = checkCoverage(index);
+  const gaps = new Map<string, DesignGap[]>(index.stories.map((s) => [s.storyId, []]));
+  const addGaps = (problems: readonly CoverageProblem[], reason: GapReason): void => {
+    for (const { storyId, criterion } of problems) gaps.get(storyId)?.push({ criterion, reason });
+  };
+  addGaps(coverage.noArtboard, 'no-artboard');
+  addGaps(coverage.noErrorArtboard, 'no-error-artboard');
+
+  const stateOf = (story: Story): DesignState => {
+    if (story.noDesign) return { state: 'no-design-needed' };
+    const found = story.code ? gaps.get(story.code) : undefined;
+    if (!found) return { state: 'no-rows' };
+    const change = changed.get(story.code);
+    if (change) return { state: 'changed', oldTitle: change.oldTitle, removed: change.removed, added: change.added, gaps: found };
+    return found.length > 0 ? { state: 'gaps', gaps: found } : { state: 'complete' };
+  };
+  return new Map(backlogStories.map((story) => [story.id, stateOf(story)]));
 }

@@ -8,7 +8,7 @@ import { COLUMNS, CHECK_WIDTH, COLUMN_LIMITS } from './storiesColumns.ts';
 import type { Column } from './storiesColumns.ts';
 import type { SortDir } from './story-table.ts';
 import type { Story } from '#shared/types.ts';
-import { statusClass, statusTooltip } from './story-status.ts';
+import { hasGapWarning, statusClass, statusTooltip } from './story-status.ts';
 import type { StatusEntry } from './story-status.ts';
 import StatusWord from './StatusWord.tsx';
 
@@ -16,9 +16,10 @@ const TIP_GAP = 4; // the gap between the cell and its tooltip (space-1)
 const TIP_EDGE = 12; // the least room kept between the tooltip and the window edge
 const TIP_CLOSE_DELAY_MS = 150; // lets the pointer cross the gap from the mark into the tooltip
 
-// The Status cell: the status's word with an icon. The mark takes keyboard focus. Its tooltip is a
-// manual popover (top layer), so the cell's `overflow: hidden` cannot clip it; it shows on hover and focus. It hides on blur and Escape,
-// and shortly after the pointer leaves the mark or the tooltip, so the pointer can move into the tooltip to read or select text.
+// The Status cell: the status's word with an icon, and a warning sign beside a planned story whose design has gaps. The mark
+// takes keyboard focus. Its tooltip is a manual popover (top layer), so the cell's `overflow: hidden` cannot clip it; it shows
+// on hover and focus. It hides on blur and Escape, and shortly after the pointer leaves the mark or the tooltip, so the pointer
+// can move into the tooltip to read or select text.
 function StatusCell({ entry }: { entry: StatusEntry | undefined }) {
   const [open, setOpen] = useState(false);
   const mark = useRef<HTMLSpanElement>(null);
@@ -78,6 +79,11 @@ function StatusCell({ entry }: { entry: StatusEntry | undefined }) {
         onMouseEnter={openTip} onMouseLeave={closeSoon} onFocus={openTip} onClick={openTip} onBlur={() => { cancelClose(); setOpen(false); }}
       >
         <StatusWord status={entry.status} />
+        {hasGapWarning(entry) && (
+          <span className="status-warning">
+            <span aria-hidden="true">{'⚠'}</span><span className="sr-only">Warning: the design has gaps</span>
+          </span>
+        )}
       </span>
       <div ref={tipEl} id={tipId} className="status-tip" role="tooltip" popover="manual" onMouseEnter={cancelClose} onMouseLeave={() => { cancelClose(); setOpen(false); }}>
         <p className={`status-tip-summary ${statusClass(entry.status)}`}>{tip.summary}</p>

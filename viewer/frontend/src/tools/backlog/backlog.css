@@ -204,6 +204,7 @@ legend { font-weight: 600; padding: 0 var(--space-2); }
 .status-not-started, .status-built { color: var(--muted); }
 .status-in-progress { color: var(--text); }
 .status-complete, .status-no-design, .status-planned { color: var(--ok); }
+.status-warning { color: var(--warn-text); } /* design gaps of a planned story */
 .status-mark { display: inline-flex; align-items: center; gap: var(--space-1); font-weight: 600; white-space: nowrap; cursor: help; }
 /* In the light theme --ok is hard to read on a tinted row, so there the word takes --text and the icon stays green. */
 @media (prefers-color-scheme: light) {
