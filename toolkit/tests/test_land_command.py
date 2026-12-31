@@ -346,12 +346,11 @@ def test_never_section_lists_the_bans():
     assert "- Never switch branches" in never
 
 
-def test_summary_names_what_was_updated_pushed_and_kept_and_the_loop_line():
+def test_summary_names_what_was_updated_pushed_and_kept():
     steps = _steps()
 
     assert "List what was updated, what was pushed" in steps
     assert "what was kept and why" in steps
-    assert "`/loop <interval> /jois-git:land`" in steps
 
 
 def test_summary_names_the_old_base_the_kept_commits_and_the_waiting_requests():
@@ -566,3 +565,71 @@ def test_a_conflict_solved_differently_is_resolved_and_code_waits_for_the_word()
     assert "Keep the conflicting files as files to resolve" in text
     assert "only when every conflicting file and file to resolve is a docs page" in text
     assert "Anything else is a **code conflict**" in text
+
+
+# watch
+
+def _watch():
+    return _steps().split("\n## Watch\n", 1)[1].split("\n## Resolve a conflict\n", 1)[0]
+
+
+def test_the_argument_once_runs_one_time_and_starts_no_wait():
+    assert 'argument-hint: "[once]"' in _frontmatter()
+    assert "<argument>$ARGUMENTS</argument>" in _text()
+    assert "With `once`, run the steps one time and start no wait" in _text()
+    assert "The argument is `once`." in _watch()
+
+
+def test_only_one_wait_runs_in_a_session():
+    watch = _watch()
+
+    assert "stop the wait that this session started, when it still runs, with `TaskStop` and its task id" in watch
+    assert "Never look for or stop a process of another session" in watch
+    assert "start one wait with the Bash tool and `run_in_background: true`" in watch
+    assert "TaskStop" in _allowed_line()
+
+
+def test_a_confirmation_word_replaces_the_wait_and_a_notification_is_no_word():
+    watch = _watch()
+
+    assert "Do the same after a confirmation word, once the update is done" in watch
+    assert "That notification is never the confirmation word" in watch
+    assert "A request that waits for the confirmation word does not stop the watch" in watch
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Say that nothing is left",
+        "say that the watch ended because 30 polls in a row failed, show the last error and start no new wait",
+        "say that merges are no longer noticed and that `/jois-git:land` starts the watch again",
+        "say that the watch ended.",
+        "The open list came back full (100)",
+    ],
+)
+def test_the_watch_ends_with_a_message(message):
+    assert message in _watch()
+
+
+def test_the_summary_says_how_long_the_watch_lasts_and_what_it_pushes():
+    summary = _step(8).split("\n## Watch\n", 1)[0]
+
+    assert "the watch lasts as long as this session" in summary
+    assert "pushes unchanged updates and resolved docs conflicts without asking" in summary
+    assert "Say which request is ready to merge next" in summary
+    assert "/loop" not in summary
+
+
+def test_a_timer_runs_land_only_once_per_tick():
+    text = _text()
+
+    assert "`/loop <interval> /jois-git:land once`" in text
+    assert "`/loop <interval> /jois-git:land`" not in text
+
+
+def test_the_hook_lets_the_wait_scripts_through():
+    scripts = re.findall(r"```bash\n(.*?)```", _watch(), re.DOTALL)
+
+    assert len(scripts) == 2
+    for script in scripts:
+        assert not re.search(_hook_expression(), _hook_input(script), re.IGNORECASE)

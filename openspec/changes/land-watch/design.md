@@ -40,7 +40,7 @@ while true; do
 done
 ```
 
-On GitLab the list call is `glab mr list --author <user> --per-page 100 -F json`. Its numbers are read with `grep -o '"iid":[0-9]*'` and `cut -d: -f2`, because `jq` may be missing. The exit code must be that of `glab`, so its output goes into a variable before `grep` reads it.
+On GitLab the list call is `glab mr list --author <user> --per-page 100 -F json`. Its numbers are read with `grep` from the `web_url` of each merge request, because `jq` may be missing. The field `iid` is not used: a milestone in the same reply has one too, and an equal number would hide a merge. A reply that holds no such link and is not `[]` counts as a failed read, so a changed format cannot look like a merge. The exit code must be that of `glab`, so its output goes into a variable before `grep` reads it.
 
 A failed read never counts as a merge. 60 seconds stays far below both hosts' rate limits, and 30 failures are about half an hour.
 

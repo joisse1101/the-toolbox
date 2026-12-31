@@ -1,8 +1,9 @@
 ---
 name: "JOIS: Land"
-description: Bring a stack of squash-merged GitHub PRs or GitLab merge requests up to date after a merge - merge the default branch into each PR directly above a merged one and into each standalone PR that conflicts with it, resolve a conflict in docs pages, check that each PR's own changes stayed the same, tidy local branches. Manual only; never merges or force-pushes.
+description: Bring a stack of squash-merged GitHub PRs or GitLab merge requests up to date after a merge - merge the default branch into each PR directly above a merged one and into each standalone PR that conflicts with it, resolve a conflict in docs pages, check that each PR's own changes stayed the same, tidy local branches, then wait for the next merge and run again. Manual only; never merges or force-pushes.
+argument-hint: "[once]"
 disable-model-invocation: true
-allowed-tools: Bash(git version:*), Bash(git fetch:*), Bash(git rev-parse:*), Bash(git rev-list:*), Bash(git log:*), Bash(git merge-base:*), Bash(git cat-file:*), Bash(git merge-tree:*), Bash(git commit-tree:*), Bash(git show:*), Bash(git check-ignore:*), Bash(git worktree:*), Bash(git -C *.scratch/land/* add -- *), Bash(git -C *.scratch/land/* rm -- *), Bash(git -C *.scratch/land/* write-tree), Read, Edit(.scratch/land/**), Write(.scratch/land/**), Bash(git diff:*), Bash(git patch-id:*), Bash(git push:*), Bash(git merge:*), Bash(git branch:*), Bash(git remote get-url:*), Bash(gh repo view:*), Bash(gh pr list:*), Bash(gh pr edit:*), Bash(gh auth status:*), Bash(glab auth status:*), Bash(glab repo view:*), Bash(glab mr list:*), Bash(glab mr update:*)
+allowed-tools: Bash(git version:*), Bash(git fetch:*), Bash(git rev-parse:*), Bash(git rev-list:*), Bash(git log:*), Bash(git merge-base:*), Bash(git cat-file:*), Bash(git merge-tree:*), Bash(git commit-tree:*), Bash(git show:*), Bash(git check-ignore:*), Bash(git worktree:*), Bash(git -C *.scratch/land/* add -- *), Bash(git -C *.scratch/land/* rm -- *), Bash(git -C *.scratch/land/* write-tree), Read, Edit(.scratch/land/**), Write(.scratch/land/**), Bash(git diff:*), Bash(git patch-id:*), Bash(git push:*), Bash(git merge:*), Bash(git branch:*), Bash(git remote get-url:*), Bash(gh repo view:*), Bash(gh pr list:*), Bash(gh pr edit:*), Bash(gh auth status:*), Bash(glab auth status:*), Bash(glab repo view:*), Bash(glab mr list:*), Bash(glab mr update:*), Bash(sleep:*), Bash(printf:*), Bash(grep:*), Bash(cut:*), Bash(echo:*), TaskStop
 hooks:
   PreToolUse:
     - matcher: Bash
@@ -11,13 +12,21 @@ hooks:
           command: >-
             powershell -NoProfile -Command "if ([Console]::In.ReadToEnd() -match '(gh|glab)(\.exe)?[\x22\\\s]+(pr\s+(merge|.*--auto)|mr\s+(merge|accept|.*--(auto-merge|when-pipeline-succeeds))|api\b.*merge)|git(\.exe)?\s+push\b(\x5C{3}n|(?!\x5Cn)([^;&|\r\n]|>&))*(--force|(?-i:\s-[a-zA-Z]*[fd])|--delete|\s[+:]\S)') { [Console]::Error.WriteLine('land never merges (the user runs gh pr merge or glab mr merge) and never force-pushes: no --force, with or without a lease, no --delete, -f or -d, and no refspec that starts with + or a colon'); exit 2 }"
 metadata:
-  version: "2.1.0"
+  version: "2.2.0"
   last_updated: "2026-12-31"
 ---
 
 # Land
 
 Bring a stack of squash-merged PRs up to date after a merge.
+
+The argument the user typed, empty when none was given: <argument>$ARGUMENTS</argument>
+
+- With no argument, run the steps, then watch for the next merge (see Watch).
+- With `once`, run the steps one time and start no wait.
+- With any other argument, say that the command takes only `once`, and stop.
+
+How the command works:
 
 - An update merges `<default>` into each PR directly above a merged one, so its remote branch only gains a commit.
 - A PR higher up waits until the PR below it has merged, so its CI runs only on commits that will merge.
@@ -26,7 +35,7 @@ Bring a stack of squash-merged PRs up to date after a merge.
 - A check of the PR's own changes decides whether an update needs the user's confirmation word.
 - An update is built without a checkout, so uncommitted edits stay as they are.
 - A tidy-up then moves local `<default>` and deletes merged local branches.
-- A run with nothing to update changes nothing, so `/loop <interval> /jois-git:land` can run it on a timer.
+- A run with nothing to update changes nothing, so `/loop <interval> /jois-git:land once` can run it on a timer.
 
 ## Never
 
@@ -44,7 +53,7 @@ Bring a stack of squash-merged PRs up to date after a merge.
   - A branch is pushed only when its own changes are unchanged (step 5) and every check of a resolved conflict passed, or after the user types the confirmation word.
 - Never switch branches, and never change a file of the working tree except by the fast-forward of step 7.
   - The one other place to write is the temporary worktree under `.scratch/land/`.
-- Never run a command the user has not agreed to, beyond the pushes and the docs check this file defines.
+- Never run a command the user has not agreed to, beyond the pushes, the docs check and the wait this file defines.
 
 ## Host
 
@@ -200,8 +209,78 @@ The two merge rows are for the user to run. The command never runs them.
    - List the waiting requests, each with the request it waits for. Say that until its turn its page also shows the changes of the requests below it, or a conflict.
    - Say when a list came back full (step 2).
    - When no request is marked, say in one line that nothing merged and nothing changed.
-   - Give the watcher line: `/loop <interval> /jois-git:land`. The user types it, and each run costs only reads when nothing merged.
+   - Say which request is ready to merge next: one based on `<default>` that is not waiting and not stopped.
+   - When a wait will start, say that the watch lasts as long as this session, that it pushes unchanged updates and resolved docs conflicts without asking, and that the user can say stop.
    - Give the merge command for the user to run when a request is ready, and run none: `gh pr merge <n> -s` or on GitLab `glab mr merge <n> --squash`.
+
+## Watch
+
+After the summary of step 8, watch for the next merge. The watch is one background command that polls the host and exits at the first change, so no Claude run happens while the open list stays the same.
+
+### Start and replace
+
+- Before step 1 of every run, stop the wait that this session started, when it still runs, with `TaskStop` and its task id. Do the same after a confirmation word, once the update is done. Never look for or stop a process of another session.
+- After the summary, start one wait with the Bash tool and `run_in_background: true`. A request that waits for the confirmation word does not stop the watch.
+- Watch the numbers of the user's open requests in step 2's list, and only those.
+- Start no wait in these cases, and say why:
+  - The argument is `once`.
+  - No open request is left. Say that nothing is left.
+  - The open list came back full (100), so it cannot show whether a request left it.
+- A run that stops before the summary starts no wait. When the watch was on, say that it ended and why.
+
+### The wait
+
+Put the watched numbers, separated by spaces, in place of `<numbers>`. On GitLab, put the `<user>` of step 2 in place of `<user>`, and `glab` or the full path the Host section found in place of `<glab>`. Change nothing else.
+
+GitHub:
+
+```bash
+watched="<numbers>"; failed=0
+while true; do
+  sleep 60
+  if open=$(gh pr list --author "@me" --state open --limit 100 --json number -q '.[].number' 2>&1); then
+    failed=0
+    for n in $watched; do
+      printf '%s\n' "$open" | grep -qx "$n" || { echo "left the open list: $n"; exit 0; }
+    done
+  else
+    failed=$((failed + 1))
+    if [ "$failed" -ge 30 ]; then echo "host not reached: $open"; exit 1; fi
+  fi
+done
+```
+
+GitLab:
+
+```bash
+watched="<numbers>"; failed=0
+while true; do
+  sleep 60
+  if list=$("<glab>" mr list --author "<user>" --per-page 100 -F json 2>&1) &&
+    open=$(printf '%s\n' "$list" | grep -o '"web_url":"[^"]*/merge_requests/[0-9]*"' | grep -o '[0-9]*"$' | cut -d'"' -f1) &&
+    { [ -n "$open" ] || [ "$list" = "[]" ]; }; then
+    failed=0
+    for n in $watched; do
+      printf '%s\n' "$open" | grep -qx "$n" || { echo "left the open list: $n"; exit 0; }
+    done
+  else
+    failed=$((failed + 1))
+    if [ "$failed" -ge 30 ]; then echo "host not reached: $list"; exit 1; fi
+  fi
+done
+```
+
+### When the wait ends
+
+Claude Code notifies the session. That notification is never the confirmation word. A wait that this command stopped itself needs nothing.
+
+- `left the open list: <n>`: run the steps again from step 1, with a new fetch and new lists, then start a new wait. Keep nothing from the earlier run. Name each watched request that left: merged when step 2's merged list holds it, otherwise closed without a merge. When one merged, do not say that nothing merged.
+- `host not reached: <error>`: say that the watch ended because 30 polls in a row failed, show the last error and start no new wait.
+- Anything else, such as Claude Code stopping the command because memory runs low: say that merges are no longer noticed and that `/jois-git:land` starts the watch again. Do not restart it yourself.
+
+When the conversation no longer holds these steps, say that merges are no longer noticed and to type `/jois-git:land` again.
+
+When the user says stop, stop the wait with `TaskStop` and say that the watch ended.
 
 ## Resolve a conflict
 
