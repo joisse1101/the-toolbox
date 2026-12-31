@@ -108,7 +108,7 @@ When you never typed the word, the next run finds that the remote holds commits 
 
 This restack covers only the current branch. When it offers one, the presentation notes that `/jois-git:land` restacks a stack, one PR after each merge.
 
-The restack follows the same rules as [land](#jois-gitland):
+The restack finds the old base as [land](#jois-gitland) does:
 
 - The old base comes from the [old-base rules](#the-old-base). The `## Old base` section is copied word for word from land, and `python toolkit/check_toolkit.py` fails when the two copies differ.
 - When the rules give no certain answer, it offers no restack, changes nothing and asks for the last commit of the merged PR.
@@ -125,15 +125,23 @@ It is also a single file, so the body template and verification sections are cop
 
 ### /jois-git:land
 
-It brings a stack of squash-merged PRs up to date after a merge. A squash merge makes new commits on the default branch, so a branch cannot tell by itself that its base PR merged. The command asks the host instead: a PR is marked for restack when its base branch is not the default branch and the PR with that head has merged. It uses the same host check, `gh` and `glab` calls and GitLab wording as write-pr. It declares `disable-model-invocation: true`, carries the same merge-blocking hook, and never merges.
+It brings a stack of squash-merged PRs up to date after a merge. A squash merge makes new commits on the default branch, so a branch cannot tell by itself that its base PR merged. The command asks the host instead: a PR is marked for an update when its base branch is not the default branch and the PR with that head has merged. It uses the same host check, `gh` and `glab` calls and GitLab wording as write-pr. It declares `disable-model-invocation: true`, carries the same merge-blocking hook, and never merges a PR.
 
-It first runs `git fetch` and stops on a dirty working tree. A landing counts only when the merged PR's base was the default branch and no open PR reuses its head name. A PR is marked when its base is the head branch of a landing. It is also marked when the host already changed its base to the default branch after deleting the merged branch, and the PR still shares with a landing a commit that is not on the default branch.
+It first checks that Git is 2.40 or newer, which the update needs, and runs `git fetch`. It reads the remote branches and switches no branch, so an uncommitted edit does not stop it. Each list of open and merged PRs holds up to 100, because the hosts' default page of 20 to 30 can hide one, and a full list is named in the summary. A landing counts only when the merged PR's base was the default branch and no open PR reuses its head name. A PR is marked when its base is the head branch of a landing. It is also marked when the host already changed its base to the default branch after deleting the merged branch, and the PR still shares with a landing a commit that is not on the default branch.
 
 #### Only the PR directly above
 
-A PR whose base PR is still open is never marked. It is listed as waiting and left as it is, because the next merge would make a restack of it useless and its CI run and tokens would be thrown away. Until its turn, its page also shows the changes of the PRs below it, and may show a conflict.
+A PR whose base PR is still open is never marked. It is listed as waiting and left as it is, because the next merge would make an update of it useless and its CI run and tokens would be thrown away. Until its turn, its page also shows the changes of the PRs below it, and may show a conflict.
 
-Each marked PR is independent. The command rebases it with `git rebase --onto origin/<default> <old-base> <branch>`, checks the result and publishes it before it touches the next one. On a conflict it runs `git rebase --abort`. A conflict, a wait or a failed publish stops only that PR, and its branch goes back to its old head with `git branch -f`, so the next run meets the same state.
+Each marked PR is independent. The command updates it, checks the result and publishes it before it touches the next one. A conflict, a wait or a failed publish stops only that PR and leaves its branches as they were, so the next run meets the same state.
+
+#### Why it merges instead of rebasing
+
+The update is a merge of the default branch into the PR's branch. A rebase was rejected because it drops merge commits with the conflict fixes in them, needs a force-push, and leaves every branch above on commits that no longer exist. A plain `git merge` was rejected because a squash merge puts the merged PR's changes on the default branch as one new commit, which conflicts with the original commits wherever the upper branch edited those lines again. `git merge -s ours` was rejected because it silently ignores everything else that is new on the default branch.
+
+The command therefore chooses the starting point of the merge itself. The start is the old base plus everything of the default branch that the branch already holds. From there the default branch's side holds only what is new, because the squashed copy equals what the start already holds. The merge is built with `git merge-tree` and `git commit-tree`, without a checkout.
+
+The start cannot always be built. When the default branch was merged into each branch of the stack separately and the solved conflict lies in the merged PR's lines, the solution is only in merge commits above the old base. The command then takes the merged PR's own merge commit, after two checks: the commit changed nothing outside the conflicting files, so no fix hides in it, and the PR being updated solved those files the same way. When either check fails, or there is no such commit, the PR stops as a conflict and the reason is named. The second check also stops a PR that edits a conflicting file itself. That stops once too often, but drops nothing.
 
 #### The old base
 
@@ -142,21 +150,27 @@ The old base is the last commit of the PR's branch that belongs to the merged PR
 - **Shared commit:** the merge base of the landing's last head and the branch, when it is not on the default branch.
 - **Same author line:** the newest commit of the branch whose author email, author date and subject equal those of a commit of the landing.
 
-The second rule is needed because the merged PR may have been rebased or edited after the upper PR was built on it, and a rebase keeps those three fields. A branch that already holds the landing's merge commit was restacked before, so it is only given the new base.
+The second rule is needed because the merged PR may have been rebased or edited after the upper PR was built on it, and a rebase keeps those three fields. A branch that already holds the landing's merge commit was updated before, so it is only given the new base.
 
-The rebase drops everything below the old base, and range-diff does not see that. So every commit below the old base must belong to a landing. When one does not, or no rule finds an old base, the command changes nothing for that PR, lists the branch's commits and asks you. A restack from a commit you name always needs the confirmation word.
+A commit below the old base that belongs to no landing would vanish from the merged result, because the default branch lacks it and the merge reads that as a deletion. The check of the PR's own changes cannot see that. So every commit below the old base must belong to a landing. When one does not, or no rule finds an old base, the command changes nothing for that PR, lists the branch's commits and asks you. An update from a commit you name always needs the confirmation word.
 
 #### Check and publish
 
-Each restack is checked with `git range-diff`, which pairs the commits before and after and marks each pair. `=` means the same patch, and `!`, `<` or `>` mean a changed, dropped or added commit. The restack counts as unchanged only when every pair is `=` and the number of pairs equals `git rev-list --count <old-base>..<old-head>`, so an empty range-diff is never unchanged. When it is unchanged, the PR's changes did not move, so the command pushes without the confirmation word, using `--force-with-lease=<branch>:<old-head>`. The lease makes the push fail if someone else pushed to the branch, instead of overwriting it. The command changes the PR's base to the default branch before the push, because a push while the PR still conflicts with its old base can start no CI run. When the push fails, it puts the base back. When any pair differs, it shows the range-diff, changes neither the base nor the remote branch, puts the local branch back as it was, and asks for a confirmation word. It never uses `--force` without the lease, and its hook also blocks a push with `-f`, `--delete`, `-d` or a refspec that starts with `+` or a colon. The commit rule allows this one push exception (see [Rules](../../user-guide/toolkit/Rules.md)).
+The check compares the PR's own changes before and after the update: the diff from the start to the old head, and the diff from the default branch to the new head, each hashed with `git patch-id --verbatim`. It reads the lines added and removed per file without their surroundings, so merge commits and a neighbouring edit on the default branch do not count, while a change of whitespace does. The update counts as unchanged only when both hashes are there and equal.
 
-Then it switches back to the branch you started on, so that nothing below runs on a PR branch, and tidies up. None of it loses unpublished work:
+When it is unchanged, the command changes the PR's base to the default branch and then pushes with a plain `git push`, without the confirmation word. The base changes first because a push while the PR still conflicts with its old base can start no CI run. Git refuses the push when someone else pushed to the branch, and the command then puts the base back. When the changes differ, it shows them, changes neither the base nor the remote branch, and asks for a confirmation word.
+
+The command never force-pushes. Its hook blocks `--force` with or without a lease, `-f`, `--delete`, `-d` and a refspec that starts with `+` or a colon, and it reads only the `git push` call itself, so an option of another command on the same line, such as `-F json`, passes. The commit rule allows the push without the word as its one exception (see [Rules](../../user-guide/toolkit/Rules.md)).
+
+After a push, the local branch moves forward only when it was at the old remote head. Git refuses that for a branch checked out in any worktree, and the command then names `git pull --ff-only`. A local branch with commits the remote lacks stops the PR before anything is published.
+
+Then it tidies up. None of it loses unpublished work:
 
 - Local default branch moves with `git merge --ff-only origin/<default>` when it is checked out, or with `git branch -f` when it is not and is an ancestor of the remote one. A diverged one is left alone and reported.
 - A local branch whose PR merged is deleted with `git branch -D` only when its tip equals the PR's last head commit on the host. A squash-merged branch is never an ancestor, so `git branch -d` would refuse it. A branch with extra local commits is kept and named.
 - It never deletes a remote branch, because deleting a base branch closes the requests based on it on GitLab.
 
-A run with nothing merged changes nothing and only reads, so it is safe to repeat. It touches no slice, because archive reduces a slice before its PR opens. To watch for a merge, type `/loop <interval> /jois-git:land` yourself. Claude cannot start the command on its own, but `/loop` sends it as a typed prompt. The summary lists what was restacked, with the old base and the commits kept, what was pushed with its lease, what was kept and why, and which PRs are waiting.
+A run with nothing merged changes nothing and only reads, so it is safe to repeat. It touches no slice, because archive reduces a slice before its PR opens. To watch for a merge, type `/loop <interval> /jois-git:land` yourself. Claude cannot start the command on its own, but `/loop` sends it as a typed prompt. The summary lists what was updated, with the old base and the commits kept, what was pushed, what was kept and why, and which PRs are waiting.
 
 ### /jois-git:write-issue
 
@@ -362,7 +376,7 @@ It drives the `openspec` command-line tool itself and does not start the propose
 
 Two scripts of the plan skill do the deciding. `read-slice-queue.mjs` reads git and prints each slice's state, needs, branch, starting point, open decisions and run order. `wait-for-session.mjs` ends when a background session no longer works. The command shows the order and the open decisions once, writes each answer to the slice's `decisions.md`, and starts `claude --bg --model opus --permission-mode auto --strict-mcp-config` in the worktree `.trees/slice-queue`, one slice at a time. It never turns permission checks off. Whether a slice is ready is read from its branch, and the session log only gives the reason of a blocked one.
 
-A blocked slice keeps its work in `chore(<slice>): wip, run stopped at <stage>` on `feat/<slice>`, and its reason in `.scratch/slice-queue/` of the worktree until it starts again. It is not retried in the same run. A failed `wip` commit, a reached usage limit and an untrusted folder end the queue. One worktree per slice was rejected, because each would need its own packages and finished branches would stay checked out and block `/jois-git:land`.
+A blocked slice keeps its work in `chore(<slice>): wip, run stopped at <stage>` on `feat/<slice>`, and its reason in `.scratch/slice-queue/` of the worktree until it starts again. It is not retried in the same run. A failed `wip` commit, a reached usage limit and an untrusted folder end the queue. One worktree per slice was rejected, because each would need its own packages and finished branches would stay checked out, so `/jois-git:land` could not move them forward.
 
 It refuses to start when a slice is git-ignored, `.trees/` or `.scratch/` is not ignored, the needs form a cycle, a session is already working in the worktree, or an installed command is older than the queue. A slice whose plan is not on the default branch is not taken, and one built elsewhere is not started. It never pushes, opens or merges a PR, deletes a branch or rewrites a commit.
 
