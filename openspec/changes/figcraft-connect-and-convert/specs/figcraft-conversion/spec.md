@@ -39,16 +39,78 @@ The converter SHALL keep a row or column that spaces its items automatically as 
 - **WHEN** the automatic layout would move an item by 3 px
 - **THEN** the items keep fixed positions and the report counts one fixed layout
 
-### Requirement: The design system is converted
-The converter SHALL turn the tokens of a design system folder into FigCraft variables under the same names, and each component's preview into a FigCraft component on a page named `Design system`. It SHALL name each token and component it could not convert.
+### Requirement: The design system's tokens are converted
+The converter SHALL take a design system's zip or folder and turn its tokens into FigCraft variables under the same names, keeping each theme as a mode and each reference to another token as a reference. A token that a variable cannot hold, such as a shadow or a text style, SHALL become a FigCraft style of that name. The report SHALL name each token that became neither.
 
-#### Scenario: Colour and spacing tokens
-- **WHEN** a design system holds a colour token and a spacing token
-- **THEN** the file holds a colour variable and a number variable with those names and values
+#### Scenario: Light and dark theme
+- **WHEN** a colour token has a light and a dark value, and one of them refers to another token
+- **THEN** the file holds one variable with both modes, and that value refers to the other variable
 
-#### Scenario: Token type with no match
-- **WHEN** a token holds a shadow and FigCraft variables cannot hold one
-- **THEN** the report names the token and the rest is converted
+#### Scenario: Shadow token
+- **WHEN** a design system holds the shadow token `raised`
+- **THEN** the file holds an effect style named `raised`
+
+### Requirement: Each example of a component becomes a component
+The converter SHALL turn each separate example in a component's preview into a FigCraft component on the page `Design system`, and SHALL group the examples of one component under its name as variants. It SHALL bind a colour that equals a token's value to that token's variable when the source uses that token. It SHALL name each component it could not convert.
+
+#### Scenario: Button with four looks
+- **WHEN** the preview of `Button` shows a primary, a plain, a danger and a disabled button
+- **THEN** the page holds one group `Button` with four variants that can each be placed on a screen
+
+#### Scenario: Component drawn by a script
+- **WHEN** a preview draws its component with the design system's own script
+- **THEN** the component holds the layers the browser shows
+
+### Requirement: The design system's written rules are kept
+The converter SHALL carry the design system's own README and each component's README into the FigCraft file as documents on the page `Design system`, with their full text and the component's name. An agent SHALL be able to read them from the file through FigCraft.
+
+#### Scenario: Rule for a button
+- **WHEN** the README of `Button` says to use one primary button on a screen
+- **THEN** the file's documents hold that sentence under `Button`
+
+#### Scenario: Component without a README
+- **WHEN** a component has a preview and no README
+- **THEN** the component is converted and the report says that it has no written rules
+
+### Requirement: The converted design system is checked for completeness
+The report SHALL compare the design system's own list with the file: tokens, components and documents, each with the number in the source and in the file. The conversion SHALL be `poor` when a component or a document is missing, or when a component's picture is `poor`.
+
+#### Scenario: One component missing
+- **WHEN** the source lists 15 components and the file holds 14
+- **THEN** the conversion is `poor` and the report names the missing one
+
+### Requirement: Screens use the design system's components
+Where a screen's source names a design system component, the converter SHALL place an instance of that component with the screen's own texts and settings. It SHALL add a variant for a combination of settings that no preview shows. When an instance would make the screen `poor`, the converter SHALL place plain layers with the component's name in its stead and count them.
+
+#### Scenario: Component changed later
+- **WHEN** a user changes the corner radius of the main component `Button` in a converted file
+- **THEN** every screen with an instance of `Button` shows the new radius and keeps its own label
+
+#### Scenario: Settings no preview shows
+- **WHEN** a screen uses a small button with an icon and no preview has one
+- **THEN** the group `Button` gains that variant and the screen holds an instance of it
+
+#### Scenario: Component known only by its class
+- **WHEN** a screen draws a button with the class `primary`, which the design system's preview of `Button` uses in the same way
+- **THEN** the screen holds an instance, and an element that fits two components stays plain layers and is counted
+
+### Requirement: Screens use the design system's tokens
+Where a screen's source takes a colour, size, corner or text style from a token, the converter SHALL bind the layer to that token's variable or style. It SHALL keep a value written out in the source as a plain value, and the report SHALL count both and list the plain values that equal a token.
+
+#### Scenario: Token changed later
+- **WHEN** a user changes the variable `accent` in a converted file
+- **THEN** every layer whose source used that token shows the new colour, on screens and in components
+
+#### Scenario: Value written out
+- **WHEN** a screen's source holds `#ffffff` and not the token `surface`
+- **THEN** the layer keeps the plain colour, and the report lists it as equal to `surface`
+
+### Requirement: The report shows how much is linked
+The report SHALL give, for each component, the number of uses in the source, the instances placed and the uses left as plain layers with the reason, and the number of values bound to tokens.
+
+#### Scenario: Some uses not linked
+- **WHEN** 100 buttons are in the source and 97 became instances
+- **THEN** the report gives 100, 97 and 3, with the reason for the 3
 
 ### Requirement: Links between screens are kept
 The converter SHALL turn a link from one screen to another into a FigCraft prototype link between the two frames. It SHALL name a link whose target is not in the file.

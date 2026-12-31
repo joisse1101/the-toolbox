@@ -29,7 +29,7 @@ See proposal.md for the reason. The export reader in `toolkit/skills/jois-story-
 **Non-Goals:**
 
 - Changing a design skill or agent.
-- Replacing the drawn parts of a screen with instances of the design system's components. The components are there for new screens; layers of a converted screen that carry a component's class get its name.
+- Guessing a link. A part whose source names no component or token stays plain, and the report counts it.
 - Keeping a converted file in step with later edits on claude.ai.
 
 ## Decisions
@@ -70,10 +70,35 @@ The entry is `figcraft-cli mcp --headless` with the same folder for reading and 
 
 The order is made-up screens, this repo's canvas, the large real canvas. A step passes when no screen is `poor` or `not checked` after the fixes of that step. Fixes improve the converter for all screens; none names a single screen, and the bar is not lowered. A step that still fails is reported as blocked, with its report.
 
-The real names, export folders and design system slugs are in the git-ignored `.scratch/figcraft-trial/README.md`. Design system files are read with `mcp__claude-artifacts__read_file` into `.scratch/figcraft-trial/`. When an export zip is missing, the task is blocked and names the folder it needs.
+The real names and the paths of the canvas and design system zips are in the git-ignored `.scratch/figcraft-trial/README.md`. When a zip is missing, the task is blocked and names the folder it needs.
+
+### D10. The design system comes over whole
+
+Two real design systems were looked at on 2026-12-31. Both hold `tokens.json` (named groups, with themes and references written as `{name}`), `tokens.css`, `components/bundle.css`, one `preview.html` and one `README.md` for each component, a `README.md` for the whole and a `manifest.json` that lists the components. One also draws its previews with React and a `bundle.js`. A preview links neither its styles nor its scripts, because claude.ai adds them.
+
+- The converter adds the styles, `bundle.js` and, from the canvas export's `_runtime/`, React to a preview before it opens it. When a preview needs React and no canvas export is given, the report says so.
+- An example is a direct part of the preview's row or stack. When the parts cannot be told apart, the whole preview becomes one component and the report says so.
+- The variant name comes from the example's settings, class or label, with a number when two are the same.
+- READMEs become FigCraft document layers, which its `design_documents` tool reads.
+
+Turning only the tokens and one picture for each component over was rejected, because the user wants the design artifacts whole and the designer agent needs the rules.
+
+### D11. Screens are linked to the design system
+
+The user wants a change of a component or a token to show on every screen. The sources allow it. In the large real canvas 460 of 493 screens mount components by name (`component-from-global-scope`), 8,174 times over 18 kinds, every one known to its design system, and about 36,700 values name a token. This repo's canvas mounts none: it uses the design system's classes, and about 3,200 values name a token.
+
+- The page script records for each element the component and settings of the mount it came from, and for each style the token its source names. The browser's computed value alone does not tell the token, so the script reads the matching style rules.
+- The design system is converted first, then the screens, so that every component exists before its instances.
+- Texts and icons that differ between uses become component properties, and an instance sets them.
+- A component inside another one, such as an icon in a button, stays an instance inside it.
+- For class-only design systems a use counts only when its element and classes match one component's preview and no other.
+- After an instance is placed it goes through the same comparison as everything else. Looks come first: a use that would miss the bar stays plain.
+
+Matching by looks was rejected, because two components can look the same and a wrong link would spread a later change to the wrong place.
 
 ## Risks / Trade-offs
 
+- [Instances and many variants make the file slow] → the trial notes size and time, and settings that change only a text or an icon make no variant.
 - [Text widths differ, so lines wrap differently] → D3, and the count of wrapped lines is part of the bar.
 - [The export of a real canvas is not on disk when its task starts] → the task stops as blocked and the run can be resumed.
 - [FigCraft is in alpha and a new version may behave differently] → the tested version is in one constant, and a different one gives a warning.

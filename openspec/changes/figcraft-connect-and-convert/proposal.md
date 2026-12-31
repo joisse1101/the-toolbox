@@ -9,7 +9,8 @@ A claude.ai canvas holds at most 512 files, and a real canvas of 494 screens has
 ## What Changes
 
 - A new skill, `jois-figcraft-convert`, turns a claude.ai "Entire project" export and its design system into one FigCraft file (`.figcraft`). It opens each screen in a browser, reads what is drawn, and creates the same layers in FigCraft with no model involved.
-- Each canvas page becomes a FigCraft page, and each screen becomes a frame that keeps the screen's name. Design tokens become FigCraft variables, and each design system component's preview becomes a FigCraft component.
+- Each canvas page becomes a FigCraft page, and each screen becomes a frame that keeps the screen's name. The design system comes over whole: tokens with their themes, every variant of each component, and the written rules.
+- Converted screens are linked to the design system: a part that came from a component is an instance of it, and a value that came from a token is bound to it. A later change of either shows on every linked screen.
 - Each converted screen is compared with the original in the browser. A report lists lost text, elements out of place and anything the converter could not carry over.
 - A setup script connects Claude Code to FigCraft's MCP server (the connection that lets Claude use the app) once for all projects, limited to one folder the user names.
 - The converter is tried in three steps: made-up screens, then this repo's own design system and canvas, then a large real canvas with its design system. A step that misses the bar stops the work, and the next two changes do not start.

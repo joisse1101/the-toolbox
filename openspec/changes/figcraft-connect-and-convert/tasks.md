@@ -18,8 +18,12 @@
 
 ## 3. Convert a design system
 
-- [ ] 3.1 Convert `tokens.json` into variables and each `components/<name>/preview.html` into a component on the page `Design system`. Verify: tests on a made-up design system cover colour, size and font tokens, a token with no match and a component; the file lists them by name.
-- [ ] 3.2 Write the skill's `SKILL.md`: when to use it, asking for the export zip, reading a design system's files, running the converter and explaining the report. Verify: `python toolkit/check_toolkit.py` accepts the skill.
+- [ ] 3.1 Read a design system from its zip or folder and convert its tokens into variables with modes and references, and into styles, as design D10 says. Verify: tests on a made-up design system cover two themes, a reference, colour, size and font tokens, a shadow, a text style and a token with no match.
+- [ ] 3.2 Convert each example of each `components/<name>/preview.html` into a variant on the page `Design system`, with previews that use classes and previews drawn by a script. Verify: tests cover both kinds, a variant name used twice, a preview that cannot be split and a colour bound to its variable.
+- [ ] 3.3 Carry the READMEs over as documents, and add the completeness counts to the report. Verify: tests read a rule back through FigCraft, and a missing component or document makes the conversion `poor`.
+- [ ] 3.4 Bind the values of screens and components to variables and styles, as design D11 says. Verify: tests change a variable in a converted file and see the new colour in a rendered screen and a component, and a written-out value stays plain and is listed.
+- [ ] 3.5 Place instances for the components a screen's source names, with properties for texts and icons, variants for other settings, and plain layers where an instance would miss the bar. Verify: tests change a main component and see it in two rendered screens that keep their own labels, and cover a nested icon, a class-only component, an unclear match and the counts of the report.
+- [ ] 3.6 Write the skill's `SKILL.md`: when to use it, asking for the export zip, reading a design system's files, running the converter and explaining the report. Verify: `python toolkit/check_toolkit.py` accepts the skill.
 
 ## 4. Try this repo's own designs
 
