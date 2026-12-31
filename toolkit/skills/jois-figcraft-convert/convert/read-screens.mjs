@@ -3,7 +3,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { openSession } from '../../jois-story-plan/canvas-export/browser.mjs';
+import { openSession } from './sessions.mjs';
 import { startServer } from '../../jois-story-plan/canvas-export/server.mjs';
 import { nameSymbolFonts } from './walk-fonts.mjs';
 import { walkScript } from './walk-page.mjs';

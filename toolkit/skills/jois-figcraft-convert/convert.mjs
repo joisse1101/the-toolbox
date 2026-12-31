@@ -55,6 +55,8 @@ async function main(args) {
   const cli = findFigcraft();
   const warning = versionWarning(await readVersion(cli));
   if (warning) console.error(warning);
+  const { closeOnSignal } = await import('./convert/sessions.mjs');
+  closeOnSignal();
   const { code, lines } = await convertExport({ ...request, cli, say: (line) => console.log(line) });
   for (const line of lines) console.log(line);
   return code;
