@@ -18,11 +18,11 @@ def test_rule_names_a_push_as_needing_the_word():
     assert "`git push` needs the user's confirmation word, in every flow" in push
 
 
-def test_push_section_names_land_with_range_diff_and_lease():
+def test_push_section_lets_land_push_an_unchanged_update_without_force():
     push = _section(RULE.read_text(encoding="utf-8"), "Push")
-    assert "`/jois-git:land`" in push
-    assert "`git range-diff`" in push
-    assert "`--force-with-lease`" in push
+    assert "`/jois-git:land` pushes without the word only when" in push
+    assert "the request's own changes unchanged" in push
+    assert "the push is not a force-push" in push
 
 
 def test_push_section_names_no_other_command():

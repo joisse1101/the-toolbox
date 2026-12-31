@@ -98,7 +98,7 @@ This takes you from planned slices to a cleared stack of pull requests.
 5. Read the ready list. `/jois-code:take-it-away slices status` prints it again at any time.
 6. Review the branches from the bottom of the stack up.
 7. Type the `/jois-git:write-pr stack` line that the list printed (see [Open the pull requests of a stack](#open-the-pull-requests-of-a-stack)).
-8. Merge from the bottom, and run `/jois-git:land` after each merge. It moves only the next pull request, and the ones above show extra changes until their turn (see [Command Details](../../contributing/toolkit/Command-Details.md#jois-gitland)).
+8. Merge from the bottom, and run `/jois-git:land` after each merge. It updates only the next pull request, and the ones above show extra changes until their turn (see [Command Details](../../contributing/toolkit/Command-Details.md#jois-gitland)).
 
 For a blocked slice, run step 4 again. It asks the question that blocked it and goes on from the `wip` commit.
 
@@ -150,7 +150,7 @@ A stack is a set of branches where one is built on another, such as the branches
 2. Read the table it shows: order, head, base, size and warnings. It also lists the branches it holds back and why, such as one whose newest commit says `wip`. When the default branch moved, the command has already moved the branches locally and run the tests on the top branch, so the message names each old tip and how to put a branch back. A stack with a pushed branch or an open pull request is not moved for that reason.
 3. Reply with the confirmation word. One word pushes and opens all of them, the lowest first.
 4. Merge the lowest pull request yourself, with the merge command from the summary.
-5. `/jois-git:land` then moves the next pull request, the one directly above, onto the default branch. The pull requests higher up stay as they are and show extra changes, or a conflict, until their turn. Repeat steps 4 and 5 until the stack is merged.
+5. `/jois-git:land` then updates the next pull request, the one directly above, by merging the default branch into it. The pull requests higher up stay as they are and show extra changes, or a conflict, until their turn. Repeat steps 4 and 5 until the stack is merged.
 
 When a push or a creation fails, nothing above that branch is opened. Fix the cause and run the command again, and it keeps the pull requests that are already open.
 
