@@ -362,15 +362,15 @@ The toolkit SHALL provide a `jois-env-stay-in-repo` rule at `toolkit/rules/jois-
 - **WHEN** the installer copies the toolkit's rules
 - **THEN** `jois-env-stay-in-repo.md` SHALL be installed alongside the other rules without any installer change
 
-### Requirement: A push needs the word except an unchanged restack
-The `jois-git-commit-hygiene` rule SHALL keep requiring the user's confirmation word for every push, in every flow, with one exception: `/jois-git:land` MAY push a restacked branch without the word only when `git range-diff` shows every commit unchanged and the push uses `--force-with-lease` with the expected old head. The rule SHALL name only that command and SHALL NOT restate the command's other conditions.
+### Requirement: A push needs the word except an unchanged update by land
+The `jois-git-commit-hygiene` rule SHALL keep requiring the user's confirmation word for every push, in every flow, with one exception: `/jois-git:land` MAY push without the word only when its check shows the request's own changes unchanged and the push is not a force-push. The rule SHALL name only that command and SHALL NOT restate the command's other conditions.
 
 #### Scenario: Unchanged restack pushed
-- **WHEN** `/jois-git:land` has rebased a branch and the range-diff shows every commit as `=`
-- **THEN** it MAY push with `--force-with-lease` and the old head without a confirmation word
+- **WHEN** `/jois-git:land` has merged the default branch into a request's branch and the request's own changes are unchanged
+- **THEN** it MAY push with a plain `git push` without a confirmation word
 
 #### Scenario: Changed restack still needs the word
-- **WHEN** the range-diff shows a changed commit
+- **WHEN** the check shows that the request's own changes differ
 - **THEN** the push SHALL wait for the user's confirmation word
 
 #### Scenario: No other push shares the exception

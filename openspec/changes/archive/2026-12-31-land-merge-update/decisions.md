@@ -5,3 +5,5 @@
 - run: the mock stack showed that the start cannot be built when main was merged into each branch separately | narrow the spec, stop the run, a plain merge compared with the merged request's last head, or start from the merged request's own merge of main | start from the merged request's own merge of main | it keeps the promised behaviour, and the plain merge silently undid a review fix in a test
 - take-it-away: how many requests are listed | the host's default page, or 100 | 100 | in the session that led to this plan the default page hid an open request
 - run: the merge half of the hook never matches when bash runs it, also on main, in all PR commands | fix it here, or leave it and report it | leave it and report it | it predates this change and sits in 14 files, so it needs its own change
+- archive: which change | ask or take the argument | land-merge-update | run mode names the change
+- archive: sync the delta specs into the main specs | sync or skip | sync | run mode syncs without asking
