@@ -6,13 +6,13 @@
 
 ## 2. Read the change queue
 
-- [ ] 2.1 Add `read-change-queue.mjs` as design "Reading the queue" says: states, `Depends on:` lines from `proposal.md`, order, starting points and the errors that stop, reusing `diagrams/slice-queue.js`. Verify: a new `toolkit/tests/story/read-change-queue.test.mjs` on temporary repos covers each row of the state table, each error, a stack of two, a need that is ready but not named, and `add-a` beside `re-add-a`.
-- [ ] 2.2 Add the facts for the check message and the ready list: pairs that share a capability, a user's copy that differs from the branch, uncommitted files outside `openspec/changes/`, commits the default branch lacks, and per ready change its base, commits and `decisions.md` bullets. Verify: tests in the same file cover each fact, and one test shows that the script writes nothing.
-- [ ] 2.3 Add the command line: names, `--json`, plain text output, exit 1 on an error that stops and 2 on a wrong call. Verify: tests cover the exit codes and a call without names.
+- [x] 2.1 Add `read-change-queue.mjs` as design "Reading the queue" says: states, `Depends on:` lines from `proposal.md`, order, starting points and the errors that stop, reusing `diagrams/slice-queue.js`. Verify: a new `toolkit/tests/story/read-change-queue.test.mjs` on temporary repos covers each row of the state table, each error, a stack of two, a need that is ready but not named, and `add-a` beside `re-add-a`.
+- [x] 2.2 Add the facts for the check message and the ready list: pairs that share a capability, a user's copy that differs from the branch, uncommitted files outside `openspec/changes/`, commits the default branch lacks, and per ready change its base, commits and `decisions.md` bullets. Verify: tests in the same file cover each fact, and one test shows that the script writes nothing.
+- [x] 2.3 Add the command line: names, `--json`, plain text output, exit 1 on an error that stops and 2 on a wrong call. Verify: tests cover the exit codes and a call without names.
 
 ## 3. Copy and remove a proposal
 
-- [ ] 3.1 Add `change-proposal.mjs copy <name> --to <folder>`. Verify: a new `toolkit/tests/story/change-proposal.test.mjs` covers an untracked folder, a tracked one, an ignored file that is left out, and the refusal when the target exists.
+- [ ] 3.1 Add `change-proposal.mjs copy <name> --to <folder>`. Verify: a new `toolkit/tests/story/change-proposal.test.mjs` covers an untracked folder, a tracked one, an ignored file that is left out, an interrupted copy that is finished, and the refusal when the target holds a different file.
 - [ ] 3.2 Add `change-proposal.mjs remove <name> --commit <hash>`, all or nothing. Verify: tests cover the removal, a difference in line endings only, and a refusal that leaves every file for each of: edited file, extra file, ignored file, tracked file, staged file, link, unknown commit and a name such as `../x`.
 
 ## 4. The unattended change form

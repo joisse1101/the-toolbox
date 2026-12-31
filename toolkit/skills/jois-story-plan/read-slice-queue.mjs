@@ -287,19 +287,7 @@ export function readSliceQueue({ cwd = process.cwd(), dataDir = dataDirOrThrow({
   // The facts of each ready slice, and the ready branches, lowest first.
   const readyKeys = [...scope].filter((key) => ready.has(key));
   const readyNeeds = (key) => needsMap.get(key).names.filter((n) => ready.has(n));
-  const height = new Map(readyKeys.map((key) => [key, queue.reachable(graph, ready.get(key).tip).size]));
-  const stackCycle = queue.findCycle(readyKeys, readyNeeds);
-  const byHeight = [...readyKeys].sort((a, b) => height.get(a) - height.get(b));
-  const stacked = stackCycle ? byHeight : queue.runOrder(byHeight, readyNeeds);
-  // The nearest ready branch below this one; after a lower branch moved, the branch of a needed slice; else the default branch.
-  const baseOf = (key) => {
-    const { name, tip } = ready.get(key);
-    const reach = queue.reachable(graph, tip);
-    const below = stacked.map((k) => ready.get(k)).filter((b) => b.tip !== tip && reach.has(b.tip))
-      .sort((a, b) => queue.reachable(graph, a.tip).size - queue.reachable(graph, b.tip).size);
-    const needed = readyNeeds(key).map((k) => ready.get(k)).filter((b) => b.name !== name);
-    return (below.at(-1) ?? needed.at(-1))?.name ?? base.name;
-  };
+  const { stacked, baseOf } = queue.stackReady(new Map(readyKeys.map((key) => [key, ready.get(key)])), readyNeeds, graph, base.name);
   for (const key of readyKeys) {
     const branch = ready.get(key);
     const record = queue.parseArchived(read(branch.ref, key, 'ARCHIVED.md'));

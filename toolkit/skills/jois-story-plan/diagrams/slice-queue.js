@@ -69,7 +69,8 @@ export function isAnswered(decision, questions) {
   });
 }
 
-const bullets = (lines) => lines.map((l) => /^\s*-\s+(.*?)\s*$/.exec(l)?.[1]).filter((b) => b && !/^none\.?$/i.test(b));
+// The texts of the list items among `lines`, without a "none" one.
+export const bullets = (lines) => lines.map((l) => /^\s*-\s+(.*?)\s*$/.exec(l)?.[1]).filter((b) => b && !/^none\.?$/i.test(b));
 
 // ARCHIVED.md (the format /jois-code:archive writes) -> { testedCommit, validation: { run, claims } | null, knownLimits, decisions }.
 export function parseArchived(text) {
@@ -217,3 +218,22 @@ export function overlaps(keys, tasksOf, needsOf) {
 }
 
 export const ticked = (tasksText) => countTasks(tasksText).done;
+
+// The ready branches as a stack. `ready` is Map key -> { name, tip }, `needsOf` answers the ready keys a key needs.
+// -> { stacked: keys, lowest first, baseOf: key -> the branch that key's branch is on }.
+export function stackReady(ready, needsOf, graph, defaultName) {
+  const keys = [...ready.keys()];
+  const height = new Map(keys.map((key) => [key, reachable(graph, ready.get(key).tip).size]));
+  const byHeight = [...keys].sort((a, b) => height.get(a) - height.get(b));
+  const stacked = findCycle(keys, needsOf) ? byHeight : runOrder(byHeight, needsOf);
+  // The nearest ready branch below this one; after a lower branch moved, the branch of a needed key; else the default branch.
+  const baseOf = (key) => {
+    const { name, tip } = ready.get(key);
+    const reach = reachable(graph, tip);
+    const below = stacked.map((k) => ready.get(k)).filter((b) => b.tip !== tip && reach.has(b.tip))
+      .sort((a, b) => reachable(graph, a.tip).size - reachable(graph, b.tip).size);
+    const needed = needsOf(key).map((k) => ready.get(k)).filter((b) => b.name !== name);
+    return (below.at(-1) ?? needed.at(-1))?.name ?? defaultName;
+  };
+  return { stacked, baseOf };
+}

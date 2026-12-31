@@ -109,6 +109,34 @@ export function readObjects(cwd, specs) {
   return found;
 }
 
+// The entries of many `<ref>:<folder>` trees with one git call -> Map spec -> [{ name, isFolder }]. A missing one is not there.
+export function readTreeEntries(cwd, specs) {
+  const trees = new Map();
+  if (specs.length === 0) return trees;
+  const out = git(cwd, ['cat-file', '--batch'], `${specs.join('\n')}\n`);
+  let at = 0;
+  for (const spec of specs) {
+    const headerEnd = out.indexOf(10, at);
+    const header = /^([0-9a-f]{40,}) (\w+) (\d+)$/.exec(out.toString('utf8', at, headerEnd));
+    at = headerEnd + 1;
+    if (!header) continue;
+    const [, sha, type, size] = header;
+    const end = at + Number(size);
+    if (type === 'tree') {
+      const entries = [];
+      while (at < end) {
+        const space = out.indexOf(32, at);
+        const nameEnd = out.indexOf(0, space);
+        entries.push({ name: out.toString('utf8', space + 1, nameEnd), isFolder: out.toString('utf8', at, space) === '40000' });
+        at = nameEnd + 1 + sha.length / 2;
+      }
+      trees.set(spec, entries);
+    }
+    at = end + 1;
+  }
+  return trees;
+}
+
 export function ignoredPaths(cwd, paths) {
   if (paths.length === 0) return [];
   try {

@@ -51,7 +51,7 @@ The cost is that a project without a backlog needs the plan skill for `take-it-a
 | A needed change is neither merged nor ready | waiting |
 | Anything else | can start |
 
-Archived means `openspec/changes/archive/<date>-<name>/`, with the date pattern matched in full, so that `add-a` is not found in `re-add-a`. The errors that stop are `unknown`, `cycle`, `conflict` (needs that no one branch holds), `unmet` (a need that is not named, merged or ready) and `foreign-branch` (`feat/<name>` without the change). The output also holds the pairs that share a capability, whether the user's copy differs from the branch, the user's uncommitted files outside `openspec/changes/`, and the number of commits the default branch lacks.
+Archived means `openspec/changes/archive/<date>-<name>/`, with the date pattern matched in full, so that `add-a` is not found in `re-add-a`. The errors that stop are `unknown`, `cycle`, `conflict` (needs that no one branch holds), `unmet` (a need that is not named, merged or ready) and `foreign-branch` (`feat/<name>` without the change, but with commits of its own). A `feat/<name>` with neither was left by a run that stopped before the proposal commit, so its change counts as new. The output also holds the pairs that share a capability, whether the user's copy differs from the branch, the user's uncommitted files outside `openspec/changes/`, and the number of commits the default branch lacks.
 
 The default branch is `origin/<default>` after a fetch, as for slices, because a local one is often behind.
 
@@ -65,7 +65,7 @@ A second worktree was rejected because nothing would then stop both queues from 
 
 `change-proposal.mjs` has two actions, both limited to `openspec/changes/<name>/`:
 
-1. `copy <name> --to <build worktree>` copies the files that git does not ignore, tracked or not. It refuses when the target folder exists.
+1. `copy <name> --to <build worktree>` copies the files that git does not ignore, tracked or not. It finishes a copy that was interrupted, and refuses when the target holds a file that is not the same.
 2. The command commits the folder on `feat/<name>` as `docs(openspec): propose <name>`, before anything else is written there.
 3. `remove <name> --commit <hash>` deletes the user's folder when every file in it is untracked and has the same git hash as in that commit. Otherwise it deletes nothing and prints each path that differs, is tracked or staged, is ignored, or is missing from the commit.
 
