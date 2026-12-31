@@ -17,6 +17,21 @@ The converter SHALL take an "Entire project" export zip and an output path, and 
 - **WHEN** the user names two screens of an export with ten
 - **THEN** the file holds those two frames and no other screen
 
+### Requirement: The canvas keeps its arrangement
+The converter SHALL keep the canvas's pages in their order, with each screen at its place, and SHALL let the file open on the page the canvas opened on, or else on the first. It SHALL turn the titles and notes that lie on the canvas between the screens into text layers at their place. The report SHALL give the number of screens and notes of each page in the export and in the file.
+
+#### Scenario: Canvas with four pages
+- **WHEN** an export holds four pages with 1, 3, 33 and 26 screens
+- **THEN** the file holds the four pages in that order with 1, 3, 33 and 26 frames
+
+#### Scenario: Title above a row of screens
+- **WHEN** the canvas has a title above a row of screens
+- **THEN** the page holds that text above the same row
+
+#### Scenario: Page list that cannot be read
+- **WHEN** the export names pages and a screen's page is not among them
+- **THEN** the report names the screen, and the conversion is not reported as good
+
 ### Requirement: Visible content becomes editable layers
 The converter SHALL turn each visible text into a text layer with its words, font, size, weight, colour and alignment, and SHALL carry over boxes, borders, rounded corners, shadows, images and inline drawings as layers. It SHALL NOT turn a whole screen into one picture.
 

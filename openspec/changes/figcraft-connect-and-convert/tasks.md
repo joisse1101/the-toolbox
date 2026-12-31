@@ -15,6 +15,7 @@
 - [x] 2.5 Add the comparison and the report as design D5 says. Verify: tests cover a good screen, a missing word, an element moved by 3 px, and no browser tool.
 - [x] 2.6 Add made-up screens for a table, a form, a dialog over a page, wrapped text and a phone-sized screen, and fix the converter until each is `good`. Verify: the report of the whole made-up export lists every screen as `good`; when one stays `poor`, stop as blocked.
 - [x] 2.7 Docs task: modified wiki/contributing/toolkit/Command-Details.md (how the converter works, the bar and the exit codes), modified wiki/user-guide/toolkit/FigCraft.md (how to convert a canvas). Verify: `python scripts/check_docs.py` passes.
+- [ ] 2.8 Read the page list of a real export (`artboards`, `annotations`, `launch` and `pages` in `canvas.json`), keep pages, places and titles, and give the made-up canvas that shape. Verify: tests cover several pages in order, a title above a row, the opening page and an unknown page.
 
 ## 3. Convert a design system
 
