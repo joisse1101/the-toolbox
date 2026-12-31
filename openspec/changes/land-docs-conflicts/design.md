@@ -38,7 +38,7 @@ A plain `git merge` in a worktree was rejected, because it cannot take `<start>`
 
 `land-merge-update` stops when it takes the merged request's own merge as `<start>` and check 4 fails, meaning this request holds another version of a conflicting file. With docs pages this is common, because each branch adds its own entry to the same page. When check 3 passes and every conflicting file is a docs page, the command uses that commit as `<start>` all the same and adds those pages to the pages to resolve, also when the merge itself leaves no marker in them. It then compares each page with the version on the default branch and with the one in `<old-head>`, and keeps the content of both. Without that comparison a page could lose an entry in silence, because the merge reads a missing entry as a deletion.
 
-When check 3 fails, or one of the files is code, the request stops as before.
+When one of the files is code, the same start is used, but the request waits for the word with a proposed fix, as every code conflict does. When check 3 fails, the request stops as before.
 
 ### What may be resolved without asking
 

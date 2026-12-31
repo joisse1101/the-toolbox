@@ -125,7 +125,7 @@ It is also a single file, so the body template and verification sections are cop
 
 ### /jois-git:land
 
-It brings a stack of squash-merged PRs up to date after a merge. A squash merge makes new commits on the default branch, so a branch cannot tell by itself that its base PR merged. The command asks the host instead: a PR is marked for an update when its base branch is not the default branch and the PR with that head has merged. It uses the same host check, `gh` and `glab` calls and GitLab wording as write-pr. It declares `disable-model-invocation: true`, carries the same merge-blocking hook, and never merges a PR.
+It brings a stack of squash-merged PRs up to date after a merge, and also updates a standalone PR that conflicts with the default branch. A squash merge makes new commits on the default branch, so a branch cannot tell by itself that its base PR merged. The command asks the host instead: a PR is marked for an update when its base branch is not the default branch and the PR with that head has merged. It uses the same host check, `gh` and `glab` calls and GitLab wording as write-pr. It declares `disable-model-invocation: true`, carries the same merge-blocking hook, and never merges a PR.
 
 It first checks that Git is 2.40 or newer, which the update needs, and runs `git fetch`. It reads the remote branches and switches no branch, so an uncommitted edit does not stop it. Each list of open and merged PRs holds up to 100, because the hosts' default page of 20 to 30 can hide one, and a full list is named in the summary. A landing counts only when the merged PR's base was the default branch and no open PR reuses its head name. A PR is marked when its base is the head branch of a landing. It is also marked when the host already changed its base to the default branch after deleting the merged branch, and the PR still shares with a landing a commit that is not on the default branch.
 
@@ -141,7 +141,30 @@ The update is a merge of the default branch into the PR's branch. A rebase was r
 
 The command therefore chooses the starting point of the merge itself. The start is the old base plus everything of the default branch that the branch already holds. From there the default branch's side holds only what is new, because the squashed copy equals what the start already holds. The merge is built with `git merge-tree` and `git commit-tree`, without a checkout.
 
-The start cannot always be built. When the default branch was merged into each branch of the stack separately and the solved conflict lies in the merged PR's lines, the solution is only in merge commits above the old base. The command then takes the merged PR's own merge commit, after two checks: the commit changed nothing outside the conflicting files, so no fix hides in it, and the PR being updated solved those files the same way. When either check fails, or there is no such commit, the PR stops as a conflict and the reason is named. The second check also stops a PR that edits a conflicting file itself. That stops once too often, but drops nothing.
+The start cannot always be built. When the default branch was merged into each branch of the stack separately and the solved conflict lies in the merged PR's lines, the solution is only in merge commits above the old base. The command then takes the merged PR's own merge commit, after two checks: the commit changed nothing outside the conflicting files, so no fix hides in it, and the PR being updated solved those files the same way. When either check fails, or there is no such commit, the PR stops as a conflict and the reason is named. The second check also stops a PR that edits a conflicting file of code itself. That stops once too often, but drops nothing. When only the second check fails and every conflicting file is a docs page, the command takes the commit as the start all the same and compares each of those pages by hand, as [Resolving a conflict](#resolving-a-conflict) says.
+
+#### Standalone PRs
+
+A standalone PR is one based on the default branch that shares no commit with a merged one. It is updated only when `git merge-tree` finds a conflict with the default branch. One that is only behind is left alone, because it merges as it is and a push would only start CI again. Its starting point is the newest default-branch commit it holds, and its base does not change. All conflicting standalone PRs are updated in one run, because nothing says which one you merge next. Each merge can bring the others into conflict again, which costs a push per PR.
+
+#### Resolving a conflict
+
+A conflict is resolved in a temporary worktree (a second checkout of the repository) at `.scratch/land/<number>`, so your files and your current branch stay as they are. The command resolves nothing when git does not ignore `.scratch/`. It removes the worktree after each PR, also when the PR stops or waits. The marked conflict is committed only to check it out, and the pushed commit has the old head and the default branch as parents, so the markers never enter the branch.
+
+What is resolved without asking, and what waits, depends on where the file is:
+
+| Conflict | What happens |
+| --- | --- |
+| Only docs pages, each changed or added on both sides | Resolved, keeping the content of both sides, and pushed without the word |
+| Any other file, or a file deleted or renamed on one side | Nothing is pushed. Each conflict is shown with a proposed fix, and the command waits for the word |
+| Both sides changed the same statement to say different things | Nothing is pushed. Both versions are shown, and the command asks which one holds |
+| The docs check fails, or cannot start for a missing package | Nothing is pushed. The failure is shown, and the command waits for the word |
+
+A docs page is a markdown file under a folder named `wiki` or `docs`, or the root `README.md` or `CHANGELOG.md`. Docs pages are named by folder because in some projects a markdown file is an instruction that a tool runs, such as a command, a skill or `CLAUDE.md`, where an error changes behaviour.
+
+When two branches solved the same page differently, the merge can come out clean and still lack an entry, because it reads the missing entry as a deletion. So the command compares each such page with the version on the default branch and with the one on the PR's branch. In a code file it does the same comparison, but shows you the proposed fix and waits for the word.
+
+The docs check is the one the project's own documents name, and it runs in the temporary worktree. When none is named, the command says that no docs check ran.
 
 #### The old base
 
@@ -158,6 +181,8 @@ A commit below the old base that belongs to no landing would vanish from the mer
 
 The check compares the PR's own changes before and after the update: the diff from the start to the old head, and the diff from the default branch to the new head, each hashed with `git patch-id --verbatim`. It reads the lines added and removed per file without their surroundings, so merge commits and a neighbouring edit on the default branch do not count, while a change of whitespace does. The update counts as unchanged only when both hashes are there and equal.
 
+After a resolved conflict the conflicting files are left out of both diffs, so only the rest of the PR is compared. A PR that consists of those files alone then counts as unchanged.
+
 When it is unchanged, the command changes the PR's base to the default branch and then pushes with a plain `git push`, without the confirmation word. The base changes first because a push while the PR still conflicts with its old base can start no CI run. Git refuses the push when someone else pushed to the branch, and the command then puts the base back. When the changes differ, it shows them, changes neither the base nor the remote branch, and asks for a confirmation word.
 
 The command never force-pushes. Its hook blocks `--force` with or without a lease, `-f`, `--delete`, `-d` and a refspec that starts with `+` or a colon, and it reads only the `git push` call itself, so an option of another command on the same line, such as `-F json`, passes. The commit rule allows the push without the word as its one exception (see [Rules](../../user-guide/toolkit/Rules.md)).
@@ -170,7 +195,7 @@ Then it tidies up. None of it loses unpublished work:
 - A local branch whose PR merged is deleted with `git branch -D` only when its tip equals the PR's last head commit on the host. A squash-merged branch is never an ancestor, so `git branch -d` would refuse it. A branch with extra local commits is kept and named.
 - It never deletes a remote branch, because deleting a base branch closes the requests based on it on GitLab.
 
-A run with nothing merged changes nothing and only reads, so it is safe to repeat. It touches no slice, because archive reduces a slice before its PR opens. To watch for a merge, type `/loop <interval> /jois-git:land` yourself. Claude cannot start the command on its own, but `/loop` sends it as a typed prompt. The summary lists what was updated, with the old base and the commits kept, what was pushed, what was kept and why, and which PRs are waiting.
+A run with no PR to update changes no branch and no file, so it is safe to repeat. It touches no slice, because archive reduces a slice before its PR opens. To watch for a merge, type `/loop <interval> /jois-git:land` yourself. Claude cannot start the command on its own, but `/loop` sends it as a typed prompt. The summary lists what was updated, with the old base and the commits kept, what was pushed, what was kept and why, and which PRs are waiting. It also names the standalone PRs updated, each resolved page with what was kept, and whether a docs check ran.
 
 ### /jois-git:write-issue
 

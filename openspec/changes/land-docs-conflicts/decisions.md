@@ -4,3 +4,4 @@
 - take-it-away: what if the project has no docs check | wait for the word, or publish and say so | publish and say so | the user chose docs without asking
 - take-it-away: where are conflicts resolved | the user's checkout, or a temporary worktree | a temporary worktree under .scratch/land | the user's files and running builds stay untouched
 - run: two branches solved the same docs conflict differently | stop, or resolve it like any docs conflict | resolve it, with the content of both kept | the user chose docs without asking, and stacked branches often add to the same page
+- run: two branches solved the same code conflict differently | stop with no way on, or propose a fix and wait for the word | propose a fix and wait | every other code conflict works that way

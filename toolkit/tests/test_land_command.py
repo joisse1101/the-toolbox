@@ -33,6 +33,12 @@ REQUIRED_ALLOWED = [
     "git push:*",
     "git merge:*",
     "git branch:*",
+    "git show:*",
+    "git check-ignore:*",
+    "git worktree:*",
+    "git -C *.scratch/land/* add -- *",
+    "git -C *.scratch/land/* rm -- *",
+    "git -C *.scratch/land/* write-tree",
     "gh pr list:*",
     "gh pr edit:*",
     "gh repo view:*",
@@ -317,14 +323,14 @@ def test_changed_update_waits_for_a_new_confirmation_word():
     assert "Name a common confirmation word that differs from your previous prompt's" in publish
 
 
-def test_a_conflict_publishes_nothing_and_stops_only_that_request():
-    assert "Report them, publish nothing for this request and stop for it" in _step(4)
+def test_a_conflict_goes_to_its_own_part_and_stops_only_that_request():
+    assert 'Exit code 1 is a conflict. Go to "Resolve a conflict" below.' in _step(4)
     assert "stops only that request" in _step(6)
     assert "The other marked requests go on" in _step(6)
 
 
-def test_no_step_names_a_force_push():
-    assert "--force" not in _steps()
+def test_the_only_forced_call_removes_the_temporary_worktree():
+    assert _steps().count("--force") == _steps().count("git worktree remove --force .scratch/land/<number>")
 
 
 # never section and summary
@@ -476,3 +482,87 @@ def test_old_base_comes_from_the_old_base_section():
     assert "A local branch that is only behind does not stop it" in plan
     assert "It needs the confirmation word" in plan
     assert "git rev-parse origin/<base>" not in plan
+
+
+# conflicts
+
+def _resolve():
+    return _steps().split("\n## Resolve a conflict\n", 1)[1].split("\n## Old base\n", 1)[0]
+
+
+def test_a_standalone_request_is_marked_only_on_a_conflict():
+    listing = _step(2)
+
+    assert "is a standalone request" in listing
+    assert "git merge-tree --write-tree origin/<default> origin/<branch>" in listing
+    assert "Exit code 0 leaves it alone" in listing
+
+
+def test_docs_pages_are_defined_by_their_place():
+    resolve = _resolve()
+
+    assert "a markdown file under a folder named `wiki` or `docs`" in resolve
+    assert "the `README.md` or `CHANGELOG.md` at the repository root" in resolve
+    assert "Every other file is code, also a markdown file that instructs a tool" in resolve
+
+
+def test_a_code_conflict_publishes_nothing_and_waits_for_the_word():
+    resolve = _resolve()
+
+    assert "Anything else is a **code conflict**, also a file deleted or renamed on one side" in resolve
+    assert "publish nothing for this request and change no base" in resolve
+    assert "Show each conflict with its proposed fix" in resolve
+    assert "Name a confirmation word" in resolve
+
+
+def test_sides_that_contradict_each_other_stop():
+    resolve = _resolve()
+
+    assert "When both sides changed the same statement to say different things, do not choose" in resolve
+    assert "Show both versions, ask which one holds" in resolve
+
+
+def test_a_failed_docs_check_publishes_nothing():
+    resolve = _resolve()
+
+    assert "no failed docs check" in resolve
+    assert "any failed check with its output" in resolve
+    assert "cannot start there because packages are missing counts as failed" in resolve
+    assert "say that no docs check ran" in resolve
+
+
+def test_the_temporary_worktree_is_removed_also_on_a_stop():
+    resolve = _resolve()
+
+    assert "git worktree add --detach .scratch/land/<number> <commit>" in resolve
+    assert "Do it for every request that reached step 3, also when it stops or waits" in resolve
+
+
+def test_nothing_is_resolved_unless_git_ignores_scratch():
+    resolve = _resolve()
+
+    assert resolve.index("git check-ignore -q .scratch/land") < resolve.index("git worktree add")
+    assert "resolve nothing, report the conflict, say to ignore `.scratch/`" in resolve
+
+
+def test_only_the_scratch_worktree_may_be_edited():
+    edits = re.findall(r"(?:Edit|Write)\(([^)]*)\)", _allowed_line())
+
+    assert edits == [".scratch/land/**", ".scratch/land/**"]
+
+
+def test_the_summary_names_resolved_pages_standalone_requests_and_the_docs_check():
+    summary = _step(8).split("\n## Resolve a conflict\n", 1)[0]
+
+    assert "Name the standalone requests that were updated" in summary
+    assert "name each resolved page and what was kept of both sides" in summary
+    assert "say whether a docs check ran" in summary
+
+
+def test_a_conflict_solved_differently_is_resolved_and_code_waits_for_the_word():
+    text = _text()
+
+    assert "When only the second check fails, this request solved the conflict differently" in text
+    assert "Keep the conflicting files as files to resolve" in text
+    assert "only when every conflicting file and file to resolve is a docs page" in text
+    assert "Anything else is a **code conflict**" in text

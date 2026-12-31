@@ -54,6 +54,10 @@ When a conflicting file is not a docs page, or a file was deleted or renamed on 
 - **WHEN** a wiki page and a test file conflict in the same request
 - **THEN** the command SHALL publish nothing for it and show both conflicts with a proposed fix
 
+#### Scenario: Branches solved the same code conflict differently
+- **WHEN** the merged request and this request each solved a conflict in the same code file with different content
+- **THEN** the command SHALL publish nothing for it, show both versions with a proposed fix and wait for the word
+
 #### Scenario: Other requests go on
 - **WHEN** one request waits because of a code conflict
 - **THEN** the command SHALL still update the other marked requests
