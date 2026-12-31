@@ -6,6 +6,20 @@ This page gives the behaviour of the toolkit's commands, the canvas export scrip
 
 Every command declares `disable-model-invocation: true`, so its description is not loaded into each new session's skill listing, which would cost about 300 tokens for a typical set. You can still type `/jois-git:stage`. `python toolkit/check_toolkit.py` fails on a command without the flag, except the ones another command starts through the Skill tool, which refuses a command that has the flag: `/jois-code:validate` and `/jois-code:review` (started by review and apply), and `/jois-code:apply`, `/jois-code:archive`, `/jois-git:write-pr` and `/jois-git:update-pr` (started by `/jois-code:run`), and `/jois-code:run` and `/jois-code:run-slices` (started by `/jois-code:take-it-away`). Their descriptions are loaded into each session's skill list and say when Claude may start them. Validate keeps its own confirmation before it runs a pull request that is not yours, and write-pr still waits for the confirmation word before a push. `/jois-code:take-it-away` and `/jois-code:triage` keep the flag. Skills are not given the flag, because Claude should be able to pick a skill by its description.
 
+## Writing a hook that survives bash
+
+A hook is a check that runs before a tool call and can refuse it. A command or agent declares it in its frontmatter as one line, `powershell -NoProfile -Command "..."`. Bash reads that line first, also on Windows, and PowerShell only gets what bash hands over. A hook therefore has to hold no text that bash changes inside double quotes. A test that reads the pattern straight from the file cannot see such a change.
+
+Inside double quotes bash changes these:
+
+- A backslash before another backslash, `$`, a backtick, a double quote or a line break is removed.
+- A `$` can be replaced by the value of a variable or the output of a command.
+- A backtick starts a command.
+
+To match a backslash in a pattern, write `\x5C`. It means a backslash to PowerShell, and bash leaves it alone. A single backslash before another letter, as in `\s` or `\b`, is safe.
+
+`toolkit/tests/test_hooks_in_bash.py` finds every hook under `toolkit/commands` and `toolkit/agents` and checks on every platform that bash hands it over unchanged. Where PowerShell is installed, it also runs each hook with made-up tool calls. Add at least one call that a new hook blocks and one that it allows to the `CALLS` table in that file, or the test fails. The test hands bash the hook in a script file, because on Windows a `bash -c` argument sent from Python or Node lost a backslash on the way. So a pattern with two backslashes in a row can mean different things depending on what starts bash, while `\x5C` always means the same.
+
 ## The jois-git commands
 
 ### /jois-git:stage
