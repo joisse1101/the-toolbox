@@ -4,3 +4,4 @@
 - take-it-away: Does an open clarification stop plan when the story also has no design? | stop or leave the story out | leave it out | design leaves such a story out on purpose, so its missing design is expected
 - take-it-away: Does jois-story-verify get a check for gaps? | add a check or rely on the freeze writer | rely on the writer | the writer is the backstop of the agreed plan, and verify runs after the slice is written
 - take-it-away: Is jois-session-status changed to count only finished designs? | change it here or leave it | leave it, as a follow-up | it is outside the agreed plan, and plan stops with the reason when its suggestion is wrong
+- archive: Sync the delta specs into the main specs? | sync now, archive without syncing or cancel | sync now | run mode answers yes
