@@ -97,8 +97,6 @@ The report SHALL compare the design system's own list with the file: tokens, com
 ### Requirement: Screens use the design system's components
 Where a screen's source names a design system component, the converter SHALL place an instance of that component with the screen's own texts and settings. It SHALL add a variant for a combination of settings that no preview shows. When an instance would make the screen `poor`, the converter SHALL place plain layers with the component's name in its stead and count them.
 
-A component that holds other components, such as a table with buttons and badges, SHALL gain an added variant only when at least two uses share it. Otherwise that use SHALL be plain layers with the component's name, and the components inside it SHALL be instances. A use that cannot be an instance SHALL NOT make the other uses of its screen plain.
-
 #### Scenario: Component changed later
 - **WHEN** a user changes the corner radius of the main component `Button` in a converted file
 - **THEN** every screen with an instance of `Button` shows the new radius and keeps its own label
@@ -107,13 +105,20 @@ A component that holds other components, such as a table with buttons and badges
 - **WHEN** a screen uses a small button with an icon and no preview has one
 - **THEN** the group `Button` gains that variant and the screen holds an instance of it
 
+#### Scenario: Component known only by its class
+- **WHEN** a screen draws a button with the class `primary`, which the design system's preview of `Button` uses in the same way
+- **THEN** the screen holds an instance, and an element that fits two components stays plain layers and is counted
+
+### Requirement: Components that hold others are linked where it gives reuse
+A component that holds other components, such as a table with buttons and badges, SHALL gain an added variant only when at least two uses share it. Otherwise that use SHALL be plain layers with the component's name, and the components inside it SHALL be instances. A use that cannot be an instance SHALL NOT make the other uses of its screen plain.
+
 #### Scenario: Table that differs on every screen
 - **WHEN** each screen shows a table with other rows, and no preview or second use has the same layout
 - **THEN** the table is plain layers named after the component, its buttons and badges are instances, the group `Table` gains no variant, and the report counts the use with this reason
 
-#### Scenario: Component known only by its class
-- **WHEN** a screen draws a button with the class `primary`, which the design system's preview of `Button` uses in the same way
-- **THEN** the screen holds an instance, and an element that fits two components stays plain layers and is counted
+#### Scenario: One use that cannot be linked
+- **WHEN** one of ten uses on a screen would move other parts of it as an instance
+- **THEN** that use is plain layers and the other nine stay instances
 
 ### Requirement: Screens use the design system's tokens
 Where a screen's source takes a colour, size, corner or text style from a token, the converter SHALL bind the layer to that token's variable or style. It SHALL keep a value written out in the source as a plain value, and the report SHALL count both and list the plain values that equal a token.
