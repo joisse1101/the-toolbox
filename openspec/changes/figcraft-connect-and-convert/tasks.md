@@ -29,12 +29,12 @@
 ## 4. Try this repo's own designs
 
 - [ ] 4.1 Convert this repo's design system and canvas from the paths in `.scratch/figcraft-trial/README.md` into `.scratch/figcraft-trial/`. Block when the zip is missing. Verify: the file opens with `figcraft-cli info` and holds every screen of the export.
-- [ ] 4.2 Fix the converter, with a made-up screen and a test for each kind of problem, until no screen is `poor` or `not checked`. Verify: the report shows it; when it does not, stop as blocked and give the counts and reasons. Do not start group 5.
+- [ ] 4.2 Fix the converter, with a made-up screen and a test for each kind of problem, until no screen and no design system component is `poor` or `not checked`, and each linked screen shows its own theme. Verify: the report shows it, and a dark screen and its components are compared by eye with the original; when it does not, stop as blocked and give the counts and reasons. Do not start group 5.
 
 ## 5. Try the large real canvas
 
 - [ ] 5.1 Convert the large real canvas and its design system the same way, to `.scratch/figcraft-trial/` only. Block when the zip is missing. Verify: `figcraft-cli info` shows every screen and page of the export, and the time and file size are noted.
-- [ ] 5.2 Fix the converter as in 4.2, with made-up content only in tests, until the report meets the bar. Verify: no screen is `poor` or `not checked`; otherwise stop as blocked, because the next changes must not start.
+- [ ] 5.2 Fix the converter as in 4.2, with made-up content only in tests, until the report meets the bar. Look at the picture of each component that only the picture comparison calls `poor`, and fix it or show that the comparison is wrong. Verify: no screen and no design system component is `poor` or `not checked`; otherwise stop as blocked, because the next changes must not start.
 - [ ] 5.3 Docs task: modified wiki/user-guide/toolkit/FigCraft.md (known limits found in the trial, in counts and kinds, with no name or content of the large canvas). Verify: `python scripts/check_docs.py` passes.
 
 ## 6. Connect and test the whole change

@@ -5,3 +5,4 @@
 - take-it-away: How are layers made in FigCraft? | one MCP call per layer by a model, a command script run by figcraft-cli | a command script | it needs no model, gives the same result each time, and a small trial of it worked on 0.21.0
 - take-it-away: How much of a design system is converted? | tokens and one component for each preview, everything | tokens with themes, styles, every variant and the written rules | the user asked for the design systems to come over whole
 - take-it-away: Are converted screens linked to the design system? | only new screens, existing ones too | existing ones too, where the source names the component or token | the user asked for it, and the sources hold the names; looks come first where both cannot be had
+- run: Do faulty design system components stop the run? | only screens count, components count too | components count too | the user accepted the design systems on the condition that the five poor components and the themes are fixed
