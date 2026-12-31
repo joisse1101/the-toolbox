@@ -3,8 +3,9 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { move } from './look.mjs';
 import { nameSymbolFonts } from './walk-fonts.mjs';
-import { openSession } from '../../jois-story-plan/canvas-export/browser.mjs';
+import { openSession } from './sessions.mjs';
 import { startServer } from '../../jois-story-plan/canvas-export/server.mjs';
 import { splitScript, walkExamplesScript } from './ds-preview-page.mjs';
 import { loadImages } from './read-screens.mjs';
@@ -138,14 +139,4 @@ function examplesOf(entry, i, { session, site, work }) {
     }
     return { ...description, tree, picture };
   });
-}
-
-function move(node, x, y) {
-  node.x -= x;
-  node.y -= y;
-  if (node.kind === 'text') {
-    node.limit -= x;
-    for (const line of node.lines) line.x -= x;
-  }
-  for (const kid of node.kids ?? []) move(kid, x, y);
 }

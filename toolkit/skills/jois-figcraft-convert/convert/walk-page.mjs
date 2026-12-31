@@ -58,7 +58,9 @@ function drawingOf(svg, box) {
   copy.setAttribute('height', box.h);
   copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   const words = [...svg.querySelectorAll('text')].map((t) => t.textContent.trim()).filter(Boolean);
-  return { kind: 'svg', name: nameOf(svg), ...box, markup: new XMLSerializer().serializeToString(copy), texts: words };
+  // Where the browser drew each shape of it, from the drawing's own corner, to measure the layers FigCraft makes of them.
+  const parts = [...svg.querySelectorAll('g, path, line, rect, circle, ellipse, polyline, polygon')].map(boxOf).map(({ x, y, w, h }) => ({ x: x - box.x, y: y - box.y, w, h }));
+  return { kind: 'svg', name: nameOf(svg), ...box, parts, markup: new XMLSerializer().serializeToString(copy), texts: words };
 }
 
 function pictureOf(element, box, style, dropped) {

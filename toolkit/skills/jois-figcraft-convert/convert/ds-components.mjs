@@ -51,7 +51,7 @@ async function trial({ cli, work, items, widthOf, background }) {
   await compare(cli, work, scratch, items);
   return items.map(({ build, picture, compared, doc: saved }) => {
     const shown = compared?.capture.sameSize ? { differences: compared.differences } : { reason: picture ? 'the picture and the frame differ in size' : 'the picture of the original could not be taken' };
-    return judge({ records: allRecords(build.record).slice(1), doc: saved ?? doc, frameId: build.record.id, picture: shown });
+    return judge({ records: allRecords(build.record).slice(1), frame: build.record.node, doc: saved ?? doc, frameId: build.record.id, picture: shown });
   });
 }
 

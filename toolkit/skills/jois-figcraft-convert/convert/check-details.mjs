@@ -6,6 +6,8 @@ import { LIMIT_PX } from './compare.mjs';
 
 const SPARE = 3;
 const THIN = 4;
+// The most of a line's length, in pixels, that may go missing, however long the line is.
+const MOST_GAP = 8;
 // A line may be this much thicker than the original's before it counts as a second line beside it.
 const THICKER = 0.75;
 
@@ -81,7 +83,7 @@ const round = (value) => Math.round(value * 10) / 10;
 function lineProblem(line, name, wanted, drawn) {
   const what = `${line.style} ${line.h ? 'level' : 'upright'} edge of ${name} at ${round(line.at)} px`;
   const there = drawn.filter((other) => near(line, other) && overlap(line, other) > 0);
-  if (uncovered(line, there) > Math.max(SPARE, (line.to - line.from) * 0.1)) return `the ${what} is missing`;
+  if (uncovered(line, there) > Math.max(SPARE, Math.min(MOST_GAP, (line.to - line.from) * 0.1))) return `the ${what} is missing`;
   const main = there.filter((other) => overlap(line, other) > (line.to - line.from) / 2);
   const other = main.find((o) => o.style !== line.style);
   if (other && !main.some((o) => o.style === line.style)) return `the ${what} is ${other.style} in the file`;

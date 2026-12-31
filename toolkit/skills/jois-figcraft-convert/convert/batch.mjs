@@ -10,7 +10,7 @@ import { bindCommands, bindTree, modeOf, newCounts } from './ds-bind.mjs';
 import { probeKey, probeScript } from './fit.mjs';
 import { readDocument, runScript } from './figcraft-run.mjs';
 import { placeScreens } from './frames.mjs';
-import { linkedLinks, usesOf } from './link-report.mjs';
+import { linkedLinks, usesOf, variantsUsed } from './link-report.mjs';
 import { misplaced, placeLinked, readLayers } from './linked.mjs';
 import { resolveUses } from './variants.mjs';
 
@@ -142,7 +142,7 @@ export async function convertBatch({ cli, work, reader, screens, pages, system, 
   } else {
     await compare(cli, work, scratch, shown);
   }
-  const judged = shown.map((s) => ({ ...summary(s), ...(system ? { uses: usesOf(s.tree.nodes), bound: s.counts.bound, plain: s.counts.plain, equal: s.counts.equal } : {}) }));
+  const judged = shown.map((s) => ({ ...summary(s), ...(system ? { uses: usesOf(s.tree.nodes), of: variantsUsed(s.tree.nodes), bound: s.counts.bound, plain: s.counts.plain, equal: s.counts.equal } : {}) }));
 
   // Without a design system, the same build once more, into the working file, where the layers get the ids they keep.
   if (!system) {

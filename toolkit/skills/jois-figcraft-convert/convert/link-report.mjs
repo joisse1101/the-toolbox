@@ -20,6 +20,15 @@ export function usesOf(nodes, found = {}, seen = new Set()) {
   return found;
 }
 
+// -> { id of a main component: [its component, how many uses of the tree are instances of it] }
+export function variantsUsed(nodes, found = {}) {
+  for (const { use, kids } of nodes) {
+    if (use) (found[use.id] ??= [use.component, 0])[1] += 1;
+    variantsUsed(kids ?? [], found);
+  }
+  return found;
+}
+
 // -> the links of the layers of a frame. A link inside an instance goes to the instance, whose layers belong to its component.
 export function linkedLinks(record) {
   const inside = (at) => (at.node.link ? at.node.link : at.children.map(inside).find(Boolean));

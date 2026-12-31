@@ -10,13 +10,12 @@ import { bindCommands } from './ds-bind.mjs';
 import { variantNames } from './ds-names.mjs';
 import { runScript } from './figcraft-run.mjs';
 import { placeLinked } from './linked.mjs';
-import { fits, keyOf, rootOf, slotsOf, textOf } from './look.mjs';
+import { fits, follow, keyOf, move, rootOf, slotsOf, textOf } from './look.mjs';
 
 // The most looks of one component; a use of a further one stays plain layers.
 export const MOST_VARIANTS = 100;
 const GAP = 40;
 const ROW = 1600;
-const INSIDE = 20;
 
 export const newCatalog = () => ({ components: {}, bottom: 0 });
 
@@ -34,6 +33,7 @@ function uniqueName(node, group) {
 // What the instance of `variant` for this use sets.
 function assign(node, variant) {
   const root = rootOf(node);
+  follow(variant.tree, root);
   const { texts, uses } = slotsOf(root);
   const props = {};
   texts.forEach((text, i) => {
@@ -50,6 +50,9 @@ function assign(node, variant) {
   node.use = { id: variant.id, component: node.mount.component, props, size };
 }
 
+// Whether a tree holds other components, told by what drew its layers.
+export const holdsComponents = (node) => (node.kids ?? []).some((kid) => Boolean(kid.mount) || holdsComponents(kid));
+
 // -> the variant for a use, planned when no variant shows its look, or the reason why it gets none.
 function choose(node, catalog, planned) {
   const { component, unclear, many, settings } = node.mount;
@@ -63,10 +66,12 @@ function choose(node, catalog, planned) {
   if (found) return { variant: found };
   if (same.some((variant) => fits(variant.tree, root, true))) return { reason: 'a text would move its neighbours' };
   if (group.variants.length >= MOST_VARIANTS) return { reason: `more than ${MOST_VARIANTS} different looks` };
+  const holds = holdsComponents(root);
   const tree = structuredClone(root);
   delete tree.mount;
   delete tree.use;
-  const variant = { component, key, tree, settings, name: uniqueName(node, group), texts: [], uses: [] };
+  move(tree, tree.x, tree.y);
+  const variant = { added: true, holds, component, key, tree, settings, name: uniqueName(node, group), texts: [], uses: [] };
   group.variants.push(variant);
   planned.push(variant);
   return { variant };
@@ -102,33 +107,28 @@ function propertyCommands(variant, build) {
   return [...variant.texts.map(add('text')), ...variant.uses.map(add('instanceSwap'))];
 }
 
-const sizeOf = async (cli, work, file, id) => {
-  const [layer] = await runScript({ cli, work, commands: [{ command: 'node.get', params: { id, depth: 0 } }], input: file });
-  return { width: layer.width, height: layer.height };
-};
-
-// Puts the new variants of one component under its name: alone while it has one, as a set of variants after that.
-async function group({ cli, work, file }, component, entry, added) {
-  const rename = (variant) => ({ command: 'node.set', params: { ids: [variant.id], name: `Variant=${variant.name}` } });
-  if (!entry.set && entry.variants.length === 1) return void (entry.id = entry.variants[0].id);
-  if (!entry.set) {
-    const ids = entry.variants.map((variant) => variant.id);
-    const results = await runScript({ cli, work, commands: [...entry.variants.map(rename), { command: 'component.combineVariants', params: { ids } }], input: file, output: file });
-    entry.id = results.at(-1).id;
-    entry.set = true;
-    await runScript({ cli, work, commands: [{ command: 'node.set', params: { ids: [entry.id], name: component } }], input: file, output: file });
-    return;
-  }
-  let { width, height } = await sizeOf(cli, work, file, entry.id);
+// Puts the new variants of each component under its name, all components together: alone while it has one, as a set of variants after that. Where
+// they lie inside the set is left to the end (see tidy.mjs).
+async function group({ cli, work, file, catalog }, wanted) {
   const commands = [];
-  for (const variant of added) {
-    commands.push(rename(variant), { command: 'node.reparent', params: { ids: [variant.id], parent: entry.id } });
-    commands.push({ command: 'node.set', params: { ids: [variant.id], x: INSIDE, y: height } });
-    width = Math.max(width, variant.tree.w + 2 * INSIDE);
-    height += variant.tree.h + INSIDE;
+  const sets = [];
+  for (const component of new Set(wanted.map((v) => v.component))) {
+    const entry = catalog.components[component];
+    const added = wanted.filter((v) => v.component === component);
+    const rename = (variant) => ({ command: 'node.set', params: { ids: [variant.id], name: `Variant=${variant.name}` } });
+    if (entry.set) commands.push(...added.flatMap((v) => [rename(v), { command: 'node.reparent', params: { ids: [v.id], parent: entry.id } }]));
+    else if (entry.variants.length === 1) entry.id = entry.variants[0].id;
+    else {
+      commands.push(...entry.variants.map(rename), { command: 'component.combineVariants', params: { ids: entry.variants.map((v) => v.id) } });
+      sets.push({ entry, component, at: commands.length - 1 });
+    }
   }
-  commands.push({ command: 'node.set', params: { ids: [entry.id], width, height } });
-  await runScript({ cli, work, commands, input: file, output: file });
+  if (!commands.length) return;
+  const results = await runScript({ cli, work, commands, input: file, output: file });
+  for (const { entry, at } of sets) Object.assign(entry, { id: results[at].id, set: true });
+  // The new sets are named in a second run, because their ids come from the first.
+  const names = sets.map(({ entry, component }) => ({ command: 'node.set', params: { ids: [entry.id], name: component } }));
+  if (names.length) await runScript({ cli, work, commands: names, input: file, output: file });
 }
 
 // Builds the main components of the planned variants into `file`. `mode` is the theme whose values the bindings were checked in.
@@ -157,9 +157,7 @@ export async function makeVariants(wanted, options) {
   });
   if (commands.length) await runScript({ cli, work, commands, input: next, output: next });
   fs.renameSync(next, file);
-  for (const component of new Set(wanted.map((v) => v.component))) {
-    await group(options, component, catalog.components[component], wanted.filter((v) => v.component === component));
-  }
+  await group(options, wanted);
 }
 
 // Gives every use in the trees its `use`, inner ones first, or a reason on its mount. `options` is { cli, work, catalog, file,

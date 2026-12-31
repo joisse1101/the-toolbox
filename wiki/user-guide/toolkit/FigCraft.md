@@ -46,6 +46,8 @@ The converter builds one FigCraft file from a canvas export: one page for each c
 
 You need FigCraft, `playwright-cli` (`npm install -g @playwright/cli`) and the `jois-story-plan` skill installed beside `jois-figcraft-convert`. The commands below are what the skill runs.
 
+The converter reads screens with Playwright's headless shell, a small browser without a window, which you install with `playwright-cli install-browser chromium --only-shell`. It never uses your installed Chrome or Edge, because on Windows each new profile of those can cause a failed sign-in of your account, and enough of those lock it.
+
 1. On claude.ai, open the canvas and choose Share, then Export, then Entire project. Save the zip.
 2. Run the converter from the folder that holds this repo:
 
@@ -87,6 +89,8 @@ With a design system, a screen is tied to it in two ways, so that one change sho
 A screen drawn in another theme, such as dark, is set to that theme's variable mode, so its components take that theme's colours.
 
 A component with several looks has one variant for each, and a look that only your screens use becomes a new variant. A change of one variant reaches the instances of that variant, so restyle every variant to restyle the component.
+
+A component that holds other components, such as a table with buttons and badges, gets a new variant only when at least two uses share it. A look that one screen alone has stays plain layers with the component's name, and the components inside it are still instances.
 
 Some uses stay plain layers, which follow nothing. The report gives each component's uses, instances and plain ones with the reason, such as a text that would move its neighbours. A value written out in the design stays plain too, and the report lists the plain values that equal a token.
 

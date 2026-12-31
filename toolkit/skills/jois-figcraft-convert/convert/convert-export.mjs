@@ -16,11 +16,12 @@ import { runScript } from './figcraft-run.mjs';
 import { linkCommands } from './links.mjs';
 import { withReader } from './read-screens.mjs';
 import { reportText } from './report.mjs';
+import { tidySystem } from './tidy.mjs';
 
 export const EXIT = { good: 0, unusable: 1, usage: 2, poor: 3, notChecked: 4 };
 export const BATCH = 9;
 // Raised when what the converter builds changes, so that a stopped run of an older converter starts over.
-const VERSION = 4;
+const VERSION = 6;
 
 export const reportFile = (out) => out.replace(/\.figcraft$/i, '') + '.report.md';
 
@@ -85,15 +86,42 @@ async function addScreens({ state, screens, options, work, save }) {
   return result.failures;
 }
 
+// The uses of each main component on all the screens together.
+function sumUsed(done) {
+  const used = {};
+  for (const screen of done) {
+    for (const [id, [component, n]] of Object.entries(screen.of ?? {})) (used[id] ??= [component, 0])[1] += n;
+  }
+  return used;
+}
+
+// The uses that the end turned into plain layers are counted as such.
+function countPlain(done, detached) {
+  const reason = 'it holds other components and no second use shares its layout';
+  for (const screen of done) {
+    for (const id of detached) {
+      const [component, n] = screen.of?.[id] ?? [];
+      if (!n) continue;
+      const entry = screen.uses[component];
+      entry.instances -= n;
+      entry.plain[reason] = (entry.plain[reason] ?? 0) + n;
+    }
+  }
+}
+
 async function finish({ cli, work, state, layout, out }) {
   const { commands, unlinked } = linkCommands(state.done);
   const input = path.join(work, `file-${state.turn}.figcraft`);
   const final = path.join(work, 'final.figcraft');
   const opening = layout.opening ? [{ command: 'page.setOpening', params: { id: state.pages[layout.opening] } }] : [];
   const results = await runScript({ cli, work, commands: [...commands, ...opening, { command: 'text.missingFonts', params: {} }], input, output: final });
+  const tidied = state.system
+    ? await tidySystem({ cli, work, catalog: state.system.catalog, pageId: state.dsPage, file: final, used: sumUsed(state.done) })
+    : { removed: 0, detached: [] };
+  countPlain(state.done, tidied.detached);
   fs.copyFileSync(final, out);
   const pages = layout.pages.length ? await countPages({ cli, work, file: out, layout, state }) : undefined;
-  return { unlinked, pages, fonts: results.at(-1).families.map((f) => f.family) };
+  return { removed: tidied.removed, unlinked, pages, fonts: results.at(-1).families.map((f) => f.family) };
 }
 
 // The design system takes one turn of the working file, and a run that goes on after it keeps what it made.
@@ -172,7 +200,7 @@ export async function convertExport({ zip, designSystem, out, chosen = [], repla
   const found = written ? await finish({ cli, work, state, layout, out: path.resolve(out) }) : {};
   const variants = Object.values(state.system?.catalog.components ?? {}).reduce((n, c) => n + c.variants.length, 0);
   const result = write({
-    added: variants - (state.system?.made ?? 0),
+    added: Math.max(0, variants - (state.system?.made ?? 0) - (found.removed ?? 0)),
     screens: screens.map((screen) => placed(screen, state.done.find((d) => d.path === screen.path)
       ?? unchecked(screen, `not converted: ${failures.find((f) => f.path === screen.path)?.failed ?? 'unknown reason'}`))),
     system: state.system?.summary,

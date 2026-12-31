@@ -28,6 +28,30 @@ function drawingKey({ markup, drawingColors = {}, bind = {} }) {
   return hash(text);
 }
 
+// Moves a tree so that what was at x, y is at 0, 0. A main component has its own places, wherever its tree was read.
+export function move(node, x, y) {
+  node.x -= x;
+  node.y -= y;
+  if (node.kind === 'text') {
+    node.limit -= x;
+    for (const line of node.lines) line.x -= x;
+  }
+  for (const kid of node.kids ?? []) move(kid, x, y);
+}
+
+// A use inside a component that the component itself holds as plain layers, because its instance would have missed the bar there, is
+// plain in every instance of that component: `main` is the tree of the component, `node` that of the use.
+export function follow(main, node) {
+  (main.kids ?? []).forEach((mine, i) => {
+    const there = node.kids[i];
+    if (there.use && !mine.use) {
+      there.use = undefined;
+      there.mount.reason = 'the component holds it as plain layers';
+    }
+    if (!there.use) follow(mine, there);
+  });
+}
+
 // The look of a tree, without its texts and places. A use inside it counts only as its component, whose variant an instance can set.
 export function lookKey(node) {
   if (node.kind === 'text') {

@@ -5,6 +5,7 @@
 // real screens it reported moves of up to 16 px for layers that stood within 2 px, because it matches repeated text and empty boxes to
 // other places of the picture.
 
+import { extraBoxes } from './borders.mjs';
 import { detailProblems } from './check-details.mjs';
 
 export const LIMIT_PX = 2;
@@ -85,12 +86,50 @@ function inPicture(doc, id, frameId, offset) {
   return x >= -LIMIT_PX && y >= -LIMIT_PX && x + box.w <= width + LIMIT_PX && y + box.h <= height + LIMIT_PX;
 }
 
+// The layers that draw a box's border and outline, each held against where the box puts it. -> { placed: their ids, reasons }
+function sidesOfRecords(records, doc, frameId) {
+  const placed = [];
+  const reasons = [];
+  for (const { node, sideIds = [] } of records) {
+    if (!sideIds.length) continue;
+    extraBoxes(node.paint, node.w, node.h).forEach((side, i) => {
+      const id = sideIds[i];
+      if (!doc.nodes[id]) return reasons.push(`missing border of ${named(node)}`);
+      const off = offBy({ x: node.x + side.x, y: node.y + side.y, w: side.width, h: side.height }, boxIn(doc, id, frameId));
+      if (off > LIMIT_PX) reasons.push(`border of ${named(node)} is ${Math.round(off * 10) / 10} px out of place`);
+      else placed.push(id);
+    });
+  }
+  return { placed, reasons };
+}
+
+// The layers inside a drawing that stand, within the limit, where the browser drew one of its shapes. -> their ids
+function shapesOfRecords(records, doc) {
+  return records.flatMap(({ node, id }) => {
+    if (!node.parts || !doc.nodes[id]) return [];
+    const placed = [];
+    // A layer's place is that of its frame: a group has no places of its own.
+    const visit = (at, x, y) => (doc.nodes[at].children ?? []).forEach((child) => {
+      const layer = doc.nodes[child];
+      if (!layer) return;
+      const box = { x: x + (layer.transform?.[4] ?? 0), y: y + (layer.transform?.[5] ?? 0), w: layer.width, h: layer.height };
+      if (node.parts.some((part) => offBy(part, box) <= LIMIT_PX)) placed.push(child);
+      if (layer.type === 'group') visit(child, x, y);
+      else visit(child, box.x, box.y);
+    });
+    visit(id, 0, 0);
+    return placed;
+  });
+}
+
 // `picture` is { differences } from inspect.compare, or { reason } when there was no comparison with a picture.
 // `records` are those of the layers of the frame. -> { result: 'good' | 'poor' | 'not checked', reasons, notes }
-export function judge({ records, doc, frameId, picture }) {
-  const reasons = [...textProblems(records, doc, frameId), ...placeProblems(records, doc, frameId), ...(doc.drawn ? detailProblems(records, doc, frameId) : [])];
+// `frame` is the node of the frame itself when it draws something of its own, as a component's does.
+export function judge({ records, doc, frameId, picture, frame }) {
+  const sides = sidesOfRecords(records, doc, frameId);
+  const reasons = [...sides.reasons, ...textProblems(records, doc, frameId), ...placeProblems(records, doc, frameId), ...(doc.drawn ? detailProblems(frame ? [{ node: { ...frame, x: 0, y: 0 } }, ...records] : records, doc, frameId) : [])];
   // A layer whose place was measured here and is right stays where it is, whatever FigCraft finds in the picture.
-  const measured = new Set(records.flatMap((record) => [record.id, ...(record.sideIds ?? [])]));
+  const measured = new Set([...records.map((record) => record.id), ...sides.placed, ...shapesOfRecords(records, doc)]);
   const notes = [];
   for (const { kind, offset, name, id } of picture.differences ?? []) {
     const moved = kind === 'position' && !measured.has(id) && Math.max(Math.abs(offset?.x ?? 0), Math.abs(offset?.y ?? 0)) > LIMIT_PX && inPicture(doc, id, frameId, offset);

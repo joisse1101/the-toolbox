@@ -6,9 +6,10 @@ import { drifted } from './batch.mjs';
 import { judge, offBy, boxIn, LIMIT_PX } from './compare.mjs';
 import { runScript } from './figcraft-run.mjs';
 import { placeScreens } from './frames.mjs';
+import { givingWay, usesIn } from './give-way.mjs';
 import { rootOf, textOf } from './look.mjs';
 
-const ROUNDS = 4;
+const ROUNDS = 8;
 const SAME_SIZE = 0.25;
 // A swapped instance has other layers, so what is inside it is set in a further pass, one for each depth of nesting.
 const SYNCS = 4;
@@ -38,6 +39,8 @@ export function pair(node, id, doc) {
   // A use that is one text or drawing has an instance around it, which stands for a box of that size.
   const root = node.use ? rootOf(node) : node;
   const record = { node: root === node ? node : { ...root, link: node.link }, id, children: [], instance: true };
+  // The layers that draw its border, which are compared with the browser's like any other.
+  if (node.kind === 'box' && layer) record.sideIds = layer.children?.slice(0, sidesOf(node.paint));
   if (node.use) {
     record.use = node.use;
     record.main = layer?.mainComponent;
@@ -72,9 +75,9 @@ function fault(record, doc, frameId) {
   const all = flat(record);
   if (all.some(({ id }) => !doc.nodes[id])) return 'its layers differ from those of the component';
   const { x, y } = record.node;
-  const inside = all.slice(1).map(({ node, id }) => ({ id, node: { ...node, x: node.x - x, y: node.y - y, lines: node.lines?.map((line) => ({ ...line })) } }));
+  const inside = all.slice(1).map(({ node, id, sideIds }) => ({ id, sideIds, node: { ...node, x: node.x - x, y: node.y - y, lines: node.lines?.map((line) => ({ ...line })) } }));
   // The instance's own border counts among the lines it draws.
-  const own = { id: record.id, node: { ...record.node, x: 0, y: 0, lines: record.node.lines?.map((line) => ({ ...line })) } };
+  const own = { id: record.id, sideIds: record.sideIds, node: { ...record.node, x: 0, y: 0, lines: record.node.lines?.map((line) => ({ ...line })) } };
   const { reasons } = judge({ records: [own, ...inside], doc, frameId: record.id, picture: { differences: [] } });
   if (offBy(record.node, boxIn(doc, record.id, frameId)) > LIMIT_PX) reasons.push('out of place');
   if (!reasons.length) return null;
@@ -94,18 +97,19 @@ function setSizes(records, doc) {
   return changed;
 }
 
+const placeKey = ({ kind, x, y, w, h }) => [kind, x, y, w, h].map((v) => (typeof v === 'number' ? Math.round(v) : v)).join(' ');
+
 // The layers that are out of place or wrap otherwise, by what the browser shows there.
-export function misplaced(records, doc, frameId) {
-  const key = ({ kind, x, y, w, h }) => [kind, x, y, w, h].map((v) => (typeof v === 'number' ? Math.round(v) : v)).join(' ');
+export function misplacedRecords(records, doc, frameId) {
   return records.filter(({ node, id }) => {
     const layer = doc.nodes[id];
     if (!layer) return true;
     const box = boxIn(doc, id, frameId);
     return offBy(node, box) > LIMIT_PX || (node.kind === 'text' && Math.round(box.h / node.style.lineHeight) !== node.lines.length);
-  }).map(({ node }) => key(node));
+  });
 }
 
-const usesIn = (node) => [...(node.use ? [node] : []), ...(node.kids ?? []).flatMap(usesIn)];
+export const misplaced = (records, doc, frameId) => misplacedRecords(records, doc, frameId).map(({ node }) => placeKey(node));
 
 function plain(node, reason) {
   node.use = undefined;
@@ -137,7 +141,8 @@ export async function placeLinked({ cli, work, items, fixed = new Set(), input, 
       const moved = drifted(build, doc).filter((node) => !fixed.has(node));
       // Looks come first: no instance may put out of place what the plain layers have in place.
       const { known } = items[i];
-      const worse = known && records[i].length > 0 && misplaced(allRecords(build.record).slice(1), doc, build.record.id).some((at) => !known.has(at));
+      const shifted = known && records[i].length > 0 ? misplacedRecords(allRecords(build.record).slice(1), doc, build.record.id).filter(({ node }) => !known.has(placeKey(node))) : [];
+      const worse = shifted.length > 0;
       if (!found.length && !moved.length && !worse) return;
       // An instance as large as its content can differ from the browser by a part of a pixel, which adds up along a row; before any
       // use is given up, every instance of the screen gets the size that the browser shows.
@@ -149,8 +154,9 @@ export async function placeLinked({ cli, work, items, fixed = new Set(), input, 
       for (const node of moved) fixed.add(node);
       // After some rounds a tree that still misses keeps no instance at all, so that the rounds end.
       if (round >= ROUNDS) for (const node of usesIn(items[i].root)) plain(node, 'the screen would miss the bar with it');
-      else if (worse && !found.length) for (const node of usesIn(items[i].root)) plain(node, 'it would move other parts of the screen');
-      else for (const { record, reason } of found) plain(record.source, reason);
+      else if (found.length) for (const { record, reason } of found) plain(record.source, reason);
+      // A layout that is about to get fixed places may be what shifts them, so it is tried that way first.
+      else if (!moved.length) for (const record of givingWay(records[i], shifted, doc, build.record.id)) plain(record.source, 'it would move other parts of the screen');
     });
     if (!again || round > ROUNDS) return { builds, doc };
   }
