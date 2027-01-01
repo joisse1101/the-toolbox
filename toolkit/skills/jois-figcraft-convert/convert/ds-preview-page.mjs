@@ -1,4 +1,5 @@
-// The page script of a component preview (design D10): splits it into its examples and walks each one as the screen walk does.
+// The page script of a component preview (design D10): finds its examples and walks each one as the screen walk does. The examples of
+// a component that the system's script draws are what it drew; those of any other are the parts of the preview.
 
 /* global document, getComputedStyle, Node */
 
@@ -6,15 +7,18 @@
 
 import { walkSource } from './walk-page.mjs';
 
+// Whether the browser draws an element, or something in it.
+function shows(element) {
+  if (['script', 'style', 'template', 'link', 'meta', 'fc-pseudo'].includes(element.localName)) return false;
+  const style = getComputedStyle(element);
+  if (style.display === 'none' || style.visibility === 'hidden') return false;
+  const r = element.getBoundingClientRect();
+  return style.display === 'contents' || (r.width > 0 && r.height > 0) || shownChildren(element).length > 0;
+}
+
 // The elements a part shows: none that the browser does not draw.
 function shownChildren(element) {
-  return [...element.children].filter((child) => {
-    if (['script', 'style', 'template', 'link', 'meta', 'fc-pseudo'].includes(child.localName)) return false;
-    const style = getComputedStyle(child);
-    if (style.display === 'none' || style.visibility === 'hidden') return false;
-    const r = child.getBoundingClientRect();
-    return style.display === 'contents' || (r.width > 0 && r.height > 0) || shownChildren(child).length > 0;
-  });
+  return [...element.children].filter(shows);
 }
 
 // An example is a direct part of a row or stack. -> the parts of an element, which is the element itself when it is no row or stack.
@@ -78,17 +82,50 @@ function namedIn(element, wanted) {
   return alone.length ? alone : carrying((own) => own.slice(own.indexOf('-') + 1) === name);
 }
 
-// A preview may put its component in a plain element, such as a card, which is not the component. -> the element that the component
-// drew, when the part holds nothing beside it, else the part.
-function componentOf(part, library, wanted) {
-  for (let at = part; at;) {
-    const drawn = mountOf(at, library, wanted).component;
-    if (drawn) return drawn === wanted ? at : part;
-    const children = shownChildren(at);
-    const text = [...at.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.data.trim());
-    at = !text && children.length === 1 ? children[0] : null;
+// What the wanted component drew, wherever it stands in the preview, as React keeps it: for each of its mounts the outermost elements,
+// which are several when it draws siblings. What was handed to it as children and passed on as it is, it did not draw. A mount inside another of the same component is part of that one. A mount inside another
+// component of the system, `names`, counts only when none stands on its own. -> [[element]] in the order of the page
+function drawnParts(library, names, wanted) {
+  const type = library?.[wanted];
+  if (!window.React || !type) return [];
+  const others = names.map((name) => library[name]).filter((other) => other && other !== type);
+  const is = (fiber, what) => fiber.type === what || fiber.elementType === what;
+  const mounts = new Map();
+  for (const element of document.body.querySelectorAll('*')) {
+    if (!shows(element)) continue;
+    const key = Object.keys(element).find((name) => name.startsWith('__reactFiber$'));
+    let own = null;
+    const below = key ? [element[key]] : [];
+    let passed = null;
+    for (let fiber = key && element[key].return; fiber && typeof fiber.type !== 'string'; fiber = fiber.return) {
+      if (is(fiber, type)) [own, passed] = [fiber, [...below]];
+      below.push(fiber);
+    }
+    if (!own) continue;
+    const handed = [own.memoizedProps?.children].flat(Infinity).map((child) => child?.props).filter(Boolean);
+    if (passed.some((fiber) => handed.includes(fiber.memoizedProps))) continue;
+    let within = false;
+    let again = false;
+    for (let fiber = own.return; fiber; fiber = fiber.return) {
+      again ||= is(fiber, type);
+      within ||= others.some((other) => is(fiber, other));
+    }
+    if (again) continue;
+    const mount = mounts.has(own.alternate) ? own.alternate : own;
+    if (!mounts.has(mount)) mounts.set(mount, { within, elements: [] });
+    mounts.get(mount).elements.push(element);
   }
-  return part;
+  const all = [...mounts.values()];
+  const alone = all.filter((mount) => !mount.within);
+  return (alone.length ? alone : all).map((mount) => mount.elements);
+}
+
+// The box around the boxes of some elements.
+function extentOfAll(elements) {
+  const boxes = elements.map(extentOf);
+  const x = Math.min(...boxes.map((box) => box.x));
+  const y = Math.min(...boxes.map((box) => box.y));
+  return { x, y, w: Math.max(...boxes.map((box) => box.x + box.w)) - x, h: Math.max(...boxes.map((box) => box.y + box.h)) - y };
 }
 
 function describe(element, library, wanted) {
@@ -103,31 +140,35 @@ function describe(element, library, wanted) {
   };
 }
 
-// The tree of one example, with the element's own box as its outer box.
-function treeOf(element, box, context) {
-  const nodes = walk(element, context);
+// The tree of one example, with the box of its element, or of its several elements, as its outer box.
+function treeOf(elements, box, context) {
+  const nodes = elements.flatMap((element) => walk(element, context));
   // The box is in whole pixels, so the element's own box is up to 2 px smaller than it.
   const same = (n) => ['x', 'y', 'w', 'h'].every((key) => Math.abs(n[key] - box[key]) <= 2);
   if (nodes.length === 1 && nodes[0].kind === 'box' && same(nodes[0])) return { ...nodes[0], ...box };
-  return { kind: 'box', name: nameOf(element), ...box, kids: nodes.sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0)) };
+  return { kind: 'box', name: nameOf(elements[0]), ...box, kids: nodes.sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0)) };
 }
 
 // -> the source of a function that finds the examples and marks them, and returns their boxes and descriptions, and in `library` the
 // components that the system's script draws with React, and in `words` every class name that the preview uses.
-export const splitScript = (namespace, component) => `() => {
+export const splitScript = (namespace, component, names = []) => `() => {
   ${walkSource()}
-  ${[shownChildren, partsOf, extentOf, mountOf, namedIn, componentOf, describe].map(String).join('\n')}
-  const found = { split: false };
-  let parts = partsOf(document.body, found);
-  parts = parts.filter((part) => part !== document.body || shownChildren(part).length);
+  ${[shows, shownChildren, partsOf, extentOf, mountOf, namedIn, drawnParts, extentOfAll, describe].map(String).join('\n')}
   const library = window[${JSON.stringify(namespace)}];
+  let parts = drawnParts(library, ${JSON.stringify(names)}, ${JSON.stringify(component)});
+  if (!parts.length) {
+    parts = partsOf(document.body, {})
+      .filter((part) => part !== document.body || shownChildren(part).length)
+      .map((part) => [part]);
+  }
   return {
-    whole: parts.length === 1 && parts[0] === document.body && shownChildren(document.body).length > 1,
+    whole: parts.length === 1 && parts[0][0] === document.body && shownChildren(document.body).length > 1,
     words: [...new Set([...document.querySelectorAll('[class]')].flatMap((at) => [...at.classList]))],
     library: window.React ? Object.keys(library ?? {}).filter((name) => ['function', 'object'].includes(typeof library[name])) : [],
-    examples: parts.map((found) => componentOf(found, library, ${JSON.stringify(component)})).map((part, i) => {
-      part.setAttribute('data-fc-example', i);
-      return { box: extentOf(part), ...describe(part, library, ${JSON.stringify(component)}) };
+    examples: parts.map((elements, i) => {
+      elements.forEach((element) => element.setAttribute('data-fc-example', i));
+      const said = describe(elements[0], library, ${JSON.stringify(component)});
+      return { box: extentOfAll(elements), ...said };
     }),
   };
 }`;
@@ -144,8 +185,8 @@ export const walkExamplesScript = () => `({ colours, families, boxes, mounts, to
   const mountOf = mounts && mountFinder(mounts);
   const trees = boxes.map((box, i) => {
     const screen = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
-    const element = document.querySelector('[data-fc-example="' + i + '"]') ?? document.body;
-    return treeOf(element, box, { screen, clip: screen, rank: 0, link: null, missing, dropped, elements, mountOf });
+    const marked = [...document.querySelectorAll('[data-fc-example="' + i + '"]')];
+    return treeOf(marked.length ? marked : [document.body], box, { screen, clip: screen, rank: 0, link: null, missing, dropped, elements, mountOf });
   });
   // What each colour token holds here tells which theme the preview is drawn in.
   const root = getComputedStyle(document.documentElement);

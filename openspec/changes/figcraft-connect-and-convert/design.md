@@ -77,7 +77,7 @@ The real names and the paths of the canvas and design system zips are in the git
 Two real design systems were looked at on 2026-12-31. Both hold `tokens.json` (named groups, with themes and references written as `{name}`), `tokens.css`, `components/bundle.css`, one `preview.html` and one `README.md` for each component, a `README.md` for the whole and a `manifest.json` that lists the components. One also draws its previews with React and a `bundle.js`. A preview links neither its styles nor its scripts, because claude.ai adds them.
 
 - The converter adds the styles, `bundle.js` and, from the canvas export's `_runtime/`, React to a preview before it opens it. When a preview needs React and no canvas export is given, the report says so.
-- An example is a direct part of the preview's row or stack. When the parts cannot be told apart, the whole preview becomes one component and the report says so.
+- When the system's script draws the component, an example is what one of its mounts drew, whole and wherever it stands in the preview; captions, headings and other components beside it are none. Else an example is a direct part of the preview's row or stack. When the parts cannot be told apart, the whole preview becomes one component and the report says so.
 - The variant name comes from the example's settings, class or label, with a number when two are the same.
 - READMEs become FigCraft document layers, which its `design_documents` tool reads.
 

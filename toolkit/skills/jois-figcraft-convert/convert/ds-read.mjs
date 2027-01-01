@@ -97,7 +97,7 @@ export async function readPreviews({ system, runtime, work, colours, families, w
     }
     write(component.preview, complete(system, html, react));
     const url = `/${component.preview.split('/').map(encodeURIComponent).join('/')}`;
-    wanted.push({ name: component.name, url, split: splitScript(system.namespace, component.name) });
+    wanted.push({ name: component.name, url, split: splitScript(system.namespace, component.name, system.components.map((c) => c.name)) });
   }
   // The fonts are resolved by the browser too, also when no component has a preview to open.
   if (!wanted.length) write('blank.html', '<!doctype html><body>');

@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { classesOf } from '../../skills/jois-figcraft-convert/convert/ds-convert.mjs';
+import { readPreviews } from '../../skills/jois-figcraft-convert/convert/ds-read.mjs';
 import { claimants } from '../../skills/jois-figcraft-convert/convert/walk-mounts.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -69,6 +70,72 @@ test('a prefixed class of the component\'s name makes a wrapper need it', () => 
   assert.deepEqual(claimants(holding('mk-tag-list'), classes['div.mock-card']), ['MockTagList']);
   // Where most class names do not start with that word, it is no prefix of the system, only part of another name.
   assert.deepEqual(claimants(holding(), claimed(['mk-tag-list', 'card', 'muted'])['div.mock-card']), ['MockTagList']);
+});
+
+// A stand-in for React and ReactDOM with what the fixture's leaves out: fragments, components that draw nothing of their own, and the
+// props of each element on its record.
+const STAND_IN = {
+  '_runtime/react.js': `window.React = {
+    Fragment: 'fragment',
+    createElement: (type, props, ...children) => ({ type, props: { ...(props || {}), children: children.flat() } }),
+  };`,
+  '_runtime/react-dom.js': `function draw(node, fiber) {
+    if (node === null || node === undefined) return [];
+    if (Array.isArray(node)) return node.flatMap((each) => draw(each, fiber));
+    if (typeof node !== 'object') return [document.createTextNode(String(node))];
+    if (node.type === 'fragment') return draw(node.props.children, fiber);
+    if (typeof node.type === 'function') return draw(node.type(node.props), { type: node.type, memoizedProps: node.props, return: fiber });
+    const element = document.createElement(node.type);
+    if (node.props.className) element.className = node.props.className;
+    const own = { type: node.type, memoizedProps: node.props, return: fiber };
+    element.__reactFiber$mock = own;
+    element.append(...draw(node.props.children, own));
+    return [element];
+  }
+  window.ReactDOM = { createRoot: (mount) => ({ render: (node) => mount.append(...draw(node, null)) }) };`,
+};
+
+const LIBRARY = `window.MockKit = (() => {
+  const h = React.createElement;
+  const MockTag = (props) => h('span', { className: 'mock-tag' }, props.children);
+  const MockPair = () => h(React.Fragment, null, h('b', null, 'First'), h('i', null, 'Second'));
+  const MockBox = (props) => h('div', { className: 'mock-box' }, h(MockTag, null, 'Inner'), props.children);
+  const MockNone = (props) => props.children ?? null;
+  return { MockTag, MockPair, MockBox, MockNone };
+})();`;
+
+// A made-up system whose previews hold more than their component: captions, headings and other components.
+function mockLibrary(root, previews) {
+  const files = new Map(Object.entries(STAND_IN).map(([name, code]) => [name, () => Buffer.from(code)]));
+  files.set('components/bundle.js', () => Buffer.from(LIBRARY));
+  const components = Object.entries(previews).map(([name, body]) => {
+    const preview = `components/${name}/preview.html`;
+    const html = `<!doctype html><body><div id="root"></div><script>var K = window.MockKit, h = React.createElement; ReactDOM.createRoot(document.getElementById('root')).render(${body});</script>`;
+    files.set(preview, () => Buffer.from(html));
+    return { name, preview, readme: null };
+  });
+  return readPreviews({ system: { namespace: 'MockKit', components, files }, work: root, colours: [], families: [] });
+}
+
+test('the examples of a scripted component are what it drew, each whole', { skip, timeout: 120000 }, async (t) => {
+  const { root } = workFolder(t);
+  const stack = (...parts) => `h('div', { className: 'mock-stack' }, ${parts.join(', ')})`;
+  const { previews } = await mockLibrary(root, {
+    MockTag: stack("h('p', null, 'A caption')", "h('section', null, h('h3', null, 'A heading'), h(K.MockTag, null, 'Draft'))", "h('div', null, h(K.MockBox))", "h(K.MockTag, null, 'Sent')"),
+    MockPair: stack("h('p', null, 'A caption')", 'h(K.MockPair)'),
+    MockBox: stack("h(K.MockBox, null, h(K.MockBox))", "h(K.MockTag, null, 'Beside')"),
+    // It shows nothing by itself, so its preview is split as any other.
+    MockNone: "h(K.MockNone, null, " + stack("h('p', null, 'One')", "h('p', null, 'Two')") + ')',
+  });
+  assert.deepEqual(Object.entries(previews).filter(([, p]) => p.error).map(([name, p]) => `${name}: ${p.error}`), []);
+  const labels = (name) => previews[name].examples.map((e) => e.label);
+  assert.deepEqual(labels('MockTag'), ['Draft', 'Sent']);
+  // Both elements of the one mount are in its one example.
+  assert.equal(previews.MockPair.examples.length, 1);
+  assert.match(JSON.stringify(previews.MockPair.examples[0].tree), /First.*Second/);
+  assert.doesNotMatch(JSON.stringify(previews.MockPair.examples[0].tree), /A caption/);
+  assert.equal(previews.MockBox.examples.length, 1);
+  assert.deepEqual(labels('MockNone'), ['One', 'Two']);
 });
 
 test('the made-up design system comes over whole', { skip, timeout: 600000 }, async (t) => {
