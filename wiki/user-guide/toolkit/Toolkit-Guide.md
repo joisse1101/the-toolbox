@@ -97,7 +97,7 @@ Reinstall the `jois-git` commands, the `jois-code` commands and the commit rule 
 
 ## Rules
 
-The toolkit holds seventeen rules, in `toolkit/rules/`. The [Rules](Rules.md) page says when each one loads and why. Nine are scoped to file types and eight are not.
+The toolkit holds eighteen rules, in `toolkit/rules/`. The [Rules](Rules.md) page says when each one loads and why. Nine are scoped to file types and nine are not.
 
 | Rule | What it asks | Loads |
 | --- | --- | --- |
@@ -117,6 +117,7 @@ The toolkit holds seventeen rules, in `toolkit/rules/`. The [Rules](Rules.md) pa
 | `jois-env-stay-in-repo` | Every file Claude creates for its own work goes under `.scratch/` in the project, and nothing is read or written outside it. | Every session |
 | `jois-env-subagents` | Subagents and headless sessions run on Sonnet, or Haiku for pure search, and ordinary delegated work goes to `jois-worker`. | Every session |
 | `jois-git-commit-hygiene` | One concern per commit. A finished, checked concern is committed without a confirmation word, on a feature branch that Claude creates when the branch is `main` or `master`. A commit a remote branch holds is never rewritten, except that `/jois-git:update-pr` may rebase the branch of its own PR locally. A push always needs the word. | Every session |
+| `jois-test-headless-browser` | Open pages in `chromium-headless-shell`, Playwright's small browser with no window, and never fall back to full Chrome or Edge when it is missing. Full Chrome, when a check needs it, is started once and reused. | Every session |
 | `jois-test-mock-data` | Test and verify with mock data and mock systems by default. | Every session |
 
 ## Agents
@@ -166,7 +167,7 @@ The [Benchmark](../../contributing/toolkit/Benchmark.md) page explains cases, ar
 
 ## Where the numbers come from
 
-The counts on this page were read from a listing of each folder, not from the READMEs. The fourteen skills, twenty commands, seventeen rules and eleven agents are every entry in `toolkit/skills/`, `toolkit/commands/`, `toolkit/rules/` and `toolkit/agents/`.
+The counts on this page were read from a listing of each folder, not from the READMEs. The fourteen skills, twenty commands, eighteen rules and eleven agents are every entry in `toolkit/skills/`, `toolkit/commands/`, `toolkit/rules/` and `toolkit/agents/`.
 
 ## The protect scripts and the launcher
 

@@ -59,6 +59,8 @@ MODEL_STARTABLE_COMMANDS = (
 # rule that keeps Claude's own files and reads inside the repo applies before any code file is read.
 # The data-model rule is unscoped because a schema also lives in `.sql` files, migrations and
 # `CREATE TABLE` text inside a code string, so no file-type list could name every place it applies.
+# The headless-browser rule is unscoped because a one-off inline script that opens a page touches no
+# file that a `paths:` list could match.
 UNSCOPED_RULES = (
     "jois-git-commit-hygiene.md",
     "jois-test-mock-data.md",
@@ -68,6 +70,7 @@ UNSCOPED_RULES = (
     "jois-env-protect-sensitive.md",
     "jois-env-subagents.md",
     "jois-code-data-model.md",
+    "jois-test-headless-browser.md",
 )
 # The source-code file types the three code-scoped rules load for. Each of them declares exactly
 # this set, one `**/*.<ext>` glob per type, so they load together. Config and data extensions
