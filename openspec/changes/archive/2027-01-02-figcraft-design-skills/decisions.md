@@ -9,3 +9,5 @@
 - opsx:apply: What does "a project outside the connection's folder" mean when designs live outside projects? | the project's own folder, the recorded file | the recorded file must lie inside the limit | design D3 gives every project a folder inside it
 - opsx:apply: How does the checkpoint open the file? | a question, an offer in the prompt | the plain-text prompt offers "open it" | the spec forbids AskUserQuestion at the checkpoint
 - run: opsx:verify reported critical issues | fix or stop | fix round 1 | issues no repeatable check of the design agents' file access at commit e3be9643
+- archive: Which change is archived? | the active changes | figcraft-design-skills | the run was started with this name
+- archive: Are the delta specs synced into the main specs? | sync, archive without syncing | sync | run mode syncs without asking; no scenario is lost
