@@ -53,6 +53,25 @@ MERGE_CALLS = [
     allowed("gh pr view 5"),
 ]
 AGENT_CALLS = [blocked("git push origin mock"), blocked("rm -rf mock"), allowed("git status")]
+BROWSER_CALLS = [
+    *AGENT_CALLS,
+    blocked("playwright-cli open http://127.0.0.1:8000/"),
+    blocked("playwright-cli -s=mock open http://127.0.0.1:8000/"),
+    blocked("playwright-cli --session mock open http://127.0.0.1:8000/"),
+    blocked("npx --no -- playwright-cli open http://127.0.0.1:8000/"),
+    blocked("playwright-cli open --config mock.json http://127.0.0.1:8000/"),
+    blocked("playwright-cli open --config mock/headless-shell.json --browser=msedge http://127.0.0.1:8000/"),
+    blocked("playwright-cli attach mock"),
+    blocked("PLAYWRIGHT_MCP_BROWSER=msedge playwright-cli open --config mock/headless-shell.json mock.html"),
+    blocked("echo mock\nplaywright-cli open http://127.0.0.1:8000/"),
+    allowed("playwright-cli open --config ~/.claude/commands/jois-code/headless-shell.json mock.html"),
+    allowed('npx --no -- playwright-cli open --config mock/headless-shell.json "http://127.0.0.1/?a=1&b=2"'),
+    allowed("playwright-cli --version"),
+    allowed("playwright-cli click e1"),
+    allowed('playwright-cli eval "() => document.title"'),
+    allowed("playwright-cli resize 390 844"),
+    allowed("playwright-cli close"),
+]
 SLICE_CALLS = [
     blocked("git push origin mock"),
     blocked("node write-freeze.mjs mock-app"),
@@ -62,7 +81,7 @@ SCRATCH_CALLS = [blocked_file("mock/tasks.md"), allowed_file(".scratch/plan/mock
 
 # A new hook needs an entry here, with a call it blocks and a call it allows.
 CALLS = {
-    "agents/code-validator.md Bash": AGENT_CALLS,
+    "agents/code-validator.md Bash": BROWSER_CALLS,
     "agents/jois-worker.md Bash": [blocked("git commit -m mock"), blocked("gh pr view 1"), allowed("git status")],
     "agents/slice-drafter.md Bash": SLICE_CALLS,
     "agents/slice-drafter.md Write|Edit": SCRATCH_CALLS,
@@ -77,7 +96,7 @@ CALLS = {
     ],
     "agents/test-runner.md Bash": AGENT_CALLS,
     "agents/ui-designer.md Bash": AGENT_CALLS,
-    "agents/ui-reviewer.md Bash": AGENT_CALLS,
+    "agents/ui-reviewer.md Bash": BROWSER_CALLS,
     "commands/jois-code/triage.md Bash": [blocked("gh pr merge 5"), allowed("gh pr view 5")],
     "commands/jois-git/land.md Bash": [
         *MERGE_CALLS,

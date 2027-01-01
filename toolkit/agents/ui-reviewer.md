@@ -12,10 +12,10 @@ hooks:
       hooks:
         - type: command
           command: >-
-            powershell -NoProfile -Command "Set-Variable In ([Console]::In.ReadToEnd()); if ((Get-Variable In -ValueOnly) -match '\bgit\s+(commit|push)\b|[\s\x22;&|(]gh\s') { [Console]::Error.WriteLine('ui-reviewer never commits, pushes or calls GitHub: report back and the main session handles it'); exit 2 }; if ((Get-Variable In -ValueOnly) -match '\brm\b(?=(?:[^;&|\x22\x5c]|\x5c[^n])*\s(?:-[a-z]*r[a-z]*|--recursive)\b)(?=(?:[^;&|\x22\x5c]|\x5c[^n])*\s(?:-[a-z]*f[a-z]*|--force)\b)') { [Console]::Error.WriteLine('ui-reviewer never runs rm -rf: leave the cleanup for the main session and say so in your report'); exit 2 }"
+            powershell -NoProfile -Command "Set-Variable In ([Console]::In.ReadToEnd()); if ((Get-Variable In -ValueOnly) -match '\bgit\s+(commit|push)\b|[\s\x22;&|(]gh\s') { [Console]::Error.WriteLine('ui-reviewer never commits, pushes or calls GitHub: report back and the main session handles it'); exit 2 }; if ((Get-Variable In -ValueOnly) -match '\x22command\x22\s*:\s*\x22(?:[^\x22\x5C]|\x5C.)*?(?:playwright-cli(?:\.cmd)?(?:\x5C\x22|\x27)?(?:(?:\s|\x5Ct|\x5C\x5C\x5Cn)+(?:-s|--session)(?:\s|\x5Ct|\x5C\x5C\x5Cn)+\S+|(?:\s|\x5Ct|\x5C\x5C\x5Cn)+-\S+)*(?:\s|\x5Ct|\x5C\x5C\x5Cn)+(?:attach\b|open\b(?!(?:\s|\x5Ct|\x5C\x5C\x5Cn)+--config(?:(?:\s|\x5Ct|\x5C\x5C\x5Cn)+|=)(?:\S*[/\x5C\x22\x27])?headless-shell\.json(?![\w.-])))|playwright-cli(?:\.cmd)?(?:\x5C\x22|\x27)?(?:[^;|&\x22\x27\x5C]|&(?![&\s])|\x5C\x22(?:[^\x22\x5C]|\x5C[^\x22])*\x5C\x22|\x27(?:[^\x27\x22\x5C]|\x5C.)*\x27|\x5C[^n\x22]|\x5C\x5C\x5Cn)*?(?:\s|\x5Ct|\x5C\x5C\x5Cn)(?:\x5C\x22|\x27)?--(?:browser|headed|extension|cdp)\b|PLAYWRIGHT_MCP_\w+=)') { [Console]::Error.WriteLine('ui-reviewer opens pages only with: playwright-cli open --config <path>/headless-shell.json <url>'); exit 2 }; if ((Get-Variable In -ValueOnly) -match '\brm\b(?=(?:[^;&|\x22\x5c]|\x5c[^n])*\s(?:-[a-z]*r[a-z]*|--recursive)\b)(?=(?:[^;&|\x22\x5c]|\x5c[^n])*\s(?:-[a-z]*f[a-z]*|--force)\b)') { [Console]::Error.WriteLine('ui-reviewer never runs rm -rf: leave the cleanup for the main session and say so in your report'); exit 2 }"
 metadata:
-  version: "1.4.0"
-  last_updated: "2026-12-30"
+  version: "1.5.0"
+  last_updated: "2027-01-01"
 ---
 
 # UI reviewer
@@ -51,6 +51,32 @@ Before you read an artboard or start the app, check that a browser tool runs. Ma
 4. If both fail, do not drive any page. Report every artboard, state and interaction in the brief as `could not check, no browser tool`: the **Verdict** part is `could not check`, and the **Reason** part is "no browser tool", the exact failure text of both commands and this install hint for the user: `npm install --save-dev @playwright/cli` inside the project. In place of the principles findings, write "principles: could not check, no browser tool", never "findings list is empty". End with the normal `done:` line, counting every block as `could not check`.
 5. Never install anything yourself, never install globally and never use a system package manager. Leave the install to the user.
 
+### Opening a page
+
+The toolkit ships a settings file that makes `playwright-cli` use `chromium-headless-shell`, Playwright's small browser without a window (the headless shell). Open every page in it, and in no other browser: never start or attach to an installed Chrome or Edge.
+
+```
+playwright-cli open --config ~/.claude/commands/jois-code/headless-shell.json <url>
+```
+
+- Keep `--config` directly after `open`, with a space after `--config`, because `~` is not expanded after `=`.
+- In the `npx` form the command starts with `npx --no -- playwright-cli open --config`.
+- A hook refuses `open` without this file, `attach`, `--browser`, `--headed`, `--extension`, `--cdp` and a `PLAYWRIGHT_MCP_` variable.
+
+When `open` fails with `ENOENT`, the file is not among the user's installed commands. Use the project's file, which is looked up in the folder you run from:
+
+```
+playwright-cli open --config .claude/commands/jois-code/headless-shell.json <url>
+```
+
+A failure of `open` is one of these:
+
+- Both files fail with `ENOENT`: the reason is `browser settings file not found`, and the hint is `Install-Toolkit.ps1 -Command jois-code`.
+- The failure says `is not installed`: the reason is `headless shell not installed`, and the hint is `playwright-cli install-browser chromium-headless-shell`, or `npx --no -- playwright-cli install-browser chromium-headless-shell` in the `npx` form.
+- Any other failure: the reason is the failure text.
+
+After any of these, drive no page and try no other browser. Report every artboard, state and interaction in the brief as `could not check`: the **Reason** part is the reason above, the exact failure text and the hint. In place of the principles findings, write "principles: could not check, <reason>", never "findings list is empty". End with the normal `done:` line, counting every block as `could not check`. Give the hint to the user and never run the install yourself.
+
 ## Scope
 
 Check each artboard in the order of the brief, and each state listed for it.
@@ -60,17 +86,17 @@ Check each artboard in the order of the brief, and each state listed for it.
 - A saved copy, under `.scratch/` or in a slice's `designs/` folder: read it with `Read`. This works with or without a canvas tool. When the brief gives both a copy and a link, read the copy and do not open the link.
   - A packed screen is `<stem>.dc.html` with the record `pack.json` in its folder. Read the record first. It gives each screen a `result`: `complete`, `incomplete` (`problems` names what is missing) or `not checked` (nobody has opened it, so open it and say what it shows).
     - Its values and components are filled in when it opens, so compare the page with the screen as drawn, never with the `{{ }}` text of the source.
-    - To draw it, run `python -I -m http.server <port> --bind 127.0.0.1 --directory <the folder that holds pack.json>` in the background, on a free port that is not the app's, and open the screen with `playwright-cli`. Stop that server, by its own task or process id, when you are done.
+    - To draw it, run `python -I -m http.server <port> --bind 127.0.0.1 --directory <the folder that holds pack.json>` in the background, on a free port that is not the app's, and open the screen with `playwright-cli`, as "Opening a page" says. Stop that server, by its own task or process id, when you are done.
     - When no server runs, read the source for texts, sample data, component names and settings (its `text/x-dc` script included, `index.d.ts` when present) and say that you did not see the screen drawn.
     - A part the record names as missing is not the design. It never makes an item `differs`: report it as `could not check`, with the record as the reason.
-  - A copy with no `pack.json` is an older one. A bundled copy is `<stem>.html`, linked to `design-system.css` in the same folder. Open it in a browser over a local http server (`playwright-cli` blocks `file:` URLs) to see it as designed.
+  - A copy with no `pack.json` is an older one. A bundled copy is `<stem>.html`, linked to `design-system.css` in the same folder. Open it in a browser over a local http server, as "Opening a page" says (`playwright-cli` blocks `file:` URLs), to see it as designed.
   - A raw copy is `<stem>.dc.html`. Read it as text.
   - A brief that lists the files of an issue's design zip, unzipped under `.scratch/<name>-design/`, needs no artifact name and no link. Such a zip keeps folders: each screen is a `<stem>.dc.html` with the runtime and the record `pack.json`, so read it as a packed screen above (an issue with more than one canvas has one zip and one record for each). An older issue's zip is flat and holds no `pack.json`, so read its files as the two older copies above.
 - A link: open it with the `Artifact` tool (`action: read`, `path: project/<file>`, `out_dir` under `.scratch/artifacts/`). In a session with no tool of that name, use `mcp__claude-artifacts__read_file` with the canvas link (without any `#artboard-...` part) as `slug` and the same `path`; it returns the text and saves nothing.
 - A link that fails to open, or a link in a session with neither tool, makes that artboard `could not check` with the reason. Never guess the design or give a verdict from memory.
 - An artboard with neither a link nor a saved copy is `could not check`, and the reason names the missing part.
 
-**Comparing the page.** Start the app with the command the brief gives, on the port it gives, and drive it with `playwright-cli` through Bash. The skill of that name is not loaded for you, so call the command directly. Serve the page over http, because `playwright-cli` does not open `file://` pages.
+**Comparing the page.** Start the app with the command the brief gives, on the port it gives, open it as "Opening a page" says, and drive it with `playwright-cli` through Bash. The skill of that name is not loaded for you, so call the command directly. Serve the page over http, because `playwright-cli` does not open `file://` pages.
 
 - Drive the page at 1440 px wide for a desktop artboard and at 390 x 844 for a phone artboard, before you compare.
 - Reach each listed state with the mock data the brief names, and compare the page's layout, copy and states with the artboard.
