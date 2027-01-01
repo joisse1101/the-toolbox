@@ -16,6 +16,10 @@ Run `python check_toolkit.py` and `python -m pytest` from the `toolkit/` folder 
 
 Run `node --test "toolkit/tests/story/*.test.mjs"` and `node --test "toolkit/tests/benchmark/*.test.mjs"` from the repository root (found in `.github/workflows/ci.yml`). The sensitive-information guard tests in `toolkit/tests/protect/` are run with `node --test toolkit/tests/protect/*.test.mjs` (found in CLAUDE.md, not in CI).
 
+### Live check of the design agents
+
+Run `node toolkit/tests/live/check-design-agents.mjs` from the repository root after you change `ui-designer` or `artboard-reviewer`, or update FigCraft or Claude Code. It makes a small design file under `.scratch/`, lets each agent open, read and render a screen of it, lets `ui-designer` change and save it, and writes per agent whether that worked, and why not, to `.scratch/agents/design-agents.md`. It starts a real Claude Code session, which costs model tokens and takes about a minute, so no suite and no CI job runs it. It needs FigCraft and never opens a real design file.
+
 ### Docs check
 
 Run `python scripts/check_docs.py` from the repository root. It checks the wiki against the repo (found in `scripts/check_docs.py`; its own tests are in `scripts/tests/`).
