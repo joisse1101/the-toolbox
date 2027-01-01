@@ -130,6 +130,26 @@ How a use is recognised depends on the component:
 
 Some uses stay plain layers, which follow nothing. The report gives each component's uses, instances and plain ones with the reason, such as a text that would move its neighbours. A value written out in the design stays plain too, and the report lists the plain values that equal a token.
 
+### What the trial showed
+
+Two real canvases were converted with their design systems, and the pictures of their screens were compared with the originals.
+
+| | Small canvas | Large canvas |
+| --- | --- | --- |
+| Screens | 63 | 494, on 11 pages |
+| Screens that are good | 63 | 494 |
+| Components in the design system | 15 | 26 |
+| Uses of a component that became instances | 489 of 526 | 10,043 of 10,383 |
+| Size of the file | 1.4 MB | 7.8 MB |
+| Time | not measured | about 90 minutes |
+
+On the large canvas 340 uses stayed plain. These kinds were the most common:
+
+- Text fields, 143 of them, mostly because a text would move its neighbours.
+- Page controls, buttons and banners, 113 together, mostly because they would be out of place or a text would move its neighbours.
+
+The pictures still differed a little on 158 screens of the large canvas. On the 24 screens looked at, the 20 most different among them, the differences were text smoothing, a shift of 1 px where the screen's edge cuts a line, and the missing highlight of a focused date field.
+
 ## The folder limit
 
 FigCraft is started with your folder as the only place it may read and write. Every project's session can therefore open and save design files anywhere under that folder, so name a folder that holds designs only. The setup refuses a folder that does not exist, the root of a drive, your home folder and any folder that contains your home folder.
