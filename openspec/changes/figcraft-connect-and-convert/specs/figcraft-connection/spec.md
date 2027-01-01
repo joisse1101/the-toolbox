@@ -29,11 +29,11 @@ The setup SHALL add one FigCraft entry to the user's own Claude Code settings th
 - **THEN** the setup shows both, changes nothing and names the command that removes the old one
 
 ### Requirement: Access is limited to a named folder
-The setup SHALL need a folder from the user and SHALL limit FigCraft's reading and writing to it. It SHALL refuse a folder that does not exist, the root of a drive, the user's home folder itself and any folder that holds the home folder.
+The setup SHALL need a folder from the user and SHALL limit FigCraft's reading and writing to it. It SHALL ask for a folder of designs only, beside the projects, because FigCraft needs no access to code. It SHALL refuse a folder that does not exist, the root of a drive, the user's home folder itself and any folder that holds the home folder.
 
 #### Scenario: Home folder
 - **WHEN** the user names their home folder
-- **THEN** the setup refuses and asks for the folder that holds the projects
+- **THEN** the setup refuses and asks for the folder that holds the designs
 
 #### Scenario: Folder above the home folder
 - **WHEN** the user names the folder that holds all users' home folders
