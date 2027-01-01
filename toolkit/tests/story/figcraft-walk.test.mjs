@@ -2,6 +2,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { nameSymbolFonts } from '../../skills/jois-figcraft-convert/convert/walk-fonts.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -30,4 +31,16 @@ test('the drawn tree holds the filled-in list, the component, the image and the 
   assert.ok(words(live.tree).includes('Save'), 'the component');
   assert.ok(all(live.tree.nodes).some((n) => n.kind === 'box' && n.paint?.border), 'the button is a box');
   assert.ok(words(cards.tree).includes('Mock card heading'), 'the imported screen');
+});
+
+test('the font of a symbol is asked for again until the browser has drawn it', async () => {
+  const answers = [[], [], [{ familyName: 'Mock Symbol', glyphCount: 1 }]];
+  const client = {
+    send: async (method) => (method === 'DOM.getDocument' ? { root: { nodeId: 1 } } : method === 'DOM.querySelector' ? { nodeId: 2 } : method === 'CSS.getPlatformFontsForNode' ? { fonts: answers.shift() } : {}),
+    detach: async () => {},
+  };
+  const page = { context: () => ({ newCDPSession: async () => client }), evaluate: async () => {} };
+  const node = { symbol: true, css: 'sans-serif', style: { family: 'Mock Sans', weight: 400, size: 14 }, lines: [{ text: '▾' }] };
+  await nameSymbolFonts(page, [node]);
+  assert.equal(node.style.family, 'Mock Symbol');
 });
