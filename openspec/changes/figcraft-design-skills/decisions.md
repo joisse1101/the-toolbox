@@ -1,0 +1,6 @@
+- take-it-away: Do the skills support claude.ai and FigCraft side by side? | both, FigCraft only | FigCraft only | agreed with the user in the conversation; two ways of drawing would double every rule
+- take-it-away: Where does the design system live? | a file of its own, a page of the design file | a page of the design file | components of the same file need no shared library
+- take-it-away: Where is the design file? | the data folder, design/ at the project root | design/ | projects ignore parts of the data folder in git
+- take-it-away: Does the skill commit the design file? | yes, no | no | it is binary and may be private, so the user decides
+- take-it-away: What replaces the canvas version? | FigCraft's version history, a file copy and a fingerprint | a copy and a fingerprint | it needs no untested feature
+- user: Where do FigCraft files live? | in the project, in a folder for designs beside the projects | a folder for designs beside the projects, with the same subfolders | the user decided on 2027-01-01
