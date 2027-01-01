@@ -3,7 +3,7 @@
 
 /* global document, getComputedStyle, Node */
 
-/* global walk, nameOf, colorOf */
+/* global walk, nameOf, colorOf, inPaintOrder */
 
 import { walkSource } from './walk-page.mjs';
 
@@ -146,7 +146,7 @@ function treeOf(elements, box, context) {
   // The box is in whole pixels, so the element's own box is up to 2 px smaller than it.
   const same = (n) => ['x', 'y', 'w', 'h'].every((key) => Math.abs(n[key] - box[key]) <= 2);
   if (nodes.length === 1 && nodes[0].kind === 'box' && same(nodes[0])) return { ...nodes[0], ...box };
-  return { kind: 'box', name: nameOf(elements[0]), ...box, kids: nodes.sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0)) };
+  return { kind: 'box', name: nameOf(elements[0]), ...box, kids: inPaintOrder(nodes.sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))) };
 }
 
 // -> the source of a function that finds the examples and marks them, and returns their boxes and descriptions, and in `library` the

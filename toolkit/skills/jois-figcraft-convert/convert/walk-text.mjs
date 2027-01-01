@@ -103,9 +103,9 @@ export function linesOf(node, clip, ellipsis) {
     const { rect } = word;
     // Below the last line of a block that shows only so many lines.
     if (ellipsis?.bottom && rect.top + rect.height / 2 > ellipsis.bottom) continue;
-    const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
-    if (cx < clip.left || cx > clip.right || cy < clip.top || cy > clip.bottom) continue;
+    // A word that an edge cuts through is there as long as some of it shows; the frame or the clipping box cuts it off.
+    if (Math.min(rect.right, clip.right) - Math.max(rect.left, clip.left) <= 2 || Math.min(rect.bottom, clip.bottom) - Math.max(rect.top, clip.top) <= 3) continue;
     let line = lines.at(-1);
     const symbol = SYMBOL.test(word.text);
     if (!line || Math.abs(cy - line.cy) > rect.height / 2 || line.symbol !== symbol) lines.push((line = { text: '', x: rect.left, right: rect.right, cy, h: rect.height, symbol }));

@@ -70,7 +70,10 @@ export function fieldText(element, box, missing, dropped) {
     const x = align === 'right' || align === 'end' ? left + width - w : align === 'center' ? left + (width - w) / 2 : left;
     return { text: row, x, w, cy: top + height * (i + 0.5), h: height };
   });
-  return textNodes(lines, { ...font, lineHeight: height }, align, left + width);
+  const found = textNodes(lines, { ...font, lineHeight: height }, align, left + width);
+  // A value longer than its field is cut off at the field's inner edge, and does not run over what stands there.
+  if (element.localName !== 'input' || !found.some((node) => node.w > width + 1)) return found;
+  return [{ kind: 'box', name: 'field text', x: left, y: box.y, w: width, h: box.h, clip: true, kids: found }];
 }
 
 // The date that a date field shows, or the letters it asks for one with, as the browser writes them in its own language.
