@@ -1,0 +1,4 @@
+- take-it-away: What does this change depend on? | none, an active change | none | it is the only active change in this checkout, and issue #273 says it is not blocked
+- take-it-away: What happens if the permission check blocks task 4.1 again? | stop the run, record the task as not done | record the task as not done, with the reason | the user approved the task, but a block must not be worked around
+- archive: Which change to archive? | the active changes | headless-browser-for-agents | the run names it
+- archive: Sync the delta specs into the main specs? | sync, archive without syncing | sync | run mode answers yes, and all nine requirements are new

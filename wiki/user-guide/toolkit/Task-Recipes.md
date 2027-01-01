@@ -177,7 +177,7 @@ A design on a claude.ai design canvas cannot be linked from an issue, because th
 3. Drag the zip into the issue after it is created. The canvas is then free to change, because the issue carries its own copy of the design.
 4. In a new session, download the zip from the issue and unzip it into the `.scratch/` folder its design block names, by hand or by asking Claude. Open the screens through a local web server, as the block says, because they fill in only then.
 5. Build the change from those files, following them over the issue text where they differ.
-6. Run the `ui-reviewer` agent on the files before you call the change done, and delete the folder after the merge. This is the one step that needs the agent installed (`-Agent ui-reviewer.md`, see [Install](Install.md)). Without it, compare the running page with the boards by hand.
+6. Run the `ui-reviewer` agent on the files before you call the change done, and delete the folder after the merge. This is the one step that needs the agent installed (`-Agent ui-reviewer.md`), and the `jois-code` commands (`-Command jois-code`), which carry the file that picks its browser (see [Install](Install.md)). Without it, compare the running page with the boards by hand.
 
 ## Take minutes
 
