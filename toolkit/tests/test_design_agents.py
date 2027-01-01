@@ -329,6 +329,8 @@ def test_loop_text_has_the_user_checkpoint():
         "The loop never reads or writes a claude.ai canvas",
         "When the copy fails or the two differ, start no drawing",
         "says to save the file in FigCraft",
+        "ask the user to run `/add-dir <the designs folder>`",
+        "say in the report that the check of that round was not done",
         'offer to open the file in the FigCraft app. Open it only when the user agrees',
         '`{ "page": "all", "filter": "open" }`',
         "renders a picture of every artboard it reviews",

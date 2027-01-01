@@ -78,6 +78,8 @@ The designer agent draws and saves, and the run stops for you to look at the dra
 
 Type "go to review" when you are done. Two reviewer agents then look at a rendered picture and the layers of each screen for up to 3 rounds, the skill asks whether to delete screens that are no longer needed, and it reports what it added and changed. Nothing running is checked, such as hover, focus or real data.
 
+The designs folder lies outside your project. When your Claude Code settings block reads outside the working folders, the skill asks you to run `/add-dir` with the designs folder first, because it copies the file and checks whether it changed.
+
 Run one design at a time on a file. FigCraft refuses a save over a change made by someone else, so two runs on one file would keep refusing each other.
 
 The skill never commits the design file. Before a run changes an existing file, it copies it to `.scratch/design-undo/`, and to go back you put that copy back in place of the file.
@@ -165,6 +167,6 @@ The check starts its own server, so it does not show that the entry was added. `
 
 Known: `--check` passes on Windows with FigCraft 0.21.0, and the preview and `--write` pass tests that use a stand-in for the `claude` command.
 
-Known: tests with an installed FigCraft show that a save is refused after another process changed the file, and that comments can be read, answered and resolved with no window.
+Known: on a made-up request, a live run drew five screens, applied a comment, kept a hand edit, and ran two review rounds in which both reviewers read every screen. The designer used 29 of its 80 turns. Tests with an installed FigCraft show that a save is refused after another process changed the file, and that comments can be read, answered and resolved with no window.
 
-Unchecked: `--write` against the real `claude` command, and any run on macOS or Linux. Also unchecked: a whole design run, with a person looking at the drawing in the app.
+Unchecked: `--write` against the real `claude` command, and any run on macOS or Linux. Also unchecked: a design run with a person looking at the drawing in the app, and one on a file with hundreds of screens.

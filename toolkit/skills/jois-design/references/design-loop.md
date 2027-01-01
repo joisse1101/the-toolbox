@@ -31,11 +31,12 @@ The user's request to design is the consent for every addition and change of the
 
 ## Before the first question
 
-A run needs the FigCraft tools (`mcp__figcraft__*`) and a file inside the one folder their connection is limited to. Check both before any question to the user:
+A run needs the FigCraft tools (`mcp__figcraft__*`), a file inside the one folder their connection is limited to, and access of this session to that folder. Check all three before any question to the user:
 
 1. When the session has no `mcp__figcraft__*` tool, say that FigCraft is not connected, name the setup of `jois-figcraft-convert` ("connect Claude Code to FigCraft"), draw nothing and stop. Tools for a claude.ai canvas do not replace them.
 2. Run `node <jois-figcraft-convert folder>/connect.mjs --where`, which prints the folder for this project's designs and changes nothing. When it fails, pass its message on and stop.
 3. When `designs.json` names a FigCraft file, it must lie inside the folder the connection is limited to. When FigCraft answers that a path is "outside the folders that may be read", name that limit, draw nothing and stop.
+4. The session itself must be able to read that folder, because it copies the file and takes fingerprints, and the folder usually lies outside the project. Try `sha256sum` on the FigCraft file, or `ls` on the nearest folder that exists for a new one. When Claude Code blocks it, ask the user to run `/add-dir <the designs folder>` and to ask for the design again, draw nothing and stop.
 
 `<jois-figcraft-convert folder>` is the folder of that skill beside the calling skill's own folder. When it is missing, name `Install-Toolkit.ps1` and stop.
 
@@ -130,7 +131,7 @@ After both reviewers return:
 
 ### Canvas version check
 
-The user can save the file while a round runs, and then the two reviewers may have judged different content. For each round, take the file's fingerprint as the baseline immediately before the round's reviewers start. Take it again right after both reviewers return, before the designer is resumed, and compare the two. Never use the designer's reported fingerprint as the baseline, because the user's hand edits and the designer's own saves move it outside a round. If the fingerprint moved during a round, report an error naming the round, worded "a reviewer or you saved the file". Do not read an artboard to find out. The undo point in the report stays the copy from before the run.
+The user can save the file while a round runs, and then the two reviewers may have judged different content. For each round, take the file's fingerprint as the baseline immediately before the round's reviewers start. Take it again right after both reviewers return, before the designer is resumed, and compare the two. Never use the designer's reported fingerprint as the baseline, because the user's hand edits and the designer's own saves move it outside a round. If the fingerprint moved during a round, report an error naming the round, worded "a reviewer or you saved the file". When a fingerprint cannot be taken, resume the designer to report it, and when that fails too, say in the report that the check of that round was not done. Do not read an artboard to find out. The undo point in the report stays the copy from before the run.
 
 ### Resuming the designer
 
