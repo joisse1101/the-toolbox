@@ -71,11 +71,45 @@ def test_the_word_slices_hands_over_to_the_queue_and_writes_nothing():
     assert _text().index("## The word `slices`") < _text().index("## The plan")
 
 
+def test_the_word_changes_hands_over_to_the_queue_and_writes_nothing():
+    part = _section("The word `changes`")
+    assert "Write nothing" in part
+    assert "Start `jois-code:run-changes` with the Skill tool" in part
+    assert "the rest of the text as its argument, which may be empty or `status`" in part
+    assert "`Install-Toolkit.ps1 -Command jois-code`" in part
+    assert _text().index("## The word `changes`") < _text().index("## The plan")
+
+
+def test_existing_plans_are_handed_over_without_a_new_proposal():
+    part = _section("Plans that already exist")
+    assert "write no proposal and run no section below" in part
+    assert "Show the list" in part
+    assert "`jois-code:run-changes` with the argument `<name> ...`" in part
+    assert "`jois-code:run-slices` with the argument `<backlog>/<slice> ...`" in part
+    assert part.index("/jois-code:take-it-away changes <name> ...") < part.index("Start `jois-code:run-slices`")
+    assert "lacks an artifact" in part and "goes the normal way" in part
+    assert _text().index("## Plans that already exist") < _text().index("## Project checks")
+
+
+def test_both_kinds_of_plan_are_asked_about_before_anything_starts():
+    part = _section("Plans that already exist")
+    assert "both kinds, or an existing plan and new work, ask which to build" in part
+    assert "start nothing before the answer" in part
+
+
 def test_project_checks_run_before_any_write():
     part = _section("Project checks")
     assert "before you write anything" in part
-    for needed in ('"root": null', "openspec-<stage>-change", "opsx:<stage>", "`jois-code:run`", "outside `openspec/changes/`"):
+    for needed in ('"root": null', "openspec-<stage>-change", "opsx:<stage>", "`jois-code:run`", "`jois-code:run-changes`",
+                   "`jois-story-plan`", "`Install-Toolkit.ps1 -Skill jois-story-plan`"):
         assert needed in part
+
+
+def test_an_unrelated_edit_is_named_and_does_not_stop():
+    part = _section("Project checks")
+    assert "outside `openspec/changes/`" in part and "does not stop you" in part
+    assert "the build does not contain it" in part
+    assert "Not part of the build:" in _section("The check message")
 
 
 def test_check_message_asks_only_when_a_decision_is_open():
@@ -134,9 +168,12 @@ def test_failing_change_and_its_dependents_are_left_out():
     assert "When no change is left, start no run" in part
 
 
-def test_run_is_started_approved_after_the_resume_line():
+def test_the_changes_run_is_started_after_the_resume_line():
     part = _section("Handing over")
-    resume = part.index("/jois-code:run changes <names>")
-    start = part.index("changes --approved <names>")
+    resume = part.index("/jois-code:take-it-away changes <names>")
+    start = part.index("Start `jois-code:run-changes` with the Skill tool")
     assert resume < start
+    assert "with the argument `<names>`, in run order" in part
+    assert "also when there is only one change" in part
     assert "name the changes left out again" in part
+    assert "--approved" not in _text()

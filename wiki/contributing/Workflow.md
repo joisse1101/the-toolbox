@@ -12,9 +12,11 @@ Before archive you can also check the change against its own scenarios with `/jo
 
 To carry a proposed change to a branch that is ready for review without typing each stage, run `/jois-code:run change <name>`. It starts the apply, verify and archive stages in turn (the OpenSpec 2 skills `openspec-apply-change`, `openspec-verify-change` and `openspec-archive-change`, with the OpenSpec 1 `opsx:*` commands as a fallback), fixes critical verify issues for at most two rounds, and ends with a summary of the branch. It needs the verify workflow, which you turn on by adding verify in `openspec config profile` and then running `openspec update` from a folder that holds `openspec/`. [Command Details](toolkit/Command-Details.md) has the detail. Run it in an Opus session.
 
-To do the same for several proposed changes, run `/jois-code:run changes <a> <b> ...`. A change names the changes it needs with a `Depends on:` line in its `proposal.md`, and the run orders them by these lines. Each change gets its own `feat/<name>` branch. A blocked change keeps its uncommitted edits in a `wip` commit on its branch, which is the one commit that the commit rule allows while checks fail.
+To do the same for several proposed changes, run `/jois-code:take-it-away changes <a> <b> ...`. It hands over to `/jois-code:run-changes`, which builds one change at a time, each in a fresh Claude session that runs `/jois-code:run change <name> --unattended`, on its own `feat/<name>` branch in the worktree `.trees/slice-queue`, so you can go on working. A change names the changes it needs with a `Depends on:` line in its `proposal.md`. A blocked change keeps its uncommitted edits in a `wip` commit on its branch, which the commit rule allows while checks fail. It needs the skill `jois-story-plan` installed, also in a project without a story backlog.
 
-When the work is agreed in a conversation and not yet proposed, `/jois-code:take-it-away` writes the changes and starts that run (see [Command Details](toolkit/Command-Details.md)).
+A proposal that is not committed is copied to that worktree and committed on `feat/<name>`. Your uncommitted copy is then removed, but only when every file in it is the same as the committed one. A live run of `/jois-code:run-changes` is unchecked.
+
+When the work is agreed in a conversation and not yet proposed, `/jois-code:take-it-away` writes the changes in your session and then starts that run (see [Command Details](toolkit/Command-Details.md)).
 
 ## Commits
 

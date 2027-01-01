@@ -313,6 +313,12 @@ def test_run_slices_may_omit_the_flag_so_take_it_away_can_start_it(tmp_path):
     assert not any("run-slices.md" in p for p in _problems(tmp_path))
 
 
+def test_run_changes_may_omit_the_flag_so_take_it_away_can_start_it(tmp_path):
+    _toolkit_tree(tmp_path)
+    _write(tmp_path, "commands/jois-code/run-changes.md", f"---\nname: q\n{VERSION}\n---\nbody\n")
+    assert not any("run-changes.md" in p for p in _problems(tmp_path))
+
+
 def test_update_pr_may_omit_the_flag_but_triage_needs_it(tmp_path):
     _toolkit_tree(tmp_path)
     for rel in ("jois-git/update-pr", "jois-code/triage"):

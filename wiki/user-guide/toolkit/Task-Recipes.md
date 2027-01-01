@@ -53,30 +53,38 @@ When it stops, fix what it names and run the same command again. It reads the ch
 
 ### Run several changes at once
 
-When you have proposed several changes, one command can carry each of them to its own branch. Do steps 1 and 2 of the recipe above first.
+When you have proposed several changes, one command can build each of them on its own branch while you keep working. A live run of this command is unchecked.
 
-1. In the `proposal.md` of a change that needs another one, add a line such as `Depends on: add-a`. Separate several names with commas, and leave the line out or write `none` when there is no dependency.
-2. Start an Opus session with a clean working tree. Only the folders under `openspec/changes/` may hold uncommitted files, and you may start on `main`.
-3. `/jois-code:run changes <a> <b> ...` checks the changes, shows the run order and the branch of each, and asks once before it starts.
-4. Read the summary it prints for each branch and review the commits.
-5. `/jois-git:write-pr stack <branch> ...` with the `feat/` branches it lists opens all the pull requests at once (see [Open the pull requests of a stack](#open-the-pull-requests-of-a-stack)). The run never pushes and opens no pull request.
+1. Turn on the verify workflow as in step 1 of the recipe above.
+2. Install the commands, the skill `jois-story-plan` and the two rules `jois-env-subagents` and `jois-git-commit-hygiene` together with `Install-Toolkit.ps1`. Keep `.trees/` and `.scratch/` git-ignored.
+3. Run `claude` once in the project folder and accept the trust prompt, when you have not before.
+4. In the `proposal.md` of a change that needs another one, add a line such as `Depends on: add-a`. Separate several names with commas, and leave the line out or write `none` when there is no dependency.
+5. `/jois-code:take-it-away changes <a> <b> ...` shows the run order and the branch of each change, and asks only when something is open. Keep this session open, because it starts each next change.
+6. Read the ready list. `/jois-code:take-it-away changes status` prints it again at any time.
+7. Review the commits of each branch.
+8. Type the `/jois-git:write-pr stack` line that the list printed (see [Open the pull requests of a stack](#open-the-pull-requests-of-a-stack)). The run never pushes and opens no pull request.
 
-Each change runs on `feat/<name>`. A change that gets blocked does not end the run: the changes that depend on it are skipped and the others still run. Its uncommitted edits are committed on its own branch as `chore(<name>): wip, run stopped at <stage>`, so they cannot reach another branch. Reword or squash that commit before you open a pull request.
+You can go on working meanwhile, because the changes are built in the worktree `.trees/slice-queue` and not in your checkout. A change starts from the default branch of the remote, so uncommitted code and commits that only your branch holds are not in it.
 
-As in the one-change run, the run commits what apply or archive leaves uncommitted. After an archive, a change is blocked only when a file that is not archive's own is left over.
+A proposal that is not committed is committed on `feat/<name>`, and your copy is then removed. A copy that you edited since is kept, and the run names it.
 
-To resume, fix what the summary names and run the same command again. A finished change is passed over and a blocked one is tried again. A change that was blocked after its archive needs a commit of your own on its branch before it counts as done.
+A change that gets blocked does not end the run: the changes that depend on it are not started and the others go on. Its uncommitted edits are committed on its own branch as `chore(<name>): wip, run stopped at <stage>`. Reword or squash that commit before you open a pull request.
+
+To resume, run step 5 again. It asks the question that blocked a change and goes on from what the branch holds.
 
 ### Hand over a plan you agreed with Claude
 
-When you have talked a piece of work through with Claude and agree with the plan, one command can propose it and build it. Do steps 1 and 2 of "Run a change without typing each stage" first.
+When you have talked a piece of work through with Claude and agree with the plan, one command can propose it and build it. Do steps 1 to 3 of "Run several changes at once" first.
 
-1. In an Opus session, explore the work with Claude (for example with `/opsx:explore`) until Claude lays out the changes and you agree. Only the folders under `openspec/changes/` may hold uncommitted files.
-2. `/jois-code:take-it-away` lists the changes, their order and any decision that is still open. Answer the open ones. From then on it picks defaults and logs them.
-3. Read the summary it prints for each branch, with the logged decisions, and review the commits.
-4. `/jois-git:write-pr stack <branch> ...` with the branches it lists opens all the pull requests at once (see [Open the pull requests of a stack](#open-the-pull-requests-of-a-stack)). The run never pushes and opens no pull request.
+1. In a session, explore the work with Claude (for example with `/opsx:explore`) until Claude lays out the changes and you agree.
+2. `/jois-code:take-it-away` lists the changes, their order and any decision that is still open. Answer the open ones. From then on it picks defaults, logs them and writes the proposals in your session.
+3. It starts the changes run, which builds each change in its own session. Keep this session open.
+4. Read the ready list, with the logged decisions, and review the commits.
+5. `/jois-git:write-pr stack <branch> ...` with the branches it lists opens all the pull requests at once.
 
-If the session stops while the proposals are being written, run the command again: it keeps what is written. If it stops after the run started, type the `/jois-code:run changes` line that it printed.
+A file that you edited outside `openspec/changes/` does not stop the command. It names the file as not part of the build. When the conversation planned slices or changes that already exist, the command writes no new proposal and builds those.
+
+If the session stops while the proposals are being written, run the command again: it keeps what is written. If it stops after the run started, type the `/jois-code:take-it-away changes` line that it printed.
 
 ## Build a feature from user stories
 
@@ -122,7 +130,7 @@ Use this when a session has reported many small steps and you have lost track of
 
 The report changes nothing. It does not fetch, so run `git fetch` first when you need to know about work merged since the last fetch.
 
-Unchecked: whether a typed command waits while a long run, such as `/jois-code:run changes`, works in the same session. When the session is busy, start a second session in the same folder and run the command there. That report shows the slices, plans and changes, but not the first session's conversation, so name the ones you care about.
+Unchecked: whether a typed command waits while a long run, such as `/jois-code:run change <name>`, works in the same session. When the session is busy, start a second session in the same folder and run the command there. That report shows the slices, plans and changes, but not the first session's conversation, so name the ones you care about.
 
 ## Commit and open a pull request
 
