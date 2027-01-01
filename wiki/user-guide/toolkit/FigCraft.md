@@ -173,6 +173,6 @@ The check starts its own server, so it does not show that the entry was added. `
 
 ## Checked and unchecked
 
-Known: `--check` passes on Windows with FigCraft 0.21.0, and the preview and `--write` pass tests that use a stand-in for the `claude` command.
+Known: `--check` passes on Windows with FigCraft 0.21.0, and `--write` added the entry there with the real `claude` command. The tests use a stand-in for that command.
 
-Unchecked: `--write` against the real `claude` command, and any run on macOS or Linux.
+Unchecked: opening a converted file in the FigCraft app's own window, and any run on macOS or Linux.
