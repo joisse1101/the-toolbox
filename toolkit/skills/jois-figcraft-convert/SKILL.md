@@ -56,7 +56,7 @@ A large canvas with its design system takes a long time: run it in the backgroun
 
 Read `<file>.report.md` beside the file and report, in plain words:
 
-- **How many screens are good, poor and not checked**, with the reasons of the poor ones. Good means every text is there on the same number of lines and nothing is more than 2 px out of place. "Looks different, which does not count" lists pixel differences; say that the user should look when one matters.
+- **How many screens are good, poor and not checked**, with the reasons of the poor ones. Good means every text is there on the same number of lines, nothing is more than 2 px out of place, and the drawn details, the marks of form controls, what lies on top and turned drawings match. The check cannot see everything, so tell the user to look at a few screens beside the original. "Looks different, which does not count" lists pixel differences; say that the user should look when one matters.
 - **The design system**: whether every component, document and token came over, and each one that did not.
 - **Components on the screens**: the uses, the instances and the plain ones with their reasons. An instance follows a change of its main component; a plain use does not.
 - **Tokens**: the values bound, and the plain values that equal a token. A bound value follows a change of its variable or style; a written-out value stays.

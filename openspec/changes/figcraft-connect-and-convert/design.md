@@ -38,6 +38,12 @@ See proposal.md for the reason. The export reader in `toolkit/skills/jois-story-
 
 A page script walks each screen after it has settled and returns a tree: box, computed style, text lines, images and inline SVG. Translating the source was rejected, because values, lists and components appear only when the screen's own script runs.
 
+Changed after the trial:
+
+- The layers follow the browser's paint order, so a node may be reordered or taken out of its wrapper, and a row or column whose items cover later ones gets no automatic layout.
+- Sides of a rounded box that one stroke cannot draw become filled paths that follow the corners. Dashed, dotted and collapsed table borders stay straight bars.
+- What the browser draws in a form control by itself, such as a check mark or a calendar icon, is drawn by the converter.
+
 ### D2. Build with command scripts, not with MCP calls
 
 The tree becomes a script for `figcraft-cli run`. It needs no model and gives the same result each time. Writing FigCraft's own JSON document directly was rejected, because that format can change with each version, while commands are documented.
@@ -53,6 +59,8 @@ A flex row or column is first written as an automatic layout. The converter read
 ### D5. The comparison has two parts
 
 Texts are compared as lists, which needs no picture. Positions, colours and content come from `inspect.compare` with a browser picture at the same size and one device pixel per CSS pixel. A colour difference alone is reported and does not make a screen poor, because text edges are drawn differently.
+
+Changed after the trial: the converter measures each layer's place itself, and `inspect.compare` judges a move only for layers that were not measured, because it matched repeated text to other places. It also checks drawn details, form controls, which layer lies on top and turned drawings.
 
 ### D6. Conversion in batches
 

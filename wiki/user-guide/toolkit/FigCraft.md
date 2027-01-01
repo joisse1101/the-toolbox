@@ -75,17 +75,37 @@ To bring the design system too, add `--design-system <its zip or folder>`; its z
 | Replace a file that exists | `--replace` |
 | Change how many screens are converted at a time (9) | `--batch <number>` |
 
-A large canvas takes a while: on the made-up screens a screen took a few seconds, and real screens are expected to take longer. When a run stops, run the same command again. It goes on where it stopped, using the folder `<file>.figcraft.work` beside the output, which it removes when every screen is converted. When the zip or the chosen screens differ, it starts over and says so.
+A screen takes about 6 seconds on a quiet computer and several times that on a busy one, so a large canvas takes a while. When a run stops, run the same command again. It goes on where it stopped, using the folder `<file>.figcraft.work` beside the output, which it removes when every screen is converted. When the zip, the design system or the chosen screens differ, it starts over and says so. The converted design system is also kept, in `<file>.figcraft.design-system`, and a later run with the same input takes it from there.
 
 ### Read the report
 
 | Result | Meaning |
 | --- | --- |
-| good | Every text the browser shows is there, on the same number of lines, and nothing is more than 2 px out of place. |
+| good | Everything under [What the check covers](#what-the-check-covers) holds. |
 | poor | One of those does not hold. The report says which. |
 | not checked | The screen could not be read or compared with a picture. The report says why. |
 
-"Looks different, which does not count" lists layers whose pixels differ, mostly because the two draw letter edges and shadows differently. Look at those screens yourself when a difference matters. "Not carried over" lists what has no layer, such as a video, a filter or a rotated element, links to a screen that is not in the file, and fonts that are not on your computer. A screen can be good and still have an item there.
+"Looks different, which does not count" lists layers whose pixels differ, mostly because the two draw letter edges and shadows differently. "Not carried over" lists what is lost, such as a video or a filter, links to a screen that is not in the file, and fonts that are not on your computer. A screen can be good and still have an item there.
+
+### What the check covers
+
+- Every text the browser shows is there, on the same number of lines. This includes a word cut by an edge.
+- Nothing is more than 2 px out of place.
+- Small drawn details are there: borders and their style, outlines, underlines, strike-throughs and the "…" of a shortened text.
+- A date field shows its text and calendar icon, and check boxes and radio buttons show their marks.
+- Where two things overlap, the same one lies on top.
+- A turned or flipped drawing is turned the same way.
+
+The check cannot see everything, so look at a few screens beside the original, also good ones.
+
+### Known limits
+
+- A symbol such as a check mark looks thinner when the browser fakes its bold.
+- Text smoothing differs between the browser and FigCraft.
+- File, range and colour fields are not drawn as the browser draws them. The report lists them.
+- Time, date-and-time, month and week fields are not drawn as the browser draws them, and the report does not list them.
+- A turned, scaled or skewed element that is not a drawing is not turned in the file. The report lists it.
+- A fade is drawn only when it runs from top to bottom over one plain colour. A fade over a picture or a gradient is listed and not drawn.
 
 ## What stays linked
 
@@ -100,7 +120,12 @@ A screen drawn in another theme, such as dark, is set to that theme's variable m
 
 A component with several looks has one variant for each, and a look that only your screens use becomes a new variant. A change of one variant reaches the instances of that variant, so restyle every variant to restyle the component.
 
-A component that holds other components, such as a table with buttons and badges, gets a new variant only when at least two uses share it. A look that one screen alone has stays plain layers with the component's name, and the components inside it are still instances.
+A component that holds other components, such as a table with buttons and badges, gets a new variant only when at least two uses share it. A look that occurs once, such as a table that only one screen has, stays plain layers with the component's name, and the components inside it are still instances.
+
+How a use is recognised depends on the component:
+
+- A component made only of classes is linked when the element's classes fit it.
+- A component that the design system's script draws is linked only where the screen uses that component. A table that a screen draws itself is therefore plain.
 
 Some uses stay plain layers, which follow nothing. The report gives each component's uses, instances and plain ones with the reason, such as a text that would move its neighbours. A value written out in the design stays plain too, and the report lists the plain values that equal a token.
 
