@@ -54,6 +54,30 @@ test('the drawn tree holds each detail as the browser draws it', { skip, timeout
   assert.ok(symbol.style.family && symbol.style.family !== 'Arial', `the browser draws it with ${symbol.style.family}`);
 });
 
+const HIDDEN = `<!doctype html><meta charset="utf-8"><style>body{margin:0;font:14px/20px Arial,sans-serif}
+.only{position:absolute;width:300px;height:20px;overflow:hidden;clip:rect(0,0,0,0)}.path{clip-path:inset(50%)}.flow{clip:rect(0,0,0,0)}
+textarea{display:block;margin:20px;width:100px;height:40px;border:1px solid #c00;outline:2px solid #000;outline-offset:2px;resize:none;font:inherit}
+.clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;width:60px;position:absolute;top:178px}
+</style><span class="only">Mock unseen</span><div class="path">Mock pathed</div><div class="flow">Mock shown</div>
+<textarea>Mock reason that is much longer than the box it stands in and so is cut off at its end</textarea>
+<div class="clamp">Mock alice mock bob mock carol mock jdoe</div>`;
+
+test('what a style cuts away is left out, a ring around a cut text stays, and a line above a hidden one has no "…"', { skip, timeout: 120000 }, async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'figcraft-hidden-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(dir, 'mock-hidden.dc.html'), HIDDEN);
+  const [{ tree }] = await readScreens({ dir, screens: [{ path: 'mock-hidden.dc.html', width: 400, height: 200 }], pictures: path.join(dir, 'pictures') });
+  const nodes = all(tree.nodes);
+  const words = nodes.filter((n) => n.kind === 'text').flatMap((n) => n.lines.map((l) => l.text));
+  assert.ok(!words.some((text) => /unseen|pathed/.test(text)));
+  // `clip` does nothing to an element in the flow.
+  assert.ok(words.includes('Mock shown'));
+  const ringed = nodes.find((n) => n.paint?.outline);
+  assert.equal(ringed.clip, false);
+  assert.deepEqual(ringed.kids.map((kid) => [kid.name, kid.clip, kid.w, kid.h]), [['content', true, ringed.w, ringed.h]]);
+  assert.ok(words.includes('Mock') && !words.some((text) => text.includes('…')), words.join(' | '));
+});
+
 const PANEL = `<!doctype html><meta charset="utf-8"><style>body{margin:0;font:14px/20px Arial,sans-serif}
 .stack{display:flex;flex-direction:column;gap:8px;width:200px}.wrap{height:30px;background:#eee}.card{height:60px;background:#ddd}
 .panel{position:absolute;z-index:2;top:20px;width:100px;height:80px;background:#fff}</style>

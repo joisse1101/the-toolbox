@@ -122,8 +122,9 @@ export function linesOf(node, clip, ellipsis) {
     line.x = Math.min(line.x, rect.left);
     line.right = Math.max(line.right, rect.right);
   }
-  // The last line of a block that shows only so many lines ends in "…" also when its words leave room for it.
-  if (ellipsis?.bottom && lines.length && !lines.at(-1).cut) lines.at(-1).text += '…';
+  // The last line of a block that shows only so many lines ends in "…" also when its words leave room for it. Where an edge hides
+  // that line, the one above it, now the last here, has none.
+  if (ellipsis?.bottom && lines.length && !lines.at(-1).cut && lines.at(-1).cy > ellipsis.bottom - ellipsis.pitch) lines.at(-1).text += '…';
   return lines.map(({ text, x, right, cy, h, symbol }) => ({ text, x, w: right - x, cy, h, symbol }));
 }
 

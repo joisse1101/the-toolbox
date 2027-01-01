@@ -143,6 +143,15 @@ export function orderProblems(records, doc, frameId) {
     };
     (node.kids ?? []).forEach(inside);
   }
+  // The layers of an instance are matched to copies of the nodes it stands for, which are cut by the same boxes.
+  for (const record of records) {
+    const clip = clips.get(record.source);
+    const within = (at) => {
+      clips.set(at.node, cut(clip, clips.get(at.node)));
+      (at.children ?? []).forEach(within);
+    };
+    if (clip) within(record);
+  }
   // Each layer inside an instance has a record of its own, so every record stands for what its node itself paints.
   const painted = records.filter(({ node, id }) => node.key && places.has(id)).sort((a, b) => places.get(a.id) - places.get(b.id))
     .flatMap(({ node, id }) => inkOf(node).map((rect) => ({ id, of: node, rect: cut(rect, clips.get(node)) }))).filter(({ rect }) => rect.w > 0 && rect.h > 0);

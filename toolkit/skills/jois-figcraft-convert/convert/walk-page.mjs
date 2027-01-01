@@ -3,7 +3,7 @@
 
 /* global window, document, getComputedStyle, location, Node, XMLSerializer, NodeFilter, DOMMatrix */
 
-/* global keysOf, inPaintOrder, transformed, linesDrawn, decorationOf, shorteningOf, colorOf, paintOf, radiusOf, textStyleOf, linesOf, textNodes, materialize, fieldText, controlMarks, controlExpected, markerOf, fadesOf, fadeLayers, mountFinder, markTokens */
+/* global keysOf, inPaintOrder, transformed, linesDrawn, clippedAway, decorationOf, shorteningOf, colorOf, paintOf, radiusOf, textStyleOf, linesOf, textNodes, materialize, fieldText, controlMarks, controlExpected, markerOf, fadesOf, fadeLayers, mountFinder, markTokens */
 
 import * as details from './walk-details.mjs';
 import * as controls from './walk-controls.mjs';
@@ -216,7 +216,7 @@ function walk(element, context) {
 
 function walkElement(element, context) {
   const style = getComputedStyle(element);
-  if (style.display === 'none' || Number(style.opacity) === 0) return [];
+  if (style.display === 'none' || Number(style.opacity) === 0 || clippedAway(style)) return [];
   const box = boxOf(element);
   // Text that is only for a screen reader is kept in a box of one pixel.
   if (style.display !== 'contents' && style.overflow !== 'visible' && (box.w <= 1 || box.h <= 1)) return [];
@@ -295,7 +295,11 @@ function walkElement(element, context) {
   const lifted = style.zIndex === 'auto' && !clips ? liftedRank(rank, box, items) : rank;
   // The padding of the style, borders included, which tells whether a box is only as large as what it holds.
   const pad = ['Top', 'Right', 'Bottom', 'Left'].map((side) => parseFloat(style[`padding${side}`]) + parseFloat(style[`border${side}Width`]));
-  const node = { kind: 'box', name: nameOf(element), ...(box.w && box.h ? box : around(items)), paint, clip: clips, kids: items, flow: laid ? flow : undefined, pad, ref: refOf(element, context) };
+  const place = box.w && box.h ? box : around(items);
+  let held = { clip: clips, kids: items, flow: laid ? flow : undefined, pad };
+  // An outline lies around its box, where a box that cuts its content would cut the outline too, so a box inside it cuts the content.
+  if (clips && paint?.outline && paint.outline.width + paint.outline.offset > 0) held = { clip: false, kids: [{ kind: 'box', name: 'content', ...place, ...held }] };
+  const node = { kind: 'box', name: nameOf(element), ...place, paint, ...held, ref: refOf(element, context) };
   if (lines.length) node.drawn = { lines };
   if (Number(style.opacity) < 1) node.opacity = Number(style.opacity);
   return finish([{ ...(expected ? holds(node) : node), rank: lifted }]);
@@ -330,7 +334,7 @@ function cutTextsOf(screen) {
     let skipped = false;
     for (let at = parent; at && at !== document.body; at = at.parentElement) {
       const own = getComputedStyle(at);
-      skipped ||= Number(own.opacity) === 0 || own.textOverflow === 'ellipsis' || own.webkitLineClamp !== 'none';
+      skipped ||= Number(own.opacity) === 0 || clippedAway(own) || own.textOverflow === 'ellipsis' || own.webkitLineClamp !== 'none';
       if (own.overflow === 'visible') continue;
       const r = at.getBoundingClientRect();
       skipped ||= r.width <= 1 || r.height <= 1;

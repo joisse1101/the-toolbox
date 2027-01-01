@@ -104,6 +104,7 @@ The check cannot see everything, so look at a few screens beside the original, a
 - Text smoothing differs between the browser and FigCraft.
 - File, range and colour fields are not drawn as the browser draws them. The report lists them.
 - Time, date-and-time, month and week fields are not drawn as the browser draws them, and the report does not list them.
+- The highlight on the chosen part of a date field that has the focus is not drawn, and the report does not list it.
 - A turned, scaled or skewed element that is not a drawing is not turned in the file. The report lists it.
 - A fade is drawn only when it runs from top to bottom over one plain colour. A fade over a picture or a gradient is listed and not drawn.
 

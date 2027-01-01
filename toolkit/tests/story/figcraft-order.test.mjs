@@ -44,6 +44,19 @@ test('layers that overlap the other way round than in the original are reported'
   assert.deepEqual(orderProblems(records, doc, 'frame'), []);
 });
 
+test('an icon of an instance that a scrolled panel hides is not drawn under the button below the panel', () => {
+  const icon = { kind: 'svg', name: 'mock-icon', x: 10, y: 60, w: 16, h: 16, key: [1, 2] };
+  const panel = box('panel', 0, 0, 100, 50, [-0.5, 1], [icon], { clip: true });
+  const button = box('button', 0, 55, 100, 30, [-0.5, 3]);
+  // The instance is matched to a copy of the drawing it stands for.
+  const copy = { ...icon };
+  const doc = { nodes: { frame: { children: ['p', 'b'] }, p: { children: ['i'] }, i: { children: ['d'] }, d: {}, b: {} } };
+  const inner = { node: copy, id: 'd', children: [] };
+  const records = (clip) => [{ node: { ...panel, clip }, id: 'p' }, { node: { kind: 'box' }, source: icon, id: 'i', children: [inner] }, inner, { node: button, id: 'b' }];
+  assert.deepEqual(orderProblems(records(true), doc, 'frame'), []);
+  assert.equal(orderProblems(records(false), doc, 'frame').length, 1);
+});
+
 const SCREEN = `<!doctype html><meta charset="utf-8"><style>body{margin:0;font:14px/20px Arial,sans-serif}
 .wrap{position:relative;height:30px}.list{position:absolute;z-index:3;top:25px;width:200px;height:80px;background:#fff}
 .next{height:30px;width:200px;background:#06c}.help{position:relative;width:200px;background:#eee}
