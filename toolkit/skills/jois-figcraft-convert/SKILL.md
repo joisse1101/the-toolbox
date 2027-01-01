@@ -1,6 +1,6 @@
 ---
 name: jois-figcraft-convert
-description: Turn a claude.ai design canvas, and the design system it uses, into one FigCraft file on disk, from their export zips, with no model, and report how close each screen came and how much of it is linked to the design system's components and tokens. Also connects Claude Code to FigCraft. Use when the user asks to convert, export, move or copy a canvas, its screens or a design system to FigCraft, to get a `.figcraft` file from claude.ai, or to connect FigCraft. Not for designing or changing screens on a claude.ai canvas (use `jois-design` or `jois-story-design`), not for Figma, and not for reading a canvas into a plan or an issue (`jois-story-plan` and `/jois-git:write-issue` do that).
+description: Turn a claude.ai design canvas, and the design system it uses, into one FigCraft file on disk, from their export zips, with no model, and report how close each screen came and how much of it is linked to the design system's components and tokens. Also connects Claude Code to FigCraft. Use when the user asks to convert, export, move or copy a canvas, its screens or a design system to FigCraft, to get a `.figcraft` file from claude.ai, or to connect FigCraft. Not for designing or changing screens (use `jois-design` or `jois-story-design`), not for Figma, and not for reading a canvas into a plan or an issue (`jois-story-plan` and `/jois-git:write-issue` do that).
 allowed-tools: Bash(node *convert.mjs*), Bash(node *connect.mjs*), Read, Glob, AskUserQuestion
 metadata:
   version: "1.0.0"
