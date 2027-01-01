@@ -62,11 +62,12 @@ function layerOf(node, origin, state) {
   Object.assign(props, extra);
   if (!node.kids.length && !sides.length) return { params: { type: 'rectangle', ...place, props }, record };
 
-  const children = sides.map((box) => ({ ...box, side: undefined }));
+  // A path gives its own size: a width and height beside it would scale it.
+  const children = sides.map((box) => ({ ...box, side: undefined, ...(box.path ? { width: undefined, height: undefined } : {}) }));
   record.sides = sides.length;
   // Which of the used sides each of those layers draws, for the tokens that are bound to them.
   const used = (node.paint?.border?.widths ?? []).flatMap((width, i) => (width ? [i] : []));
-  record.sideOf = sides.map((box) => ({ of: box.side === undefined ? 'outline' : used.indexOf(box.side), field: box.props.strokes ? 'stroke' : 'fill' }));
+  record.sideOf = sides.map((box) => ({ of: box.side === undefined ? 'outline' : used.indexOf(box.side), field: box.props.strokes?.length ? 'stroke' : 'fill' }));
   props.clip = Boolean(node.clip);
   const flowing = [];
   for (const kid of node.kids) {

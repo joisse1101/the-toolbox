@@ -2,6 +2,7 @@
 // strike-throughs and the "…" of a shortened text. It reads them from the layers FigCraft gives back, not from the records the frame
 // was built with, so a detail that was built wrong is found.
 
+import { extraBoxes, roundedSides } from './borders.mjs';
 import { LIMIT_PX } from './compare.mjs';
 
 const SPARE = 3;
@@ -108,6 +109,36 @@ function lineProblem(line, name, wanted, painted, drawn) {
 
 const nameOf = (node) => (node.kind === 'text' ? `"${node.lines[0].text.slice(0, 40)}"` : `${node.kind} "${node.name}"`);
 
+const boxOf = (layer) => ({ x: layer.transform?.[4] ?? 0, y: layer.transform?.[5] ?? 0, w: layer.width, h: layer.height });
+
+// The sides of a rounded border are layers of their own, in the box. -> { lines, reasons }: the line that each filled path draws along
+// its side, and a reason for each box whose side is a straight bar that reaches into a corner, which the original rounds off.
+function roundedBorders(records, doc) {
+  const lines = [];
+  const reasons = [];
+  for (const { node, sideIds = [] } of records) {
+    if (!sideIds.length || !node.paint || !roundedSides(node.paint)) continue;
+    extraBoxes(node.paint, node.w, node.h).forEach((side, i) => {
+      const layer = doc.nodes[sideIds[i]];
+      if (!layer || side.side === undefined) return;
+      const { x, y, w, h } = boxOf(layer);
+      if (layer.type === 'vector') {
+        if (!shown(layer.fills)) return;
+        const level = side.side % 2 === 0;
+        const width = node.paint.border.widths[side.side];
+        const at = [y + width / 2, x + w - width / 2, y + h - width / 2, x + width / 2][side.side] + (level ? node.y : node.x);
+        const from = level ? node.x + x : node.y + y;
+        lines.push({ h: level, at, from, to: from + (level ? w : h), w: width, style: 'solid' });
+        return;
+      }
+      const square = layer.type === 'rectangle' && ![layer.cornerRadius].flat().some(Boolean);
+      const cornered = (x <= LIMIT_PX / 2 || x + w >= node.w - LIMIT_PX / 2) && (y <= LIMIT_PX / 2 || y + h >= node.h - LIMIT_PX / 2);
+      if (square && cornered) reasons.push(`the border of ${nameOf(node)} is rounded in the original and has square corners in the file`);
+    });
+  }
+  return { lines, reasons };
+}
+
 // -> the reasons why the frame lacks a detail of the original. `records` are those of the layers of the frame.
 export function detailProblems(records, doc, frameId) {
   const wanted = records.flatMap(({ node }) => (node.drawn?.lines ?? []).map((line) => {
@@ -116,7 +147,8 @@ export function detailProblems(records, doc, frameId) {
   }));
   const { lines, texts } = drawnIn(doc, frameId);
   const painted = records.flatMap(({ node }) => paintedLines(node));
-  const reasons = wanted.flatMap((line) => lineProblem(line, line.name, wanted, painted, lines) ?? []);
+  const rounded = roundedBorders(records, doc);
+  const reasons = [...rounded.reasons, ...wanted.flatMap((line) => lineProblem(line, line.name, wanted, painted, [...lines, ...rounded.lines]) ?? [])];
   for (const { node } of records) {
     if (node.kind !== 'text' || !node.drawn) continue;
     const here = texts.filter(({ box }) => box.y < node.y + node.h && box.y + box.h > node.y && box.x < node.x + node.w && box.x + box.w > node.x);
