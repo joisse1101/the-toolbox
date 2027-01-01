@@ -313,3 +313,12 @@ def test_agent_reads_the_record_of_a_packed_screen_and_its_source():
     assert "Never take a part the record names as missing for the design" in section
     assert "did not see the screen drawn" in section
     assert "An older copy is `designs/<stem>.html` or `<stem>.dc.html` with no `pack.json`" in section
+
+
+def test_agent_uses_the_picture_and_structure_of_a_figcraft_screen_and_still_reads_an_export():
+    section = _design_section()
+    assert "`<stem>.html` with `<stem>.png` and `<stem>.json` beside it" in section
+    assert "Open the picture `<stem>.png` with `Read` for the look" in section
+    assert "exact texts, sizes, variables and components from the structure `<stem>.json`" in section
+    assert "not code to copy, because its positions are fixed" in section
+    assert "A screen from a canvas export is `designs/<canvas>/<stem>.dc.html`" in section

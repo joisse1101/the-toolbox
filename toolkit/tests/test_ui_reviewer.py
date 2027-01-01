@@ -275,3 +275,18 @@ def test_agent_reads_the_record_and_serves_a_packed_screen_locally():
     assert "read the source for texts, sample data, component names and settings" in text
     assert "did not see the screen drawn" in text
     assert "It never makes an item `differs`" in text
+
+
+def test_agent_compares_the_page_with_the_picture_and_takes_texts_from_the_structure():
+    text = _read(AGENT)
+    assert "`<stem>.html` with the picture `<stem>.png` and the structure `<stem>.json` beside it" in text
+    assert "Take texts, sizes and component names from the structure" in text
+    assert "Never report its positions or markup as a difference" in text
+    assert "compare the page with the picture at the same width" in text
+
+
+def test_agent_still_reads_an_export_and_a_copy_without_a_picture():
+    text = _read(AGENT)
+    assert "A packed screen from a canvas export is `<stem>.dc.html`" in text
+    assert "Without a picture, open the copy in the browser and compare" in text
+    assert "An older issue's zip holds no `pack.json`" in text

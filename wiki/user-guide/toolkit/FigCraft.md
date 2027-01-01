@@ -85,7 +85,7 @@ Run one design at a time on a file. FigCraft refuses a save over a change made b
 
 The skill never commits the design file. Before a run changes an existing file, it copies it to `.scratch/design-undo/`, and to go back you put that copy back in place of the file.
 
-Limit: `jois-story-plan` and `/jois-git:write-issue` still read claude.ai canvas exports, so a design drawn in FigCraft cannot yet be planned with its screens or turned into an issue from the file.
+`jois-story-plan` and `/jois-git:write-issue` take the screens they need from this file, so a design drawn in FigCraft can be planned with its screens and turned into an issue.
 
 ## Convert a canvas
 

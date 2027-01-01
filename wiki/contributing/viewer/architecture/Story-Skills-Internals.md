@@ -89,7 +89,7 @@ The plan skill's main session asks every question and runs the write, the freeze
 
 | Agent | Dispatched | Writes |
 | --- | --- | --- |
-| `slice-reader` | before the design checkpoint | `brief.md`, and the artboards under `.scratch/artifacts/` |
+| `slice-reader` | before the design checkpoint | `brief.md` |
 | `slice-drafter` | after the checkpoint, and resumed for changes and corrections | `UC-<slice>.md`, `tasks.md`, `slice.json` |
 | `slice-verifier` | after the write, always a new agent | nothing |
 

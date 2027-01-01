@@ -161,3 +161,12 @@ def test_agent_meets_a_removed_requirement_by_a_search_and_not_by_the_instructio
     assert "the files or folders you searched as evidence" in text
     assert "The behaviour is still there: the claim is `not met`. Give the file and line" in text
     assert "For a removed requirement, give the search you ran" in text
+
+
+def test_agent_compares_a_figcraft_screen_by_its_picture_and_still_reads_an_export():
+    text = AGENT.read_text(encoding="utf-8")
+    assert "`<stem>.html` with `<stem>.png` and `<stem>.json` beside it" in text
+    assert "Open the picture with `Read` and compare the page with it at the same width" in text
+    assert "never judge the code's markup or positions by it" in text
+    assert "A packed screen from a canvas export is a `<stem>.dc.html` copy" in text
+    assert "A bundled copy is an `.html` file" in text

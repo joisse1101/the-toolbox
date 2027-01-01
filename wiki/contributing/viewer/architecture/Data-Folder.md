@@ -59,13 +59,16 @@ The `.gitignore` block that matches the table is printed by `toolkit/skills/jois
 `slices/<slice>/designs/` holds the design screens `jois-story-plan` saves for the slice, so apply and validate build against the planned design while the canvas changes. Each canvas the `Design` lines name has its own folder, which keeps the file names of two canvases apart and gives each its own record:
 
 ```
-designs/<canvas>/<stem>.dc.html     one screen per Design stem, under its exported name
-designs/<canvas>/_runtime/          the files that draw the screens
-designs/<canvas>/...                the shared files those screens load: style sheets, images, components
+designs/<canvas>/<stem>.png         the picture of one screen per Design stem
+designs/<canvas>/<stem>.html        a page that shows the screen and opens from disk
+designs/<canvas>/<stem>.json        its texts, sizes, variables and components
+designs/<canvas>/...                the images those pages use
 designs/<canvas>/pack.json          the record of the pack
 ```
 
-The screens keep their exported names because they link to and import each other by those names. `pack.json` lists each screen with its path and the result of its check (complete, incomplete with each problem, or not checked), and every file of the pack. It holds no link, no machine path and no time. A screen with a gap is committed, and the record tells the next reader about the gap. A screen that holds a claude.ai link is not written at all. A slice planned earlier keeps `<stem>.html` copies, with their `design-system.*` files, directly in `designs/`, and they are read as they are until a redraw.
+`pack.json` lists each screen with its path and the result of its check (complete, incomplete with each problem, or not checked), and every file of the pack. It holds no link, no machine path and no time. A screen with a gap is committed, and the record tells the next reader about the gap. A screen that holds a claude.ai address is not written at all.
+
+A slice planned from a claude.ai export holds `<stem>.dc.html` screens instead, with their shared files and the canvas runtime in `_runtime/`. Those screens keep their exported names because they link to and import each other by those names. A slice planned earlier still keeps `<stem>.html` copies, with their `design-system.*` files, directly in `designs/`. Both are read as they are until a redraw.
 
 The whole folder is committed, so the screens reach git with the plan. The `.gitignore` block re-includes `designs/` with every file and folder below it, and no line ignores `.dc.html` files. A project that added the older block still has a line that ends in `/designs/*.dc.html`. Leave it: `*` stops at `/`, so the line does not reach a canvas's folder, and it keeps raw copies that an earlier version saved directly in `designs/`, which can hold a claude.ai link, out of git. When another line of the project ignores the screens, plan prints it, and nothing edits `.gitignore`.
 

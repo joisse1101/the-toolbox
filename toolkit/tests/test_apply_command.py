@@ -33,7 +33,7 @@ def test_description_says_who_starts_it():
 
 
 def test_metadata_is_raised():
-    assert 'version: "2.12.1"' in _frontmatter()
+    assert 'version: "2.13.0"' in _frontmatter()
 
 
 def test_allowed_tools_can_judge_a_current_commit():
@@ -239,3 +239,10 @@ def test_apply_adds_each_copy_path_beside_the_unchanged_design_line():
     assert "`<stem> -> <absolute path>` or `<stem> -> no copy`" in step
     assert "add that path beside the unchanged `Design` line in the brief" in step
     assert "An artboard with `no copy` keeps its link only" in step
+
+
+def test_apply_names_both_kinds_of_packed_screen_and_no_figcraft_path():
+    step = _text().split("\n7. **Dispatch the group.**", 1)[1].split("\n8. **", 1)[0]
+    assert "`designs/<canvas>/<stem>.html` (from FigCraft, with its picture and structure beside it)" in step
+    assert "`<stem>.dc.html` (from a canvas export)" in step
+    assert "never put the file path in the brief" in step

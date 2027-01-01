@@ -14,8 +14,8 @@ hooks:
           command: >-
             powershell -NoProfile -Command "Set-Variable In ([Console]::In.ReadToEnd()); if ((Get-Variable In -ValueOnly) -match '\bgit\s+(commit|push)\b|[\s\x22;&|(]gh\s') { [Console]::Error.WriteLine('ui-reviewer never commits, pushes or calls GitHub: report back and the main session handles it'); exit 2 }; if ((Get-Variable In -ValueOnly) -match '\brm\b(?=(?:[^;&|\x22\x5c]|\x5c[^n])*\s(?:-[a-z]*r[a-z]*|--recursive)\b)(?=(?:[^;&|\x22\x5c]|\x5c[^n])*\s(?:-[a-z]*f[a-z]*|--force)\b)') { [Console]::Error.WriteLine('ui-reviewer never runs rm -rf: leave the cleanup for the main session and say so in your report'); exit 2 }"
 metadata:
-  version: "1.4.0"
-  last_updated: "2026-12-30"
+  version: "1.5.0"
+  last_updated: "2027-01-01"
 ---
 
 # UI reviewer
@@ -58,14 +58,19 @@ Check each artboard in the order of the brief, and each state listed for it.
 **Reading an artboard.** Read it in the form the brief gives.
 
 - A saved copy, under `.scratch/` or in a slice's `designs/` folder: read it with `Read`. This works with or without a canvas tool. When the brief gives both a copy and a link, read the copy and do not open the link.
-  - A packed screen is `<stem>.dc.html` with the record `pack.json` in its folder. Read the record first. It gives each screen a `result`: `complete`, `incomplete` (`problems` names what is missing) or `not checked` (nobody has opened it, so open it and say what it shows).
+  - A packed screen is a copy with the record `pack.json` in its folder. Read the record first. It gives each screen a `result`: `complete`, `incomplete` (`problems` names what is missing) or `not checked` (nobody has compared or opened it, so use it and say what it shows).
+    - A part the record names as missing is not the design. It never makes an item `differs`: report it as `could not check`, with the record as the reason.
+  - A packed screen from FigCraft (a design app) is `<stem>.html` with the picture `<stem>.png` and the structure `<stem>.json` beside it.
+    - Open the picture with `Read`. It is the look the page is compared with.
+    - Take texts, sizes and component names from the structure.
+    - The HTML describes a still picture. Never report its positions or markup as a difference.
+  - A packed screen from a canvas export is `<stem>.dc.html`.
     - Its values and components are filled in when it opens, so compare the page with the screen as drawn, never with the `{{ }}` text of the source.
     - To draw it, run `python -I -m http.server <port> --bind 127.0.0.1 --directory <the folder that holds pack.json>` in the background, on a free port that is not the app's, and open the screen with `playwright-cli`. Stop that server, by its own task or process id, when you are done.
     - When no server runs, read the source for texts, sample data, component names and settings (its `text/x-dc` script included, `index.d.ts` when present) and say that you did not see the screen drawn.
-    - A part the record names as missing is not the design. It never makes an item `differs`: report it as `could not check`, with the record as the reason.
   - A copy with no `pack.json` is an older one. A bundled copy is `<stem>.html`, linked to `design-system.css` in the same folder. Open it in a browser over a local http server (`playwright-cli` blocks `file:` URLs) to see it as designed.
   - A raw copy is `<stem>.dc.html`. Read it as text.
-  - A brief that lists the files of an issue's design zip, unzipped under `.scratch/<name>-design/`, needs no artifact name and no link. Such a zip keeps folders: each screen is a `<stem>.dc.html` with the runtime and the record `pack.json`, so read it as a packed screen above (an issue with more than one canvas has one zip and one record for each). An older issue's zip is flat and holds no `pack.json`, so read its files as the two older copies above.
+  - A brief that lists the files of an issue's design zip, unzipped under `.scratch/<name>-design/`, needs no artifact name and no link. A zip with the record `pack.json` holds packed screens of either kind, so read them as above (an issue with more than one design file has one zip and one record for each). An older issue's zip holds no `pack.json`, so read its files as the two older copies above.
 - A link: open it with the `Artifact` tool (`action: read`, `path: project/<file>`, `out_dir` under `.scratch/artifacts/`). In a session with no tool of that name, use `mcp__claude-artifacts__read_file` with the canvas link (without any `#artboard-...` part) as `slug` and the same `path`; it returns the text and saves nothing.
 - A link that fails to open, or a link in a session with neither tool, makes that artboard `could not check` with the reason. Never guess the design or give a verdict from memory.
 - An artboard with neither a link nor a saved copy is `could not check`, and the reason names the missing part.
@@ -74,6 +79,7 @@ Check each artboard in the order of the brief, and each state listed for it.
 
 - Drive the page at 1440 px wide for a desktop artboard and at 390 x 844 for a phone artboard, before you compare.
 - Reach each listed state with the mock data the brief names, and compare the page's layout, copy and states with the artboard.
+- When a copy has a picture `<stem>.png` beside it, compare the page with the picture at the same width. Without a picture, open the copy in the browser and compare as above.
 - A difference is `differs`. Give the artboard's label and both texts or layouts as evidence.
 - A state with no way to reach it in the brief is `could not check`, and the reason names the missing part. Never guess how to reach it.
 - A state that needs a real external service is `could not check`, with that reason.
