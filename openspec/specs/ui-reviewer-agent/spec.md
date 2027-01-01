@@ -175,3 +175,44 @@ When both preflight commands fail, the agent SHALL report `could not check`, wit
 #### Scenario: Global install is never attempted
 - **WHEN** the browser tool is missing
 - **THEN** the agent SHALL NOT run a global install or a system package manager, and SHALL leave the install to the user
+
+### Requirement: Reviewer opens pages only in the headless shell
+The agent SHALL open every page in `chromium-headless-shell`, through the `playwright-cli` settings file the toolkit ships, with whichever form of the tool its browser check chose. It SHALL look for the file in the user's installed commands first and in the project's installed commands second. It SHALL NOT start or attach to an installed Chrome or Edge.
+
+#### Scenario: Tool on the path
+- **WHEN** `playwright-cli --version` succeeds and the agent opens the app or a saved artboard copy
+- **THEN** the page SHALL open in `chromium-headless-shell`
+
+#### Scenario: Project-local fallback form
+- **WHEN** only `npx --no -- playwright-cli` works and the agent opens a page
+- **THEN** the page SHALL open in `chromium-headless-shell` with the same settings file
+
+#### Scenario: Toolkit installed in the project only
+- **WHEN** the settings file is not among the user's installed commands and is among the project's
+- **THEN** the agent SHALL use the project's file
+
+### Requirement: Reviewer's hook refuses another browser
+The agent's Bash hook SHALL refuse a `playwright-cli` call that opens a page without the shipped settings file directly after `open`, that attaches to a running browser, or that names another browser, in both forms of the tool. The refusal SHALL state the form to use.
+
+#### Scenario: Open without the settings file
+- **WHEN** the agent runs `playwright-cli open http://127.0.0.1:8000/` or the same through `npx --no --`
+- **THEN** the hook SHALL refuse the call and no browser SHALL start
+
+#### Scenario: Another browser named beside the settings file
+- **WHEN** the agent passes the settings file and also `--browser=msedge`
+- **THEN** the hook SHALL refuse the call
+
+#### Scenario: Other calls of the tool
+- **WHEN** the agent runs `playwright-cli --version`, `click`, `eval`, `resize` or `close`
+- **THEN** the hook SHALL allow the call
+
+### Requirement: Missing headless shell gives could not check
+When the headless shell or the settings file is missing, the agent SHALL drive no page and report every artboard, state and interaction, and the principles check, as `could not check`, with the failure text and an install hint. It SHALL install nothing, start no other browser and end with the normal `done:` line.
+
+#### Scenario: Headless shell not installed
+- **WHEN** opening a page fails because `chromium-headless-shell` is not installed
+- **THEN** every item SHALL be `could not check` with the reason `headless shell not installed`, and the hint SHALL be `install-browser chromium-headless-shell`, run through the form of the tool that the agent used
+
+#### Scenario: Settings file not installed
+- **WHEN** the settings file is in neither installed location
+- **THEN** every item SHALL be `could not check` with the reason `browser settings file not found`, and the hint SHALL name the installer command that installs it
