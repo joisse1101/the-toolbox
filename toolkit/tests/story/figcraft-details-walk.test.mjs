@@ -54,6 +54,20 @@ test('the drawn tree holds each detail as the browser draws it', { skip, timeout
   assert.ok(symbol.style.family && symbol.style.family !== 'Arial', `the browser draws it with ${symbol.style.family}`);
 });
 
+const PANEL = `<!doctype html><meta charset="utf-8"><style>body{margin:0;font:14px/20px Arial,sans-serif}
+.stack{display:flex;flex-direction:column;gap:8px;width:200px}.wrap{height:30px;background:#eee}.card{height:60px;background:#ddd}
+.panel{position:absolute;z-index:2;top:20px;width:100px;height:80px;background:#fff}</style>
+<div class="stack"><div class="wrap"><div class="panel">Mock panel</div></div><div class="card">Mock card</div></div>`;
+
+test('a panel that hangs out of its wrapper over a later sibling is the upper layer', { skip, timeout: 120000 }, async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'figcraft-panel-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(dir, 'mock-panel.dc.html'), PANEL);
+  const [{ tree }] = await readScreens({ dir, screens: [{ path: 'mock-panel.dc.html', width: 400, height: 200 }], pictures: path.join(dir, 'pictures') });
+  // Later layers lie over earlier ones, so the wrapper comes after the card that its panel covers.
+  assert.deepEqual(all(tree.nodes).map((n) => n.name).filter((name) => name === 'card' || name === 'wrap'), ['card', 'wrap']);
+});
+
 test('a border that one stroke cannot draw becomes boxes of its own', () => {
   const solid = { widths: [1, 1, 1, 1], colors: Array(4).fill('#333333ff'), styles: Array(4).fill('solid') };
   assert.ok(isStroke(solid));
