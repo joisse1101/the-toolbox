@@ -83,7 +83,7 @@ The **Status** column shows how far each story has got, as a word with an icon. 
 | Design in progress | The story changed after its design, or the design has gaps. | `jois-story-design` |
 | Design complete | The design matches the story and every criterion has an artboard (a failure criterion needs one whose name holds `error`), except a criterion the design marks `no-screen` because it has nothing to draw. | `jois-story-plan` |
 | No design needed | You ticked **No design needed** on the story in the Editor tab. | `jois-story-plan` |
-| Planned | The story is frozen. | `/jois-code:apply` |
+| Planned | The story is frozen. A [warning](#the-warning-on-a-planned-story) beside it means the design has gaps. | `/jois-code:apply`, after `jois-story-design` when there is a warning |
 | Built | The story is frozen and its slice is archived. | Nothing left to do |
 
 The design statuses come from the backlog's `design-index.csv`, the file the `jois-story-design` skill writes, which the viewer reads and never changes. A Design in progress tooltip lists what changed since the design (the old title, and the criteria removed and added) or, for an unchanged story, the criteria without an artboard or without an error screen. A `no-screen` criterion is never listed as either. The status follows the stories in memory, so rewording a criterion in the Editor tab shows Design in progress as soon as you switch to this tab, before the autosave. Design complete means that the index is complete and matches the story. It does not mean that you signed the design off, because the skill writes the rows while its review rounds are still running. A **No design needed** mark wins over any design rows the story has.
@@ -93,6 +93,12 @@ A frozen story is Built when a finished slice of its backlog lists it by ID and 
 Earlier versions had a Design column instead. Its Designed is now Design complete, its Out of date and Gaps are both Design in progress, and its Not needed is No design needed.
 
 Sorting by the Status header orders the statuses as in the table, with blank cells last in both directions.
+
+#### The warning on a Planned story
+
+A Planned story whose design has gaps shows a warning sign (⚠) beside its status, which a screen reader reads as "Warning: the design has gaps". A gap is a criterion without an artboard, or a failure criterion without an error screen. The tooltip says the story is planned and frozen, lists those criteria, and says to fill the gaps with `jois-story-design` before `/jois-code:apply`. The status stays Planned, so the Status filter and the sort order treat it like any other Planned story.
+
+No warning shows on a Built story, on a story marked **No design needed**, on a story with no design rows, or while `design-index.csv` cannot be read. A story changed after its design shows the warning only when its design rows also have a gap.
 
 ### Filtering by status
 

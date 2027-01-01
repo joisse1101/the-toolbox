@@ -14,7 +14,7 @@ const front = /^---\n([\s\S]*?)\n---\n/.exec(text)[1];
 const tools = /^allowed-tools: (.*)$/m.exec(front)[1].split(/,\s*/);
 
 test('the frontmatter carries the new version and the date of the change', () => {
-  assert.match(front, /version: "3\.3\.0"/);
+  assert.match(front, /version: "3\.4\.0"/);
   assert.match(front, /last_updated: "2026-12-31"/);
 });
 
@@ -171,6 +171,13 @@ test('update mode asks again for a reworded marked criterion and treats a remove
   const mode = section('Update-index mode');
   assert.match(mode, /A paired `no-screen` row is a reworded marked criterion, so its mark is asked about again/);
   assert.match(mode, /A removed mark leaves the row `main` or `failure` with no artboards, a gap that a full design run must draw/);
+});
+
+test('a full design run draws the missing artboards of a frozen story, changes no cell and says to run plan again', () => {
+  const changes = section('Changes to stories go through propose');
+  assert.match(changes, /draws the missing artboards of a frozen story whose title and criteria match its rows, or that has no rows, writes its rows and changes no cell of the story/);
+  assert.match(changes, /lacks a criterion, offer a superseding story and draw nothing for that criterion/);
+  assert.match(changes, /the slice gets the new `Design` lines only when `jois-story-plan` is run on it again/);
 });
 
 test('update mode marks a frozen story only when its text matches, and sends all rows of each story, one canvas per call', () => {

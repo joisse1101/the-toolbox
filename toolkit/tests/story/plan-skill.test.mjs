@@ -22,7 +22,7 @@ const storyChanges = fs.readFileSync(new URL('../../../viewer/shared/guidelines/
 test('the skill is named jois-story-plan, versioned, and allows only its seven scripts, the init script and the file tools', () => {
   const meta = frontmatter(skill);
   assert.equal(meta.name, 'jois-story-plan');
-  assert.match(body, /metadata:\n  version: "2\.6\.0"\n  last_updated: "2026-12-30"/);
+  assert.match(body, /metadata:\n  version: "2\.7\.0"\n  last_updated: "2026-12-31"/);
   assert.deepEqual(meta['allowed-tools'].split(/,\s*/).sort(), [
     'Agent', 'Artifact', 'AskUserQuestion', 'Bash(cp *.scratch/artifacts/*)', 'Bash(git add *slices*)', 'Bash(git branch --show-current:*)', 'Bash(git check-ignore:*)', 'Bash(git commit:*)', 'Bash(git rev-parse:*)', 'Bash(git switch -c:*)', 'Bash(ls -l --time-style=long-iso *canvas-exports*)', 'Bash(mkdir -p *.scratch/artifacts*)', 'Bash(mkdir -p *.scratch/canvas-exports*)', 'Bash(node *canvas-export.mjs*)', 'Bash(node *check-design-index.mjs*)', 'Bash(node *init-plans.mjs*)', 'Bash(node *read-context-map.mjs*)', 'Bash(node *read-diagrams.mjs*)', 'Bash(node *write-context-map.mjs*)', 'Bash(node *write-diagram.mjs*)', 'Bash(node *write-freeze.mjs*)', 'Edit', 'Glob', 'Grep', 'Read', 'SendMessage', 'Skill', 'ToolSearch', 'Write', 'mcp__claude-artifacts__list_files', 'mcp__claude-artifacts__read_file',
   ]);
@@ -376,6 +376,39 @@ test('the skill reads design-index.csv itself, names the canvas from the rows, s
   assert.match(body, /full design run/);
   assert.match(body, /This step needs no Artifact tool/);
   assert.match(body, /input has \*\*no `design` field\*\*/);
+});
+
+test('the gate is the freeze writer check run, in every mode, before the export and on every resume', () => {
+  const step = sectionOf(body, 'Find the design');
+  assert.match(step, /\*\*The gate comes first\.\*\* Run `write-freeze\.mjs <backlog> --check` with every story in scope/);
+  assert.match(step, /in every mode, describe-only included/);
+  assert.match(step, /A \*\*design refusal\*\* says that a story has no design, changed after its design or has gaps in it, and it stops plan/);
+  assert.match(step, /refused only for an open clarification, a missing ID or the initials does not stop plan/);
+  assert.match(step, /cannot read the design index, report the file and reason it names and stop/);
+  assert.ok(body.indexOf('**The gate comes first.**') < body.indexOf('### Get the canvas export'), 'the gate comes before the export');
+  assert.match(sectionOf(body, 'Resume from the files'), /first run the gate of "Find the design", before any export or agent/);
+  assert.doesNotMatch(body, /No design exists|carry on with no `Design` lines/);
+});
+
+test('an unfinished or stale design stops plan with every story, gap and fix in one reply that ends with the design command', () => {
+  const step = sectionOf(body, 'Find the design');
+  inTextOrder(step, ['**Stop on an unfinished or stale design.**', '**before the export question and the design checkpoint**', 'In **one reply**, name every such story by Title', 'Say that plan is run again afterwards', '/jois-story-design data-portal Feature "Sign in"']);
+  assert.match(step, /dispatch no agent, write no slice, freeze nothing and write nothing but the notes/);
+  assert.match(step, /missing design or screen: a \*\*full design run\*\*/);
+  assert.match(step, /reworded criteria, or a criterion with nothing to draw: the \*\*update-index mode/);
+  assert.match(step, /"No design needed" box of the portal's Editor/);
+  assert.match(step, /changed, missing or new\*\*: the index is stale, and it stops plan/);
+});
+
+test('a gap of a frozen story is a warning and does not stop plan', () => {
+  assert.match(sectionOf(body, 'Find the design'), /\*\*A gap of a frozen story is a warning\.\*\* A `no artboard:` or `no error artboard:` line[^\n]*does not stop plan[^\n]*once/);
+});
+
+test('the gate runs again before the question, and a design refusal is a reason the freeze refuses a story', () => {
+  const step = sectionOf(body, 'Check, show, confirm');
+  assert.match(step, /Run the gate of "Find the design" again then too[^\n]*on a design refusal, stop as that step says and ask no question/);
+  assert.ok(step.indexOf('Run the gate') < step.indexOf('Write this slice and freeze its stories?'));
+  assert.match(sectionOf(body, 'Freeze after the slice is written'), /an open clarification, or an unfinished design\) is left not frozen/);
 });
 
 test('the design checkpoint loads the data-model skill when the slice stores data, asks the kind of store and goes on when it is missing', () => {
