@@ -2,8 +2,8 @@
 
 ## 1. Prove the calls the agents need
 
-- [ ] 1.1 Check live, with a made-up file under `.scratch/`, that a subagent whose file lists `mcp__figcraft__*` tools can open the file, read one frame, render it, change it and save. Verify: `.scratch/agents/` holds the record with the working calls; when a subagent does not get the tools, stop as blocked.
-- [ ] 1.2 Check that a save is refused after another process changed the file, and that comments can be read, answered and resolved without a window. Verify: a new test in `toolkit/tests/story/` shows each against the installed FigCraft and skips with a message without it.
+- [x] 1.1 Check live, with a made-up file under `.scratch/`, that a subagent whose file lists `mcp__figcraft__*` tools can open the file, read one frame, render it, change it and save. Verify: `.scratch/agents/` holds the record with the working calls; when a subagent does not get the tools, stop as blocked.
+- [x] 1.2 Check that a save is refused after another process changed the file, and that comments can be read, answered and resolved without a window. Verify: a new test in `toolkit/tests/story/` shows each against the installed FigCraft and skips with a message without it.
 
 ## 2. Record a FigCraft file in designs.json
 
