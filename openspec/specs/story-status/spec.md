@@ -103,7 +103,11 @@ The server SHALL answer which stories the finished slices of one backlog list, a
 - **THEN** the request is refused and no file changes
 
 ### Requirement: Status tooltip
-A Status cell that is not blank SHALL have a tooltip that says what the status means and names the next step: design with `jois-story-design` or plan with `jois-story-plan` for Not started, `jois-story-design` for Design in progress, `jois-story-plan` for Design complete and No design needed, `/jois-code:apply` for Planned, and nothing left to do for Built. It SHALL show on hover and on keyboard focus, and SHALL stay inside the window.
+A Status cell that is not blank SHALL have a tooltip that says what the status means and names the next step: design with `jois-story-design` or tick "No design needed" when it has no screens for Not started, `jois-story-design` for Design in progress, `jois-story-plan` for Design complete and No design needed, `/jois-code:apply` for Planned, and nothing left to do for Built. It SHALL show on hover and on keyboard focus, and SHALL stay inside the window.
+
+#### Scenario: Story without a design
+- **WHEN** the user hovers a Not started cell
+- **THEN** the tooltip names `jois-story-design` and the "No design needed" tick, and does not offer `jois-story-plan`
 
 #### Scenario: Story changed after design
 - **WHEN** the user hovers a Design in progress cell of a story that was retitled and has one reworded criterion
