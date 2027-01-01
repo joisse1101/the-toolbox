@@ -18,7 +18,7 @@
 
 - [x] 3.1 Rewrite the design steps of `toolkit/commands/jois-git/write-issue.md`. Verify: `toolkit/tests/story/commands.test.mjs` finds the pack call, the zip and the scan, and no request for an export. (result: commands.test.mjs passed; test_write_issue_command.py, 33 passed)
 - [x] 3.2 Update `toolkit/agents/task-applier.md`, `code-validator.md` and `ui-reviewer.md`, and `toolkit/commands/jois-code/apply.md` and `validate.md`, to use the picture and structure and to keep reading older packs. Verify: their text tests cover both kinds. (result: text tests of the three agents and two commands passed)
-- [ ] 3.3 Remove `accept` and `status` from `canvas-export.mjs` with the modules and tests only they use. Verify: no file of `toolkit/` or `wiki/` names them, and the converter's tests still pass.
+- [x] 3.3 Remove `accept` and `status` from `canvas-export.mjs` with the modules and tests only they use. Verify: no file of `toolkit/` or `wiki/` names them, and the converter's tests still pass. (result: no file names them; canvas-export and six figcraft test files, 0 failed)
 - [x] 3.4 Docs task: modified wiki/user-guide/toolkit/Task-Recipes.md and modified wiki/contributing/toolkit/Task-Agent.md. Verify: `python scripts/check_docs.py` passes. (result: docs check passed)
 
 ## 4. Live test in the mock repo
