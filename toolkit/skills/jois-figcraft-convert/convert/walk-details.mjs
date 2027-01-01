@@ -39,7 +39,9 @@ export function linesDrawn(element, style, box) {
 export function notchOf(element, style, box) {
   if (element.localName !== 'fieldset') return null;
   const legend = [...element.children].find((child) => child.localName === 'legend');
-  const r = legend?.getBoundingClientRect();
+  // A legend that is out of the flow, as a hidden one is, leaves the border whole.
+  if (!legend || ['absolute', 'fixed'].includes(getComputedStyle(legend).position) || getComputedStyle(legend).float !== 'none') return null;
+  const r = legend.getBoundingClientRect();
   if (!r?.width || !r.height) return null;
   const border = parseFloat(style.borderTopWidth) || 0;
   return { top: Math.max(0, r.top + r.height / 2 - box.y - border / 2), from: r.left - box.x, to: r.right - box.x };

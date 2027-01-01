@@ -3,7 +3,7 @@
 
 /* global document, getComputedStyle */
 
-/* global textStyleOf, textNodes, colorOf */
+/* global matchMedia, textStyleOf, textNodes, colorOf */
 
 export const REPLACED = 'img,svg,canvas,video,iframe,input,textarea,select,br,hr,object,embed';
 
@@ -43,6 +43,7 @@ export function fieldText(element, box, missing, dropped) {
   }
   const style = getComputedStyle(element);
   const font = textStyleOf(element, missing);
+  if (type === 'date') return dateText(element, box, font);
   const chosen = element.localName === 'select' ? element.selectedOptions[0]?.text : element.value;
   let text = type === 'password' ? '•'.repeat(chosen.length) : (chosen ?? '');
   if (!text && element.placeholder) {
@@ -53,8 +54,10 @@ export function fieldText(element, box, missing, dropped) {
   const context = document.createElement('canvas').getContext('2d');
   context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
   const side = (name) => parseFloat(style[`border${name}Width`]) + parseFloat(style[`padding${name}`]);
-  const left = box.x + side('Left');
-  const width = box.w - side('Left') - side('Right');
+  // The browser keeps room of its own before the chosen option of a select that it draws.
+  const room = element.localName === 'select' && !element.multiple && style.appearance !== 'none' ? 4 : 0;
+  const left = box.x + side('Left') + room;
+  const width = box.w - side('Left') - side('Right') - room;
   const measured = context.measureText(text);
   const height = font.lineHeight ?? Math.round(measured.fontBoundingBoxAscent + measured.fontBoundingBoxDescent);
   // A button centres its label whatever its style says.
@@ -70,6 +73,33 @@ export function fieldText(element, box, missing, dropped) {
   return textNodes(lines, { ...font, lineHeight: height }, align, left + width);
 }
 
+// The date that a date field shows, or the letters it asks for one with, as the browser writes them in its own language.
+export function dateShown(element) {
+  const format = new Intl.DateTimeFormat(undefined, { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'UTC' });
+  const letters = { month: 'mm', day: 'dd', year: 'yyyy' };
+  const parts = format.formatToParts(new Date(`${element.value || '2000-01-01'}T00:00:00Z`));
+  return parts.map((part) => (element.value ? part.value : (letters[part.type] ?? part.value))).join('');
+}
+
+// The browser keeps 1 px on each side of the two separators of a date, which the spacing of the letters of one layer makes up for.
+export function dateText(element, box, font) {
+  const style = getComputedStyle(element);
+  const context = document.createElement('canvas').getContext('2d');
+  context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  const text = dateShown(element);
+  const measured = context.measureText(text);
+  const height = font.lineHeight ?? Math.round(measured.fontBoundingBoxAscent + measured.fontBoundingBoxDescent);
+  const letterSpacing = font.letterSpacing + 4 / text.length;
+  const x = box.x + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft) + 1;
+  const w = measured.width + letterSpacing * text.length;
+  return textNodes([{ text, x, w, cy: box.y + box.h / 2, h: height }], { ...font, letterSpacing, lineHeight: height }, 'left', x + w);
+}
+
+// A drawing of the browser's own, at the given box.
+export function markDrawing(name, x, y, w, h, body) {
+  return { kind: 'svg', name, x, y, w, h, texts: [], markup: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${body}</svg>` };
+}
+
 export function wrapped(text, context, width) {
   return text.split('\n').flatMap((paragraph) => {
     const lines = [''];
@@ -82,29 +112,95 @@ export function wrapped(text, context, width) {
   });
 }
 
-// The mark of a check box or radio button that the browser draws itself, and the arrow of a select.
+// Whether the browser draws its controls dark: where the style allows only that, or allows both and the browser prefers it.
+export function darkLook(scheme) {
+  return scheme.includes('dark') && (!scheme.includes('light') || matchMedia('(prefers-color-scheme: dark)').matches);
+}
+
+// What the browser draws in a control of its own accord: the mark of a check box or radio button, the arrow of a select, the calendar
+// of a date field, the grip of a text area and the bar of a progress element. The colours are those of its light and dark looks.
 export function controlMarks(element, box) {
   const style = getComputedStyle(element);
+  const disabled = element.matches(':disabled');
+  const dark = darkLook(style.colorScheme);
+  const side = (name) => parseFloat(style[`border${name}Width`]) + parseFloat(style[`padding${name}`]);
+  if (element.type === 'date') {
+    if (disabled || element.readOnly) return [];
+    const ink = dark ? '#ffffff' : '#000000';
+    const body = `<path d="M2 0h1.3v1.5H2zM7.7 0H9v1.5H7.7zM0 1.2h11v3H0z" fill="${ink}"/><path d="M0.6 4v7.4h9.8V4" fill="none" stroke="${ink}" stroke-width="1.2"/>`;
+    return [markDrawing('calendar', box.x + box.w - side('Right') - 14.7, box.y + box.h / 2 - 6, 11, 12, body)];
+  }
+  if (element.localName === 'textarea') {
+    if (disabled || style.resize === 'none') return [];
+    return [markDrawing('grip', box.x + box.w - 11, box.y + box.h - 11, 10, 10, '<path d="M1.5 8.5L8 2M5 8.5L8 5.5" fill="none" stroke="#767676" stroke-width="1"/>')];
+  }
   if (style.appearance === 'none') return [];
   if (element.localName === 'select' && !element.multiple) {
-    const x = box.x + box.w - 16;
     const color = colorOf(style.color) ?? '#000000ff';
-    return [{ kind: 'svg', name: 'arrow', x, y: box.y + box.h / 2 - 4, w: 12, h: 8, texts: [], markup: `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="8"><path d="M2 2l4 4 4-4" fill="none" stroke="${color.slice(0, 7)}" stroke-width="1.5"/></svg>` }];
+    return [markDrawing('arrow', box.x + box.w - 16, box.y + box.h / 2 - 4, 12, 8, `<path d="M2 2l4 4 4-4" fill="none" stroke="${color.slice(0, 7)}" stroke-width="1.5"/>`)];
+  }
+  const accent = colorOf(style.accentColor === 'auto' ? (dark ? 'rgb(153, 200, 255)' : 'rgb(0, 117, 255)') : style.accentColor);
+  const part = (name, x, y, w, h, paint) => ({ kind: 'box', name, x, y, w, h, paint, kids: [] });
+  if (element.localName === 'progress') {
+    const y = box.y + box.h / 4;
+    const bar = (name, w, paint) => part(name, box.x, y, w, box.h / 2, { ...paint, radius: Array(4).fill(box.h / 4) });
+    const track = bar('track', box.w, { fill: dark ? '#3b3b3bff' : '#efefefff', border: { widths: [1, 1, 1, 1], colors: Array(4).fill('#b2b2b2ff') } });
+    return element.position > 0 ? [track, bar('bar', box.w * element.position, { fill: accent })] : [track];
   }
   if (!['checkbox', 'radio'].includes(element.type)) return [];
-  const accent = colorOf(style.accentColor === 'auto' ? 'rgb(0, 117, 255)' : style.accentColor);
-  const round = element.type === 'radio' ? box.w / 2 : 2;
-  const mark = (inset, paint) => ({ kind: 'box', name: element.type, x: box.x + inset, y: box.y + inset, w: box.w - inset * 2, h: box.h - inset * 2, paint, kids: [] });
-  const outer = mark(0, { fill: element.checked && element.type === 'checkbox' ? accent : '#ffffffff', border: { widths: [1, 1, 1, 1], colors: Array(4).fill(element.checked ? accent : '#767676ff') }, radius: Array(4).fill(round) });
-  if (!element.checked) return [outer];
-  if (element.type === 'radio') return [outer, mark(box.w / 4, { fill: accent, radius: Array(4).fill(box.w / 4) })];
-  return [outer, { kind: 'svg', name: 'tick', x: box.x, y: box.y, w: box.w, h: box.h, texts: [], markup: `<svg xmlns="http://www.w3.org/2000/svg" width="${box.w}" height="${box.h}" viewBox="0 0 12 12"><path d="M2.5 6.5l2.5 2.5 4.5-5.5" fill="none" stroke="#ffffff" stroke-width="2"/></svg>` }];
+  const radio = element.type === 'radio';
+  const mixed = !radio && element.indeterminate;
+  const on = element.checked || mixed;
+  const round = radio ? box.w / 2 : 2;
+  const mark = (inset, paint) => part(element.type, box.x + inset, box.y + inset, box.w - inset * 2, box.h - inset * 2, paint);
+  // A disabled control is faded, whatever its accent colour is.
+  const faded = dark ? '#85858580' : '#7676764d';
+  const ground = dark ? '#3b3b3bff' : '#ffffffff';
+  const line = disabled ? faded : on ? accent : dark ? '#858585ff' : '#767676ff';
+  const fill = !radio && on ? (disabled ? faded : accent) : disabled ? (dark ? ground : '#efefef4d') : ground;
+  const outer = mark(0, { fill, border: { widths: [1, 1, 1, 1], colors: Array(4).fill(!radio && on && disabled ? '#00000000' : line) }, radius: Array(4).fill(round) });
+  if (!on) return [outer];
+  if (radio) {
+    const inset = box.w * 0.22;
+    return [outer, mark(inset, { fill: disabled ? faded : accent, radius: Array(4).fill(box.w / 2 - inset) })];
+  }
+  const ink = dark && !disabled ? '#3b3b3b' : '#ffffff';
+  const path = mixed ? `<path d="M${box.w * 0.2} ${box.h / 2}h${box.w * 0.6}" fill="none" stroke="${ink}" stroke-width="2"/>`
+    : `<path d="M${box.w * 0.21} ${box.h * 0.54}l${box.w * 0.21} ${box.h * 0.21} ${box.w * 0.37} -${box.h * 0.46}" fill="none" stroke="${ink}" stroke-width="2"/>`;
+  return [outer, markDrawing(mixed ? 'dash' : 'tick', box.x, box.y, box.w, box.h, path)];
+}
+
+// What a control of the browser's own must show, read from its state apart from the layers that are built for it, so that the
+// comparison finds a text or a mark that the file lacks. Places are from the control's box.
+export function controlExpected(element, box) {
+  const style = getComputedStyle(element);
+  const at = (what, x, y, w, h) => ({ what, x, y, w, h });
+  if (element.type === 'date') {
+    const right = box.w - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+    const marks = element.matches(':disabled') || element.readOnly ? [] : [at('calendar icon', right - 15, box.h / 2 - 6, 11, 12)];
+    return { text: dateShown(element), marks };
+  }
+  if (style.appearance === 'none' || !['checkbox', 'radio'].includes(element.type)) return null;
+  const marks = [at(`${element.type} box`, 0, 0, box.w, box.h)];
+  if (element.checked || (element.type === 'checkbox' && element.indeterminate)) marks.push(at(`${element.type} mark`, box.w * 0.15, box.h * 0.15, box.w * 0.7, box.h * 0.7));
+  return { marks };
 }
 
 // The bullet or number of a list item that stands outside its box.
 export function markerOf(element, box, missing) {
   const style = getComputedStyle(element);
-  if (style.display !== 'list-item' || style.listStyleType === 'none' || style.listStylePosition === 'inside') return [];
+  if (style.display !== 'list-item' || style.listStyleType === 'none') return [];
+  // The triangle of a summary stands inside its box.
+  if (style.listStyleType.startsWith('disclosure')) {
+    const size = parseFloat(style.fontSize);
+    const ink = (colorOf(style.color) ?? '#000000ff').slice(0, 7);
+    const open = style.listStyleType === 'disclosure-open';
+    const [w, h] = open ? [size * 0.68, size * 0.6] : [size * 0.55, size * 0.68];
+    const line = parseFloat(style.lineHeight) || size * 1.15;
+    const path = open ? `M0 0h${w}L${w / 2} ${h}z` : `M0 0L${w} ${h / 2} 0 ${h}z`;
+    return [markDrawing('triangle', box.x + parseFloat(style.paddingLeft), box.y + parseFloat(style.paddingTop) + (line - h) / 2, w, h, `<path d="${path}" fill="${ink}"/>`)];
+  }
+  if (style.listStylePosition === 'inside') return [];
   const font = textStyleOf(element, missing);
   const cy = box.y + parseFloat(style.paddingTop) + (font.lineHeight ?? font.size * 1.15) / 2;
   if (['disc', 'circle', 'square'].includes(style.listStyleType)) {

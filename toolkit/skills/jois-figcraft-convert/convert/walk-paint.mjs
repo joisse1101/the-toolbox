@@ -66,6 +66,43 @@ export function gradientOf(value, width, height) {
   return { from: point(-1), to: point(1), stops };
 }
 
+// -> the bands where a top-to-bottom mask fades an element, as { y, h, from, to } with the share of it that shows at the top and the
+// bottom of each, or null for a mask of another kind.
+export function fadesOf(value, height) {
+  const body = /^linear-gradient\((.*)\)$/.exec(value)?.[1];
+  if (!body) return null;
+  const parts = listOf(body);
+  if (['180deg', 'to bottom'].includes(parts[0])) parts.shift();
+  const stops = parts.map((part) => {
+    const found = /^(rgba?\([^)]*\)) (?:(-?[\d.]+)(px|%)|calc\(100% - (-?[\d.]+)px\))$/.exec(part);
+    if (!found) return null;
+    const [, color, number, unit, back] = found;
+    const at = back !== undefined ? height - back : unit === '%' ? (number / 100) * height : Number(number);
+    const alpha = /^rgba\(.*, ([\d.]+)\)$/.exec(color)?.[1];
+    return { at: Math.min(height, Math.max(0, at)), shown: alpha === undefined ? 1 : Number(alpha) };
+  });
+  if (stops.some((stop) => !stop)) return null;
+  return stops.slice(1).flatMap((next, i) => {
+    const { at, shown } = stops[i];
+    return next.at - at >= 1 && (shown < 1 || next.shown < 1) ? [{ y: at, h: next.at - at, from: shown, to: next.shown }] : [];
+  });
+}
+
+// A fade to nothing over a plain ground looks as that ground laid over the element, more of it where less of the element shows.
+// -> those layers, or null when the ground is not one plain colour.
+export function fadeLayers(element, box, bands) {
+  let ground = null;
+  for (let at = element.parentElement; at && !ground; at = at.parentElement) {
+    const style = getComputedStyle(at);
+    if (style.backgroundImage !== 'none') return null;
+    ground = colorOf(style.backgroundColor);
+  }
+  ground ??= '#ffffffff';
+  if (!ground.endsWith('ff')) return null;
+  const covered = (shown) => `${ground.slice(0, 7)}${Math.round((1 - shown) * 255).toString(16).padStart(2, '0')}`;
+  return bands.map((band) => ({ kind: 'box', name: 'fade', x: box.x, y: box.y + band.y, w: box.w, h: band.h, paint: { gradient: { from: [0.5, 0], to: [0.5, 1], stops: [[covered(band.from), 0], [covered(band.to), 1]] } }, kids: [] }));
+}
+
 export function radiusOf(style, width, height) {
   const corners = [style.borderTopLeftRadius, style.borderTopRightRadius, style.borderBottomRightRadius, style.borderBottomLeftRadius];
   const radius = corners.map((c) => Math.min(c.endsWith('%') ? (parseFloat(c) / 100) * Math.min(width, height) : parseFloat(c), Math.min(width, height) / 2));
@@ -95,6 +132,11 @@ export function paintOf(element, box, dropped) {
     if (style.borderCollapse === 'collapse' && style.display.startsWith('table')) paint.border.collapsed = true;
     const notch = notchOf(element, style, box);
     if (notch) paint.border.notch = notch;
+  }
+  // A control that the style leaves as the browser draws it has a thin rounded border, whatever the computed one says.
+  if (paint.border && style.appearance !== 'none' && ['inset', 'outset'].includes(style.borderTopStyle) && element.matches('input, select, button')) {
+    paint.border.widths = paint.border.widths.map((width) => Math.min(width, 1));
+    paint.radius = Array(4).fill(2);
   }
   const outline = parseFloat(style.outlineWidth);
   if (style.outlineStyle !== 'none' && outline > 0 && colorOf(style.outlineColor)) {

@@ -42,16 +42,20 @@ function linesOfLayer(layer, box) {
 export function drawnIn(doc, frameId) {
   const lines = [];
   const texts = [];
+  const shapes = [];
   const visit = (id, x, y) => {
     const layer = doc.nodes[id];
     if (!layer || layer.visible === false) return;
     const box = id === frameId ? { x: 0, y: 0, w: layer.width, h: layer.height } : { x: x + (layer.transform?.[4] ?? 0), y: y + (layer.transform?.[5] ?? 0), w: layer.width, h: layer.height };
     if (layer.type === 'text') texts.push({ characters: layer.characters ?? '', decoration: layer.textDecoration, box });
-    else lines.push(...linesOfLayer(layer, box));
+    else {
+      lines.push(...linesOfLayer(layer, box));
+      if (id !== frameId && (layer.type === 'vector' || shown(layer.fills) || shown(layer.strokes))) shapes.push(box);
+    }
     (layer.children ?? []).forEach((child) => visit(child, box.x, box.y));
   };
   visit(frameId, 0, 0);
-  return { lines, texts };
+  return { lines, texts, shapes };
 }
 
 const overlap = (a, b) => Math.min(a.to, b.to) - Math.max(a.from, b.from);
@@ -139,16 +143,31 @@ function roundedBorders(records, doc) {
   return { lines, reasons };
 }
 
+// What a control of the browser's own must show: its text, and for each mark a layer that stands within the mark's place and is at
+// least half as wide or as high.
+function controlProblems(node, texts, shapes) {
+  const { text, marks } = node.drawn?.control ?? {};
+  const reasons = [];
+  if (text && !texts.some((t) => t.characters === text)) reasons.push(`the field ${nameOf(node)} does not show "${text}"`);
+  for (const mark of marks ?? []) {
+    const [x, y] = [node.x + mark.x, node.y + mark.y];
+    const within = (box) => box.x >= x - LIMIT_PX && box.y >= y - LIMIT_PX && box.x + box.w <= x + mark.w + LIMIT_PX && box.y + box.h <= y + mark.h + LIMIT_PX;
+    if (!shapes.some((box) => within(box) && (box.w >= mark.w / 2 || box.h >= mark.h / 2))) reasons.push(`the ${mark.what} of ${nameOf(node)} is missing`);
+  }
+  return reasons;
+}
+
 // -> the reasons why the frame lacks a detail of the original. `records` are those of the layers of the frame.
 export function detailProblems(records, doc, frameId) {
   const wanted = records.flatMap(({ node }) => (node.drawn?.lines ?? []).map((line) => {
     const [across, along] = line.h ? [node.y, node.x] : [node.x, node.y];
     return { ...line, at: line.at + across, from: line.from + along, to: line.to + along, name: nameOf(node) };
   }));
-  const { lines, texts } = drawnIn(doc, frameId);
+  const { lines, texts, shapes } = drawnIn(doc, frameId);
   const painted = records.flatMap(({ node }) => paintedLines(node));
   const rounded = roundedBorders(records, doc);
   const reasons = [...rounded.reasons, ...wanted.flatMap((line) => lineProblem(line, line.name, wanted, painted, [...lines, ...rounded.lines]) ?? [])];
+  reasons.push(...records.flatMap(({ node }) => controlProblems(node, texts, shapes)));
   for (const { node } of records) {
     if (node.kind !== 'text' || !node.drawn) continue;
     const here = texts.filter(({ box }) => box.y < node.y + node.h && box.y + box.h > node.y && box.x < node.x + node.w && box.x + box.w > node.x);
