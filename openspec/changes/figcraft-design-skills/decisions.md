@@ -4,3 +4,7 @@
 - take-it-away: Does the skill commit the design file? | yes, no | no | it is binary and may be private, so the user decides
 - take-it-away: What replaces the canvas version? | FigCraft's version history, a file copy and a fingerprint | a copy and a fingerprint | it needs no untested feature
 - user: Where do FigCraft files live? | in the project, in a folder for designs beside the projects | a folder for designs beside the projects, with the same subfolders | the user decided on 2027-01-01
+- opsx:apply: Where does designs.json say that a file holds the design system? | nowhere, a flag on the canvas entry | an optional `designSystem` true or false on the canvas entry | the design-skill spec asks for it, and design D2 only drops the old top-level link
+- opsx:apply: Old index rows hold a raw link, and the name now holds the converted file | refuse the rename, allow it | allow it and say that the link could not be checked | the user names both in the same question, and a refusal would leave those rows unusable
+- opsx:apply: What does "a project outside the connection's folder" mean when designs live outside projects? | the project's own folder, the recorded file | the recorded file must lie inside the limit | design D3 gives every project a folder inside it
+- opsx:apply: How does the checkpoint open the file? | a question, an offer in the prompt | the plain-text prompt offers "open it" | the spec forbids AskUserQuestion at the checkpoint

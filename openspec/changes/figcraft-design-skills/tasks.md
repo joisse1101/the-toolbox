@@ -7,26 +7,26 @@
 
 ## 2. Record a FigCraft file in designs.json
 
-- [ ] 2.1 Change `viewer/shared/skill-support/design-pointer.ts` and `design-index.ts` as design D2 says. Verify: `viewer/test/shared/design-pointer.test.ts` and `design-index.test.ts` cover a path in the project, a full path outside it, a path that does not end in `.figcraft`, an old link, and a name going from a link to a file.
-- [ ] 2.2 Add `--where` to `toolkit/skills/jois-figcraft-convert/connect.mjs` as design D3 says. Verify: tests with a stand-in `claude` cover a project beside the designs folder, a worktree of it, a project elsewhere and no FigCraft entry.
-- [ ] 2.3 Update both `write-design-pointer.mjs` scripts and `check-design-index.mjs`, and run `viewer/scripts/sync-skill-logic.ts`. Verify: the script tests in `toolkit/tests/story/` cover a missing file and an old canvas, and a second sync changes nothing.
+- [x] 2.1 Change `viewer/shared/skill-support/design-pointer.ts` and `design-index.ts` as design D2 says. Verify: `viewer/test/shared/design-pointer.test.ts` and `design-index.test.ts` cover a path in the project, a full path outside it, a path that does not end in `.figcraft`, an old link, and a name going from a link to a file.
+- [x] 2.2 Add `--where` to `toolkit/skills/jois-figcraft-convert/connect.mjs` as design D3 says. Verify: tests with a stand-in `claude` cover a project beside the designs folder, a worktree of it, a project elsewhere and no FigCraft entry.
+- [x] 2.3 Update both `write-design-pointer.mjs` scripts and `check-design-index.mjs`, and run `viewer/scripts/sync-skill-logic.ts`. Verify: the script tests in `toolkit/tests/story/` cover a missing file and an old canvas, and a second sync changes nothing.
 
 ## 3. The loop and the conventions
 
-- [ ] 3.1 Rewrite `viewer/shared/guidelines/design-loop.md`: what a canvas is, the copy to go back to, fingerprints, comments, the checkpoint and rendered pictures. Verify: every requirement of the `design-loop` delta has its sentence, and the synced copies match.
-- [ ] 3.2 Rewrite sections 2 and 3 of `viewer/shared/guidelines/design-conventions.md` for pages, frames, links between frames and the new `designs.json`. Verify: the synced copies match and no part tells design to draw on claude.ai.
-- [ ] 3.3 Docs task: modified wiki/contributing/toolkit/Command-Details.md and modified wiki/contributing/viewer/architecture/Story-Skills-Internals.md. Verify: `python scripts/check_docs.py` passes.
+- [x] 3.1 Rewrite `viewer/shared/guidelines/design-loop.md`: what a canvas is, the copy to go back to, fingerprints, comments, the checkpoint and rendered pictures. Verify: every requirement of the `design-loop` delta has its sentence, and the synced copies match.
+- [x] 3.2 Rewrite sections 2 and 3 of `viewer/shared/guidelines/design-conventions.md` for pages, frames, links between frames and the new `designs.json`. Verify: the synced copies match and no part tells design to draw on claude.ai.
+- [x] 3.3 Docs task: modified wiki/contributing/toolkit/Command-Details.md and modified wiki/contributing/viewer/architecture/Story-Skills-Internals.md. Verify: `python scripts/check_docs.py` passes.
 
 ## 4. The two agents
 
-- [ ] 4.1 Rewrite `toolkit/agents/ui-designer.md` with the calls proven in group 1, instances and variables, saving after each screen, and the summary. Verify: `toolkit/tests/test_design_agents.py` covers the tools, the calls and the guard hook.
-- [ ] 4.2 Rewrite `toolkit/agents/artboard-reviewer.md` with only reading and rendering tools. Verify: `test_design_agents.py` fails when a writing tool is listed.
+- [x] 4.1 Rewrite `toolkit/agents/ui-designer.md` with the calls proven in group 1, instances and variables, saving after each screen, and the summary. Verify: `toolkit/tests/test_design_agents.py` covers the tools, the calls and the guard hook.
+- [x] 4.2 Rewrite `toolkit/agents/artboard-reviewer.md` with only reading and rendering tools. Verify: `test_design_agents.py` fails when a writing tool is listed.
 
 ## 5. The two skills
 
-- [ ] 5.1 Update `toolkit/skills/jois-design/SKILL.md`: the connection check, the one question, the old-canvas path, the brief, the report and `allowed-tools`. Verify: `toolkit/tests/test_design_skill.py` and `design-skill.test.mjs` cover them.
-- [ ] 5.2 Update `toolkit/skills/jois-story-design/SKILL.md` the same way, with the story index kept as it is. Verify: the story design tests cover the old-canvas path and an unchanged index after a conversion.
-- [ ] 5.3 Docs task: modified wiki/user-guide/Story-To-Code.md, modified wiki/user-guide/toolkit/FigCraft.md, modified wiki/user-guide/toolkit/Task-Recipes.md, modified wiki/user-guide/toolkit/Toolkit-Guide.md, modified wiki/user-guide/viewer/Story-Skills.md. Verify: `python scripts/check_docs.py` passes.
+- [x] 5.1 Update `toolkit/skills/jois-design/SKILL.md`: the connection check, the one question, the old-canvas path, the brief, the report and `allowed-tools`. Verify: `toolkit/tests/test_design_skill.py` and `design-skill.test.mjs` cover them.
+- [x] 5.2 Update `toolkit/skills/jois-story-design/SKILL.md` the same way, with the story index kept as it is. Verify: the story design tests cover the old-canvas path and an unchanged index after a conversion.
+- [x] 5.3 Docs task: modified wiki/user-guide/Story-To-Code.md, modified wiki/user-guide/toolkit/FigCraft.md, modified wiki/user-guide/toolkit/Task-Recipes.md, modified wiki/user-guide/toolkit/Toolkit-Guide.md, modified wiki/user-guide/viewer/Story-Skills.md. Verify: `python scripts/check_docs.py` passes.
 
 ## 6. Check the whole loop
 
