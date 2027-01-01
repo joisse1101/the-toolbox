@@ -1,8 +1,8 @@
 # Design conventions
 
-The single statement of the rules for a **design canvas**: the Claude Design canvas that `jois-story-design` makes for one scope (an Epic, a Feature or a story), and that `jois-story-plan`, apply and validate read. The design skill and plan cite this page and do not restate it. The canvas lives on claude.ai. The repo holds a local pointer to it (`<backlog>/designs.json`, git-ignored, section 3) and the story index (`<backlog>/design-index.csv`, section 1), see [the file table](plans-files.md). It holds no artboard, except the screens of a slice (end of section 3).
+The single statement of the rules for a **design canvas**: the design that `jois-story-design` makes for one scope (an Epic, a Feature or a story), and that later stages read. The design skill and plan cite this page and do not restate it. `jois-design` follows the same rules for a repo with no backlog. The repo holds a local pointer to the canvas (`<backlog>/designs.json`, git-ignored, section 3) and the story index (`<backlog>/design-index.csv`, section 1), see [the file table](plans-files.md). It holds no artboard, except the screens of a slice (end of section 3).
 
-A canvas is a set of files. `project/canvas.json` lists the artboards and their pages, and each artboard (one screen in one state at one size) is one file, `project/<name>.dc.html`. The first artboard in `order` opens first. `Main` is always that first artboard, and it is a cover page (end of section 1).
+A canvas is a **FigCraft file** (`.figcraft`): FigCraft is a design app that keeps a design in one file on the user's disk. A **canvas page** is a page of that file, and an **artboard** (one screen in one state at one size) is a top-level frame on a page, whose name is the artboard's name. To **publish** is to save the file. A design run draws only in such a file. A canvas that `designs.json` links to claude.ai is an **old canvas**: it is still read, and it is never drawn on (section 3). `Main` is a cover page (end of section 1).
 
 ## 1. The story index file
 
@@ -42,15 +42,13 @@ A row does not store the scope. `designs.json` holds `{ scope, canvas }` for eac
 
 ### `Main`, the cover page
 
-`project/Main.dc.html` is a **cover page** for a person who opens the canvas. It lists the canvas's flows and the name of each artboard, with `<a href="<stem>.dc.html">` links to them. It lists no acceptance criterion and holds no story index as data, so a reworded criterion never needs an artboard to change. Design reads the story index from `design-index.csv`, never from `Main`.
-
-A canvas made before the index moved to the file keeps its old `Main` (a `const index = { ... };` object in `renderVals()`) until the next design run on its scope. That run reads the old index out of `Main` once, writes its rows to `design-index.csv`, and replaces `Main` with the cover page.
+`Main` is a **cover page** for a person who opens the file. It is an artboard on the first page, and the file opens on that page. It lists the canvas's flows and the name of each artboard, with links to them (section 2, "Links"). It lists no acceptance criterion and holds no story index as data, so a reworded criterion never needs an artboard to change. Design reads the story index from `design-index.csv`, never from `Main`.
 
 ## 2. Artboards
 
 ### Names
 
-An artboard is named `<flow>-<screen>-<state>-<viewport>` in lowercase kebab-case, for example `signup-form-error-mobile`. The name is also the file stem (`signup-form-error-mobile.dc.html`) and what the index's `artboards` lists hold.
+An artboard is named `<flow>-<screen>-<state>-<viewport>` in lowercase kebab-case, for example `signup-form-error-mobile`. The name is the frame's name in the file, and it is what the index's `artboards` lists hold (the index calls it the artboard's stem).
 
 - `flow` is what the user does, such as `signup` or `streaks`.
 - `screen` is the screen within the flow, such as `form` or `card`.
@@ -59,61 +57,67 @@ An artboard is named `<flow>-<screen>-<state>-<viewport>` in lowercase kebab-cas
 
 ### One page per flow
 
-The canvas has one page in `canvas.json` for each flow, and the artboards of a flow sit on its page. `Main` sits on the first page.
+The file has one page for each flow, and the artboards of a flow are top-level frames on its page, beside each other and never on top of one another. `Main` sits on the first page.
+
+The design system, when the file has one, is the page `Design system` of the same file. It holds variables (named values, such as a colour or a spacing step) and components (parts built once, such as a button), and an artboard uses them by link and not by copy.
 
 ### Sizes
 
-By default every screen state is drawn twice, once per viewport. These are the Design type's own sizes for a page and a phone.
+By default every screen state is drawn twice, once per viewport.
 
 | Viewport | Artboard | Size |
 |---|---|---|
-| `desktop` | a fluid page, `expand: "fill"` | 1440 px wide |
-| `mobile` | a fixed frame | 390 x 844 |
+| `desktop` | a frame | 1440 px wide, as tall as its content needs |
+| `mobile` | a frame | 390 x 844 |
 
 When the user asks for only one viewport, the other is not drawn and `viewports` in the index names the one that is.
 
 ### Interaction artboards
 
-A criterion whose behaviour spans more than one screen state (a name checked when the field loses focus, then an error shown) also points to an **interaction artboard**. It is named `<flow>-<interaction>-interaction` in lowercase kebab-case, for example `signup-name-taken-interaction`, has no viewport suffix, is drawn once at desktop width and sits on its flow's canvas page. It shows four things: the trigger, the steps as small copies of the page artboards that link to them (`<a href="<stem>.dc.html">`), the rules, and the edge cases. It names story IDs and holds no criterion text, so a reworded criterion needs no change to it. Its stem goes in the `Artboards` cell of each row it explains, next to the page stems, and the index writer accepts it whatever the row's viewports are. A failure criterion still needs a page artboard with `error` in its state.
+A criterion whose behaviour spans more than one screen state (a name checked when the field loses focus, then an error shown) also points to an **interaction artboard**. It is named `<flow>-<interaction>-interaction` in lowercase kebab-case, for example `signup-name-taken-interaction`, has no viewport suffix, is drawn once at desktop width and sits on its flow's page. It shows four things: the trigger, the steps as small copies of the page artboards that link to them, the rules, and the edge cases. It names story IDs and holds no criterion text, so a reworded criterion needs no change to it. Its name goes in the `Artboards` cell of each row it explains, next to the page artboards, and the index writer accepts it whatever the row's viewports are. A failure criterion still needs a page artboard with `error` in its state.
 
 ### Links
 
-A link from one artboard to another names the target's file, `<a href="<stem>.dc.html">`. A link that starts with `#` only scrolls inside the artboard it is in, so it cannot reach another artboard. Each flow's artboards link to the next one in the flow, so the flow plays from `#play-<stem>` of its first artboard.
+A link from one artboard to another is a prototype link: a click interaction on a layer that navigates to the target frame. Each flow's artboards link to the next one in the flow, so the flow clicks through from its first artboard to its last.
 
-From outside the canvas, an artboard's link is `<canvas url>#artboard-<stem>`. That full form is what the `Design:` lines of a slice's tasks carry.
+A `Design:` line of a slice's tasks names an artboard as `<canvas>#artboard-<stem>`, where `<canvas>` is the canvas name (section 3), or a full link in a line written before canvas names. For an old claude.ai canvas, `<canvas url>#artboard-<stem>` is also the link that opens the artboard. A FigCraft file has no such link: the artboard is the frame of that name.
 
 ## 3. Canvas names and `designs.json`
 
 ### The file
 
-`<backlog>/designs.json` is the one file of the flow that holds an artifact link. It is **local**: git ignores it (see [the file table](plans-files.md)), and the committed index names canvases instead of linking them. Design writes it only through `write-design-pointer.mjs`, one request form per call.
+`<backlog>/designs.json` maps each canvas name to its file. It is **local**: git ignores it (see [the file table](plans-files.md)), because a full path holds the user's name and an old entry can hold a private link. The committed index names canvases and gives no path or link. Design writes `designs.json` only through `write-design-pointer.mjs`, one request form per call.
 
 ```json
 {
-  "designSystem": { "title": "The Log", "url": "https://claude.ai/artifact/<id>" },
-  "canvases": { "habits-pages": { "title": "Habits Pages", "url": "https://claude.ai/artifact/<id>" } },
+  "canvases": { "habits-pages": { "title": "Habits Pages", "file": "C:/Users/<you>/Documents/Designs/personal/mock-app/habits-pages.figcraft", "designSystem": true } },
   "pages": "habits-pages",
   "designs": [ { "scope": { "type": "feature", "epic": "Habit tracking", "feature": "Streaks" }, "canvas": "habits-pages" } ]
 }
 ```
 
-- `designSystem` is the Design System artifact whose tokens and components design uses.
-- `canvases` maps each canvas name to its title and link.
-- `pages` names the **pages canvas**, the one shared canvas of the backlog that new scopes go to, with one canvas page per flow.
+- `canvases` maps each canvas name to its title and file.
+- `file` ends in `.figcraft`. It is relative to the project root when the file is inside the project, and otherwise a full path.
+- `designSystem` is optional and says whether the file holds the page `Design system`.
+- `pages` names the **pages canvas**, the one shared canvas of the backlog that new scopes go to, with one page per flow.
 - `designs` lists each designed scope with its canvas name.
+
+An old file can hold a top-level `designSystem` with a title and a link. It is kept and ignored.
 
 ### Names
 
-A canvas name is lowercase kebab-case and is unique in the data folder: the pointer writer refuses a name that another backlog's `designs.json` maps to a different link. A new pages canvas is proposed as `<backlog>-pages`. Because names are unique, rows that migrate to another backlog keep their name and it resolves through the source backlog's `designs.json`.
+A canvas name is lowercase kebab-case and is unique in the data folder: the pointer writer refuses a name that another backlog's `designs.json` maps to a different file. A name never moves from one file to another. A new pages canvas is proposed as `<backlog>-pages`. Because names are unique, rows that migrate to another backlog keep their name and it resolves through the source backlog's `designs.json`.
 
 ### Resolution
 
-A `Canvas` cell is resolved in this order: a full claude.ai link is that link; a name is looked up in this backlog's `canvases`, then in the other backlogs' `canvases` of the data folder; a name no file defines is **unresolved on this machine**, and no link is guessed. `check-design-index.mjs` prints the result in its `canvases:` section (and a `canvases` field with `--json`). An unresolved name does not change its exit code.
+A `Canvas` cell is resolved in this order: a full claude.ai link is an old canvas; a name is looked up in this backlog's `canvases`, then in the other backlogs' `canvases` of the data folder, and gives a file path (or, for an old entry, its link); a name that no `designs.json` defines, or whose file is missing, is **unresolved on this machine**, and no path is guessed. `check-design-index.mjs` prints the result in its `canvases:` section (and a `canvases` field with `--json`). An unresolved name does not change its exit code.
 
 ### Old links
 
-A scope entry `{ scope, url }` in `designs.json`, or a `Canvas` cell holding a full link, from before canvas names, is still read as that canvas, and the checker marks it `(old link)`. Design offers once to convert it: it records a name for the link and rewrites the rows that hold the link with `{ "renameCanvas": { "from": "<link>", "to": "<name>" } }`. It writes only after the user agrees. A `tasks.md` of a slice that already holds a full link keeps working and is not rewritten.
+A canvas entry with a `url` in place of a `file`, a scope entry `{ scope, url }`, or a `Canvas` cell holding a full link is an **old claude.ai canvas**. It is read without an error and the checker reports it as old. Design never draws on it. The `jois-figcraft-convert` skill converts the canvas to a FigCraft file, and design then records that file under the same canvas name, after the user agrees: the entry's `url` becomes a `file`, so no row of the index changes. A `tasks.md` of a slice that holds a full link is not rewritten.
 
 ### What the repo holds
 
-The repo holds artboard content only in a slice's `designs/` folder: one folder per canvas with the screens plan packed from the canvas export and their record `pack.json` (older slices hold bundled copies directly in `designs/`). It holds no screenshot and no copy of the index. `designs.json` holds the design system, the canvas names with their links, and each scope's canvas name; the committed files hold no link of the design flow. A stage that needs a packed screen reads the pack. A stage that needs an artboard with no copy reads it from the canvas, through the link the checker resolved, and a file such a read saves goes under `.scratch/`.
+The FigCraft file is the only place a design run writes an artboard to, and design never commits it. The repo holds artboard content only in a slice's `designs/` folder, which plan fills from a claude.ai canvas export: one folder per canvas with the packed screens and their record `pack.json` (older slices hold bundled copies directly in `designs/`). It holds no screenshot and no copy of the index. The committed files hold no path or link of the design flow.
+
+Plan, apply and validate read screens from claude.ai only. A stage that needs a packed screen reads the pack. A stage that needs an artboard of an old canvas with no copy reads it from claude.ai, through the link the checker resolved, and a file such a read saves goes under `.scratch/`. A FigCraft file that a read renders as a picture is handled the same way: the picture goes under `.scratch/`.
