@@ -9,10 +9,10 @@
 
 ## 2. Planning
 
-- [ ] 2.1 Make `read-diagrams.mjs` find a copy `designs/<canvas>/<stem>.html` as well as the older forms. Verify: tests cover all three forms and two canvases with one stem.
-- [ ] 2.2 Rewrite the design steps of `toolkit/skills/jois-story-plan/SKILL.md` and the sources of its references (`reading-sources.md`, `drafting.md`, `plans-files.md` in `viewer/shared/guidelines/`), and sync. Verify: the skill's text tests find the pack call and no request for an export.
-- [ ] 2.3 Update `toolkit/agents/slice-reader.md`. Verify: `toolkit/tests/test_plan_agents.py` covers reading a pack of each kind and no canvas tool in its list.
-- [ ] 2.4 Docs task: modified wiki/user-guide/Story-To-Code.md, modified wiki/user-guide/viewer/Story-Skills.md, modified wiki/contributing/viewer/architecture/Story-Skills-Internals.md. Verify: `python scripts/check_docs.py` passes.
+- [x] 2.1 Make `read-diagrams.mjs` find a copy `designs/<canvas>/<stem>.html` as well as the older forms. Verify: tests cover all three forms and two canvases with one stem. (result: read-design-copies.test.mjs, 14 passed)
+- [x] 2.2 Rewrite the design steps of `toolkit/skills/jois-story-plan/SKILL.md` and the sources of its references (`reading-sources.md`, `drafting.md`, `plans-files.md` in `viewer/shared/guidelines/`), and sync. Verify: the skill's text tests find the pack call and no request for an export. (result: plan-skill, allowed-tools and read-design-copies tests, 87 passed)
+- [x] 2.3 Update `toolkit/agents/slice-reader.md`. Verify: `toolkit/tests/test_plan_agents.py` covers reading a pack of each kind and no canvas tool in its list. (result: test_plan_agents.py, 128 passed)
+- [x] 2.4 Docs task: modified wiki/user-guide/Story-To-Code.md, modified wiki/user-guide/viewer/Story-Skills.md, modified wiki/contributing/viewer/architecture/Story-Skills-Internals.md. Verify: `python scripts/check_docs.py` passes. (result: docs check passed)
 
 ## 3. Issues, building and review
 
