@@ -125,8 +125,9 @@ function prepareRename({ dataDir, dir, file, request }) {
   const read = readCanvases(dataDir, dir);
   if (read.error) return { ok: false, errors: [read.error] };
   const defined = read.canvases[r.to];
-  if (!defined) return { ok: false, errors: [`renameCanvas.to: the canvas name ${r.to} is not defined in designs.json. Record the canvas there first, with its link.`] };
-  if (defined.url !== r.from) return { ok: false, errors: [`renameCanvas.to: the canvas ${r.to} points at ${defined.url}, not at ${r.from}. Rename a link only to the name that holds that same link.`] };
+  if (!defined) return { ok: false, errors: [`renameCanvas.to: the canvas name ${r.to} is not defined in designs.json. Record the canvas there first.`] };
+  // A name that holds a file no longer tells which canvas the file was converted from, so the user's yes stands for that check.
+  if (defined.url !== undefined && defined.url !== r.from) return { ok: false, errors: [`renameCanvas.to: the canvas ${r.to} points at ${defined.url}, not at ${r.from}. Rename a link only to the name that holds that same link.`] };
   let oldRows = [];
   if (fs.existsSync(file)) {
     try {
@@ -139,7 +140,7 @@ function prepareRename({ dataDir, dir, file, request }) {
   const hit = oldRows.filter((row) => row.canvas === r.from).length;
   if (hit === 0) return { ok: false, errors: [`No row of ${DESIGN_INDEX_FILE} holds the canvas ${r.from}, so nothing would change.`] };
   const rows = oldRows.map((row) => (row.canvas === r.from ? { ...row, canvas: r.to } : row));
-  return { ok: true, dir, file, expected: serializeDesignIndex(rows), rows, changed: true, summary: [`rename ${r.from} -> ${r.to}: ${hit} row${hit === 1 ? '' : 's'} changed, ${oldRows.length - hit} left alone`] };
+  return { ok: true, dir, file, expected: serializeDesignIndex(rows), rows, changed: true, summary: [`rename ${r.from} -> ${r.to}: ${hit} row${hit === 1 ? '' : 's'} changed, ${oldRows.length - hit} left alone${defined.file === undefined ? '' : ` (the name holds ${defined.file}; the link could not be checked against it)`}`] };
 }
 
 // Reads the request, the backlog and the file. -> { ok: true, dir, file, text, expected, summary, changed } or { ok: false, errors }.

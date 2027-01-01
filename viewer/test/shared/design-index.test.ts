@@ -170,18 +170,24 @@ const refusal = (text: string): string => {
   return assert.fail('parseDesignsText accepted the text');
 };
 
-test('parseDesignsText reads the current shape', () => {
+const FILE = 'designs/habits.figcraft';
+const OUTSIDE = '/mock-designs/billing.figcraft';
+
+test('parseDesignsText reads the current shape, with a path in the project or a full path, and ignores an old designSystem', () => {
+  const canvases = { 'habits-pages': { title: 'Habits Pages', file: FILE, designSystem: true }, 'billing-pages': { title: 'Billing Pages', file: OUTSIDE } };
   const text = JSON.stringify({
     designSystem: { title: 'The Log', url: LINK_A },
-    canvases: { 'habits-pages': { title: 'Habits Pages', url: LINK_B } },
+    canvases,
     pages: 'habits-pages',
     designs: [{ scope: FEATURE, canvas: 'habits-pages' }],
   });
   assert.deepEqual(parseDesignsText(text), [{ scope: FEATURE, canvas: 'habits-pages' }]);
-  const full = parseDesigns(text);
-  assert.deepEqual(full.designSystem, { title: 'The Log', url: LINK_A });
-  assert.deepEqual(full.canvases, { 'habits-pages': { title: 'Habits Pages', url: LINK_B } });
-  assert.equal(full.pages, 'habits-pages');
+  assert.deepEqual(parseDesigns(text), { canvases, pages: 'habits-pages', designs: [{ scope: FEATURE, canvas: 'habits-pages' }] });
+});
+
+test('parseDesigns still reads an old canvas that holds a claude.ai link', () => {
+  const canvases = { 'habits-pages': { title: 'Habits Pages', url: LINK_B } };
+  assert.deepEqual(parseDesigns(fileOf({ canvases })).canvases, canvases);
 });
 
 test('parseDesignsText still reads an old { scope, url } entry', () => {
@@ -192,13 +198,16 @@ test('parseDesignsText still reads an old { scope, url } entry', () => {
 
 test('parseDesignsText refuses a bad file with a message that names the problem', () => {
   const defined = { canvases: { 'habits-pages': { title: 'T', url: LINK_A } } };
+  const canvas = (ref: Record<string, unknown>): string => fileOf({ canvases: { ok: { title: 'T', ...ref } } });
   assert.match(refusal('{nope'), /^it is not valid JSON/);
   assert.match(refusal('[]'), /must hold \{ "designs"/);
-  assert.match(refusal(fileOf({ designSystem: { title: 'x' } })), /designSystem must hold a title and a claude\.ai artifact link/);
-  assert.match(refusal(fileOf({ designSystem: { title: 'x', url: 'https://example.com/a' } })), /designSystem must hold a title/);
   assert.match(refusal(fileOf({ canvases: [] })), /canvases must be an object/);
   assert.match(refusal(fileOf({ canvases: { 'Bad Name': { title: 'T', url: LINK_A } } })), /canvases name "Bad Name" must be lowercase/);
-  assert.match(refusal(fileOf({ canvases: { ok: { title: 'T', url: 'nope' } } })), /canvases\.ok must hold a title/);
+  assert.match(refusal(canvas({ url: 'nope' })), /canvases\.ok\.url must be a claude\.ai artifact link/);
+  assert.match(refusal(canvas({ file: 'designs/habits.html' })), /canvases\.ok\.file must be a path that ends in \.figcraft/);
+  assert.match(refusal(canvas({ file: FILE, url: LINK_A })), /canvases\.ok must hold a file or a url, and not both/);
+  assert.match(refusal(canvas({})), /canvases\.ok must hold a file or a url/);
+  assert.match(refusal(canvas({ file: FILE, designSystem: 'yes' })), /canvases\.ok\.designSystem must be true or false/);
   assert.match(refusal(fileOf({ ...defined, pages: 'other' })), /pages must name a canvas defined in canvases/);
   assert.match(refusal(fileOf({ designs: [{ scope: { type: 'feature', epic: 'Habits' }, url: LINK_A }] })), /designs\[0\] must hold a scope/);
   assert.match(refusal(fileOf({ ...defined, designs: [{ scope: FEATURE, canvas: 'habits-pages', url: LINK_A }] })), /designs\[0\] must hold a canvas name or a url, not both/);
@@ -210,18 +219,18 @@ test('parseDesignsText refuses a bad file with a message that names the problem'
 
 // "Canvas names are unique in the data folder", "The checker resolves canvas names".
 const byBacklog = new Map<string, Pick<ParsedDesigns, 'canvases'>>([
-  ['habits', { canvases: { 'habits-pages': { title: 'Habits Pages', url: LINK_A } } }],
+  ['habits', { canvases: { 'habits-pages': { title: 'Habits Pages', file: FILE } } }],
   ['billing', { canvases: { 'billing-pages': { title: 'Billing Pages', url: LINK_B } } }],
 ]);
 
-test('resolveCanvas finds a name in the own backlog', () => {
+test('resolveCanvas finds a name with a file in the own backlog', () => {
   assert.deepEqual(resolveCanvas('habits-pages', byBacklog, 'habits'),
-    { kind: 'name', name: 'habits-pages', title: 'Habits Pages', url: LINK_A, backlog: 'habits' });
+    { kind: 'file', name: 'habits-pages', title: 'Habits Pages', file: FILE, backlog: 'habits' });
 });
 
-test('resolveCanvas finds a name through another backlog when the own one lacks it', () => {
+test('resolveCanvas reports an old canvas, found through another backlog when the own one lacks it', () => {
   assert.deepEqual(resolveCanvas('billing-pages', byBacklog, 'habits'),
-    { kind: 'name', name: 'billing-pages', title: 'Billing Pages', url: LINK_B, backlog: 'billing' });
+    { kind: 'old', name: 'billing-pages', title: 'Billing Pages', url: LINK_B, backlog: 'billing' });
 });
 
 test('resolveCanvas prefers the own backlog, then the other backlogs in sorted order', () => {
@@ -231,9 +240,9 @@ test('resolveCanvas prefers the own backlog, then the other backlogs in sorted o
     ['mine', { canvases: { shared: { title: 'M', url: LINK_A } } }],
   ]);
   const own = resolveCanvas('shared', clash, 'mine');
-  assert.equal(own.kind === 'name' && own.backlog, 'mine');
+  assert.equal(own.kind === 'old' && own.backlog, 'mine');
   const other = resolveCanvas('shared', clash, 'none');
-  assert.equal(other.kind === 'name' && other.backlog, 'alpha');
+  assert.equal(other.kind === 'old' && other.backlog, 'alpha');
 });
 
 test('resolveCanvas returns an old link as itself', () => {

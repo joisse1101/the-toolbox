@@ -1,6 +1,6 @@
 // GENERATED. Do not edit this copy.
-// Checks a file against git and adds the line that ignores it. The design skills keep designs.json out of git because it holds
-// claude.ai links, and both the skill step and the pointer writers use this one check.
+// Checks a file against git and adds the line that ignores it. The design skills keep designs.json out of git because it can
+// hold private links and full paths with the user's name, and both the skill step and the pointer writers use this one check.
 
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';

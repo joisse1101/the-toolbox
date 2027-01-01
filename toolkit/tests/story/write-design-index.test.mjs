@@ -269,6 +269,12 @@ test('renameCanvas refuses a name designs.json does not define, a name with anot
   assert.equal(mismatch.ok, false);
   assert.match(mismatch.errors[0], /points at https:\/\/claude\.ai\/artifact\/mockelse0003, not at/);
   assert.deepEqual(rowsOf(root).map((x) => x.canvas), [LINK, LINK]);
+
+  fs.writeFileSync(path.join(backlogPath(root, 'sample'), 'designs.json'), JSON.stringify({ canvases: { [CANVAS]: { title: 'x', file: 'mock.figcraft' } }, designs: [] }));
+  const converted = write(root, { renameCanvas: { from: LINK, to: CANVAS } });
+  assert.equal(converted.ok, true, 'a name that holds the converted file takes the rows');
+  assert.match(converted.text, /the link could not be checked against it/);
+  assert.deepEqual(rowsOf(root).map((x) => x.canvas), [CANVAS, CANVAS]);
 });
 
 test('the command line writes, repeats, checks and refuses with the exit codes', () => {

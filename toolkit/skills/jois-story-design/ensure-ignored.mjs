@@ -1,4 +1,4 @@
-// Makes sure git ignores a file that holds claude.ai links (designs.json). Usage: node <skill folder>/ensure-ignored.mjs <file>
+// Makes sure git ignores a file that can hold private links and full paths with the user's name (designs.json). Usage: node <skill folder>/ensure-ignored.mjs <file>
 // Exit codes: 0 git ignores the file, or the line that does was just added, or the folder is not a git repository (the check is
 // skipped); 1 the check failed; 2 wrong command line; 3 git tracks the file (nothing is written; the user runs `git rm --cached`).
 

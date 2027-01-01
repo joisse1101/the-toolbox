@@ -14,9 +14,10 @@
 // tasks parts. Line endings, the generated story list and the tick marks of tasks are not compared, as the writer fills those in.
 // It exits 0 on a match and 1 on a difference.
 // For one slice (--slice) whose tasks.md has Design lines it also prints a canvases section: one line per distinct canvas the
-// Design links start with (the part before #artboard-), in the format of check-design-index.mjs: `<name> -> <link>`,
-// `<name> -> unresolved on this machine` or `<link> -> <link> (old link)`. Names resolve through every designs.json of the data
-// folder (see resolveCanvas in lib/skill-support/design-index.mjs), the slice's own backlog first. A slice with no Design line gets no section.
+// Design links start with (the part before #artboard-), in the format of check-design-index.mjs (canvasLine): `<name> -> <file>`,
+// `<name> -> unresolved on this machine`, or an old claude.ai canvas or link marked as such. Names resolve through every
+// designs.json of the data folder (see resolveCanvas in lib/skill-support/design-index.mjs), the slice's own backlog first.
+// A slice with no Design line gets no section.
 // It then prints a copies section: one line per distinct artboard (canvas and the stem after #artboard-), `<stem> -> <absolute path>`
 // or `<stem> -> no copy`. When two canvases hold the same stem, each of its lines starts `<canvas>#artboard-<stem>` instead. The copy
 // is looked up in the canvas's own folder designs/<canvas>/ first (the screen's path in pack.json, or <stem>.dc.html when the record
@@ -35,6 +36,7 @@ import { dataDirOrThrow } from './lib/skill-support/resolve-data-dir.mjs';
 import { initialsOf } from './lib/skill-support/backlog-initials.mjs';
 import { CANVAS_NAME_PATTERN, parseDesigns, resolveCanvas } from './lib/skill-support/design-index.mjs';
 import { parseDesignIndexCsv } from './lib/design/design-index-csv.mjs';
+import { canvasLine, canvasState } from './check-design-index.mjs';
 import { RECORD_NAME } from './canvas-export/record.mjs';
 import { isSafePath } from './canvas-export/zip.mjs';
 
@@ -242,19 +244,15 @@ export function designCopies({ tasksText, sliceDir, dataDir, backlog }) {
 
 export const copyLine = (c) => `${c.canvas ? `${c.canvas}#artboard-` : ''}${c.stem} -> ${c.path ?? 'no copy'}`;
 
-// The distinct canvases of a tasks.md's Design lines, in order of first use, each resolved: [{ canvas, kind: 'name' | 'link' | 'unresolved', url? }].
+// The distinct canvases of a tasks.md's Design lines, in order of first use, each as canvasState of check-design-index.mjs.
 export function resolveTaskCanvases({ tasksText, dataDir, backlog }) {
   const canvases = [];
   for (const { canvas } of designLinks(tasksText)) if (canvas && !canvases.includes(canvas)) canvases.push(canvas);
   if (canvases.length === 0) return [];
   const designs = readAllDesigns(dataDir);
-  return canvases.map((canvas) => {
-    const found = resolveCanvas(canvas, designs, backlog);
-    return found.kind === 'unresolved' ? { canvas, kind: 'unresolved' } : { canvas, kind: found.kind, url: found.url };
-  });
+  const root = path.dirname(dataDir);
+  return canvases.map((canvas) => canvasState(canvas, resolveCanvas(canvas, designs, backlog), root));
 }
-
-export const canvasLine = (c) => (c.kind === 'unresolved' ? `${c.canvas} -> unresolved on this machine` : c.kind === 'link' ? `${c.canvas} -> ${c.url} (old link)` : `${c.canvas} -> ${c.url}`);
 
 export const FORMAT_LINE = 'format: no "## Data model" section';
 
