@@ -8,3 +8,4 @@
 - opsx:apply: Old index rows hold a raw link, and the name now holds the converted file | refuse the rename, allow it | allow it and say that the link could not be checked | the user names both in the same question, and a refusal would leave those rows unusable
 - opsx:apply: What does "a project outside the connection's folder" mean when designs live outside projects? | the project's own folder, the recorded file | the recorded file must lie inside the limit | design D3 gives every project a folder inside it
 - opsx:apply: How does the checkpoint open the file? | a question, an offer in the prompt | the plain-text prompt offers "open it" | the spec forbids AskUserQuestion at the checkpoint
+- run: opsx:verify reported critical issues | fix or stop | fix round 1 | issues no repeatable check of the design agents' file access at commit e3be9643

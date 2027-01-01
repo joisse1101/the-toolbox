@@ -32,3 +32,8 @@
 
 - [x] 6.1 Run the loop live once on a made-up request in a throwaway project under `.scratch/`, with a FigCraft entry of that session's own that is limited to that project, by telling a session to follow the edited skill files by path, so that no installed copy is used or changed. Verify: the file holds the screens, both reviewers read every one, and the record names the turns used.
 - [x] 6.2 Run the project's tests and fix what fails. Verify: `cd toolkit; python check_toolkit.py; python -m pytest`, `node --test` over `toolkit/tests/story/*.test.mjs`, and in `viewer/` `npm test`, `npm run lint` and `npm run typecheck` pass.
+
+## 7. Fix round 1 (from opsx:verify)
+
+- [x] 7.1 Fix: requirement "Design agents can be checked for artifact access" has no repeatable check, in toolkit/tests/live/check-design-agents.mjs
+- [x] 7.2 Run the project's test commands and fix any failure
