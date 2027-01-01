@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { judge } from '../../skills/jois-figcraft-convert/convert/compare.mjs';
+import { documentOf } from '../../skills/jois-figcraft-convert/convert/linked.mjs';
 import { convertExport, EXIT, reportFile } from '../../skills/jois-figcraft-convert/convert/convert-export.mjs';
 import { reportText } from '../../skills/jois-figcraft-convert/convert/report.mjs';
 import { folderFiles, zipBytes } from './helpers/canvas-export-zip.mjs';
@@ -28,6 +29,20 @@ test('a screen whose texts and places match is good, whatever looks different', 
   const differences = [{ kind: 'color', name: 'button' }, { kind: 'content', name: 'Mock title here' }];
   const found = compared(layers(), { differences });
   assert.deepEqual([found.result, found.reasons, found.notes.length], ['good', [], 2]);
+});
+
+test('a turned line of a drawing is measured by the box it covers', () => {
+  // A magnifier: its handle starts at 13, 13 and is turned by 135 degrees, so it covers the box from 10.7 to 13.3.
+  const drawing = { kind: 'svg', name: 'mock icon', x: 10, y: 10, w: 16, h: 16, texts: [], parts: [{ x: 10.67, y: 10.67, w: 2.66, h: 2.66 }] };
+  const handle = (at) => ({ id: 3, type: 'LINE', name: 'Line', x: 13.33, y: 13.33, width: 3.77, height: 0, rotation: 135, absoluteBounds: { x: 100 + at, y: 200 + at, width: 2.67, height: 2.67 } });
+  const found = (at) => {
+    const doc = documentOf([{ id: 1, type: 'FRAME', width: 40, height: 40, children: [{ id: 2, type: 'FRAME', x: 10, y: 10, width: 16, height: 16, absoluteBounds: { x: 100, y: 200, width: 16, height: 16 }, children: [handle(at)] }] }]);
+    const picture = { differences: [{ kind: 'position', id: 3, name: 'Line', offset: { x: -1, y: -8 } }] };
+    return judge({ records: [{ node: drawing, id: 2 }], doc: { ...doc, drawn: false }, frameId: 1, picture });
+  };
+  assert.deepEqual([found(10.67).result, found(10.67).reasons], ['good', []]);
+  // The same handle 5 px from where the browser drew it is still reported.
+  assert.deepEqual(found(5.67).reasons, ['"Line" looks moved by -1, -8 px']);
 });
 
 test('a missing word makes a screen poor and is named', () => {

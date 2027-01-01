@@ -113,7 +113,10 @@ function shapesOfRecords(records, doc) {
       const layer = doc.nodes[child];
       if (!layer) return;
       const box = { x: x + (layer.transform?.[4] ?? 0), y: y + (layer.transform?.[5] ?? 0), w: layer.width, h: layer.height };
-      if (node.parts.some((part) => offBy(part, box) <= LIMIT_PX)) placed.push(child);
+      // A turned layer, such as the handle of a magnifier, covers another box than its place and size give, so the one FigCraft
+      // says it covers is measured.
+      const covered = layer.rotation && layer.bounds ? { x: layer.bounds.x - doc.nodes[id].bounds.x, y: layer.bounds.y - doc.nodes[id].bounds.y, w: layer.bounds.width, h: layer.bounds.height } : box;
+      if (node.parts.some((part) => offBy(part, covered) <= LIMIT_PX)) placed.push(child);
       if (layer.type === 'group') visit(child, x, y);
       else visit(child, box.x, box.y);
     });
