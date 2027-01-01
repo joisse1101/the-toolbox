@@ -1,6 +1,6 @@
 ---
 name: jois-figcraft-convert
-description: Turn a claude.ai design canvas, and the design system it uses, into one FigCraft file on disk, from their export zips, with no model, and report how close each screen came and how much of it is linked to the design system's components and tokens. Also connects Claude Code to FigCraft. Use when the user asks to convert, export, move or copy a canvas, its screens or a design system to FigCraft, to get a `.figcraft` file from claude.ai, or to connect FigCraft. Not for designing or changing screens on a claude.ai canvas (use `jois-design` or `jois-story-design`), not for Figma, and not for planning a slice or writing an issue from screens (`jois-story-plan` and `/jois-git:write-issue` take them from the FigCraft file).
+description: Turn a claude.ai design canvas, and the design system it uses, into one FigCraft file on disk, from their export zips, with no model, and report how close each screen came and how much of it is linked to the design system's components and tokens. Also connects Claude Code to FigCraft. Use when the user asks to convert, export, move or copy a canvas, its screens or a design system to FigCraft, to get a `.figcraft` file from claude.ai, or to connect FigCraft. Not for designing or changing screens (use `jois-design` or `jois-story-design`), not for Figma, and not for planning a slice or writing an issue from screens (`jois-story-plan` and `/jois-git:write-issue` take them from the FigCraft file).
 allowed-tools: Bash(node *convert.mjs*), Bash(node *connect.mjs*), Bash(node *pack.mjs*), Read, Glob, AskUserQuestion
 metadata:
   version: "1.0.0"
@@ -56,7 +56,7 @@ A large canvas with its design system takes a long time: run it in the backgroun
 
 Read `<file>.report.md` beside the file and report, in plain words:
 
-- **How many screens are good, poor and not checked**, with the reasons of the poor ones. Good means every text is there on the same number of lines and nothing is more than 2 px out of place. "Looks different, which does not count" lists pixel differences; say that the user should look when one matters.
+- **How many screens are good, poor and not checked**, with the reasons of the poor ones. Good means every text is there on the same number of lines, nothing is more than 2 px out of place, and the drawn details, the marks of form controls, what lies on top and turned drawings match. The check cannot see everything, so tell the user to look at a few screens beside the original. "Looks different, which does not count" lists pixel differences; say that the user should look when one matters.
 - **The design system**: whether every component, document and token came over, and each one that did not.
 - **Components on the screens**: the uses, the instances and the plain ones with their reasons. An instance follows a change of its main component; a plain use does not.
 - **Tokens**: the values bound, and the plain values that equal a token. A bound value follows a change of its variable or style; a written-out value stays.

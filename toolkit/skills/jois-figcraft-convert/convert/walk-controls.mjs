@@ -70,7 +70,10 @@ export function fieldText(element, box, missing, dropped) {
     const x = align === 'right' || align === 'end' ? left + width - w : align === 'center' ? left + (width - w) / 2 : left;
     return { text: row, x, w, cy: top + height * (i + 0.5), h: height };
   });
-  return textNodes(lines, { ...font, lineHeight: height }, align, left + width);
+  const found = textNodes(lines, { ...font, lineHeight: height }, align, left + width);
+  // A value longer than its field is cut off at the field's inner edge, and does not run over what stands there.
+  if (element.localName !== 'input' || !found.some((node) => node.w > width + 1)) return found;
+  return [{ kind: 'box', name: 'field text', x: left, y: box.y, w: width, h: box.h, clip: true, kids: found }];
 }
 
 // The date that a date field shows, or the letters it asks for one with, as the browser writes them in its own language.
@@ -155,9 +158,10 @@ export function controlMarks(element, box) {
   const mark = (inset, paint) => part(element.type, box.x + inset, box.y + inset, box.w - inset * 2, box.h - inset * 2, paint);
   // A disabled control is faded, whatever its accent colour is.
   const faded = dark ? '#85858580' : '#7676764d';
-  const ground = dark ? '#3b3b3bff' : '#ffffffff';
+  // The light look paints a white base under its faded colours, so what the page shows through them is less than through them alone.
+  const ground = dark ? '#3b3b3bff' : disabled ? '#f8f8f8ab' : '#ffffffff';
   const line = disabled ? faded : on ? accent : dark ? '#858585ff' : '#767676ff';
-  const fill = !radio && on ? (disabled ? faded : accent) : disabled ? (dark ? ground : '#efefef4d') : ground;
+  const fill = !radio && on ? (disabled ? (dark ? faded : '#c4c4c4c6') : accent) : ground;
   const outer = mark(0, { fill, border: { widths: [1, 1, 1, 1], colors: Array(4).fill(!radio && on && disabled ? '#00000000' : line) }, radius: Array(4).fill(round) });
   if (!on) return [outer];
   if (radio) {
