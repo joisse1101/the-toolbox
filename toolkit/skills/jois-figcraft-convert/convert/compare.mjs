@@ -7,6 +7,7 @@
 
 import { extraBoxes } from './borders.mjs';
 import { detailProblems } from './check-details.mjs';
+import { compareKeys, cut, inkOf, overlaps } from './paint-order.mjs';
 
 export const LIMIT_PX = 2;
 
@@ -125,12 +126,77 @@ function shapesOfRecords(records, doc) {
   });
 }
 
+// What overlaps in the original and has its layers the other way round in the file.
+export function orderProblems(records, doc, frameId) {
+  const places = new Map();
+  const visit = (id) => {
+    places.set(id, places.size);
+    (doc.nodes[id]?.children ?? []).forEach(visit);
+  };
+  visit(frameId);
+  const clips = new Map();
+  for (const { node } of records) {
+    if (!node.clip) continue;
+    const inside = (kid) => {
+      clips.set(kid, cut(node, clips.get(kid)));
+      (kid.kids ?? []).forEach(inside);
+    };
+    (node.kids ?? []).forEach(inside);
+  }
+  // The layers of an instance are matched to copies of the nodes it stands for, which are cut by the same boxes.
+  for (const record of records) {
+    const clip = clips.get(record.source);
+    const within = (at) => {
+      clips.set(at.node, cut(clip, clips.get(at.node)));
+      (at.children ?? []).forEach(within);
+    };
+    if (clip) within(record);
+  }
+  // Each layer inside an instance has a record of its own, so every record stands for what its node itself paints.
+  const painted = records.filter(({ node, id }) => node.key && places.has(id)).sort((a, b) => places.get(a.id) - places.get(b.id))
+    .flatMap(({ node, id }) => inkOf(node).map((rect) => ({ id, of: node, rect: cut(rect, clips.get(node)) }))).filter(({ rect }) => rect.w > 0 && rect.h > 0);
+  const reasons = [];
+  painted.forEach((a, i) => {
+    const b = painted.slice(i + 1).find((other) => other.id !== a.id && overlaps(a.rect, other.rect) && compareKeys(a.of.key, other.of.key) > 0);
+    if (b) reasons.push(`${named(a.of)} is drawn under ${named(b.of)}, which the original draws beneath it`);
+  });
+  return reasons.slice(0, 5);
+}
+
+// A turned or flipped drawing must have the ends of its shapes where the browser has them, which an upright one has not.
+export function turnProblems(records, doc) {
+  return records.flatMap(({ node, id }) => {
+    if (!node.marks?.length || !doc.nodes[id]) return [];
+    const points = [];
+    // The places of the layers inside a group are those of the frame around it.
+    const visit = (at, x, y) => (doc.nodes[at].children ?? []).forEach((child) => {
+      const layer = doc.nodes[child];
+      if (!layer) return;
+      const [a, b, c, d, e, f] = layer.transform ?? [1, 0, 0, 1, 0, 0];
+      const own = layer.network?.vertices ?? [{ x: 0, y: 0 }, { x: layer.width, y: 0 }, { x: 0, y: layer.height }, { x: layer.width, y: layer.height }];
+      if (layer.type !== 'group') points.push(...own.map((p) => ({ x: x + e + a * p.x + c * p.y, y: y + f + b * p.x + d * p.y })));
+      if (layer.type === 'group') visit(child, x, y);
+      else visit(child, x + e, y + f);
+    });
+    visit(id, 0, 0);
+    const lost = node.marks.some((mark) => !points.some((p) => Math.hypot(p.x - mark.x, p.y - mark.y) <= LIMIT_PX));
+    return lost ? [`${named(node)} is turned in the original and not in the file`] : [];
+  });
+}
+
+// A word that an edge cuts through and that no text layer holds.
+export function cutProblems(records, doc, frameId) {
+  const there = textLayers(doc, frameId).map((layer) => layer.characters).join('\n');
+  const absent = [...new Set(records.flatMap(({ node }) => node.cutTexts ?? []))].filter((word) => !there.includes(word));
+  return absent.length ? [`text that an edge cuts is missing: ${absent.join(', ')}`] : [];
+}
+
 // `picture` is { differences } from inspect.compare, or { reason } when there was no comparison with a picture.
 // `records` are those of the layers of the frame. -> { result: 'good' | 'poor' | 'not checked', reasons, notes }
 // `frame` is the node of the frame itself when it draws something of its own, as a component's does.
 export function judge({ records, doc, frameId, picture, frame }) {
   const sides = sidesOfRecords(records, doc, frameId);
-  const reasons = [...sides.reasons, ...textProblems(records, doc, frameId), ...placeProblems(records, doc, frameId), ...(doc.drawn ? detailProblems(frame ? [{ node: { ...frame, x: 0, y: 0 } }, ...records] : records, doc, frameId) : [])];
+  const reasons = [...sides.reasons, ...textProblems(records, doc, frameId), ...placeProblems(records, doc, frameId), ...orderProblems(records, doc, frameId), ...turnProblems(records, doc), ...cutProblems(records, doc, frameId), ...(doc.drawn ? detailProblems(frame ? [{ node: { ...frame, x: 0, y: 0 } }, ...records] : records, doc, frameId) : [])];
   // A layer whose place was measured here and is right stays where it is, whatever FigCraft finds in the picture.
   const measured = new Set([...records.map((record) => record.id), ...sides.placed, ...shapesOfRecords(records, doc)]);
   const notes = [];

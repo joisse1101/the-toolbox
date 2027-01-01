@@ -143,7 +143,19 @@ export function paintOf(element, box, dropped) {
     const kind = ['dashed', 'dotted'].includes(style.outlineStyle) ? style.outlineStyle : 'solid';
     paint.outline = { width: outline, color: colorOf(style.outlineColor), style: kind, offset: parseFloat(style.outlineOffset) || 0 };
   }
-  const shadows = shadowsOf(style.boxShadow);
+  let shadows = shadowsOf(style.boxShadow);
+  // An inset shadow that only spreads is a ring inside the border, which FigCraft draws as no shadow: it widens a border of its
+  // colour, is the border of a box without one, and is an outline drawn inwards otherwise.
+  const ring = shadows.find((s) => s.inset && !s.x && !s.y && !s.blur && s.spread > 0);
+  if (ring) {
+    const own = paint.border;
+    if (!own) paint.border = { widths: Array(4).fill(ring.spread), colors: Array(4).fill(ring.color), styles: Array(4).fill('solid') };
+    else if (own.widths.every((w, i) => w && own.colors[i] === ring.color && own.styles[i] === 'solid')) own.widths = own.widths.map((w) => w + ring.spread);
+    else if (!paint.outline) paint.outline = { width: ring.spread, color: ring.color, style: 'solid', offset: -(Math.max(...own.widths) + ring.spread) };
+    else ring.kept = true;
+    if (!ring.kept) shadows = shadows.filter((s) => s !== ring);
+    delete ring.kept;
+  }
   if (shadows.length) paint.shadows = shadows;
   if (!Object.keys(paint).length) return null;
   const radius = radiusOf(style, box.w, box.h);

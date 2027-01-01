@@ -31,8 +31,20 @@ test('a disabled check box and radio button are faded, whatever the accent colou
   for (const type of ['checkbox', 'radio']) {
     const marks = controlMarks(element({ type, checked: true, matches: () => true }, { accentColor: 'rgb(200, 0, 0)' }), { x: 0, y: 0, w: 13, h: 13 });
     const paints = JSON.stringify(marks.map((m) => m.paint));
-    assert.ok(!paints.includes('#c80000') && paints.includes('#7676764d'), paints);
+    assert.ok(!paints.includes('#c80000') && paints.includes(type === 'radio' ? '#7676764d' : '#c4c4c4c6'), paints);
   }
+});
+
+test('a disabled box of the light look is as light as the browser draws it, and the dark look is its own', () => {
+  globalThis.matchMedia = () => ({ matches: false });
+  const at = { x: 0, y: 0, w: 13, h: 13 };
+  const fill = (type, more, style) => controlMarks(element({ type, ...more }, style), at)[0].paint.fill;
+  for (const type of ['checkbox', 'radio']) {
+    assert.equal(fill(type, { matches: () => true }, { colorScheme: 'light dark' }), '#f8f8f8ab');
+    assert.equal(fill(type, { matches: () => true }, { colorScheme: 'dark' }), '#3b3b3bff');
+    assert.equal(fill(type, {}), '#ffffffff');
+  }
+  assert.equal(fill('checkbox', { checked: true, matches: () => true }), '#c4c4c4c6');
 });
 
 const field = (legend) => ({ localName: 'fieldset', children: [legend] });

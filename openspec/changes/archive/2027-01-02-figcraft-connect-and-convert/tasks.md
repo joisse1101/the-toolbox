@@ -36,13 +36,13 @@
 
 ## 5. Try the large real canvas
 
-- [ ] 5.1 Convert the large real canvas and its design system the same way, to `.scratch/figcraft-trial/` only. Block when the zip is missing. Verify: `figcraft-cli info` shows every screen and page of the export, and the time and file size are noted.
-- [ ] 5.2 Fix the converter as in 4.2, with made-up content only in tests, until the report meets the bar. Look at the picture of each component that only the picture comparison calls `poor`, and fix it or show that the comparison is wrong. Verify: no screen and no design system component is `poor` or `not checked`; otherwise stop as blocked, because the next changes must not start.
-- [ ] 5.3 Docs task: modified wiki/user-guide/toolkit/FigCraft.md (known limits found in the trial, in counts and kinds, with no name or content of the large canvas). Verify: `python scripts/check_docs.py` passes.
+- [x] 5.1 Convert the large real canvas and its design system the same way, to `.scratch/figcraft-trial/` only. Block when the zip is missing. Verify: `figcraft-cli info` shows every screen and page of the export, and the time and file size are noted.
+- [x] 5.2 Fix the converter as in 4.2, with made-up content only in tests, until the report meets the bar. Look at the picture of each component that only the picture comparison calls `poor`, and fix it or show that the comparison is wrong. Verify: no screen and no design system component is `poor` or `not checked`; otherwise stop as blocked, because the next changes must not start.
+- [x] 5.3 Docs task: modified wiki/user-guide/toolkit/FigCraft.md (known limits found in the trial, in counts and kinds, with no name or content of the large canvas). Verify: `python scripts/check_docs.py` passes.
 
 ## 6. Connect and test the whole change
 
 - [x] 6.1 Word `connect.mjs`, the skill and wiki/user-guide/toolkit/FigCraft.md for a folder that holds designs only, kept beside the projects folder and with the same subfolders. Verify: the connect tests and `python scripts/check_docs.py` pass, and no text tells the user to name the projects folder.
-- [ ] 6.2 Copy this repo's finished FigCraft file and the large real canvas's to their places in the user's designs folder, and replace nothing there. Verify: `figcraft-cli info` opens both copies.
+- [x] 6.2 Copy this repo's finished FigCraft file and the large real canvas's to their places in the user's designs folder, and replace nothing there. Verify: `figcraft-cli info` opens both copies.
 - [x] 6.3 Run `connect.mjs --folder <the user's designs folder>` as a preview, then with `--write`, which the user approved. Verify: `claude mcp get figcraft` shows the entry and `--check` passes. No machine path enters a tracked file.
-- [ ] 6.4 Run the project's tests and fix what fails. Verify: `cd toolkit; python check_toolkit.py; python -m pytest`, `node --test` over `toolkit/tests/story/*.test.mjs`, and in `viewer/` `npm test`, `npm run lint` and `npm run typecheck` pass.
+- [x] 6.4 Run the project's tests and fix what fails. Verify: `cd toolkit; python check_toolkit.py; python -m pytest`, `node --test` over `toolkit/tests/story/*.test.mjs`, and in `viewer/` `npm test`, `npm run lint` and `npm run typecheck` pass.

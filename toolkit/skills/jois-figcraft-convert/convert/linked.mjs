@@ -19,8 +19,8 @@ const DEPTH = 64;
 export function documentOf(trees) {
   const nodes = {};
   const add = (layer, parent) => {
-    const { id, type, width, height, x, y, characters, fills, strokes, mainComponent, name, visible, strokeWeight, strokeAlign, strokeSides, dashes, textDecoration, rotation, absoluteBounds: bounds } = layer;
-    nodes[id] = { id, parent, type: type.toLowerCase(), name, width, height, transform: [1, 0, 0, 1, x, y], characters, fills, strokes, mainComponent, visible, strokeWeight, strokeAlign, strokeSides, dashes, textDecoration, rotation, bounds, children: (layer.children ?? []).map((child) => child.id) };
+    const { id, type, width, height, x, y, characters, fills, strokes, mainComponent, name, visible, strokeWeight, strokeAlign, strokeSides, dashes, textDecoration, rotation, clip, absoluteBounds: bounds } = layer;
+    nodes[id] = { id, parent, type: type.toLowerCase(), name, width, height, transform: [1, 0, 0, 1, x, y], characters, fills, strokes, mainComponent, visible, strokeWeight, strokeAlign, strokeSides, dashes, textDecoration, rotation, clip, bounds, children: (layer.children ?? []).map((child) => child.id) };
     (layer.children ?? []).forEach((child) => add(child, id));
   };
   trees.forEach((tree) => add(tree));

@@ -114,7 +114,7 @@ function layerOf(node, origin, state) {
 // `placed` is { name, x, y, width, height } on the page. `widthOf(node, text)` is the FigCraft width of a line in the node's style.
 // `fixed` holds the nodes whose automatic layout moved their items.
 export function buildScreen(placed, tree, widthOf, fixed = new Set()) {
-  const root = { kind: 'box', name: placed.name, x: 0, y: 0, w: placed.width, h: placed.height, paint: { fill: tree.fill }, clip: true, kids: tree.nodes };
+  const root = { kind: 'box', name: placed.name, x: 0, y: 0, w: placed.width, h: placed.height, paint: { fill: tree.fill }, clip: true, kids: tree.nodes, cutTexts: tree.cutTexts };
   return buildTree(placed, root, widthOf, fixed);
 }
 

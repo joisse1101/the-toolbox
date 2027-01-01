@@ -99,6 +99,14 @@ function paintedLines({ x, y, w, h, paint }) {
   });
 }
 
+// The thickness that the original may have at a line: each of its boxes counts by itself, because two lines that lie on one another
+// there may lie side by side in the file, each within its limit.
+function thicknessOf(lines) {
+  const boxes = new Map();
+  for (const line of lines) boxes.set(line.node, [...(boxes.get(line.node) ?? []), line]);
+  return [...boxes.values()].reduce((sum, own) => sum + thickness(own), 0);
+}
+
 // `wanted` are the lines that have to be there and `painted` those that the original draws besides, which are no second line.
 function lineProblem(line, name, wanted, painted, drawn) {
   const what = `${line.style} ${line.h ? 'level' : 'upright'} edge of ${name} at ${round(line.at)} px`;
@@ -107,7 +115,7 @@ function lineProblem(line, name, wanted, painted, drawn) {
   const main = there.filter((other) => overlap(line, other) > (line.to - line.from) / 2);
   const other = main.find((o) => o.style !== line.style);
   if (other && !main.some((o) => o.style === line.style)) return `the ${what} is ${other.style} in the file`;
-  if (thickness(main) > thickness([...wanted, ...painted].filter((o) => near(line, o) && overlap(line, o) > (line.to - line.from) / 2)) + THICKER) return `the ${what} is drawn double`;
+  if (thickness(main) > thicknessOf([...wanted, ...painted].filter((o) => near(line, o) && overlap(line, o) > (line.to - line.from) / 2)) + THICKER) return `the ${what} is drawn double`;
   return null;
 }
 
@@ -143,6 +151,20 @@ function roundedBorders(records, doc) {
   return { lines, reasons };
 }
 
+// An outline lies around its box, so a layer that cuts off what reaches out of it does not show its own.
+function cutOutlines(records, doc) {
+  return records.flatMap(({ node, id, sideIds = [] }) => {
+    const layer = doc.nodes[id];
+    if (!layer?.clip || !node.paint?.outline) return [];
+    const cut = sideIds.some((side) => {
+      if (!doc.nodes[side]) return false;
+      const { x, y, w, h } = boxOf(doc.nodes[side]);
+      return x < -0.5 || y < -0.5 || x + w > layer.width + 0.5 || y + h > layer.height + 0.5;
+    });
+    return cut ? [`the outline of ${nameOf(node)} is cut off`] : [];
+  });
+}
+
 // What a control of the browser's own must show: its text, and for each mark a layer that stands within the mark's place and is at
 // least half as wide or as high.
 function controlProblems(node, texts, shapes) {
@@ -161,12 +183,12 @@ function controlProblems(node, texts, shapes) {
 export function detailProblems(records, doc, frameId) {
   const wanted = records.flatMap(({ node }) => (node.drawn?.lines ?? []).map((line) => {
     const [across, along] = line.h ? [node.y, node.x] : [node.x, node.y];
-    return { ...line, at: line.at + across, from: line.from + along, to: line.to + along, name: nameOf(node) };
+    return { ...line, at: line.at + across, from: line.from + along, to: line.to + along, name: nameOf(node), node };
   }));
   const { lines, texts, shapes } = drawnIn(doc, frameId);
-  const painted = records.flatMap(({ node }) => paintedLines(node));
+  const painted = records.flatMap(({ node }) => paintedLines(node).map((line) => ({ ...line, node })));
   const rounded = roundedBorders(records, doc);
-  const reasons = [...rounded.reasons, ...wanted.flatMap((line) => lineProblem(line, line.name, wanted, painted, [...lines, ...rounded.lines]) ?? [])];
+  const reasons = [...rounded.reasons, ...cutOutlines(records, doc), ...wanted.flatMap((line) => lineProblem(line, line.name, wanted, painted, [...lines, ...rounded.lines]) ?? [])];
   reasons.push(...records.flatMap(({ node }) => controlProblems(node, texts, shapes)));
   for (const { node } of records) {
     if (node.kind !== 'text' || !node.drawn) continue;

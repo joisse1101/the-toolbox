@@ -35,6 +35,15 @@ export function linesDrawn(element, style, box) {
   return found.filter((line) => line.to - line.from >= 4);
 }
 
+// Whether a style cuts an element away whole, as it does for words that are only for a screen reader, whatever size the element has.
+export function clippedAway(style) {
+  const inset = /^inset\((\d+)%\)$/.exec(style.clipPath ?? '');
+  if (inset && Number(inset[1]) >= 50) return true;
+  // `clip` works only on what is out of the flow.
+  const sides = ['absolute', 'fixed'].includes(style.position) && /^rect\((.+)\)$/.exec(style.clip ?? '')?.[1].split(/[ ,]+/).map(parseFloat);
+  return Boolean(sides) && (sides[1] <= sides[3] || sides[2] <= sides[0]);
+}
+
 // -> { top, from, to } of a field set: its border starts in the middle of its legend and leaves a gap behind it, or null.
 export function notchOf(element, style, box) {
   if (element.localName !== 'fieldset') return null;

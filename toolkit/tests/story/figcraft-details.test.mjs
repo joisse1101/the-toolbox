@@ -44,6 +44,21 @@ test('two lines where the original has one are poor', () => {
   assert.match(reasons(box({ lines: [line(0.5)] }), frame(boxLayer(stroke()), second)).join(), /drawn double/);
 });
 
+test('two lines that lie on one another in the original may lie side by side in the file', () => {
+  // A message lies over the upper edge of a section; the section stands 1 px lower in the file.
+  const records = [{ node: box({ lines: [line(0.5)] }), id: 2 }, { node: { ...box({ lines: [line(0.5)] }), name: 'mock-message' }, id: 3 }];
+  const judged = (...layers) => judge({ records, doc: frame(...layers), frameId: 1, picture: { differences: [] } }).reasons;
+  assert.deepEqual(judged(boxLayer(stroke(), 2, 11), boxLayer(stroke(), 3)), []);
+  assert.match(judged(boxLayer(stroke(), 2, 11), boxLayer(stroke(), 3), boxLayer(stroke(), 4, 9)).join(), /drawn double/);
+});
+
+test('an outline that its own box cuts off is poor', () => {
+  const node = { ...box(), paint: { outline: { width: 2, offset: 2, color: '#000000ff', style: 'solid' } } };
+  const judged = (clip) => judge({ records: [{ node, id: 2, sideIds: [3] }], doc: frame(layer(2, 1, 'frame', 10, 10, 100, 40, { clip, children: [3] }), layer(3, 2, 'rectangle', -4, -4, 108, 48, {})), frameId: 1, picture: { differences: [] } }).reasons;
+  assert.deepEqual(judged(false), []);
+  assert.deepEqual(judged(true), ['the outline of box "mock-box" is cut off']);
+});
+
 test('a lost underline or strike-through is poor and names the text', () => {
   for (const decoration of ['underline', 'strikethrough']) {
     const node = text('Mock link', { decoration: [decoration] });
