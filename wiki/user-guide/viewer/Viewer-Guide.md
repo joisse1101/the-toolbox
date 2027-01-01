@@ -79,7 +79,7 @@ The **Status** column shows how far each story has got, as a word with an icon. 
 
 | Status | What it means | Next step |
 | --- | --- | --- |
-| Not started | The story has no design and is not frozen. | `jois-story-design`, or `jois-story-plan` |
+| Not started | The story has no design and is not frozen. | `jois-story-design`, or tick **No design needed** in the Editor tab when it has no screens |
 | Design in progress | The story changed after its design, or the design has gaps. | `jois-story-design` |
 | Design complete | The design matches the story and every criterion has an artboard (a failure criterion needs one whose name holds `error`), except a criterion the design marks `no-screen` because it has nothing to draw. | `jois-story-plan` |
 | No design needed | You ticked **No design needed** on the story in the Editor tab. | `jois-story-plan` |

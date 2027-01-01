@@ -171,11 +171,11 @@ test('with the design index unreadable, only Built, Planned and No design needed
   assert.deepEqual(statuses, ['built', 'planned', 'noDesign', undefined]);
 });
 
-test('the Not started tooltip names both next steps', () => {
+test('the Not started tooltip names designing the story or ticking No design needed, and not planning', () => {
   assert.deepEqual(tipOf({ lines: [] }), {
     summary: 'The story has no design and is not frozen.',
     sections: [],
-    next: 'Next: design it with jois-story-design, or plan it with jois-story-plan.',
+    next: 'Next: design it with jois-story-design, or tick "No design needed" in the Editor tab when it has no screens.',
   });
 });
 
