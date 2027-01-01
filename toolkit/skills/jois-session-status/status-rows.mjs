@@ -7,6 +7,7 @@
 //     state is a state of readSliceQueue or 'not-on-default'; order is the place in the run order (-1: none); age sorts the
 //     merged ones, 0 the newest.
 //   features: [{ backlog, epic, feature, stories: [{ frozen, designed }], designKnown }] | null when unreadable
+//     designed: the design is finished, or the story needs none.
 //   changes: [{ name, state: 'merged' | 'done' | 'blocked' | 'progress' | 'folder', branch, stage, tasks, depends, date }]
 //   defaultBranch, canPickSlice
 // }
@@ -119,7 +120,7 @@ function planningTable(features, names) {
     const label = `${f.backlog}/${f.feature || NO_FEATURE}${epicsOf(f) > 1 ? ` (${f.epic || 'no epic'})` : ''}`;
     if (open.length === 0) return { name: label, state: 'planned', detail: `${f.stories.length} ${f.stories.length === 1 ? 'story' : 'stories'}` };
     const counts = frozen ? `${frozen} of ${f.stories.length} stories` : null;
-    const designed = f.designKnown ? `${open.filter((s) => s.designed).length} of ${open.length} open stories have or need no design` : 'designs unknown';
+    const designed = f.designKnown ? `${open.filter((s) => s.designed).length} of ${open.length} open stories have a finished design or need none` : 'designs unknown';
     const state = f === next ? 'next' : frozen ? 'partly planned' : 'not planned';
     return { name: label, state, detail: [counts, designed].filter(Boolean).join('; ') };
   });

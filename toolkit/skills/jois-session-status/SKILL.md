@@ -5,8 +5,8 @@ argument-hint: "[names]"
 disable-model-invocation: true
 allowed-tools: Bash(node *read-status.mjs*)
 metadata:
-  version: "1.0.0"
-  last_updated: "2026-12-30"
+  version: "1.0.1"
+  last_updated: "2027-01-01"
 ---
 
 # /jois-session-status

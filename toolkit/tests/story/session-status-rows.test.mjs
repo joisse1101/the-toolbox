@@ -67,7 +67,7 @@ test('No Feature is designed: no Feature is next, and the rows say how many stor
   const result = report({ features: [feature('lists', stories(0, 2, false)), feature('search', stories(0, 1, false))] });
 
   assert.deepEqual(Object.values(rows(result, 'Planning')).map((r) => r.state), ['not planned', 'not planned']);
-  assert.equal(rows(result, 'Planning').lists.detail, '0 of 2 open stories have or need no design');
+  assert.equal(rows(result, 'Planning').lists.detail, '0 of 2 open stories have a finished design or need none');
 });
 
 test('the first Feature in backlog order whose open stories are all designed is next, and a planned one says planned', () => {
