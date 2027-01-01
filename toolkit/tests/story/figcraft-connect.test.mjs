@@ -45,15 +45,15 @@ if (args[1] === 'add') {
 }
 `;
 
-// A temp folder with the two stand-ins, a home folder and a projects folder.
+// A temp folder with the two stand-ins, a home folder and a designs folder.
 function setUp(t) {
   const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'figcraft-connect-')));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const home = path.join(root, 'home');
-  const projects = path.join(root, 'mock projects');
+  const designs = path.join(root, 'mock designs');
   const cli = path.join(root, 'figcraft-cli.mjs');
   fs.mkdirSync(home);
-  fs.mkdirSync(projects);
+  fs.mkdirSync(designs);
   fs.writeFileSync(cli, FIGCRAFT);
   fs.writeFileSync(path.join(root, 'claude.mjs'), CLAUDE);
   const env = {
@@ -72,38 +72,38 @@ function setUp(t) {
       );
     });
   const read = (name) => (fs.existsSync(path.join(root, name)) ? fs.readFileSync(path.join(root, name), 'utf8') : null);
-  return { root, home, projects, cli, connect, read };
+  return { root, home, designs, cli, connect, read };
 }
 
 test('without --write the entry is printed and nothing is added', async (t) => {
-  const { projects, connect, read } = setUp(t);
-  const { code, stdout } = await connect(['--folder', projects]);
+  const { designs, connect, read } = setUp(t);
+  const { code, stdout } = await connect(['--folder', designs]);
   assert.equal(code, 0);
-  assert.match(stdout, /claude mcp add --scope user figcraft -- .*mcp --headless --automation-read-root ".*mock projects" --automation-write-root/);
+  assert.match(stdout, /claude mcp add --scope user figcraft -- .*mcp --headless --automation-read-root ".*mock designs" --automation-write-root/);
   assert.match(stdout, /nothing changed/);
   assert.equal(read('mock-calls.txt'), 'get\n');
 });
 
 test('--write adds one user entry with the folder for reading and writing, and a second run changes nothing', async (t) => {
-  const { projects, cli, connect, read } = setUp(t);
-  assert.equal((await connect(['--folder', projects, '--write'])).code, 0);
+  const { designs, cli, connect, read } = setUp(t);
+  assert.equal((await connect(['--folder', designs, '--write'])).code, 0);
   assert.deepEqual(JSON.parse(read('mock-entry.json')), {
     options: ['--scope', 'user', 'figcraft'],
     command: cli,
-    rest: ['mcp', '--headless', '--automation-read-root', projects, '--automation-write-root', projects],
+    rest: ['mcp', '--headless', '--automation-read-root', designs, '--automation-write-root', designs],
   });
 
-  const again = await connect(['--folder', projects, '--write']);
+  const again = await connect(['--folder', designs, '--write']);
   assert.equal(again.code, 0);
   assert.match(again.stdout, /already there/);
   assert.equal(read('mock-calls.txt'), 'get\nadd\nget\n');
 });
 
 test('an entry with other values is shown beside the new one and kept', async (t) => {
-  const { root, projects, connect, read } = setUp(t);
+  const { root, designs, connect, read } = setUp(t);
   const old = JSON.stringify({ command: 'mock-old-cli', rest: ['mcp'] });
   fs.writeFileSync(path.join(root, 'mock-entry.json'), old);
-  const { code, stdout } = await connect(['--folder', projects, '--write']);
+  const { code, stdout } = await connect(['--folder', designs, '--write']);
   assert.equal(code, 3);
   assert.match(stdout, /--automation-read-root/);
   assert.match(stdout, /Command: mock-old-cli/);
@@ -117,8 +117,8 @@ test('a missing folder, a file, the home folder, a folder above it and a drive r
   const refused = [
     [path.join(root, 'mock-none'), /does not exist/],
     [cli, /does not exist/],
-    [home, /is your home folder; name the folder that holds your projects/],
-    [root, /contains your home folder; name the folder that holds your projects/],
+    [home, /is your home folder; name the folder that holds your designs/],
+    [root, /contains your home folder; name the folder that holds your designs/],
     [path.parse(root).root, /is the root of a drive/],
   ];
   for (const [folder, why] of refused) {
@@ -130,27 +130,27 @@ test('a missing folder, a file, the home folder, a folder above it and a drive r
 });
 
 test('--check reports the version, the folder and the tools, and calls no claude command', async (t) => {
-  const { projects, connect, read } = setUp(t);
-  const { code, stdout } = await connect(['--folder', projects, '--check']);
+  const { designs, connect, read } = setUp(t);
+  const { code, stdout } = await connect(['--folder', designs, '--check']);
   assert.equal(code, 0);
   assert.match(stdout, /FigCraft 0\.21\.0/);
-  assert.ok(stdout.includes(`folder: ${projects}`));
+  assert.ok(stdout.includes(`folder: ${designs}`));
   assert.match(stdout, /every needed tool is there: open_file, /);
   assert.equal(read('mock-calls.txt'), null);
 });
 
 test('--check names each needed tool that is missing and warns about another version', async (t) => {
-  const { projects, connect } = setUp(t);
+  const { designs, connect } = setUp(t);
   const lacking = TOOLS.filter((tool) => !['batch', 'export'].includes(tool)).join(',');
-  const { code, stdout, stderr } = await connect(['--folder', projects, '--check'], { MOCK_TOOLS: lacking, MOCK_VERSION: '9.0.0' });
+  const { code, stdout, stderr } = await connect(['--folder', designs, '--check'], { MOCK_TOOLS: lacking, MOCK_VERSION: '9.0.0' });
   assert.equal(code, 3);
   assert.match(stdout, /missing tools: export, batch/);
   assert.match(stderr, /9\.0\.0.*0\.21\.0/);
 });
 
 test('no folder, or --write with --check, is wrong usage', async (t) => {
-  const { projects, connect } = setUp(t);
-  for (const args of [[], ['--folder', projects, '--write', '--check'], ['--folder', projects, '--mock']]) {
+  const { designs, connect } = setUp(t);
+  for (const args of [[], ['--folder', designs, '--write', '--check'], ['--folder', designs, '--mock']]) {
     const { code, stderr } = await connect(args);
     assert.equal(code, 2, args.join(' '));
     assert.match(stderr, /Usage:/);

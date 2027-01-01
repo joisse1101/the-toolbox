@@ -3,7 +3,8 @@
 //   node <skill folder>/connect.mjs --folder <dir>           shows the entry it would add and changes nothing
 //   node <skill folder>/connect.mjs --folder <dir> --write   adds the entry to the user's own Claude Code settings
 //   node <skill folder>/connect.mjs --folder <dir> --check   starts the server, lists its tools and changes nothing
-// <dir> is the folder FigCraft may read and write. An entry that exists is never replaced.
+// <dir> is the folder FigCraft may read and write: one that holds designs only, kept beside the projects
+// folder, because FigCraft needs no access to code. An entry that exists is never replaced.
 // FIGCRAFT_CLI names the figcraft-cli to use and FIGCRAFT_CLAUDE the claude command, when the usual ones are not wanted.
 // Exit codes: 0 done; 1 it cannot be done; 2 wrong usage; 3 an entry with other values exists, or a needed tool is missing.
 
@@ -36,7 +37,7 @@ const NEEDED_TOOLS = [
 function allowedFolder(given) {
   if (!fs.statSync(given, { throwIfNoEntry: false })?.isDirectory()) throw new Error(`the folder does not exist: ${path.resolve(given)}`);
   const folder = fs.realpathSync.native(given);
-  const ask = 'name the folder that holds your projects';
+  const ask = 'name the folder that holds your designs';
   if (path.relative(path.parse(folder).root, folder) === '') throw new Error(`${folder} is the root of a drive; ${ask}`);
   // From the folder down to the home folder: empty for the home folder itself, a path that climbs nowhere for one that contains it.
   const toHome = path.relative(folder, fs.realpathSync.native(os.homedir()));

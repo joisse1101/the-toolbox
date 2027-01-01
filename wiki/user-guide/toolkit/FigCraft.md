@@ -28,17 +28,27 @@ On macOS and Linux only the first two are searched, so set `FIGCRAFT_CLI` when t
 
 The connection is one entry named `figcraft` in your own Claude Code settings, so every project can use it. Run these from the folder that holds this repo.
 
-1. Pick the folder that holds your projects, such as `C:\Users\<you>\Documents\Repos`.
+1. Create a folder for designs only, such as `C:\Users\<you>\Documents\Designs`, as [Lay out the designs folder](#lay-out-the-designs-folder) says. The setup refuses a folder that does not exist.
 2. Preview the entry, which changes nothing:
 
    ```
-   node toolkit/skills/jois-figcraft-convert/connect.mjs --folder C:\Users\<you>\Documents\Repos
+   node toolkit/skills/jois-figcraft-convert/connect.mjs --folder C:\Users\<you>\Documents\Designs
    ```
 
 3. Add it by running the same command with `--write`.
 4. Start a new Claude Code session.
 
 The setup adds the entry with `claude mcp add --scope user`. When a `figcraft` entry with other values already exists, it shows both, changes nothing and names the command that removes the old one.
+
+### Lay out the designs folder
+
+Keep the designs folder beside your projects folder, with the same subfolders:
+
+| A project's code | Its designs |
+| --- | --- |
+| `C:\Users\<you>\Documents\Repos\personal\mock-app` | `C:\Users\<you>\Documents\Designs\personal\mock-app` |
+
+Name the `Designs` folder in the setup, not one project's subfolder, so one connection serves every project. FigCraft needs no access to code, because Claude reads the code itself. A design file kept inside a repo cannot be opened through the connection.
 
 ## Convert a canvas
 
@@ -52,7 +62,7 @@ The converter reads screens with Playwright's headless shell, a small browser wi
 2. Run the converter from the folder that holds this repo:
 
    ```
-   node toolkit/skills/jois-figcraft-convert/convert.mjs <zip> --out <folder>/mock.figcraft
+   node toolkit/skills/jois-figcraft-convert/convert.mjs <zip> --out C:\Users\<you>\Documents\Designs\personal\mock-app\mock.figcraft
    ```
 
 3. Read `mock.report.md` beside the file, then open the file in FigCraft.
@@ -96,7 +106,7 @@ Some uses stay plain layers, which follow nothing. The report gives each compone
 
 ## The folder limit
 
-FigCraft is started with your folder as the only place it may read and write. Every project's session can therefore open and save design files anywhere under that folder, so name one no wider than you need. The setup refuses a folder that does not exist, the root of a drive, your home folder and any folder that contains your home folder.
+FigCraft is started with your folder as the only place it may read and write. Every project's session can therefore open and save design files anywhere under that folder, so name a folder that holds designs only. The setup refuses a folder that does not exist, the root of a drive, your home folder and any folder that contains your home folder.
 
 The limit covers FigCraft's tools only, and Claude's other tools follow your Claude Code permissions. Assumed: FigCraft refuses a file outside the folder, because the folder is passed as its read and write root; no run has tried it.
 
@@ -105,7 +115,7 @@ The limit covers FigCraft's tools only, and Claude's other tools follow your Cla
 Run the command with `--check`. It starts FigCraft's server, prints the version and the folder, and says whether every tool the toolkit needs is there, naming each one that is missing. It changes nothing.
 
 ```
-node toolkit/skills/jois-figcraft-convert/connect.mjs --folder C:\Users\<you>\Documents\Repos --check
+node toolkit/skills/jois-figcraft-convert/connect.mjs --folder C:\Users\<you>\Documents\Designs --check
 ```
 
 The check starts its own server, so it does not show that the entry was added. `claude mcp get figcraft` shows the entry.

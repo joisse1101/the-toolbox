@@ -22,7 +22,7 @@ Both zips are named by their full path. Never pick "the newest file" from a fold
 1. **The canvas.** On claude.ai the user opens the canvas and chooses Share, then Export, then Entire project.
 2. **The design system**, when screens should use its components and tokens. Its zip comes from the same Share, then Export menu, on the design system. A folder with its files works too.
 
-Ask for the paths you do not have, and for where the file should go. Put the output outside the repo's tracked files unless the user says otherwise: it holds the content of their designs.
+Ask for the paths you do not have, and for where the file should go. Suggest the user's designs folder (see [Connect Claude Code to FigCraft](#connect-claude-code-to-figcraft)): the connection cannot open a file outside it, and the file holds the content of their designs, so keep it out of the repo.
 
 To convert a design system alone, leave the canvas zip out. A design system whose previews use React takes React from the canvas zip, so give both then.
 
@@ -66,4 +66,4 @@ Never call a screen or a use linked or good when the report does not. Do not rep
 
 ## Connect Claude Code to FigCraft
 
-Only when the user asks. Preview with `node <skill folder>/connect.mjs --folder <folder>`, which changes nothing, and tell the user what the entry lets every project's session read and write. Add `--write` only after the user agrees: it runs `claude mcp add --scope user`. `--check` tests the server.
+Only when the user asks. `<folder>` is a folder that holds designs only, kept beside the projects folder and with the same subfolders, such as `C:\Users\<you>\Documents\Designs` beside `C:\Users\<you>\Documents\Repos`. FigCraft needs no access to code, which you read yourself, so never name the folder that holds the code. A design file kept inside a repo cannot be opened through the connection. The setup refuses a folder that does not exist, so the user creates it first. Preview with `node <skill folder>/connect.mjs --folder <folder>`, which changes nothing, and tell the user what the entry lets every project's session read and write. Add `--write` only after the user agrees: it runs `claude mcp add --scope user`. `--check` tests the server.
