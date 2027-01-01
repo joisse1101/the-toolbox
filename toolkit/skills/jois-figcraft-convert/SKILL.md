@@ -1,7 +1,7 @@
 ---
 name: jois-figcraft-convert
 description: Turn a claude.ai design canvas, and the design system it uses, into one FigCraft file on disk, from their export zips, with no model, and report how close each screen came and how much of it is linked to the design system's components and tokens. Also connects Claude Code to FigCraft. Use when the user asks to convert, export, move or copy a canvas, its screens or a design system to FigCraft, to get a `.figcraft` file from claude.ai, or to connect FigCraft. Not for designing or changing screens on a claude.ai canvas (use `jois-design` or `jois-story-design`), not for Figma, and not for reading a canvas into a plan or an issue (`jois-story-plan` and `/jois-git:write-issue` do that).
-allowed-tools: Bash(node *convert.mjs*), Bash(node *connect.mjs*), Read, Glob, AskUserQuestion
+allowed-tools: Bash(node *convert.mjs*), Bash(node *connect.mjs*), Bash(node *pack.mjs*), Read, Glob, AskUserQuestion
 metadata:
   version: "1.0.0"
   last_updated: "2026-12-31"
@@ -63,6 +63,26 @@ Read `<file>.report.md` beside the file and report, in plain words:
 - **Not carried over**.
 
 Never call a screen or a use linked or good when the report does not. Do not repeat screen content the user did not ask for.
+
+## Pack screens for building
+
+`pack.mjs` takes named screens out of a FigCraft file into a folder that others can build from without FigCraft. The planning and issue steps call it. Run it on its own only when the user asks for screens in a folder.
+
+```
+node <skill folder>/pack.mjs <file>.figcraft --screens <name>... --out <folder>
+```
+
+A screen is a top-level frame, and its name is the frame's name. Each screen gives a picture (`<stem>.png`), a page (`<stem>.html`) and its structure (`<stem>.json`), and `pack.json` records the result of each. The FigCraft file is not changed, and comments and hidden layers are not written. Add `--replace-older <designs folder>` to remove older `<stem>.html` and `<stem>.dc.html` copies of the packed screens there.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | every screen is complete |
+| 1 | the input cannot be used; nothing was written |
+| 2 | wrong usage |
+| 3 | packed, and a screen is incomplete, missing, doubled or left out |
+| 4 | packed, and a screen was not compared with its picture |
+
+Report each screen line the script prints. A screen that holds a claude.ai address is left out: the user removes the address in FigCraft. Without `playwright-cli` and its headless shell the screens are not checked; install nothing yourself.
 
 ## Connect Claude Code to FigCraft
 

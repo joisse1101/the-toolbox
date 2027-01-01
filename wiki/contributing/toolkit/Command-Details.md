@@ -508,6 +508,32 @@ The design skills keep a design file outside the project, in the folder FigCraft
 
 It reads the limit from the `figcraft` entry and takes the project's main checkout, which git lists first also from a worktree, so all worktrees share one folder. With designs in `<parent>/Designs`, a project at `<parent>/Repos/team/app` drops the first part of its path below `<parent>` and gets `<parent>/Designs/team/app`. A project directly in `<parent>`, or not below it, gets a folder with its own name. It fails when no entry exists or the entry has no folder limit.
 
+## The FigCraft pack script
+
+`toolkit/skills/jois-figcraft-convert/pack.mjs` takes named screens out of a `.figcraft` file into a folder that needs no FigCraft. Its arguments and exit codes are in its header comment, and the exit codes are those of the export script. It writes the record `pack.json` in the same form, so `canvas-export.mjs zip` accepts the folder, and it reuses the export script's record, replace rules, claude.ai check, server and browser call.
+
+| Module in `pack/` | Part |
+| --- | --- |
+| `make.mjs` | the steps, the record and moving the pack into place |
+| `read.mjs` | the temporary copy of the file and the `figcraft-cli run` calls |
+| `structure.mjs` | the structure, the link check and what the page is checked against |
+| `page.mjs`, `images.mjs` | the page around FigCraft's code, and images without metadata |
+| `compare-pages.mjs` | the comparison of each page with its picture |
+
+The script runs FigCraft three times: `page.list` to read the document, then `inspect.code`, `inspect.designContext` and `file.export` for each screen, then `image.data`. The structure keeps chosen fields only, which is how comments, hidden layers and component notes stay out. A text property of a component is written only as a layer that shows has it.
+
+FigCraft's page code needs changes before a browser draws it like the picture.
+
+| FigCraft's code | The page |
+| --- | --- |
+| Names every picture `image.png` | Gets a file for each, named by its content, in the order of the layers |
+| Holds drawings as data in the page | Gets an `.svg` file for each |
+| Sets no margins or box sizes | Gets a few base styles |
+| Lets a text take the size of the browser's font | Gets the width and line height of the layer |
+| Names one font | Falls back to `sans-serif` |
+
+The comparison checks texts and pixels apart, because FigCraft and a browser smooth edges differently and the browser may lack a font. Each text has to be there, on as many lines, within 3 px of its place. Its area is then left out of the pixel comparison, where a pixel differs when no pixel within 2 px in the other picture is within 32 in each colour channel. More than 60 differing pixels make the page incomplete. On made-up screens, matching pages had at most 14, and a 16 px star drawn as a box had 175. The comparison does not see a text drawn in another colour.
+
 ## The jois-design-ui-principles skill
 
 It gives Claude visual-design rules and frontend structure rules, so an interface looks designed and its code is grouped and easy to work with. The folder is `toolkit/skills/jois-design-ui-principles/`, and you install it with `.\Install-Toolkit.ps1 -Skill jois-design-ui-principles`.

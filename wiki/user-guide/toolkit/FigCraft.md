@@ -8,6 +8,7 @@ This page says what the toolkit uses FigCraft for and how to connect Claude Code
 | Design screens in a FigCraft file | [Design in FigCraft](#design-in-figcraft) |
 | Find the folder for a project's designs | [Find a project's designs folder](#find-a-projects-designs-folder) |
 | Turn a claude.ai canvas into a FigCraft file | [Convert a canvas](#convert-a-canvas) |
+| Take screens out of a file, to build from | [Pack screens](#pack-screens) |
 | Know what Claude may read and write | [The folder limit](#the-folder-limit) |
 | Test the connection | [Check the connection](#check-the-connection) |
 | Change the folder | [Change the folder](#change-the-folder) |
@@ -142,6 +143,35 @@ A component that holds other components, such as a table with buttons and badges
 
 Some uses stay plain layers, which follow nothing. The report gives each component's uses, instances and plain ones with the reason, such as a text that would move its neighbours. A value written out in the design stays plain too, and the report lists the plain values that equal a token.
 
+## Pack screens
+
+A pack is a folder with some screens of a FigCraft file, which a person or an agent can build from without FigCraft. The script `pack.mjs` of the `jois-figcraft-convert` skill makes it, and the `jois-story-plan` skill must be installed beside it. Run it from the folder that holds this repo, naming each screen by the name of its frame:
+
+```
+node toolkit/skills/jois-figcraft-convert/pack.mjs <file>.figcraft --screens signup-form-default-desktop --out <folder>
+```
+
+For each screen the folder holds these files, beside the images they use.
+
+| File | What it holds |
+| --- | --- |
+| `<screen>.png` | The picture of the screen |
+| `<screen>.html` | A page that opens from disk in a browser, at the screen's size |
+| `<screen>.json` | The structure: texts, sizes, variables, components and their properties |
+| `pack.json` | The record: each screen with its result, and each file of the pack |
+
+The pack holds no comment, no hidden layer, no machine path and no time, and your FigCraft file is not changed. A screen that holds a claude.ai address, in a text, a link or a prototype target, is left out and named. Packing into a folder that already holds a pack, from a claude.ai export too, removes the older files that are no longer part of it and keeps every other file.
+
+Each screen gets one result.
+
+| Result | Meaning |
+| --- | --- |
+| complete | The page has every text of the screen and looks like the picture. |
+| incomplete | A font is missing or the page looks different from the picture. The record says how. Use the picture and the structure for that screen. |
+| not checked | The page could not be compared with the picture, because `playwright-cli` or its headless shell is missing. |
+
+The page shows where things are, and is not code to copy: most layers stand at fixed positions. A browser draws a text with the fonts of your computer, so a font that only FigCraft brings, such as Inter, shows as another one. A star is drawn as a plain box, so a screen with one is reported as incomplete.
+
 ## The folder limit
 
 FigCraft is started with your folder as the only place it may read and write. Every project's session can therefore open and save design files anywhere under that folder, so name a folder that holds designs only. The setup refuses a folder that does not exist, the root of a drive, your home folder and any folder that contains your home folder.
@@ -168,5 +198,9 @@ The check starts its own server, so it does not show that the entry was added. `
 Known: `--check` passes on Windows with FigCraft 0.21.0, and the preview and `--write` pass tests that use a stand-in for the `claude` command.
 
 Known: on a made-up request, a live run drew five screens, applied a comment, kept a hand edit, and ran two review rounds in which both reviewers read every screen. The designer used 29 of its 80 turns. Tests with an installed FigCraft show that a save is refused after another process changed the file, and that comments can be read, answered and resolved with no window.
+
+Known: tests pack made-up files with FigCraft 0.21.0, from a file with 500 frames too, and compare the pages in the headless shell.
+
+Unchecked: packing screens of a real design.
 
 Unchecked: `--write` against the real `claude` command, and any run on macOS or Linux. Also unchecked: a design run with a person looking at the drawing in the app, and one on a file with hundreds of screens.

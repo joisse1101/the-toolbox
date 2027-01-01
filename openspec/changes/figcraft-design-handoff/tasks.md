@@ -2,10 +2,10 @@
 
 ## 1. Pack screens from a FigCraft file
 
-- [ ] 1.1 Add `toolkit/skills/jois-figcraft-convert/pack.mjs`, which writes the picture, page, structure, images and record of the named screens. Verify: tests in `toolkit/tests/story/` cover two screens of a larger file, an unknown screen, a hidden layer, a comment, a claude.ai address and packing twice; those that need FigCraft skip with a message without it.
-- [ ] 1.2 Compare each packed page with its picture and record the result, as design D3 says. Verify: tests cover a matching page, a missing font and no browser tool, and `canvas-export.mjs zip` accepts the pack.
-- [ ] 1.3 Replace an older pack in the same folder, one from a claude.ai export included. Verify: a test shows that only files of the older record are removed.
-- [ ] 1.4 Docs task: modified wiki/user-guide/toolkit/FigCraft.md (what a pack holds) and modified wiki/contributing/toolkit/Command-Details.md. Verify: `python scripts/check_docs.py` passes.
+- [x] 1.1 Add `toolkit/skills/jois-figcraft-convert/pack.mjs`, which writes the picture, page, structure, images and record of the named screens. Verify: tests in `toolkit/tests/story/` cover two screens of a larger file, an unknown screen, a hidden layer, a comment, a claude.ai address and packing twice; those that need FigCraft skip with a message without it. (result: figcraft-pack.test.mjs, 17 passed)
+- [x] 1.2 Compare each packed page with its picture and record the result, as design D3 says. Verify: tests cover a matching page, a missing font and no browser tool, and `canvas-export.mjs zip` accepts the pack. (result: figcraft-pack-compare and -replace tests, 9 passed)
+- [x] 1.3 Replace an older pack in the same folder, one from a claude.ai export included. Verify: a test shows that only files of the older record are removed. (result: figcraft-pack-compare and -replace tests, 9 passed)
+- [x] 1.4 Docs task: modified wiki/user-guide/toolkit/FigCraft.md (what a pack holds) and modified wiki/contributing/toolkit/Command-Details.md. Verify: `python scripts/check_docs.py` passes. (result: docs check passed)
 
 ## 2. Planning
 
