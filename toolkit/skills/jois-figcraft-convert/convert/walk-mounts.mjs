@@ -20,7 +20,14 @@ export function drawnBy(element, library) {
   return found;
 }
 
-// `options` is { namespace, names: [component], classes: { signature: component | null } }. -> a function that gives for an element
+// Of the components that claim an element by its classes, those it fits most closely: one whose own element the element holds goes
+// before one that claims the element alone. -> their names
+export function claimants(element, claims) {
+  const held = claims.filter((claim) => claim.needs && element.querySelector(`.${claim.needs}`));
+  return (held.length ? held : claims.filter((claim) => !claim.needs)).map((claim) => claim.component);
+}
+
+// `options` is { namespace, names: [component], classes: { signature: [{ component, needs }] } }. -> a function that gives for an element
 // { component, settings, id } or { component: null, unclear: true }, or null. `many` is set on a use that draws several elements.
 export function mountFinder({ namespace, names = [], classes = {} }) {
   const library = Object.entries(window[namespace] ?? {}).filter(([name]) => names.includes(name));
@@ -40,7 +47,8 @@ export function mountFinder({ namespace, names = [], classes = {} }) {
       return mount;
     }
     const signature = signatureOf(element.localName, typeof element.className === 'string' ? element.className.split(/\s+/).filter(Boolean) : []);
-    if (!signature || !(signature in classes)) return null;
-    return classes[signature] === null ? { component: null, unclear: true } : { component: classes[signature], settings: {} };
+    const found = signature && signature in classes ? claimants(element, classes[signature]) : [];
+    if (!found.length) return null;
+    return found.length > 1 ? { component: null, unclear: true } : { component: found[0], settings: {} };
   };
 }

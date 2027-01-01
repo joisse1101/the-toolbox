@@ -64,6 +64,15 @@ function mountOf(element, library, wanted) {
   return found.find((f) => f.component === wanted) ?? found.at(-1) ?? { component: null, settings: {} };
 }
 
+// The elements of an example that carry the component's own name as a class, `empty-state` for `EmptyState`, the example's own among
+// them. They tell which element of a component that is only classes is the one that makes it that component.
+function namedIn(element, wanted) {
+  const name = wanted.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+  return [element, ...element.querySelectorAll('*')]
+    .filter((at) => at.classList.contains(name))
+    .map((at) => ({ tag: at.localName, classes: [...at.classList], root: at === element, name }));
+}
+
 function describe(element, library, wanted) {
   const words = (element.innerText ?? element.textContent ?? '').replace(/\s+/g, ' ').trim();
   return {
@@ -72,6 +81,7 @@ function describe(element, library, wanted) {
     classes: typeof element.className === 'string' ? element.className.split(/\s+/).filter(Boolean) : [],
     disabled: element.matches(':disabled, [aria-disabled="true"]'),
     label: element.getAttribute('aria-label') ?? words.slice(0, 30).trim(),
+    named: namedIn(element, wanted),
   };
 }
 
@@ -87,7 +97,7 @@ function treeOf(element, box, context) {
 // -> the source of a function that finds the examples and marks them, and returns their boxes and descriptions.
 export const splitScript = (namespace, component) => `() => {
   ${walkSource()}
-  ${[shownChildren, partsOf, extentOf, mountOf, describe].map(String).join('\n')}
+  ${[shownChildren, partsOf, extentOf, mountOf, namedIn, describe].map(String).join('\n')}
   const found = { split: false };
   let parts = partsOf(document.body, found);
   parts = parts.filter((part) => part !== document.body || shownChildren(part).length);

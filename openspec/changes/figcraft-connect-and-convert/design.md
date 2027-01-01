@@ -91,7 +91,7 @@ The user wants a change of a component or a token to show on every screen. The s
 - The design system is converted first, then the screens, so that every component exists before its instances.
 - Texts and icons that differ between uses become component properties, and an instance sets them.
 - A component inside another one, such as an icon in a button, stays an instance inside it.
-- For class-only design systems a use counts only when its element and classes match one component's preview and no other.
+- For class-only design systems a use counts only when its element and classes match one component's preview and no other. When a preview only wraps the element that carries the component's name as a class, a use must hold that element too, so a plain card is not taken for an empty state drawn in a card.
 - After an instance is placed it goes through the same comparison as everything else. Looks come first: a use that would miss the bar stays plain.
 
 Matching by looks was rejected, because two components can look the same and a wrong link would spread a later change to the wrong place.

@@ -4,6 +4,8 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { classesOf } from '../../skills/jois-figcraft-convert/convert/ds-convert.mjs';
+import { claimants } from '../../skills/jois-figcraft-convert/convert/walk-mounts.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -125,4 +127,25 @@ test('the made-up design system comes over whole', { skip, timeout: 600000 }, as
     assert.deepEqual([tag.result, /needs React/.test(tag.reasons[0])], ['not converted', true]);
     assert.deepEqual(without.system.components.missing, ['MockTag']);
   });
+});
+
+test('among components that claim an element by its classes, the one it fits most closely wins', () => {
+  const part = (classes, root, name, tag = 'div') => ({ tag, classes, root, name });
+  const examples = {
+    // A card is the element that carries the class, wherever its preview draws it.
+    MockCard: { examples: [{ tag: 'ul', classes: ['mock-list'], named: [part(['mock-card'], false, 'mock-card')] }, { tag: 'p', classes: ['mock-card', 'muted'], named: [part(['mock-card', 'muted'], true, 'mock-card', 'p')] }] },
+    // An empty state is a card that holds its own element, so a card alone is not one.
+    MockEmpty: { examples: [{ tag: 'div', classes: ['mock-card'], named: [part(['mock-empty'], false, 'mock-empty')] }] },
+  };
+  const classes = classesOf(examples);
+  const holding = (...names) => ({ querySelector: (selector) => (names.includes(selector.slice(1)) ? {} : null) });
+  assert.deepEqual(claimants(holding(), classes['div.mock-card']), ['MockCard']);
+  assert.deepEqual(claimants(holding('mock-empty'), classes['div.mock-card']), ['MockEmpty']);
+  assert.deepEqual(claimants(holding(), classes['ul.mock-list']), []);
+  assert.deepEqual(claimants(holding('mock-card'), classes['ul.mock-list']), ['MockCard']);
+  assert.equal(classes['div.mock-empty'], undefined);
+
+  // Two components that claim an element equally closely leave it unclear.
+  const same = { examples: [{ tag: 'span', classes: ['mock-tag'] }] };
+  assert.deepEqual(claimants(holding(), classesOf({ MockA: same, MockB: same })['span.mock-tag']), ['MockA', 'MockB']);
 });

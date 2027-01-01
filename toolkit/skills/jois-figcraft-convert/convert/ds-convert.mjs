@@ -40,15 +40,26 @@ function innerFirst(components, previews) {
   return [...ordered].map((name) => components.find((c) => c.name === name));
 }
 
-// The components that screens can only tell by classes, from the examples no script drew: { signature: component, or null for one
-// that two components show }.
-function classesOf(previews) {
+// The components that screens can only tell by classes, from the examples no script drew: { signature: [{ component, needs }] }.
+// `needs` is the class of the component's name, when the example holds it inside an element that is not named so: an element with
+// the signature is that component only when it holds one of that class. When an example's own element is named after the component,
+// every element of its preview that is named so is one too, wherever it stands.
+export function classesOf(previews) {
   const found = {};
+  const claim = (signature, component, needs) => {
+    if (!signature) return;
+    const claims = (found[signature] ??= []);
+    const same = claims.find((c) => c.component === component);
+    // An example that needs nothing inside says that the element alone is the component.
+    if (!same) claims.push({ component, needs });
+    else if (!needs) same.needs = null;
+  };
   for (const [name, preview] of Object.entries(previews)) {
-    for (const { component, tag, classes } of preview.examples ?? []) {
-      const signature = !component && signatureOf(tag, classes);
-      if (!signature) continue;
-      found[signature] = !(signature in found) || found[signature] === name ? name : null;
+    const drawn = (preview.examples ?? []).filter((example) => !example.component);
+    const itself = drawn.some((example) => example.named?.some((at) => at.root));
+    for (const { tag, classes, named = [] } of drawn) {
+      claim(signatureOf(tag, classes), name, named.length && !named.some((at) => at.root) ? named[0].name : null);
+      if (itself) for (const at of named) claim(signatureOf(at.tag, at.classes), name, null);
     }
   }
   return found;
