@@ -80,14 +80,29 @@ function uncovered(line, there) {
 
 const round = (value) => Math.round(value * 10) / 10;
 
-function lineProblem(line, name, wanted, drawn) {
+// The lines that the border of a node's box is, whether or not the check expects them: the mark of a check box or radio button, which the
+// browser draws itself, and a border hidden under another box are in the file too.
+function paintedLines({ x, y, w, h, paint }) {
+  const border = paint?.border;
+  if (!border) return [];
+  return border.widths.flatMap((width, i) => {
+    if (!width) return [];
+    const level = i % 2 === 0;
+    const inward = border.collapsed ? 0 : width / 2;
+    const at = [y + inward, x + w - inward, y + h - inward, x + inward][i];
+    return [{ h: level, at, from: level ? x : y, to: level ? x + w : y + h, w: width }];
+  });
+}
+
+// `wanted` are the lines that have to be there and `painted` those that the original draws besides, which are no second line.
+function lineProblem(line, name, wanted, painted, drawn) {
   const what = `${line.style} ${line.h ? 'level' : 'upright'} edge of ${name} at ${round(line.at)} px`;
   const there = drawn.filter((other) => near(line, other) && overlap(line, other) > 0);
   if (uncovered(line, there) > Math.max(SPARE, Math.min(MOST_GAP, (line.to - line.from) * 0.1))) return `the ${what} is missing`;
   const main = there.filter((other) => overlap(line, other) > (line.to - line.from) / 2);
   const other = main.find((o) => o.style !== line.style);
   if (other && !main.some((o) => o.style === line.style)) return `the ${what} is ${other.style} in the file`;
-  if (thickness(main) > thickness(wanted.filter((o) => near(line, o) && overlap(line, o) > (line.to - line.from) / 2)) + THICKER) return `the ${what} is drawn double`;
+  if (thickness(main) > thickness([...wanted, ...painted].filter((o) => near(line, o) && overlap(line, o) > (line.to - line.from) / 2)) + THICKER) return `the ${what} is drawn double`;
   return null;
 }
 
@@ -100,7 +115,8 @@ export function detailProblems(records, doc, frameId) {
     return { ...line, at: line.at + across, from: line.from + along, to: line.to + along, name: nameOf(node) };
   }));
   const { lines, texts } = drawnIn(doc, frameId);
-  const reasons = wanted.flatMap((line) => lineProblem(line, line.name, wanted, lines) ?? []);
+  const painted = records.flatMap(({ node }) => paintedLines(node));
+  const reasons = wanted.flatMap((line) => lineProblem(line, line.name, wanted, painted, lines) ?? []);
   for (const { node } of records) {
     if (node.kind !== 'text' || !node.drawn) continue;
     const here = texts.filter(({ box }) => box.y < node.y + node.h && box.y + box.h > node.y && box.x < node.x + node.w && box.x + box.w > node.x);

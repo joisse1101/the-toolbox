@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { judge } from '../../skills/jois-figcraft-convert/convert/compare.mjs';
 import { givingWay } from '../../skills/jois-figcraft-convert/convert/give-way.mjs';
-import { pair } from '../../skills/jois-figcraft-convert/convert/linked.mjs';
+import { fault, pair } from '../../skills/jois-figcraft-convert/convert/linked.mjs';
 import { variantsUsed } from '../../skills/jois-figcraft-convert/convert/link-report.mjs';
 import { detachable, lonelyVariants } from '../../skills/jois-figcraft-convert/convert/tidy.mjs';
 import { holdsComponents } from '../../skills/jois-figcraft-convert/convert/variants.mjs';
@@ -104,4 +104,30 @@ test('a lonely instance on a screen becomes plain layers, and one inside a main 
     held: { id: 'held', parent: 'main', kind: { type: 'instance', component: 'one' } },
   };
   assert.deepEqual([...detachable(nodes, new Set(['one']))], [['p', ['shown']]]);
+});
+
+test('a line that a box of the original paints beside an expected line is not drawn double, and one it does not paint is', () => {
+  // A button's left edge, and beside it, two pixels off, the edge of a check box mark, which the browser draws by itself.
+  const button = { kind: 'box', name: 'mock-button', x: 16, y: 145, drawn: { lines: [{ h: false, at: 0.5, from: 4, to: 32, w: 1, style: 'solid' }] } };
+  const mark = { kind: 'box', name: 'checkbox', x: 18, y: 153, w: 16, h: 16, paint: { border: { widths: [1, 1, 1, 1], colors: Array(4).fill('#000000ff') } } };
+  const edge = (x, y, height) => ({ type: 'rectangle', parent: 'f', width: 1, height, fills: [{}], transform: [1, 0, 0, 1, x, y] });
+  const doc = { drawn: true, ...docOf({ a: edge(16, 145, 36), b: edge(18, 153, 16) }) };
+  doc.nodes.f.children = ['a', 'b'];
+  const judged = (records) => judge({ records, doc, frameId: 'f', picture: { differences: [] } }).reasons.filter((r) => r.endsWith('is drawn double'));
+  assert.equal(judged([{ id: 'a', node: button }]).length, 1);
+  assert.deepEqual(judged([{ id: 'a', node: button }, { id: 'b', node: { ...mark, paint: mark.paint } }]), []);
+});
+
+test('a shortened text that the layout of an instance moves more than a layout may is not shown by the instance', () => {
+  // A centred component puts the text 1.7 px to the right of where the browser starts it.
+  const label = (shortened) => ({ kind: 'text', x: 23.5, y: 32, w: 60, h: 16, align: 'left', style: { lineHeight: 16 }, lines: [{ text: 'alice \u2026', x: 23.5, w: 60 }], drawn: { shortened } });
+  const judged = (x, shortened) => {
+    const text = label(shortened);
+    const record = { id: 'i', node: { kind: 'box', name: 'mock', x: 15.5, y: 30, w: 100, h: 20, kids: [text] }, children: [{ id: 't', node: text, children: [] }] };
+    const doc = docOf({ i: { ...layer(15.5, 30, 100, 20), id: 'i', type: 'instance', children: ['t'] }, t: { id: 't', type: 'text', parent: 'i', characters: 'alice \u2026', width: 60, height: 16, transform: [1, 0, 0, 1, x, 2] } });
+    return fault(record, doc, 'f');
+  };
+  assert.equal(judged(9.7, false), null);
+  assert.equal(judged(8, true), null);
+  assert.equal(judged(9.7, true), 'it would be out of place');
 });
