@@ -2,13 +2,11 @@
 // then makes each a main component with its bound values, its nested instances and its properties, grouped as variants.
 
 import path from 'node:path';
-import { compare, drifted, measure, textNodes } from './batch.mjs';
+import { compare, measure, placeSteady, textNodes } from './batch.mjs';
 import { allRecords, buildTree } from './build.mjs';
 import { bindTree, modeOf, newCounts } from './ds-bind.mjs';
 import { variantNames } from './ds-names.mjs';
 import { judge } from './compare.mjs';
-import { readDocument } from './figcraft-run.mjs';
-import { placeScreens } from './frames.mjs';
 import { keyOf, rootOf } from './look.mjs';
 import { makeVariants, resolveUses } from './variants.mjs';
 
@@ -34,20 +32,14 @@ function layOut(examples, top) {
 async function trial({ cli, work, items, widthOf, background }) {
   const scratch = path.join(work, 'component.json');
   const fixed = new Set();
-  let doc;
-  for (const item of items) item.paint = item.tree.paint;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    for (const item of items) {
-      item.tree.paint = { ...item.paint, fill: item.paint?.fill ?? background };
-      item.build = buildTree(item.place, item.tree, widthOf, fixed);
-      item.tree.paint = item.paint;
-    }
-    await placeScreens({ cli, work, builds: items.map((item) => ({ build: item.build, page: 1 })), output: scratch });
-    doc = readDocument(scratch);
-    const moved = items.flatMap((item) => drifted(item.build, doc));
-    if (!moved.length) break;
-    for (const node of moved) fixed.add(node);
-  }
+  const build = (item) => {
+    const { paint } = item.tree;
+    item.tree.paint = { ...paint, fill: paint?.fill ?? background };
+    const built = buildTree(item.place, item.tree, widthOf, fixed);
+    item.tree.paint = paint;
+    return built;
+  };
+  const doc = await placeSteady({ cli, work, items, build, fixed, output: scratch });
   await compare(cli, work, scratch, items);
   return items.map(({ build, picture, compared, doc: saved }) => {
     const shown = compared?.capture.sameSize ? { differences: compared.differences } : { reason: picture ? 'the picture and the frame differ in size' : 'the picture of the original could not be taken' };

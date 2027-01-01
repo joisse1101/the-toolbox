@@ -21,7 +21,7 @@ import { tidySystem } from './tidy.mjs';
 export const EXIT = { good: 0, unusable: 1, usage: 2, poor: 3, notChecked: 4 };
 export const BATCH = 9;
 // Raised when what the converter builds changes, so that a stopped run of an older converter starts over.
-const VERSION = 6;
+const VERSION = 7;
 
 export const reportFile = (out) => out.replace(/\.figcraft$/i, '') + '.report.md';
 

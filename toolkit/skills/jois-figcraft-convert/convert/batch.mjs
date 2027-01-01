@@ -14,7 +14,7 @@ import { linkedLinks, usesOf, variantsUsed } from './link-report.mjs';
 import { misplaced, placeLinked, readLayers } from './linked.mjs';
 import { resolveUses } from './variants.mjs';
 
-const DRIFT_PX = 1;
+export const DRIFT_PX = 1;
 
 export const textNodes = (nodes) => nodes.flatMap((n) => [...(n.kind === 'text' ? [n] : []), ...textNodes(n.kids ?? [])]);
 
@@ -36,6 +36,25 @@ export function drifted(build, doc) {
   return build.auto
     .filter((record) => record.children.some((child) => !child.node.absolute && offBy(child.node, boxIn(doc, child.id, frame)) > DRIFT_PX))
     .map((record) => record.node);
+}
+
+// Places the items in a file of their own, `output`, and builds again each one whose automatic layout moved something; what a layout
+// holds at fixed positions then stays. An item that nothing moved is not built again. `build(item)` gives its built tree, which is
+// left on the item. -> the placed document.
+export async function placeSteady({ cli, work, items, build, fixed, output }) {
+  let open = items;
+  let doc;
+  for (let attempt = 0; attempt < 3 && open.length; attempt++) {
+    const remove = attempt ? open.map((item) => ({ page: 1, id: item.build.record.id })) : [];
+    for (const item of open) item.build = build(item);
+    // Page 1 of a new document has the id 1.
+    await placeScreens({ cli, work, builds: open.map((item) => ({ build: item.build, page: 1 })), input: attempt ? output : undefined, output, remove });
+    doc = readDocument(output);
+    const moved = open.map((item) => ({ item, nodes: drifted(item.build, doc).filter((node) => !fixed.has(node)) }));
+    for (const { nodes } of moved) for (const node of nodes) fixed.add(node);
+    open = moved.filter((m) => m.nodes.length).map((m) => m.item);
+  }
+  return doc;
 }
 
 export async function compare(cli, work, scratch, screens) {
@@ -97,8 +116,8 @@ async function addLinked({ cli, work, shown, pages, widthOf, fixed, system, plai
   if (plainOnly) shown.forEach((s) => refuse(s.tree.nodes, plainOnly));
   else await resolveUses(shown.flatMap((s) => s.tree.nodes), { cli, work, catalog, table, file: staged, pageId: dsPage });
   const items = shown.map((s) => ({ page: pages[s.screen.page], known: s.known, root: { kids: s.tree.nodes }, build: (held) => buildScreen(s.screen, s.tree, widthOf, held) }));
-  const { builds, doc } = await placeLinked({ cli, work, items, fixed, input: staged, output });
-  const commands = [];
+  const { builds, doc, reorder } = await placeLinked({ cli, work, items, fixed, input: staged, output });
+  const commands = [...reorder];
   shown.forEach((s, i) => {
     s.build = builds[i];
     s.doc = doc;
@@ -123,17 +142,8 @@ export async function convertBatch({ cli, work, reader, screens, pages, system, 
   const widthOf = await measure(cli, work, shown.flatMap((s) => textNodes(s.tree.nodes)));
   const scratch = path.join(work, 'batch.json');
   const fixed = new Set();
-  // A second build when an automatic layout moved something; what it holds at fixed positions then stays.
-  for (let attempt = 0; attempt < 3; attempt++) {
-    for (const s of shown) s.build = buildScreen(s.screen, s.tree, widthOf, fixed);
-    // Page 1 of a new document has the id 1.
-    await placeScreens({ cli, work, builds: shown.map((s) => ({ build: s.build, page: 1 })), output: scratch });
-    const doc = readDocument(scratch);
-    for (const s of shown) s.doc = doc;
-    const moved = shown.flatMap((s) => drifted(s.build, doc));
-    if (!moved.length) break;
-    for (const node of moved) fixed.add(node);
-  }
+  const doc = await placeSteady({ cli, work, items: shown, fixed, output: scratch, build: (s) => buildScreen(s.screen, s.tree, widthOf, fixed) });
+  for (const s of shown) s.doc = doc;
 
   if (system) {
     for (const s of shown) s.known = new Set(misplaced(allRecords(s.build.record).slice(1), s.doc, s.build.record.id));

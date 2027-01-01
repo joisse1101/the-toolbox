@@ -149,8 +149,8 @@ export async function makeVariants(wanted, options) {
       return built;
     },
   }));
-  const { builds, doc } = await placeLinked({ cli, work, items, input: file, output: next });
-  const commands = [];
+  const { builds, doc, reorder } = await placeLinked({ cli, work, items, input: file, output: next });
+  const commands = [...reorder];
   wanted.forEach((variant, i) => {
     variant.id = builds[i].record.id;
     commands.push(...bindCommands(builds[i].record, table.modes[0], table, doc), ...propertyCommands(variant, builds[i]));

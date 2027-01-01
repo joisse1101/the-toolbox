@@ -123,3 +123,36 @@ test('the one use of a component that holds others ends as plain layers, with th
   assert.equal(plain.name, 'MockRow');
   assert.equal(nodes[plain.children[0]].kind?.component, chip.id);
 });
+
+test('a further round builds only the screens that had to change, each of which the file then holds once, in order', { skip, timeout: 300000 }, async (t) => {
+  const { root } = workFolder(t);
+  const file = path.join(root, 'system.figcraft');
+  const read = path.join(root, 'read.json');
+  await runScript({ cli, work: root, commands: [{ command: 'page.list', params: {} }], output: file });
+  const table = { collection: 'mock', modes: ['Light'], colours: {}, numbers: {}, effects: {}, texts: {} };
+  const chips = ['new', 'old'].map((words, i) => use('MockChip', text(words, 308, 104 + 40 * i)));
+  await resolveUses(chips, { cli, work: root, catalog: newCatalog(), table, file, pageId: 1 });
+  // The second screen shows its chip wider than the main component is, so a further round gives the instance that size.
+  Object.assign(chips[1], { w: 90 });
+  chips[1].use.size = undefined;
+
+  const built = [0, 0];
+  const items = chips.slice().reverse().map((chip, i) => ({
+    page: 1,
+    root: { kids: [chip] },
+    build: (fixed) => {
+      built[i] += 1;
+      return buildScreen({ name: `mock-${i}`, x: 1000 * (i + 1), y: 0, width: 600, height: 300 }, { fill: '#ffffffff', nodes: [chip] }, () => 60, fixed);
+    },
+  }));
+  const out = path.join(root, 'screens.figcraft');
+  const { builds, doc, reorder } = await placeLinked({ cli, work: root, items, input: file, output: out });
+  await runScript({ cli, work: root, commands: reorder, input: out, output: out });
+
+  assert.ok(built[0] > 1 && built[1] === 1, JSON.stringify(built));
+  await runScript({ cli, work: root, commands: [{ command: 'page.list', params: {} }], input: out, output: read });
+  const nodes = readDocument(read).nodes;
+  const screens = nodes[1].children.filter((id) => nodes[id].name.startsWith('mock-'));
+  assert.deepEqual(screens, builds.map((build) => build.record.id));
+  assert.ok(builds.every((build) => doc.nodes[build.record.id]));
+});

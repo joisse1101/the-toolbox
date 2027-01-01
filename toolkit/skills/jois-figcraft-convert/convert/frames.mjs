@@ -16,6 +16,10 @@ function pictureCommands(builds) {
   return [...pictures.values()].flatMap((data) => [{ command: 'image.place', params: { data, x: 0, y: 0 } }, { command: 'edit.delete', params: {} }]);
 }
 
+// -> the commands that put frames back in the order they were first placed in, after some of them were built anew. `frames` are
+// [{ id, page }] in order. They go with the next run on the file, because a run of their own would load and save it once more.
+export const reorderCommands = (frames) => frames.map(({ id, page }) => ({ command: 'node.reparent', params: { ids: [id], parent: page } }));
+
 // Inside an automatic layout the place comes from the layout, unless the layer stands outside its flow.
 const placeOf = ({ record, parent, x, y }) => (parent.layout && !record.node.absolute ? {} : { x, y });
 
@@ -44,10 +48,13 @@ function drawingCommands(insert) {
   ];
 }
 
+// Frames that an earlier run placed and that are built anew go first, so that the file holds each only once.
+const removals = (frames) => frames.flatMap(({ page, id }) => [{ command: 'page.select', params: { id: page } }, { command: 'edit.delete', params: { ids: [id] } }]);
+
 // `builds` is [{ build, page }], `page` the id of the page its frame goes on. The file is read from `input` when given and saved to
-// `output`. After it, every record of every build holds the id of its layer.
-export async function placeScreens({ cli, work, builds, input, output }) {
-  const first = pictureCommands(builds.map(({ build }) => build));
+// `output`, without the frames of `remove`, [{ page, id }]. After it, every record of every build holds the id of its layer.
+export async function placeScreens({ cli, work, builds, input, output, remove = [] }) {
+  const first = [...pictureCommands(builds.map(({ build }) => build)), ...removals(remove)];
   const skipped = first.length;
   for (const { build, page } of builds) first.push({ command: 'node.create', params: { ...build.params, parent: page, select: false } });
   const made = await runScript({ cli, work, commands: first, input, output });
