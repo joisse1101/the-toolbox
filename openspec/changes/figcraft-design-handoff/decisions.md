@@ -1,0 +1,4 @@
+- take-it-away: May the mock repo test start live sessions? | test and re-record, test only, none | test and re-record | the user chose it, knowing it uses their Claude usage
+- take-it-away: What does a packed screen hold? | HTML only, a picture only, picture with page and structure | picture, page and structure | the HTML has fixed positions that must not be copied into code, and a picture alone loses exact texts
+- take-it-away: Are older design folders converted? | yes, no | no, they are still read | a planned slice stays buildable without new work
+- take-it-away: Is there a cost limit for the live test? | none, a limit | stop above $12 | the recorded walk cost about $6.45, so twice that points to a fault
