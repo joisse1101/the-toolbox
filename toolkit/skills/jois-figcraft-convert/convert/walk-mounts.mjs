@@ -1,6 +1,6 @@
 // Part of the page script: which elements are a use of a design system component. A component drawn by the system's own script is told by
-// React's record of what drew the element, with the settings the screen passed; a component that is only classes is told by the element
-// and classes of its examples. See walk-paint.mjs for how it runs.
+// React's record of what drew the element, with the settings the screen passed, and never by its classes; a component that is only
+// classes is told by the element and classes of its examples. See walk-paint.mjs for how it runs.
 
 /* global window */
 

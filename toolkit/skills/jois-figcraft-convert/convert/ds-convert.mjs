@@ -40,7 +40,18 @@ function innerFirst(components, previews) {
   return [...ordered].map((name) => components.find((c) => c.name === name));
 }
 
+// -> the word before the first '-' that more than half of all class names of the previews start with, which is the prefix of the
+// system's classes, or null. `story-table` in a system without one is a table of stories, not the system's `table`.
+function prefixOf(previews) {
+  const words = [...new Set(Object.values(previews).flatMap((preview) => preview.words ?? []))];
+  const counts = {};
+  for (const word of words) if (word.indexOf('-') > 0) counts[word.split('-')[0]] = (counts[word.split('-')[0]] ?? 0) + 1;
+  return Object.keys(counts).find((prefix) => counts[prefix] * 2 > words.length) ?? null;
+}
+
 // The components that screens can only tell by classes, from the examples no script drew: { signature: [{ component, needs }] }.
+// A component that the system's script draws is never among them: React's record tells it, and a plain element around it in its
+// preview says nothing about it.
 // `needs` is the class of the component's name, when the example holds it inside an element that is not named so: an element with
 // the signature is that component only when it holds one of that class. When an example's own element is named after the component,
 // every element of its preview that is named so is one too, wherever it stands.
@@ -54,10 +65,15 @@ export function classesOf(previews) {
     if (!same) claims.push({ component, needs });
     else if (!needs) same.needs = null;
   };
+  const library = new Set(Object.values(previews).flatMap((preview) => preview.library ?? []));
+  const prefix = prefixOf(previews);
+  const own = (named = []) => named.filter((at) => !at.prefix || at.prefix === prefix);
   for (const [name, preview] of Object.entries(previews)) {
+    if (library.has(name)) continue;
     const drawn = (preview.examples ?? []).filter((example) => !example.component);
-    const itself = drawn.some((example) => example.named?.some((at) => at.root));
-    for (const { tag, classes, named = [] } of drawn) {
+    const itself = drawn.some((example) => own(example.named).some((at) => at.root));
+    for (const { tag, classes, named: candidates } of drawn) {
+      const named = own(candidates);
       claim(signatureOf(tag, classes), name, named.length && !named.some((at) => at.root) ? named[0].name : null);
       if (itself) for (const at of named) claim(signatureOf(at.tag, at.classes), name, null);
     }

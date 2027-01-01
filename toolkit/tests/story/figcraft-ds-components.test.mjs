@@ -46,6 +46,31 @@ test('a missing component or document makes the conversion poor', () => {
   assert.ok(systemLines(of(button, rule)).join('\n').includes('Missing components:\n- MockTag'));
 });
 
+test('a component that the script library draws is never told by classes', () => {
+  const card = { tag: 'div', classes: ['mock-card'], named: [] };
+  const classes = classesOf({
+    // Its preview draws it inside a plain card.
+    MockLoader: { library: ['MockLoader'], examples: [card] },
+    // A preview that failed lists no library, and another preview lists it.
+    MockBare: { examples: [card] },
+    MockList: { library: ['MockLoader', 'MockBare'], examples: [{ tag: 'div', classes: ['mock-list-wrap'] }] },
+    MockNote: { library: [], examples: [{ tag: 'p', classes: ['mock-note'] }] },
+  });
+  assert.deepEqual(Object.keys(classes).sort(), ['div.mock-list-wrap', 'p.mock-note']);
+});
+
+test('a prefixed class of the component\'s name makes a wrapper need it', () => {
+  // As the preview page names it: no element carries `mock-tag-list` alone, one carries it after a prefix.
+  const named = [{ tag: 'ul', classes: ['mk-tag-list'], root: false, name: 'mk-tag-list', prefix: 'mk' }];
+  const claimed = (words) => classesOf({ MockTagList: { words, examples: [{ tag: 'div', classes: ['mock-card'], named }] } });
+  const holding = (...names) => ({ querySelector: (selector) => (names.includes(selector.slice(1)) ? {} : null) });
+  const classes = claimed(['mk-card', 'mk-tag-list']);
+  assert.deepEqual(claimants(holding(), classes['div.mock-card']), []);
+  assert.deepEqual(claimants(holding('mk-tag-list'), classes['div.mock-card']), ['MockTagList']);
+  // Where most class names do not start with that word, it is no prefix of the system, only part of another name.
+  assert.deepEqual(claimants(holding(), claimed(['mk-tag-list', 'card', 'muted'])['div.mock-card']), ['MockTagList']);
+});
+
 test('the made-up design system comes over whole', { skip, timeout: 600000 }, async (t) => {
   const { root } = workFolder(t);
   const out = path.join(root, 'mock.figcraft');
@@ -79,7 +104,7 @@ test('the made-up design system comes over whole', { skip, timeout: 600000 }, as
     assert.deepEqual(variants('MockButton').map((v) => v.name), ['primary', 'Cancel', 'danger', 'disabled', 'primary 2'].map((n) => `Variant=${n}`));
   });
 
-  await t.test('a preview drawn by a script gives the layers the browser shows', () => {
+  await t.test('a preview drawn by a script gives the layers the browser shows, without a plain element around the component', () => {
     assert.deepEqual(variants('MockTag').map((v) => v.name), ['Variant=info', 'Variant=quiet', 'Variant=quiet 2']);
     assert.deepEqual(variants('MockTag').flatMap((v) => inside(v).filter((n) => n.type === 'text').map((n) => n.characters)), ['Draft', 'Sent', 'Read']);
   });

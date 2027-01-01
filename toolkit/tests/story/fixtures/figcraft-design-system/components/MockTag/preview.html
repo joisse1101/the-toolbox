@@ -4,6 +4,6 @@
 <div id="root"></div>
 <script>
   var K = window.MockKit, h = React.createElement;
-  ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'mock-row' }, h(K.MockTag, { tone: 'info' }, 'Draft'), h(K.MockTag, { tone: 'quiet' }, 'Sent'), h(K.MockTag, { tone: 'quiet' }, 'Read')));
+  ReactDOM.createRoot(document.getElementById('root')).render(h('div', { className: 'mock-row' }, h(K.MockTag, { tone: 'info' }, 'Draft'), h(K.MockTag, { tone: 'quiet' }, 'Sent'), h('div', { className: 'mock-card' }, h(K.MockTag, { tone: 'quiet' }, 'Read'))));
 </script>
 </body></html>

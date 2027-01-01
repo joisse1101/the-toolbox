@@ -65,12 +65,30 @@ function mountOf(element, library, wanted) {
 }
 
 // The elements of an example that carry the component's own name as a class, `empty-state` for `EmptyState`, the example's own among
-// them. They tell which element of a component that is only classes is the one that makes it that component.
+// them. When no element carries the name alone, those that carry it after a first word, `mk-empty-state`, are given with that word as
+// `prefix`. They tell which element of a component that is only classes is the one that makes it that component.
 function namedIn(element, wanted) {
-  const name = wanted.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
-  return [element, ...element.querySelectorAll('*')]
-    .filter((at) => at.classList.contains(name))
-    .map((at) => ({ tag: at.localName, classes: [...at.classList], root: at === element, name }));
+  const name = String(wanted).replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+  const all = [element, ...element.querySelectorAll('*')];
+  const carrying = (fits) => all.flatMap((at) => {
+    const own = [...at.classList].find(fits);
+    return own ? [{ tag: at.localName, classes: [...at.classList], root: at === element, name: own, ...(own === name ? {} : { prefix: own.slice(0, own.indexOf('-')) }) }] : [];
+  });
+  const alone = carrying((own) => own === name);
+  return alone.length ? alone : carrying((own) => own.slice(own.indexOf('-') + 1) === name);
+}
+
+// A preview may put its component in a plain element, such as a card, which is not the component. -> the element that the component
+// drew, when the part holds nothing beside it, else the part.
+function componentOf(part, library, wanted) {
+  for (let at = part; at;) {
+    const drawn = mountOf(at, library, wanted).component;
+    if (drawn) return drawn === wanted ? at : part;
+    const children = shownChildren(at);
+    const text = [...at.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && n.data.trim());
+    at = !text && children.length === 1 ? children[0] : null;
+  }
+  return part;
 }
 
 function describe(element, library, wanted) {
@@ -94,17 +112,20 @@ function treeOf(element, box, context) {
   return { kind: 'box', name: nameOf(element), ...box, kids: nodes.sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0)) };
 }
 
-// -> the source of a function that finds the examples and marks them, and returns their boxes and descriptions.
+// -> the source of a function that finds the examples and marks them, and returns their boxes and descriptions, and in `library` the
+// components that the system's script draws with React, and in `words` every class name that the preview uses.
 export const splitScript = (namespace, component) => `() => {
   ${walkSource()}
-  ${[shownChildren, partsOf, extentOf, mountOf, namedIn, describe].map(String).join('\n')}
+  ${[shownChildren, partsOf, extentOf, mountOf, namedIn, componentOf, describe].map(String).join('\n')}
   const found = { split: false };
   let parts = partsOf(document.body, found);
   parts = parts.filter((part) => part !== document.body || shownChildren(part).length);
   const library = window[${JSON.stringify(namespace)}];
   return {
     whole: parts.length === 1 && parts[0] === document.body && shownChildren(document.body).length > 1,
-    examples: parts.map((part, i) => {
+    words: [...new Set([...document.querySelectorAll('[class]')].flatMap((at) => [...at.classList]))],
+    library: window.React ? Object.keys(library ?? {}).filter((name) => ['function', 'object'].includes(typeof library[name])) : [],
+    examples: parts.map((found) => componentOf(found, library, ${JSON.stringify(component)})).map((part, i) => {
       part.setAttribute('data-fc-example', i);
       return { box: extentOf(part), ...describe(part, library, ${JSON.stringify(component)}) };
     }),
