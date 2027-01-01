@@ -88,6 +88,23 @@ test('a story whose index matches and whose criteria all have artboards is Desig
   assert.deepEqual(run().map((e) => e?.status), ['complete', 'complete']);
 });
 
+test('a story whose only criterion without an artboard is no-screen is Design complete, and its tooltip holds for it', () => {
+  const lines = DESIGNED.map((line, i): IndexLine => (i === 1 ? [line[0], line[1], line[2], 'no-screen', ''] : line));
+  assert.equal(run({ lines })[0]?.status, 'complete');
+  assert.deepEqual(tipOf({ lines }), {
+    summary: 'The design matches the story and no artboard is missing.', sections: [], next: 'Next: plan it with jois-story-plan.',
+  });
+});
+
+test('the tooltip of a story with a gap and a no-screen row lists the gap only', () => {
+  const lines: IndexLine[] = [
+    ['H1-H-0001', 'See my streak', AC_STREAK, 'main', ''],
+    ['H1-H-0001', 'See my streak', AC_DUPLICATE, 'no-screen', ''],
+    DESIGNED[2]!,
+  ];
+  assert.deepEqual(tipOf({ lines }).sections, [{ heading: 'Criteria without an artboard:', items: [AC_STREAK] }]);
+});
+
 test('a reworded criterion makes the story Design in progress and lists what was removed and added', () => {
   const [entry] = run({ list: stories(BACKLOG.replace('then it shows a streak of 3.', 'then it shows a streak of 3 days.')) });
   assert.equal(entry?.status, 'inProgress');
@@ -196,7 +213,7 @@ test('the tooltip of a changed story that also has gaps says what changed and li
 
 test('the Design complete and No design needed tooltips name jois-story-plan', () => {
   assert.deepEqual(tipOf({}), {
-    summary: 'Every criterion has artboards and matches the story.', sections: [], next: 'Next: plan it with jois-story-plan.',
+    summary: 'The design matches the story and no artboard is missing.', sections: [], next: 'Next: plan it with jois-story-plan.',
   });
   assert.deepEqual(tipOf({ list: withFields({ noDesign: true }) }), {
     summary: 'This story is marked as needing no design.', sections: [], next: 'Next: plan it with jois-story-plan.',

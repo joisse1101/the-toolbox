@@ -32,6 +32,10 @@ A story that is neither frozen nor marked SHALL read Design in progress when its
 - **WHEN** a story's title and criteria match its rows, every row names an artboard and each failure criterion names one whose name holds `error`
 - **THEN** its Status cell reads "Design complete"
 
+#### Scenario: Criterion with nothing to draw
+- **WHEN** a story's rows match, one row is of kind `no-screen` with an empty Artboards cell and every other row names its artboards
+- **THEN** its Status cell reads "Design complete"
+
 #### Scenario: Criterion reworded in the Editor
 - **WHEN** the user rewords a criterion of a designed story in the Editor tab and switches to the Stories tab
 - **THEN** its Status cell reads "Design in progress", before the backlog is saved
@@ -41,7 +45,7 @@ A story that is neither frozen nor marked SHALL read Design in progress when its
 - **THEN** its Status cell reads "Design in progress"
 
 #### Scenario: Criterion without an artboard
-- **WHEN** a story's rows match its criteria and one row has an empty Artboards cell
+- **WHEN** a story's rows match its criteria and one `main` or `failure` row has an empty Artboards cell
 - **THEN** its Status cell reads "Design in progress"
 
 #### Scenario: Failure criterion without an error screen
@@ -214,3 +218,10 @@ When the slices, or the `source.json` of a finished slice, cannot be read, the t
 #### Scenario: Damaged record
 - **WHEN** one of two finished slices has a `source.json` that is not valid JSON
 - **THEN** the stories of the other slice read "Built", those of the damaged one read "Planned", and the message names the damaged slice
+
+### Requirement: A no-screen criterion is not a design gap
+A row of kind `no-screen` SHALL NOT count as missing an artboard or an error-state artboard, in the status and in its tooltip.
+
+#### Scenario: Only the no-screen row has no artboard
+- **WHEN** a story has one gap in a `main` row and one `no-screen` row with an empty Artboards cell
+- **THEN** the tooltip lists the `main` criterion only

@@ -1,0 +1,3 @@
+- take-it-away: What happens to a no-screen row that names an artboard in a hand-edited file? | refuse the file or ignore the artboards | refuse the file | ignoring them would hide a half-finished edit, and the agreed plan already refuses the combination
+- take-it-away: How does the designer agent learn about marked criteria? | teach the agent the third kind or leave the criteria out of its brief | leave them out | the agent only reports what it draws, so it needs no change
+- archive: Sync the delta specs into the main specs? | sync now, archive without syncing or cancel | sync now | run mode answers yes

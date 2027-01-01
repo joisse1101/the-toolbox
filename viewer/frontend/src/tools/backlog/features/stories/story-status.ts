@@ -108,7 +108,7 @@ export interface StatusTooltip {
 const TEXTS: Record<StoryStatus, { summary: string; next: string }> = {
   notStarted: { summary: 'The story has no design and is not frozen.', next: 'Next: design it with jois-story-design, or plan it with jois-story-plan.' },
   inProgress: { summary: 'The design has gaps.', next: 'Next: update the design with jois-story-design.' },
-  complete: { summary: 'Every criterion has artboards and matches the story.', next: 'Next: plan it with jois-story-plan.' },
+  complete: { summary: 'The design matches the story and no artboard is missing.', next: 'Next: plan it with jois-story-plan.' },
   noDesign: { summary: 'This story is marked as needing no design.', next: 'Next: plan it with jois-story-plan.' },
   planned: { summary: 'The story is frozen: it is planned.', next: 'Next: build its slice with /jois-code:apply.' },
   built: { summary: 'The story is frozen and its slice is archived.', next: 'Next: nothing left to do.' },

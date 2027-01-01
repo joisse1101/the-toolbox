@@ -144,6 +144,21 @@ test('a failure criterion whose artboards show no error state is reported', () =
   assert.deepEqual(coverage.noArtboard, []);
 });
 
+test('a story whose only row without artboards is no-screen has full coverage', () => {
+  const marked = rows();
+  marked[1] = { ...marked[1], kind: 'no-screen', artboards: [] };
+  const coverage = checkCoverage(buildDesignIndex(marked));
+  assert.deepEqual(coverage, { noArtboard: [], noErrorArtboard: [], ok: true });
+});
+
+test('a reworded no-screen criterion still reports its story as changed', () => {
+  const marked = rows();
+  marked[1] = { ...marked[1], kind: 'no-screen', artboards: [] };
+  const reworded = AC_DUPLICATE.replace('it says the name is taken', 'an audit record is saved');
+  const result = compareIndex(buildDesignIndex(marked), backlog(CSV.replace(AC_DUPLICATE, reworded)), designs);
+  assert.deepEqual(result.changed.map((c) => [c.storyId, c.removed, c.added]), [['H1-H-0001', [AC_DUPLICATE], [reworded]]]);
+});
+
 test('rows written and read back build the same index', () => {
   assert.deepEqual(buildDesignIndex(parseDesignIndexCsv(serializeDesignIndex(rows()))), index());
 });
