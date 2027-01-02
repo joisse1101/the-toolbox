@@ -74,6 +74,30 @@ test('an empty file holds no rows and a file of the header only holds no rows', 
   assert.deepEqual(parseDesignIndexCsv(`${HEADER}\r\n`), []);
 });
 
+test('a no-screen row with an empty Artboards cell survives a round trip', () => {
+  const marked = [row({ kind: 'no-screen', artboards: [] })];
+  const text = serializeDesignIndex(marked);
+  assert.match(text, /,no-screen,,/);
+  assert.deepEqual(parseDesignIndexCsv(text), marked);
+});
+
+test('a no-screen row that names an artboard is refused with its row and the Artboards column', () => {
+  const error = parseError(`${HEADER}\r\nH1-HT-0001,See my streak,A record is saved,no-screen,a-desktop,desktop,${CANVAS}\r\n`);
+  assert.equal(error.line, 2);
+  assert.equal(error.field, 'Artboards');
+  assert.match(error.message, /row 2: column "Artboards"/);
+});
+
+test('a file that holds only main and failure rows reads and writes back unchanged', () => {
+  const text = serializeDesignIndex(rows());
+  assert.equal(serializeDesignIndex(parseDesignIndexCsv(text)), text);
+});
+
+test('an unknown Kind names the three allowed values', () => {
+  const error = parseError(`${HEADER}\r\nH1-HT-0001,See my streak,A criterion,error,a-desktop,desktop,${CANVAS}\r\n`);
+  assert.match(error.message, /"main", "failure" or "no-screen"/);
+});
+
 test('an unreadable row names its row and its column', () => {
   const good = 'H1-HT-0001,See my streak,A criterion,main,a-desktop,desktop,' + CANVAS;
   const badKind = parseError(`${HEADER}\r\n${good}\r\nH1-HT-0002,Best,Another criterion,error,b-desktop,desktop,${CANVAS}\r\n`);

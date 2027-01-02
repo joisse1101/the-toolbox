@@ -170,11 +170,11 @@ The run SHALL stop and name the entry when `review-comments.md` holds an entry o
 - **THEN** the run starts no stage, names the story-change entry and says to plan again
 
 ### Requirement: Changes word is not a slice
-An argument of `/jois-code:run` that starts with the word `changes` SHALL NOT be read as a slice: the run SHALL follow the `code-multi-change-run` spec.
+An argument of `/jois-code:run` that starts with the word `changes` SHALL NOT be read as a slice. The run SHALL name `/jois-code:take-it-away changes` with the same names, and SHALL start nothing.
 
 #### Scenario: Changes word hands over
 - **WHEN** the user runs `/jois-code:run changes add-a add-b`
-- **THEN** the run looks for no slice and follows the several-changes form
+- **THEN** the run looks for no slice, prints `/jois-code:take-it-away changes add-a add-b` and starts nothing
 
 ### Requirement: Run goes to the PR stage from a reduced slice
 For a reduced slice whose `ARCHIVED.md` names a current tested commit, the run SHALL start the PR stage: update-pr, or write-pr when the branch has no open PR. With an older tested commit it SHALL run no stage.

@@ -1,0 +1,18 @@
+# Tasks
+
+## 1. Index format and gap check
+
+- [x] 1.1 In `viewer/shared/design/design-index-csv.ts` add `no-screen` to `CriterionKind` and `KINDS`, name the three values in the `Kind` message, and throw an `IndexError` with the row and field `Artboards` for a `no-screen` row that names an artboard. Verify: tests in `viewer/test/shared/design-index-csv.test.ts` cover a round trip, the refusal and a file with only the old kinds.
+- [x] 1.2 In `viewer/shared/skill-support/design-index.ts` make `checkCoverage` skip `no-screen` criteria for both gap kinds, and leave `compareIndex` as it is. Verify: tests in `viewer/test/shared/design-index.test.ts` cover a covered story and a reworded `no-screen` criterion that is still reported as changed.
+- [x] 1.3 In `story-status.ts` change the Design complete tooltip summary so that it is true for a story with a `no-screen` criterion. Verify: tests in `viewer/test/frontend/story-status.test.ts` cover the status and the tooltip text.
+- [x] 1.4 Update section 1 of `viewer/shared/guidelines/design-conventions.md`: the `Kind` and `Artboards` columns, "The `Kind` values" and an example row. Say when a criterion has nothing to draw, and that a story with nothing to draw at all uses the `No design` mark. Verify: a read shows no sentence that still says every empty `Artboards` cell is a design problem.
+- [x] 1.5 Docs task: modified wiki/user-guide/viewer/Viewer-Guide.md (the Status table, the text on gaps and the `Kind` example of the unreadable file) and modified wiki/contributing/viewer/architecture/Story-Skills-Internals.md (what `checkCoverage` skips). Verify: `python scripts/check_docs.py` passes.
+
+## 2. Design skill
+
+- [x] 2.1 In `toolkit/skills/jois-story-design/write-design-index.mjs` accept `no-screen`, refuse it with an artboard, and update the header comment. Verify: tests in `toolkit/tests/story/write-design-index.test.mjs` cover a written row, the refusal with nothing written, and a frozen story whose `kind` changes while `user-stories.csv` stays the same.
+- [x] 2.2 Run `node viewer/scripts/sync-skill-logic.ts` so the skills' `lib/` and `references/` copies follow group 1, and add a `no-screen` case to `toolkit/tests/story/check-design-index.test.mjs`. Verify: a second run of the script changes no file, and the new case expects no gap.
+- [x] 2.3 In `toolkit/skills/jois-story-design/SKILL.md` add the mark to a full design run: propose it with the reason when the criteria are listed, save the answer to the notes, keep an unchanged mark without asking, leave confirmed criteria out of the designer's criterion keys, and add their rows when the index is written. Verify: tests in `toolkit/tests/story/design-skill.test.mjs` assert each of these.
+- [x] 2.4 In the same file extend update-index mode: take the checker's gaps as candidates also when no story changed, show the mark in the list the one question covers, ask again for a reworded marked criterion, allow the mark on a frozen story whose text matches its rows, and treat a removed mark as a gap. Set `metadata.version` to 3.3.0 and `metadata.last_updated` to 2026-12-31. Verify: tests in `design-skill.test.mjs` assert these and the new version.
+- [x] 2.5 Docs task: modified wiki/user-guide/viewer/Story-Skills.md (the `Kind` values, the mark in a design run and in update-index mode, and reinstalling the design and plan skills together). Verify: `python scripts/check_docs.py` passes.
+- [x] 2.6 Run the project's own tests for the whole change and fix any failure. Verify: `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` from `viewer/`, `python check_toolkit.py` and `python -m pytest` from `toolkit/`, `node --test` over `toolkit/tests/story/*.test.mjs`, and `python scripts/check_docs.py` all exit 0.

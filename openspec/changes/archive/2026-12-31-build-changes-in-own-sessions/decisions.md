@@ -1,0 +1,2 @@
+- archive: Which change to archive? | the active changes | build-changes-in-own-sessions | run mode names the change of the run
+- archive: Sync the delta specs into the main specs? | sync now, archive without syncing or cancel | sync now | run mode answers yes

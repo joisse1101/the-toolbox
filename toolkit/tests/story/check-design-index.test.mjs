@@ -120,6 +120,19 @@ test('coverage findings: a criterion with no artboard, and a failure criterion w
   assert.match(text, /no error artboard: H1-HT-0002 "See the best streak"/);
 });
 
+test('a no-screen criterion is no coverage gap, whether or not it was a failure criterion', () => {
+  const root = temp();
+  const file = designFile(root, 'design-index.csv');
+  const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/).filter(Boolean);
+  const marked = lines.map((line, i) => (i === 0 ? line : line.replace(/,(?:main|failure),[^,]*,/, ',no-screen,,')));
+  assert.equal(marked.filter((line) => line.includes(',no-screen,,')).length, 2);
+  fs.writeFileSync(file, `${marked.join('\n')}\n`);
+  const r = check(root);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.coverage, { noArtboard: [], noErrorArtboard: [], ok: true });
+  assert.match(formatCheck(r), /^no findings/);
+});
+
 test('an unreadable design-index.csv is an error naming its row and column, and no file changes', () => {
   const root = temp();
   const file = designFile(root, 'design-index.csv');

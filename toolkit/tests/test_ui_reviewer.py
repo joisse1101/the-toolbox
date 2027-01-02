@@ -34,6 +34,44 @@ ALLOWED_COMMANDS = [
     "rm x",
     "echo gh",
 ]
+HOME_SETTINGS = "--config ~/.claude/commands/jois-code/headless-shell.json"
+PROJECT_SETTINGS = "--config .claude/commands/jois-code/headless-shell.json"
+PAGE = "http://127.0.0.1:8000/"
+NPX = "npx --no -- playwright-cli"
+BLOCKED_BROWSER_COMMANDS = [
+    f"playwright-cli open {PAGE}",
+    f"playwright-cli -s=mock open {PAGE}",
+    f"playwright-cli --session mock open {PAGE}",
+    f"{NPX} open {PAGE}",
+    f"playwright-cli open --config .playwright/cli.config.json {PAGE}",
+    f"playwright-cli open --config mock-headless-shell.json {PAGE}",
+    f"playwright-cli open {PAGE} {HOME_SETTINGS}",
+    f"playwright-cli open {HOME_SETTINGS} --browser=msedge {PAGE}",
+    f'{NPX} open {HOME_SETTINGS} "{PAGE}?a=1&b=2" --headed',
+    f"playwright-cli open {HOME_SETTINGS} {PAGE} --extension",
+    "playwright-cli attach --cdp=chrome",
+    "playwright-cli attach mock",
+    f"PLAYWRIGHT_MCP_BROWSER=msedge playwright-cli open {HOME_SETTINGS} {PAGE}",
+    f"echo mock\nplaywright-cli open {PAGE}",
+    f"playwright-cli \\\n  open {PAGE}",
+]
+ALLOWED_BROWSER_COMMANDS = [
+    f"playwright-cli open {HOME_SETTINGS} {PAGE}",
+    f"playwright-cli open {PROJECT_SETTINGS} {PAGE}",
+    f"{NPX} open {HOME_SETTINGS} {PAGE}",
+    f"playwright-cli -s=mock open {HOME_SETTINGS} {PAGE}",
+    f'playwright-cli open {HOME_SETTINGS} "{PAGE}?a=1&b=2"',
+    f"playwright-cli open {HOME_SETTINGS} {PAGE}?a=1&b=2",
+    "playwright-cli --version",
+    f"{NPX} --version",
+    "playwright-cli click e1",
+    'playwright-cli eval "() => document.title"',
+    "playwright-cli resize 390 844",
+    "playwright-cli close",
+    "playwright-cli close && npm test -- --headed",
+    "playwright-cli --version\nnpm run e2e -- --browser=mock",
+    "grep -rn PLAYWRIGHT_MCP_ src",
+]
 
 needs_powershell = pytest.mark.skipif(
     sys.platform != "win32" or shutil.which("powershell") is None,
@@ -65,9 +103,9 @@ def _skills():
     return skills
 
 
-def _hook_exit_code(command):
+def _hook_exit_code(command, description=""):
     hook = next(line.strip() for line in _frontmatter().splitlines() if line.strip().startswith("powershell"))
-    tool_call = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}})
+    tool_call = json.dumps({"tool_name": "Bash", "tool_input": {"command": command, "description": description}})
     result = subprocess.run(hook, input=tool_call, shell=True, capture_output=True, text=True, timeout=60)
     return result.returncode
 
@@ -111,15 +149,20 @@ def test_agent_hook_names_what_it_blocks():
 
 
 @needs_powershell
-@pytest.mark.parametrize("command", BLOCKED_COMMANDS)
+@pytest.mark.parametrize("command", BLOCKED_COMMANDS + BLOCKED_BROWSER_COMMANDS)
 def test_agent_hook_exits_2_for_a_blocked_command(command):
     assert _hook_exit_code(command) == 2
 
 
 @needs_powershell
-@pytest.mark.parametrize("command", ALLOWED_COMMANDS)
+@pytest.mark.parametrize("command", ALLOWED_COMMANDS + ALLOWED_BROWSER_COMMANDS)
 def test_agent_hook_lets_other_commands_through(command):
     assert _hook_exit_code(command) == 0
+
+
+@needs_powershell
+def test_agent_hook_ignores_the_description_of_a_call():
+    assert _hook_exit_code("playwright-cli close", "Close what playwright-cli open --headed started") == 0
 
 
 def test_model_record_has_one_ui_reviewer_row_naming_sonnet():
@@ -275,3 +318,15 @@ def test_agent_reads_the_record_and_serves_a_packed_screen_locally():
     assert "read the source for texts, sample data, component names and settings" in text
     assert "did not see the screen drawn" in text
     assert "It never makes an item `differs`" in text
+
+
+def test_agent_opens_pages_only_in_the_headless_shell():
+    text = AGENT.read_text(encoding="utf-8")
+    assert "playwright-cli open --config ~/.claude/commands/jois-code/headless-shell.json <url>" in text
+    assert "playwright-cli open --config .claude/commands/jois-code/headless-shell.json <url>" in text
+    assert "`browser settings file not found`" in text
+    assert "`Install-Toolkit.ps1 -Command jois-code`" in text
+    assert "`headless shell not installed`" in text
+    assert "`playwright-cli install-browser chromium-headless-shell`" in text
+    assert "`npx --no -- playwright-cli install-browser chromium-headless-shell`" in text
+    assert "no other browser" in text

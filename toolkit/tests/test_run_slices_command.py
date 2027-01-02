@@ -72,6 +72,7 @@ def test_each_slice_is_built_in_a_fresh_session_in_one_build_worktree():
     assert "dangerously" not in _text() and "bypassPermissions" not in _text()
     assert "git worktree add --detach" in _section("The build worktree")
     assert "say which slice is being built" in _section("Project checks")
+    assert "something that is no slice, such as a change of `/jois-code:run-changes`: name `buildWorktree.branch`" in _section("Project checks")
     assert "Never change a file or a branch of the user's checkout" in _section("Rules")
 
 

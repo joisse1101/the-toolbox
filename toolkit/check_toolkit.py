@@ -37,10 +37,11 @@ SHARED_PR_SECTIONS = ("PR body template", "Author Verification", "Sync with the 
 SHARED_RESTACK_SECTIONS = ("Old base",)
 # `/jois-code:review` starts validate through the Skill tool, `/jois-code:apply` starts review the
 # same way, `/jois-code:run` starts apply, archive, write-pr and update-pr the same way, and
-# `/jois-code:take-it-away` starts run and run-slices. The Skill tool refuses a command with
+# `/jois-code:take-it-away` starts run-slices and run-changes, and may start run. The Skill tool refuses a command with
 # `disable-model-invocation: true`. Validate keeps its own confirmation before it runs a foreign PR,
 # review never edits, commits or pushes, apply and archive refuse an unready slice, write-pr and
-# update-pr still need the confirmation word before a push, and run and run-slices never push by themselves.
+# update-pr still need the confirmation word before a push, and run, run-slices and run-changes never push
+# by themselves.
 MODEL_STARTABLE_COMMANDS = (
     "commands/jois-code/validate.md",
     "commands/jois-code/review.md",
@@ -48,6 +49,7 @@ MODEL_STARTABLE_COMMANDS = (
     "commands/jois-code/archive.md",
     "commands/jois-code/run.md",
     "commands/jois-code/run-slices.md",
+    "commands/jois-code/run-changes.md",
     "commands/jois-git/write-pr.md",
     "commands/jois-git/update-pr.md",
 )
@@ -57,6 +59,8 @@ MODEL_STARTABLE_COMMANDS = (
 # rule that keeps Claude's own files and reads inside the repo applies before any code file is read.
 # The data-model rule is unscoped because a schema also lives in `.sql` files, migrations and
 # `CREATE TABLE` text inside a code string, so no file-type list could name every place it applies.
+# The headless-browser rule is unscoped because a one-off inline script that opens a page touches no
+# file that a `paths:` list could match.
 UNSCOPED_RULES = (
     "jois-git-commit-hygiene.md",
     "jois-test-mock-data.md",
@@ -66,6 +70,7 @@ UNSCOPED_RULES = (
     "jois-env-protect-sensitive.md",
     "jois-env-subagents.md",
     "jois-code-data-model.md",
+    "jois-test-headless-browser.md",
 )
 # The source-code file types the three code-scoped rules load for. Each of them declares exactly
 # this set, one `**/*.<ext>` glob per type, so they load together. Config and data extensions
