@@ -1,0 +1,178 @@
+# FigCraft
+
+This page says what the toolkit uses FigCraft for and how to connect Claude Code to it. [FigCraft](https://getartcraft.com/apps/figcraft) is an open-source design app, separate from Figma, that keeps each design in a `.figcraft` file on your own disk. It also serves MCP (Model Context Protocol, the way Claude Code connects to outside tools), so Claude can read and change those files with no FigCraft window open.
+
+| I want to | Do this |
+| --- | --- |
+| Connect Claude Code to FigCraft | [Connect once](#connect-once) |
+| Turn a claude.ai canvas into a FigCraft file | [Convert a canvas](#convert-a-canvas) |
+| Know what Claude may read and write | [The folder limit](#the-folder-limit) |
+| Test the connection | [Check the connection](#check-the-connection) |
+| Change the folder | [Change the folder](#change-the-folder) |
+
+## What it is for
+
+A claude.ai canvas holds at most 512 files, and FigCraft states no limit on pages or frames. The toolkit's converter turns a claude.ai canvas into a FigCraft file, and the `jois-figcraft-convert` skill runs it for you: ask Claude to convert your canvas to FigCraft. No design skill uses FigCraft yet.
+
+## What you need
+
+Install FigCraft and Node. The toolkit was tested with FigCraft 0.21.0 and warns when another version is installed. It looks for `figcraft-cli`, FigCraft's command line tool, in this order:
+
+1. The path in the `FIGCRAFT_CLI` environment variable.
+2. The folders of your `PATH`.
+3. On Windows, the folder FigCraft installs itself in for one user, under `%LOCALAPPDATA%\Programs\ArtCraft\FigCraft`.
+
+On macOS and Linux only the first two are searched, so set `FIGCRAFT_CLI` when the tool is not on your `PATH`.
+
+## Connect once
+
+The connection is one entry named `figcraft` in your own Claude Code settings, so every project can use it. Run these from the folder that holds this repo.
+
+1. Create a folder for designs only, such as `C:\Users\<you>\Documents\Designs`, as [Lay out the designs folder](#lay-out-the-designs-folder) says. The setup refuses a folder that does not exist.
+2. Preview the entry, which changes nothing:
+
+   ```
+   node toolkit/skills/jois-figcraft-convert/connect.mjs --folder C:\Users\<you>\Documents\Designs
+   ```
+
+3. Add it by running the same command with `--write`.
+4. Start a new Claude Code session.
+
+The setup adds the entry with `claude mcp add --scope user`. When a `figcraft` entry with other values already exists, it shows both, changes nothing and names the command that removes the old one.
+
+### Lay out the designs folder
+
+Keep the designs folder beside your projects folder, with the same subfolders:
+
+| A project's code | Its designs |
+| --- | --- |
+| `C:\Users\<you>\Documents\Repos\personal\mock-app` | `C:\Users\<you>\Documents\Designs\personal\mock-app` |
+
+Name the `Designs` folder in the setup, not one project's subfolder, so one connection serves every project. FigCraft needs no access to code, because Claude reads the code itself. A design file kept inside a repo cannot be opened through the connection.
+
+## Convert a canvas
+
+The converter builds one FigCraft file from a canvas export: one page for each canvas page, one frame for each screen at its place, the canvas's titles and notes, with text, boxes, images and drawings as layers you can edit, and links between screens as prototype links. It uses no model and contacts no outside address.
+
+You need FigCraft, `playwright-cli` (`npm install -g @playwright/cli`) and the `jois-story-plan` skill installed beside `jois-figcraft-convert`. The commands below are what the skill runs.
+
+The converter reads screens with Playwright's headless shell, a small browser without a window, which you install with `playwright-cli install-browser chromium --only-shell`. It never uses your installed Chrome or Edge, because on Windows each new profile of those can cause a failed sign-in of your account, and enough of those lock it.
+
+1. On claude.ai, open the canvas and choose Share, then Export, then Entire project. Save the zip.
+2. Run the converter from the folder that holds this repo:
+
+   ```
+   node toolkit/skills/jois-figcraft-convert/convert.mjs <zip> --out C:\Users\<you>\Documents\Designs\personal\mock-app\mock.figcraft
+   ```
+
+3. Read `mock.report.md` beside the file, then open the file in FigCraft.
+
+To bring the design system too, add `--design-system <its zip or folder>`; its zip comes from the same Share, then Export menu, on the design system. It gets a page named `Design system` with its components, rules and, as variables and styles, its tokens, and the screens are linked to it (see [What stays linked](#what-stays-linked)). Leave the canvas zip out to convert the design system alone; one whose previews use React needs the canvas zip, which carries React.
+
+| To | Add |
+| --- | --- |
+| Convert only some screens | `--screen <name>`, once for each |
+| Replace a file that exists | `--replace` |
+| Change how many screens are converted at a time (9) | `--batch <number>` |
+
+A screen takes about 6 seconds on a quiet computer and several times that on a busy one, so a large canvas takes a while. When a run stops, run the same command again. It goes on where it stopped, using the folder `<file>.figcraft.work` beside the output, which it removes when every screen is converted. When the zip, the design system or the chosen screens differ, it starts over and says so. The converted design system is also kept, in `<file>.figcraft.design-system`, and a later run with the same input takes it from there.
+
+### Read the report
+
+| Result | Meaning |
+| --- | --- |
+| good | Everything under [What the check covers](#what-the-check-covers) holds. |
+| poor | One of those does not hold. The report says which. |
+| not checked | The screen could not be read or compared with a picture. The report says why. |
+
+"Looks different, which does not count" lists layers whose pixels differ, mostly because the two draw letter edges and shadows differently. "Not carried over" lists what is lost, such as a video or a filter, links to a screen that is not in the file, and fonts that are not on your computer. A screen can be good and still have an item there.
+
+### What the check covers
+
+- Every text the browser shows is there, on the same number of lines. This includes a word cut by an edge.
+- Nothing is more than 2 px out of place.
+- Small drawn details are there: borders and their style, outlines, underlines, strike-throughs and the "…" of a shortened text.
+- A date field shows its text and calendar icon, and check boxes and radio buttons show their marks.
+- Where two things overlap, the same one lies on top.
+- A turned or flipped drawing is turned the same way.
+
+The check cannot see everything, so look at a few screens beside the original, also good ones.
+
+### Known limits
+
+- A symbol such as a check mark looks thinner when the browser fakes its bold.
+- Text smoothing differs between the browser and FigCraft.
+- File, range and colour fields are not drawn as the browser draws them. The report lists them.
+- Time, date-and-time, month and week fields are not drawn as the browser draws them, and the report does not list them.
+- The highlight on the chosen part of a date field that has the focus is not drawn, and the report does not list it.
+- A turned, scaled or skewed element that is not a drawing is not turned in the file. The report lists it.
+- A fade is drawn only when it runs from top to bottom over one plain colour. A fade over a picture or a gradient is listed and not drawn.
+
+## What stays linked
+
+With a design system, a screen is tied to it in two ways, so that one change shows everywhere.
+
+| Part of a screen | In the file | A change that shows on it |
+| --- | --- | --- |
+| A component the screen uses | An instance: a copy that follows its main component on the `Design system` page, with its own texts and icons | A change of that main component |
+| A colour, size, corner or text style taken from a token | A value bound to the token's variable or style | A change of the variable or style |
+
+A screen drawn in another theme, such as dark, is set to that theme's variable mode, so its components take that theme's colours.
+
+A component with several looks has one variant for each, and a look that only your screens use becomes a new variant. A change of one variant reaches the instances of that variant, so restyle every variant to restyle the component.
+
+A component that holds other components, such as a table with buttons and badges, gets a new variant only when at least two uses share it. A look that occurs once, such as a table that only one screen has, stays plain layers with the component's name, and the components inside it are still instances.
+
+How a use is recognised depends on the component:
+
+- A component made only of classes is linked when the element's classes fit it.
+- A component that the design system's script draws is linked only where the screen uses that component. A table that a screen draws itself is therefore plain.
+
+Some uses stay plain layers, which follow nothing. The report gives each component's uses, instances and plain ones with the reason, such as a text that would move its neighbours. A value written out in the design stays plain too, and the report lists the plain values that equal a token.
+
+### What the trial showed
+
+Two real canvases were converted with their design systems, and the pictures of their screens were compared with the originals.
+
+| | Small canvas | Large canvas |
+| --- | --- | --- |
+| Screens | 63 | 494, on 11 pages |
+| Screens that are good | 63 | 494 |
+| Components in the design system | 15 | 26 |
+| Uses of a component that became instances | 489 of 526 | 10,043 of 10,383 |
+| Size of the file | 1.4 MB | 7.8 MB |
+| Time | not measured | about 90 minutes |
+
+On the large canvas 340 uses stayed plain. These kinds were the most common:
+
+- Text fields, 143 of them, mostly because a text would move its neighbours.
+- Page controls, buttons and banners, 113 together, mostly because they would be out of place or a text would move its neighbours.
+
+The pictures still differed a little on 158 screens of the large canvas. On the 24 screens looked at, the 20 most different among them, the differences were text smoothing, a shift of 1 px where the screen's edge cuts a line, and the missing highlight of a focused date field.
+
+## The folder limit
+
+FigCraft is started with your folder as the only place it may read and write. Every project's session can therefore open and save design files anywhere under that folder, so name a folder that holds designs only. The setup refuses a folder that does not exist, the root of a drive, your home folder and any folder that contains your home folder.
+
+The limit covers FigCraft's tools only, and Claude's other tools follow your Claude Code permissions. Assumed: FigCraft refuses a file outside the folder, because the folder is passed as its read and write root; no run has tried it.
+
+## Check the connection
+
+Run the command with `--check`. It starts FigCraft's server, prints the version and the folder, and says whether every tool the toolkit needs is there, naming each one that is missing. It changes nothing.
+
+```
+node toolkit/skills/jois-figcraft-convert/connect.mjs --folder C:\Users\<you>\Documents\Designs --check
+```
+
+The check starts its own server, so it does not show that the entry was added. `claude mcp get figcraft` shows the entry.
+
+## Change the folder
+
+1. Remove the entry with `claude mcp remove figcraft --scope user`.
+2. [Connect once](#connect-once) again with the new folder.
+
+## Checked and unchecked
+
+Known: `--check` passes on Windows with FigCraft 0.21.0, and `--write` added the entry there with the real `claude` command. The tests use a stand-in for that command.
+
+Unchecked: opening a converted file in the FigCraft app's own window, and any run on macOS or Linux.

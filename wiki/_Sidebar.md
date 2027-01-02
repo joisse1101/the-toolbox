@@ -14,6 +14,7 @@
   - [Task Recipes](user-guide/toolkit/Task-Recipes.md)
   - [Install](user-guide/toolkit/Install.md)
   - [Rules](user-guide/toolkit/Rules.md)
+  - [FigCraft](user-guide/toolkit/FigCraft.md)
 
 **Contributing**
 - [Workflow](contributing/Workflow.md)

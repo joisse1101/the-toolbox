@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body { margin: 0; font-family: Arial, sans-serif; color: #1c1c28; background: #f5f6fa; }
+* { box-sizing: border-box; }
+
+article { width: 360px; padding: 20px; font-size: 15px; line-height: 22px; }
+h1 { font-size: 28px; line-height: 34px; margin: 0 0 12px; }
+.lead { font-size: 17px; line-height: 1.6; }
+.centre { text-align: center; color: #555a6b; }
+.serif { font-family: Georgia, serif; font-size: 16px; font-style: italic; }
+.system { font-family: system-ui, sans-serif; font-size: 14px; }
+.note { border-left: 4px solid #e0a100; background: #fff6dc; padding: 8px 12px; }
+.note::before { content: "Note: "; font-weight: 700; }
+.band { margin: 12px 0; padding: 14px; border-radius: 8px; color: #fff; background: linear-gradient(90deg, #2f4acb, #7b2fcb); }
+pre { font-family: Consolas, monospace; font-size: 13px; line-height: 18px; }
+</style>
+</helmet>
+<article>
+<h1>Wrapped mock text</h1>
+<p class="lead">This mock paragraph is long enough to wrap over several lines in a narrow column, and the converter has to break it in the same places as the browser does.</p>
+<p>It has <strong>bold mock words</strong> in the middle of a line and <a href="#mock">a mock link that runs on for long enough to cross from one line to the next</a> before it ends.</p>
+<p class="centre">A centred mock paragraph, which also wraps over two lines so that both of its lines are centred.</p>
+<p class="serif">Serif mock text at another size, wrapping again because the column is only as wide as this.</p>
+<p class="system">System mock text: WAVE AVATAR To. Yo! 0123456789 and more words to fill the line.</p>
+<ol><li>First numbered mock step</li><li>Second numbered mock step, which is long enough to need a second line of its own here</li></ol>
+<div class="note">A marked mock note</div>
+<div class="band">Gradient mock band</div>
+<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAECAIAAAA4WjmaAAAAEUlEQVR4nGPQ9zqNBzHQUhoAK5AyoTFYmhgAAAAASUVORK5CYII=" width="120" height="48" alt="mock bar">
+<pre>mock  code
+  indented line</pre>
+</article>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 800, "height": 1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

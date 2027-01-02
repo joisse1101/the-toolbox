@@ -1,0 +1,8 @@
+body { margin: 0; padding: 24px; font: 14px/20px Arial, sans-serif; color: var(--ink); background: var(--surface); }
+button { font: inherit; border: 1px solid #9ca3af; border-radius: var(--radius-md); padding: 6px 12px; background: var(--surface); color: var(--ink); }
+button.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+button.danger { background: #b91c1c; border-color: #b91c1c; color: #ffffff; }
+button:disabled { opacity: 0.5; }
+.mock-row { display: flex; gap: var(--space-2); align-items: center; }
+.mock-panel { width: 320px; padding: 12px; border: 1px solid var(--mock-blue); box-shadow: var(--raised); }
+.mock-tag { display: inline-block; padding: 2px 8px; border-radius: var(--radius-md); background: var(--mock-blue); color: #ffffff; }

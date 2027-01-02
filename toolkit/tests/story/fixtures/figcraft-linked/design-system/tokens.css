@@ -1,0 +1,14 @@
+:root, [data-theme="light"] {
+  --accent: #1d4ed8;
+  --surface: #ffffff;
+  --ink: #111827;
+}
+[data-theme="dark"] {
+  --accent: #60a5fa;
+  --surface: #111827;
+  --ink: #f9fafb;
+}
+:root {
+  --space-2: 8px;
+  --radius-md: 6px;
+}

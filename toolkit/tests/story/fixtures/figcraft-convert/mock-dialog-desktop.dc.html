@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body { margin: 0; font-family: Arial, sans-serif; color: #1c1c28; background: #f5f6fa; }
+* { box-sizing: border-box; }
+
+.page { padding: 24px 32px; }
+.cards { display: flex; gap: 16px; }
+.card { width: 220px; padding: 20px; background: #fff; border-radius: 10px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15); }
+.shade { position: fixed; inset: 0; background: rgba(20, 20, 40, 0.45); }
+.dialog { position: fixed; left: 440px; top: 200px; width: 400px; padding: 24px; background: #fff; border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.3); z-index: 10; }
+.top { display: flex; justify-content: space-between; align-items: center; color: #555a6b; }
+h2 { margin: 0; font-size: 18px; color: #1c1c28; }
+.dialog p { line-height: 1.5; }
+.actions { display: flex; justify-content: flex-end; gap: 12px; }
+button { font: 700 14px Arial, sans-serif; height: 36px; width: 96px; border: 1px solid #b9bdc9; border-radius: 6px; background: #fff; }
+button.danger { background: #b3261e; border-color: #b3261e; color: #fff; }
+</style>
+</helmet>
+<div class="page">
+<h1>Mock files</h1>
+<p>The page behind the dialog holds a mock paragraph of its own.</p>
+<div class="cards"><div class="card">One mock file</div><div class="card">Two mock files</div><div class="card">Three mock files</div></div>
+</div>
+<div class="shade"></div>
+<div class="dialog" role="dialog">
+<div class="top"><h2>Delete the mock file?</h2><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="2"/></svg></div>
+<p>This removes the file for carol and bob. It cannot be undone.</p>
+<div class="actions"><button>Keep</button><button class="danger">Delete</button></div>
+</div>
+<div class="menu" style="display:none">Hidden mock menu</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1280, "height": 720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

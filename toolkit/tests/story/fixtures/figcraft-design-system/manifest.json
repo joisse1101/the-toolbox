@@ -1,0 +1,1 @@
+{ "manifestVersion": 3, "name": "Mock Kit", "namespace": "MockKit", "components": [{ "name": "MockButton" }, { "name": "MockTag" }, { "name": "MockPanel" }] }

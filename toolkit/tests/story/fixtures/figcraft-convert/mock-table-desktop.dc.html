@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body { margin: 0; font-family: Arial, sans-serif; color: #1c1c28; background: #f5f6fa; }
+* { box-sizing: border-box; }
+
+.bar { display: flex; justify-content: space-between; align-items: center; height: 56px; padding: 0 24px; background: #fff; border-bottom: 1px solid #d5d8e0; }
+.bar nav { display: flex; gap: 16px; }
+main { padding: 24px; }
+table { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; }
+th { text-align: left; background: #eceef4; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+th, td { padding: 10px 12px; border-bottom: 1px solid #d5d8e0; }
+.num { text-align: right; }
+.cut { width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.badge { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #e3f4e8; color: #17663a; font-size: 12px; font-weight: 700; }
+</style>
+</helmet>
+<header class="bar"><strong>Mock orders</strong><nav><a href="mock-form-desktop.dc.html">New order</a><a href="mock-none-desktop.dc.html">Old orders</a></nav></header>
+<main>
+<table>
+<thead><tr><th>Order</th><th>Owner</th><th>Note</th><th>State</th><th class="num">Total</th></tr></thead>
+<tbody>
+<tr><td>MOCK-101</td><td>alice</td><td><div class="cut">A short mock note</div></td><td><span class="badge">Open</span></td><td class="num">120.00</td></tr>
+<tr><td>MOCK-102</td><td>bob</td><td><div class="cut">A much longer mock note that does not fit in its column at all</div></td><td><span class="badge">Paid</span></td><td class="num">1,045.50</td></tr>
+<tr><td>MOCK-103</td><td>carol</td><td><div class="cut">Another mock note</div></td><td><span class="badge">Open</span></td><td class="num">8.25</td></tr>
+</tbody>
+</table>
+</main>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1280, "height": 720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
