@@ -170,10 +170,12 @@ The command lists similar open issues first, then shows the whole draft, and cre
 
 ### Write an issue for a UI change designed on a canvas
 
-A design on a claude.ai design canvas cannot be linked from an issue, because the link is private. The issue names the artifact, pages and artboards instead, so the order below matters: the command reads those names from the conversation and opens the canvas only to list its files.
+A design on a claude.ai design canvas cannot be linked from an issue, because the link is private. The issue carries the screens as files instead.
 
-1. Run `jois-design` with a description of the screens, in the repo the change is for. It asks once for your design system and pages canvas, then draws the artboards on the canvas, stops for you to look and correct them until you say "go to review", then reviews them, and ends with the canvas link, pages and artboard file names. In a repo with a story backlog, use `jois-story-design` instead.
-2. In the same session, run `/jois-git:write-issue <what you want>`. The conversation still holds the canvas link and board names, so the command knows which screens to take. It asks you to export the canvas (reload it, then Share > Export > Entire project) and to save the zip in the folder it names, unless a saved export is still current. It then packs the named screens, tells you about any that are incomplete, and zips them in `.scratch/`. It asks for any name it cannot find.
+Limit: `jois-design` now draws in a [FigCraft](FigCraft.md#design-in-figcraft) file, and `/jois-git:write-issue` still reads claude.ai canvas exports only. A design drawn in FigCraft therefore cannot yet be turned into an issue's design block from the file. The steps below are for screens that are on a claude.ai canvas.
+
+1. In the repo the change is for, name the canvas link, its page names and its artboard labels in the conversation. The order matters, because the command reads those names from the conversation and opens the canvas only to list its files.
+2. In the same session, run `/jois-git:write-issue <what you want>`. The conversation holds the canvas link and board names, so the command knows which screens to take. It asks you to export the canvas (reload it, then Share > Export > Entire project) and to save the zip in the folder it names, unless a saved export is still current. It then packs the named screens, tells you about any that are incomplete, and zips them in `.scratch/`. It asks for any name it cannot find.
 3. Drag the zip into the issue after it is created. The canvas is then free to change, because the issue carries its own copy of the design.
 4. In a new session, download the zip from the issue and unzip it into the `.scratch/` folder its design block names, by hand or by asking Claude. Open the screens through a local web server, as the block says, because they fill in only then.
 5. Build the change from those files, following them over the issue text where they differ.

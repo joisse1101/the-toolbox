@@ -440,7 +440,7 @@ const readSlice = (root) => formatDiagrams(readDiagrams({ dataDir: root, name: '
 test('read --slice: a canvas name that designs.json defines is printed with its link, once for several Design links', () => {
   const root = designedSlice({ designs: ['habits-pages#artboard-streaks-list-default-desktop, habits-pages#artboard-streaks-list-default-mobile', 'habits-pages#artboard-streaks-best-error-desktop'] });
   const text = readSlice(root);
-  assert.match(text, new RegExp(`canvases:\n  habits-pages -> ${DESIGN_URL}\n`));
+  assert.match(text, new RegExp(`canvases:\n  habits-pages -> ${DESIGN_URL} [(]old canvas: [^)]*[)]\n`));
   assert.equal(text.match(/habits-pages -> /g).length, 1);
 });
 
@@ -455,7 +455,15 @@ test('read --slice: a canvas name no designs.json defines is printed as unresolv
 test('read --slice: an old full link is printed as its own link marked old, next to a resolved name', () => {
   const root = designedSlice({ designs: [`${OLD_URL}#artboard-streaks-list-default-desktop`, 'habits-pages#artboard-streaks-best-error-desktop'] });
   const text = readSlice(root);
-  assert.match(text, new RegExp(`canvases:\n  ${OLD_URL} -> ${OLD_URL} [(]old link[)]\n  habits-pages -> ${DESIGN_URL}`));
+  assert.match(text, new RegExp(`canvases:\n  ${OLD_URL} -> ${OLD_URL} [(]old link: convert it with jois-figcraft-convert[)]\n  habits-pages -> ${DESIGN_URL}`));
+});
+
+test('read --slice: a FigCraft file is printed by its path, and a missing one is unresolved', () => {
+  const root = designedSlice({ designs: ['habits-pages#artboard-a', 'habits-pages#artboard-b'] });
+  fs.writeFileSync(path.join(pathOf(root, 'sample', 'backlog'), '..', 'designs.json'), JSON.stringify({ canvases: { 'habits-pages': { title: 'Habits', file: 'mock.figcraft' } }, designs: [] }));
+  assert.match(readSlice(root), /habits-pages -> unresolved on this machine \(the file is missing: mock\.figcraft\)/);
+  fs.writeFileSync(path.join(root, '..', 'mock.figcraft'), 'mock');
+  assert.match(readSlice(root), /canvases:\n  habits-pages -> mock\.figcraft\n/);
 });
 
 test('read --slice: a name another backlog of the data folder defines resolves through it', () => {

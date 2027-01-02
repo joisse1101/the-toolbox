@@ -1,28 +1,40 @@
 // GENERATED. Do not edit this copy.
-// The request checks of the design pointer writers (jois-story-design and jois-design). Pure: no file is read.
-// Forms: { designSystem: { title, url } }, { canvas: { name, title, url, pages? } } and, unless turned off, { scope, canvas: "<name>" }.
+// The request checks and path rules of the design pointer writers (jois-story-design and jois-design). No file is read.
+// Forms: { canvas: { name, title, file, pages?, designSystem? } } and, unless turned off, { scope, canvas: "<name>" }.
 
-import { ARTIFACT_LINK_PATTERN, CANVAS_NAME_PATTERN } from './design-index.mjs';
+import path from 'node:path';
+import { CANVAS_NAME_PATTERN, FIGCRAFT_FILE_PATTERN } from './design-index.mjs';
+                                                   
 
-// The keys of designs.json in the order they are written.
+// The keys of designs.json in the order they are written. `designSystem` is no longer written; an old value keeps its place.
 export const DESIGNS_KEY_ORDER = ['designSystem', 'canvases', 'pages', 'designs'];
 
-export const FORMS_WITH_SCOPE = 'Send one JSON object: { "designSystem": { title, url } }, { "canvas": { name, title, url, pages? } } or { "scope", "canvas": "<name>" }.';
-export const FORMS_WITHOUT_SCOPE = 'Send one JSON object: { "designSystem": { title, url } } or { "canvas": { name, title, url, pages? } }.';
+const CANVAS_FORM = '{ "canvas": { name, title, file, pages?, designSystem? } }';
+export const FORMS_WITH_SCOPE = `Send one JSON object: ${CANVAS_FORM} or { "scope", "canvas": "<name>" }.`;
+export const FORMS_WITHOUT_SCOPE = `Send one JSON object: ${CANVAS_FORM}.`;
+
+const CANVAS_FIELDS = ['name', 'title', 'file', 'pages', 'designSystem'];
+const NO_DESIGN_SYSTEM_FORM = 'A "designSystem" request is no longer accepted: the design system is the page `Design system` of the FigCraft file. Send "designSystem": true inside "canvas" when the file holds that page.';
+const NO_CANVAS_LINK = 'canvas.url is not accepted: a canvas is a FigCraft file. Convert a claude.ai canvas with jois-figcraft-convert, then send its "file".';
 
 export const isRecord = (v         )                               => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isText = (v         )              => typeof v === 'string' && v.trim() !== '';
-const linkProblem = (what        )         => `${what} must be a claude.ai artifact link: https://claude.ai/artifact/<id> or https://claude.ai/code/artifact/<id>, with no "#" fragment and nothing after the id.`;
 
                               
                
                           
  
 
-                            
-                                                                   
-                                                                                
-                                                          
+                                
+                 
+               
+                
+               
+                 
+                         
+ 
+
+                                                                                                   
 
                                                                                                    
 
@@ -45,40 +57,66 @@ function checkScope(value         )                                             
   return { scope };
 }
 
+// The path designs.json records for a FigCraft file: from the project root, with forward slashes, when the file is inside
+// it, so that it holds on another machine; else the full path. `root` is an absolute path.
+export function recordedPath(given        , root        )         {
+  const full = path.resolve(root, given);
+  const fromRoot = path.relative(root, full);
+  const isInside = fromRoot !== '' && fromRoot !== '..' && !fromRoot.startsWith(`..${path.sep}`) && !path.isAbsolute(fromRoot);
+  return isInside ? fromRoot.split(path.sep).join('/') : full;
+}
+
+// Whether two recorded or given paths name the same place (path.relative ignores case on Windows).
+export function isSameFile(a        , b        , root        )          {
+  return path.relative(path.resolve(root, a), path.resolve(root, b)) === '';
+}
+
+// The entry a canvas request makes of the one held under its name: a name may go from a link to a file, never from one file
+// to another. A later request that does not say `designSystem` keeps what the file's entry already says.
+export function nextCanvas(
+  held         ,
+  request               ,
+  root        ,
+)                                                                                         {
+  const before = isRecord(held) ? held : {};
+  const heldFile = typeof before.file === 'string' ? before.file : undefined;
+  if (heldFile !== undefined && !isSameFile(heldFile, request.file, root)) return { ok: false, heldFile };
+  const file = recordedPath(request.file, root);
+  const heldDesignSystem = heldFile !== undefined && typeof before.designSystem === 'boolean' ? before.designSystem : undefined;
+  const designSystem = request.designSystem ?? heldDesignSystem;
+  const entry            = designSystem === undefined ? { title: request.title, file } : { title: request.title, file, designSystem };
+  const isUnchanged = before.title === entry.title && heldFile === file && before.designSystem === designSystem;
+  return { ok: true, entry, isUnchanged };
+}
+
+function checkCanvas(value                         , extraKeys          )               {
+  const errors           = [];
+  if (extraKeys.length) errors.push(`${extraKeys.join(', ')} cannot be sent with a canvas definition: send one request form per call.`);
+  const { name, title, file, pages, designSystem } = value;
+  if (value.url !== undefined) errors.push(NO_CANVAS_LINK);
+  const bad = Object.keys(value).filter((k) => k !== 'url' && !CANVAS_FIELDS.includes(k));
+  if (bad.length) errors.push(`canvas.${bad[0]} is not allowed: a canvas holds "name", "title", "file", "pages" and "designSystem".`);
+  if (!isText(name) || !CANVAS_NAME_PATTERN.test(name)) errors.push('canvas.name must be lowercase words joined by hyphens, such as habits-pages');
+  if (!isText(title)) errors.push('canvas.title must be a non-empty string');
+  if (!isText(file) || !FIGCRAFT_FILE_PATTERN.test(file)) errors.push('canvas.file must be the path of a FigCraft file, ending in .figcraft');
+  if (pages !== undefined && typeof pages !== 'boolean') errors.push('canvas.pages must be true or false');
+  if (designSystem !== undefined && typeof designSystem !== 'boolean') errors.push('canvas.designSystem must be true or false');
+  if (errors.length || !isText(name) || !isText(title) || !isText(file)) return { ok: false, errors };
+  const request                = { form: 'canvas', name, title, file, pages: pages === true };
+  if (typeof designSystem === 'boolean') request.designSystem = designSystem;
+  return { ok: true, request };
+}
+
 // Checks one parsed request. `allowScope: false` turns the scope form off, for a writer with no scopes (the root designs.json).
 export function checkPointerRequest(request                         , { allowScope = true }                           = {})               {
-  const forms = allowScope ? FORMS_WITH_SCOPE : FORMS_WITHOUT_SCOPE;
   const keys = Object.keys(request);
-  const errors           = [];
   if (allowScope && keys.includes('scope') && keys.includes('url')) {
-    return { ok: false, errors: ['{ "scope", "url" } is no longer accepted: the design skill writes canvas names only. Record the canvas first with { "canvas": { "name", "title", "url" } }, then send { "scope", "canvas": "<name>" }.'] };
+    return { ok: false, errors: ['{ "scope", "url" } is no longer accepted: the design skill writes canvas names only. Record the canvas first with { "canvas": { "name", "title", "file" } }, then send { "scope", "canvas": "<name>" }.'] };
   }
-  if (keys.includes('designSystem')) {
-    const extra = keys.filter((k) => k !== 'designSystem');
-    if (extra.length) errors.push(`${extra.join(', ')} cannot be sent with "designSystem": send one request form per call.`);
-    const ds = request.designSystem;
-    if (!isRecord(ds)) return { ok: false, errors: [...errors, 'designSystem must be an object { "title", "url" }'] };
-    const bad = Object.keys(ds).filter((k) => k !== 'title' && k !== 'url');
-    if (bad.length) errors.push(`designSystem.${bad[0]} is not allowed: it holds only "title" and "url".`);
-    if (!isText(ds.title)) errors.push('designSystem.title must be a non-empty string');
-    if (!isText(ds.url) || !ARTIFACT_LINK_PATTERN.test(ds.url)) errors.push(linkProblem('designSystem.url'));
-    if (errors.length || !isText(ds.title) || !isText(ds.url)) return { ok: false, errors };
-    return { ok: true, request: { form: 'designSystem', value: { title: ds.title, url: ds.url } } };
-  }
-  if (isRecord(request.canvas)) {
-    const extra = keys.filter((k) => k !== 'canvas');
-    if (extra.length) errors.push(`${extra.join(', ')} cannot be sent with a canvas definition: send one request form per call.`);
-    const c = request.canvas;
-    const bad = Object.keys(c).filter((k) => !['name', 'title', 'url', 'pages'].includes(k));
-    if (bad.length) errors.push(`canvas.${bad[0]} is not allowed: a canvas holds "name", "title", "url" and "pages".`);
-    if (!isText(c.name) || !CANVAS_NAME_PATTERN.test(c.name)) errors.push('canvas.name must be lowercase words joined by hyphens, such as habits-pages');
-    if (!isText(c.title)) errors.push('canvas.title must be a non-empty string');
-    if (!isText(c.url) || !ARTIFACT_LINK_PATTERN.test(c.url)) errors.push(linkProblem('canvas.url'));
-    if (c.pages !== undefined && typeof c.pages !== 'boolean') errors.push('canvas.pages must be true or false');
-    if (errors.length || !isText(c.name) || !isText(c.title) || !isText(c.url)) return { ok: false, errors };
-    return { ok: true, request: { form: 'canvas', name: c.name, title: c.title, url: c.url, pages: c.pages === true } };
-  }
+  if (keys.includes('designSystem')) return { ok: false, errors: [NO_DESIGN_SYSTEM_FORM] };
+  if (isRecord(request.canvas)) return checkCanvas(request.canvas, keys.filter((k) => k !== 'canvas'));
   if (allowScope && (keys.includes('scope') || keys.includes('canvas'))) {
+    const errors           = [];
     const extra = keys.filter((k) => k !== 'scope' && k !== 'canvas');
     if (extra.length) errors.push(`${extra.join(', ')} ${extra.length === 1 ? 'is' : 'are'} not allowed: the entry holds only "scope" and "canvas", and no design content goes in the repo.`);
     const checked = checkScope(request.scope);
@@ -88,5 +126,5 @@ export function checkPointerRequest(request                         , { allowSco
     if (errors.length || 'error' in checked || !isText(canvas)) return { ok: false, errors };
     return { ok: true, request: { form: 'scope', scope: checked.scope, canvas } };
   }
-  return { ok: false, errors: [forms] };
+  return { ok: false, errors: [allowScope ? FORMS_WITH_SCOPE : FORMS_WITHOUT_SCOPE] };
 }

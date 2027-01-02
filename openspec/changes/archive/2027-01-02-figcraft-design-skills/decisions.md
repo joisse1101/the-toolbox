@@ -1,0 +1,13 @@
+- take-it-away: Do the skills support claude.ai and FigCraft side by side? | both, FigCraft only | FigCraft only | agreed with the user in the conversation; two ways of drawing would double every rule
+- take-it-away: Where does the design system live? | a file of its own, a page of the design file | a page of the design file | components of the same file need no shared library
+- take-it-away: Where is the design file? | the data folder, design/ at the project root | design/ | projects ignore parts of the data folder in git
+- take-it-away: Does the skill commit the design file? | yes, no | no | it is binary and may be private, so the user decides
+- take-it-away: What replaces the canvas version? | FigCraft's version history, a file copy and a fingerprint | a copy and a fingerprint | it needs no untested feature
+- user: Where do FigCraft files live? | in the project, in a folder for designs beside the projects | a folder for designs beside the projects, with the same subfolders | the user decided on 2027-01-01
+- opsx:apply: Where does designs.json say that a file holds the design system? | nowhere, a flag on the canvas entry | an optional `designSystem` true or false on the canvas entry | the design-skill spec asks for it, and design D2 only drops the old top-level link
+- opsx:apply: Old index rows hold a raw link, and the name now holds the converted file | refuse the rename, allow it | allow it and say that the link could not be checked | the user names both in the same question, and a refusal would leave those rows unusable
+- opsx:apply: What does "a project outside the connection's folder" mean when designs live outside projects? | the project's own folder, the recorded file | the recorded file must lie inside the limit | design D3 gives every project a folder inside it
+- opsx:apply: How does the checkpoint open the file? | a question, an offer in the prompt | the plain-text prompt offers "open it" | the spec forbids AskUserQuestion at the checkpoint
+- run: opsx:verify reported critical issues | fix or stop | fix round 1 | issues no repeatable check of the design agents' file access at commit e3be9643
+- archive: Which change is archived? | the active changes | figcraft-design-skills | the run was started with this name
+- archive: Are the delta specs synced into the main specs? | sync, archive without syncing | sync | run mode syncs without asking; no scenario is lost

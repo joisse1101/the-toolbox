@@ -243,7 +243,7 @@ A required section you give nothing for is drafted from your words, the conversa
 - Feature: Alternatives Considered, Design / Visuals and Technical Considerations / Security.
 - Task: Testing & Verification, Dependencies / Blockers and Design / Visuals.
 
-When the conversation holds a design made on a claude.ai design canvas, a feature or task issue gets a design block in its Design / Visuals section (a bug never does). A claude.ai artifact link is private and the canvas needs a sign-in, so the issue carries the design as files instead. The command takes the canvas link, the page names, the artboard labels (one artboard is one screen on the canvas), the file names and the changed elements from your words and the conversation only. It opens the linked canvas only to list its files. When a name or the link is missing it asks for it in its numbered list, with a proposed value where the conversation gives one, and it never writes a link into the issue. If the conversation held a link, the confirmation says it was left out.
+When the conversation holds a design made on a claude.ai design canvas, a feature or task issue gets a design block in its Design / Visuals section (a bug never does). Limit: the block is built from a claude.ai canvas export, so a design that `jois-design` or `jois-story-design` drew in a FigCraft file cannot yet be turned into one from the file. A claude.ai artifact link is private and the canvas needs a sign-in, so the issue carries the design as files instead. The command takes the canvas link, the page names, the artboard labels (one artboard is one screen on the canvas), the file names and the changed elements from your words and the conversation only. It opens the linked canvas only to list its files. When a name or the link is missing it asks for it in its numbered list, with a proposed value where the conversation gives one, and it never writes a link into the issue. If the conversation held a link, the confirmation says it was left out.
 
 The design files come from your own "Entire project" export of the canvas, packed by [the canvas export script](#the-canvas-export-script) of the installed `jois-story-plan` skill, so an issue holds the same screens that planning uses. The command cannot run that export, because no tool offers it, and it never claims to. Before it writes anything it checks that git ignores `.scratch/`, because the files must never reach a commit. It also checks that the installed script exists and can zip. When the script is missing or older, it says so, names `Install-Toolkit.ps1 -Skill jois-story-plan` and ends its turn.
 
@@ -597,6 +597,12 @@ With a design system, `walk-mounts.mjs` marks each element that is a use of a co
 Uses are grouped by look (`look.mjs`): paint, text styles, padding and structure, without texts. A look no variant shows becomes a new one, up to 100 for each component. Each instance is read back with `node.get` and judged against the screen's bar; one that misses is built again as plain layers with a reason. FigCraft does not let an instance move a layer of its own, so main components use automatic layouts and hug their content where that keeps the preview in place.
 
 Each `.figcraft` save that holds text takes seconds, so the converter keeps the number of saving runs low.
+
+### The project's designs folder
+
+The design skills keep a design file outside the project, in the folder FigCraft is limited to, so that FigCraft needs no access to code and nothing large or private is committed by mistake. `connect.mjs --where` prints the folder for the current project and changes nothing. The logic is in `toolkit/skills/jois-figcraft-convert/figcraft/designs-folder.mjs`.
+
+It reads the limit from the `figcraft` entry and takes the project's main checkout, which git lists first also from a worktree, so all worktrees share one folder. With designs in `<parent>/Designs`, a project at `<parent>/Repos/team/app` drops the first part of its path below `<parent>` and gets `<parent>/Designs/team/app`. A project directly in `<parent>`, or not below it, gets a folder with its own name. It fails when no entry exists or the entry has no folder limit.
 
 ## The jois-design-ui-principles skill
 

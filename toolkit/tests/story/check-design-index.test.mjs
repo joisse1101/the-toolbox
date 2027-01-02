@@ -185,10 +185,39 @@ test('the command line reads the files itself, prints findings, exits 0, and cha
 
 const LINK = 'https://claude.ai/artifact/mockhabits0001';
 
-test('canvases: a name the own designs.json defines resolves to its link', () => {
-  const r = check(temp());
-  assert.deepEqual(r.canvases, [{ canvas: 'habits-pages', kind: 'name', url: LINK }]);
-  assert.match(formatCheck(r), /canvases:\n {2}habits-pages -> https:\/\/claude\.ai\/artifact\/mockhabits0001$/);
+const FILE = 'designs/habits.figcraft';
+const CONVERT = 'convert it with jois-figcraft-convert';
+const fileCanvases = (file) => JSON.stringify({ canvases: { 'habits-pages': { title: 'Habits Pages', file } }, designs: [] });
+
+test('canvases: a name with a FigCraft file that exists is listed with its path, relative to the project or full', () => {
+  const root = temp();
+  const project = path.dirname(root);
+  fs.mkdirSync(path.join(project, 'designs'));
+  fs.writeFileSync(path.join(project, FILE), 'mock');
+  for (const file of [FILE, path.join(project, FILE)]) {
+    fs.writeFileSync(designFile(root, 'designs.json'), fileCanvases(file));
+    const r = check(root);
+    assert.deepEqual(r.canvases, [{ canvas: 'habits-pages', kind: 'file', file }]);
+    assert.ok(formatCheck(r).endsWith(`canvases:\n  habits-pages -> ${file}`));
+  }
+});
+
+test('canvases: a file that is missing is unresolved on this machine, with its path', () => {
+  const root = temp();
+  fs.writeFileSync(designFile(root, 'designs.json'), fileCanvases(FILE));
+  const r = check(root);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.canvases, [{ canvas: 'habits-pages', kind: 'unresolved', file: FILE }]);
+  assert.match(formatCheck(r), /habits-pages -> unresolved on this machine \(the file is missing: designs\/habits\.figcraft\)/);
+});
+
+test('canvases: an old canvas is marked old and names the converter, and changed stories are still reported', () => {
+  const root = temp();
+  editBacklog(root, (t) => t.replace(AC_1_END, 'then it shows 3 days.'));
+  const r = check(root);
+  assert.deepEqual(r.canvases, [{ canvas: 'habits-pages', kind: 'old', url: LINK }]);
+  assert.equal(r.stale.changed.length, 1);
+  assert.match(formatCheck(r), new RegExp(`canvases:\n {2}habits-pages -> ${LINK} \\(old canvas: ${CONVERT}\\)$`));
 });
 
 test('canvases: a name no designs.json defines is unresolved on this machine, and it is not a failure', () => {
@@ -205,14 +234,14 @@ test('canvases: a name defined only by another backlog of the data folder resolv
   fs.rmSync(designFile(root, 'designs.json'));
   putFile(root, 'other', 'backlog', 'Story ID,Epic\n');
   fs.writeFileSync(path.join(backlogPath(root, 'other'), 'designs.json'), JSON.stringify({ canvases: { 'habits-pages': { title: 'Habits Pages', url: LINK } }, designs: [] }));
-  assert.deepEqual(check(root).canvases, [{ canvas: 'habits-pages', kind: 'name', url: LINK }]);
+  assert.deepEqual(check(root).canvases, [{ canvas: 'habits-pages', kind: 'old', url: LINK }]);
 });
 
 test('canvases: an old full link in the rows is listed as an old link, and old { scope, url } entries still read', () => {
   const r = check(temp({ withDesign: 'old' }));
   assert.equal(r.ok, true);
   assert.deepEqual(r.canvases, [{ canvas: LINK, kind: 'link', url: LINK }]);
-  assert.match(formatCheck(r), new RegExp(`${LINK} -> ${LINK} \\(old link\\)`));
+  assert.match(formatCheck(r), new RegExp(`${LINK} -> ${LINK} \\(old link: ${CONVERT}\\)`));
   assert.equal(r.stale.stale, false);
 });
 

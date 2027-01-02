@@ -34,7 +34,7 @@ This page lists every file the story skills, the `jois-code` commands and the pl
 
 `committed` files belong in git. The planner and the skills expect them to be there for the next person, so the printed `.gitignore` block re-includes each one.
 
-`local` files stay on the machine. They are working notes, such as proposals and review decisions, and the block ignores them. `designs.json` is local because it holds the claude.ai artifact links, which stay out of git; the committed `design-index.csv` names a canvas instead of linking it.
+`local` files stay on the machine. They are working notes, such as proposals and review decisions, and the block ignores them. `designs.json` is local because it can hold full paths with your user name and private claude.ai links, which stay out of git; the committed `design-index.csv` names a canvas instead of linking it.
 
 `user decides` files are the slice's plan: the use-case file and the task list. The block re-includes them so a plain `git add` works, and they show as untracked until the user commits them or leaves them out.
 

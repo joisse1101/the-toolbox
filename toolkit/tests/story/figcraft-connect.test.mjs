@@ -2,7 +2,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFile } from 'node:child_process';
+import { execFile, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -65,9 +65,9 @@ function setUp(t) {
     MOCK_VERSION: '0.21.0',
     MOCK_TOOLS: TOOLS.join(','),
   };
-  const connect = (args, extra = {}) =>
+  const connect = (args, extra = {}, cwd = root) =>
     new Promise((resolve) => {
-      execFile(process.execPath, [CONNECT, ...args], { env: { ...env, ...extra }, timeout: 30000 }, (error, stdout, stderr) =>
+      execFile(process.execPath, [CONNECT, ...args], { env: { ...env, ...extra }, cwd, timeout: 30000 }, (error, stdout, stderr) =>
         resolve({ code: error ? error.code : 0, stdout, stderr }),
       );
     });
@@ -151,6 +151,86 @@ test('--check names each needed tool that is missing and warns about another ver
 test('no folder, or --write with --check, is wrong usage', async (t) => {
   const { designs, connect } = setUp(t);
   for (const args of [[], ['--folder', designs, '--write', '--check'], ['--folder', designs, '--mock']]) {
+    const { code, stderr } = await connect(args);
+    assert.equal(code, 2, args.join(' '));
+    assert.match(stderr, /Usage:/);
+  }
+});
+
+// The entry as `claude mcp add` leaves it, and a project folder under the temp folder.
+function connected(t) {
+  const made = setUp(t);
+  const rest = ['mcp', '--headless', '--automation-read-root', made.designs, '--automation-write-root', made.designs];
+  fs.writeFileSync(path.join(made.root, 'mock-entry.json'), JSON.stringify({ command: made.cli, rest }));
+  const project = (...parts) => {
+    const folder = path.join(made.root, ...parts);
+    fs.mkdirSync(folder, { recursive: true });
+    return folder;
+  };
+  // Where git would look above the temp folder is not part of the test.
+  const where = (cwd, extra = {}) => made.connect(['--where'], { GIT_CEILING_DIRECTORIES: made.root, ...extra }, cwd);
+  return { ...made, project, where };
+}
+
+const git = (cwd, ...args) => {
+  const result = spawnSync('git', ['-c', 'user.name=alice', '-c', 'user.email=alice@example.com', ...args], { cwd, encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr);
+};
+
+test('--where gives a project beside the designs folder the same subfolders, prints only that and creates nothing', async (t) => {
+  const { designs, project, where } = connected(t);
+  const { code, stdout, stderr } = await where(project('mock-repos', 'mock-team', 'mock-app'));
+  assert.equal(code, 0, stderr);
+  assert.equal(stdout, `${path.join(designs, 'mock-team', 'mock-app')}\n`);
+  assert.deepEqual(fs.readdirSync(designs), []);
+});
+
+test('--where gives every worktree of a project the folder of its main checkout', async (t) => {
+  const { root, designs, project, where } = connected(t);
+  const main = project('mock-repos', 'mock-app');
+  git(main, 'init', '-q');
+  git(main, 'commit', '-q', '--allow-empty', '-m', 'mock');
+  const worktree = path.join(root, 'mock-trees', 'mock-branch');
+  git(main, 'worktree', 'add', '-q', worktree);
+  const inside = path.join(worktree, 'mock-folder');
+  fs.mkdirSync(inside);
+  for (const cwd of [main, worktree, inside]) {
+    const { code, stdout, stderr } = await where(cwd);
+    assert.equal(code, 0, stderr);
+    assert.equal(stdout.trim(), path.join(designs, 'mock-app'), cwd);
+  }
+});
+
+test('--where gives a project elsewhere, or directly beside the designs folder, a folder with its own name', async (t) => {
+  const { designs, project, where } = connected(t);
+  const elsewhere = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mock-elsewhere-')));
+  t.after(() => fs.rmSync(elsewhere, { recursive: true, force: true }));
+  for (const cwd of [elsewhere, project('mock-app')]) {
+    const { code, stdout, stderr } = await where(cwd, { GIT_CEILING_DIRECTORIES: path.dirname(cwd) });
+    assert.equal(code, 0, stderr);
+    assert.equal(stdout.trim(), path.join(designs, path.basename(cwd)));
+  }
+});
+
+test('--where with no entry, or an entry with no folder limit, prints no folder', async (t) => {
+  const { root, cli, connect } = setUp(t);
+  const none = await connect(['--where']);
+  assert.equal(none.code, 1);
+  assert.equal(none.stdout, '');
+  assert.match(none.stderr, /not connected.*--folder <dir> --write/);
+  fs.writeFileSync(path.join(root, 'mock-entry.json'), JSON.stringify({ command: cli, rest: ['mcp', '--headless'] }));
+  const unlimited = await connect(['--where']);
+  assert.equal(unlimited.code, 1);
+  assert.equal(unlimited.stdout, '');
+  assert.match(unlimited.stderr, /no folder limit/);
+});
+
+test('--where needs no installed FigCraft and takes no other option', async (t) => {
+  const { designs, root } = setUp(t);
+  const { connect, project } = connected(t);
+  const missing = await connect(['--where'], { FIGCRAFT_CLI: path.join(root, 'mock-none') }, project('mock-repos', 'mock-app'));
+  assert.equal(missing.code, 0, missing.stderr);
+  for (const args of [['--where', '--folder', designs], ['--where', '--write'], ['--where', '--check']]) {
     const { code, stderr } = await connect(args);
     assert.equal(code, 2, args.join(' '));
     assert.match(stderr, /Usage:/);

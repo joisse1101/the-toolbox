@@ -46,6 +46,14 @@ Every story has a `Clarifications` column of `Q1: ...` and `A1: ...` pairs, wher
 
 `viewer/shared/review/review.ts` is shared with the portal's Apply and Dismiss, so a suggestion applies the same way in both places. Both `write-review.mjs` writers (review's and propose's) read every other backlog of the data folder and pass it to `validateFindings` and `fillCurrent` as `dataFolder`, so a `Depends On` link may name another backlog's story and a `move` row's target must be a backlog of the data folder. They write only the given backlog's `review.csv`. Every backlog of the data folder shares one lexicon, `<data folder>/lexicon.csv`, and its rules are in `viewer/shared/lexicon/lexicon.ts` and `viewer/shared/lexicon/lexicon-suggestions.ts`.
 
+## The design skill and FigCraft
+
+`jois-story-design` draws in a FigCraft file, a design app's `.figcraft` file on the user's disk, through FigCraft's MCP tools. `jois-design`, the sister skill for a repo with no backlog, runs the same design loop and uses the same pointer checks. The loop's rules are in `viewer/shared/guidelines/design-loop.md`.
+
+All agents of a session share one FigCraft server, so each call names the file it means, and FigCraft refuses a save when the file changed on disk since it was opened. The designer then loads the user's version, redoes its own change and saves again, so a hand edit is never overwritten. Only `ui-designer` has tools that change the file. The `artboard-reviewer` agents have only the tools that open, read and render it, which is stronger than asking them to restrain themselves. The main session reads only comments and the file's fingerprint, its SHA-256, and no layer.
+
+`viewer/shared/skill-support/design-pointer.ts` holds the request checks of `designs.json`: a canvas entry names a file that ends in `.figcraft`, a file inside the project is recorded from its root, and a name may go from an old claude.ai link to a file but never from one file to another. `viewer/shared/skill-support/design-index.ts` holds the parsing of `designs.json` and the resolution of a canvas name to a file, an old link or unresolved. Neither reads a file, so the checker script tests whether the FigCraft file exists.
+
 ## The plan skill
 
 `jois-story-plan` turns the shaped stories of one Epic, Feature or story into a slice in `<backlog>/slices/<slice>/`. The slice holds two files:

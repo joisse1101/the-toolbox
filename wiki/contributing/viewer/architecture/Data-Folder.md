@@ -16,7 +16,7 @@ backlog.json                        the backlog's initials, not a kind
 slices/<slice>/                     not a kind
 slices/archived/<slice>/            not a kind (an archived slice: ARCHIVED.md and source.json)
 context-map.json, context-map.md    not a kind
-designs.json                        not a kind (maps each canvas name to its claude.ai link; local, git-ignored)
+designs.json                        not a kind (maps each canvas name to its FigCraft file, or to the claude.ai link of an old canvas; local, git-ignored)
 design-index.csv                    kind design-index (the story index of a design)
 ```
 

@@ -23,11 +23,12 @@ export { IndexError };
                                                       
                                                                     
 
-// An artifact (a canvas or the design system) as `designs.json` records it: a title and the claude.ai link.
-                              
-                
-              
- 
+// A canvas as `designs.json` records it. A current one is a FigCraft file (`file`, relative to the project root or a full
+// path); `designSystem` says whether that file holds the design system. An old canvas holds its claude.ai link (`url`)
+// and is still read, so that it can be converted. Never both.
+                       
+                                                
+                                                                         
 
 // One entry of `<backlog>/designs.json`: the scope a canvas designs and the canvas. A current entry names the canvas
 // (`canvas`, a key of the file's `canvases`); an entry from before canvas names holds the link itself (`url`). Never both.
@@ -37,10 +38,10 @@ export { IndexError };
                
  
 
-// The whole of `<backlog>/designs.json`. Every key but `designs` is optional.
+// The whole of `<backlog>/designs.json`. Every key but `designs` is optional. An old file's `designSystem` is not read:
+// the design system is now a page of the FigCraft file.
                                 
-                             
-                                        
+                                      
                                                           
                          
  
@@ -51,26 +52,34 @@ const isText = (v         )              => typeof v === 'string' && v.trim() !=
 
 export const CANVAS_NAME_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const ARTIFACT_LINK_PATTERN = /^https:\/\/claude\.ai\/(?:code\/)?artifact\/[A-Za-z0-9_-]+$/;
+export const FIGCRAFT_FILE_PATTERN = /\.figcraft$/i;
 
-function parseArtifactRef(value         , where        )              {
-  if (!isRecord(value) || !isText(value.title) || !isText(value.url) || !ARTIFACT_LINK_PATTERN.test(value.url)) {
-    throw new Error(`${where} must hold a title and a claude.ai artifact link as url`);
+function parseCanvasRef(value         , where        )            {
+  if (!isRecord(value) || !isText(value.title)) throw new Error(`${where} must hold a title`);
+  const { title, url, file, designSystem } = value;
+  if ((url === undefined) === (file === undefined)) throw new Error(`${where} must hold a file or a url, and not both`);
+  if (file === undefined) {
+    if (!isText(url) || !ARTIFACT_LINK_PATTERN.test(url)) throw new Error(`${where}.url must be a claude.ai artifact link`);
+    return { title, url };
   }
-  return { title: value.title, url: value.url };
+  if (!isText(file) || !FIGCRAFT_FILE_PATTERN.test(file)) throw new Error(`${where}.file must be a path that ends in .figcraft`);
+  if (designSystem === undefined) return { title, file };
+  if (typeof designSystem !== 'boolean') throw new Error(`${where}.designSystem must be true or false`);
+  return { title, file, designSystem };
 }
 
-function parseCanvases(value         )                              {
+function parseCanvases(value         )                            {
   if (value === undefined) return {};
   if (!isRecord(value)) throw new Error('canvases must be an object of canvas names');
-  const canvases                              = {};
+  const canvases                            = {};
   for (const [name, ref] of Object.entries(value)) {
     if (!CANVAS_NAME_PATTERN.test(name)) throw new Error(`canvases name "${name}" must be lowercase words joined by hyphens`);
-    canvases[name] = parseArtifactRef(ref, `canvases.${name}`);
+    canvases[name] = parseCanvasRef(ref, `canvases.${name}`);
   }
   return canvases;
 }
 
-function parseEntry(entry         , i        , canvases                             )              {
+function parseEntry(entry         , i        , canvases                           )              {
   const scope = isRecord(entry) && isRecord(entry.scope) ? entry.scope : undefined;
   const fields = scope ? SCOPE_FIELDS[String(scope.type)] : undefined;
   if (!isRecord(entry) || !scope || !fields || !fields.every((f) => isText(scope[f]))) {
@@ -104,7 +113,6 @@ export function parseDesigns(text        )                {
   if (!isRecord(parsed) || !Array.isArray(parsed.designs)) throw new Error('it must hold { "designs": [ ... ] }');
   const canvases = parseCanvases(parsed.canvases);
   const result                = { canvases, designs: [] };
-  if (parsed.designSystem !== undefined) result.designSystem = parseArtifactRef(parsed.designSystem, 'designSystem');
   if (parsed.pages !== undefined) {
     if (!isText(parsed.pages) || !Object.hasOwn(canvases, parsed.pages)) throw new Error('pages must name a canvas defined in canvases');
     result.pages = parsed.pages;
@@ -121,16 +129,19 @@ export function parseDesignsText(text        )                {
 
 // What a Canvas cell of `design-index.csv` means:
 // - `link`: the cell is a full claude.ai link (a row from before canvas names), returned as it is.
-// - `name`: a canvas name some backlog's `designs.json` defines; `backlog` is the folder that defines it.
+// - `file`: a canvas name some backlog's `designs.json` maps to a FigCraft file; `backlog` is the folder that defines it.
+// - `old`: a canvas name that still maps to a claude.ai link.
 // - `unresolved`: no file defines the name, or it is not a link and not a name.
                               
                                  
-                                                                               
+                                                                                
+                                                                              
                                          
 
 // Resolves a Canvas cell. `designsByBacklog` maps each backlog folder name of the data folder to its parsed `designs.json`
 // (only `canvases` is read). A name is looked up in `ownBacklog` first, then in the other backlogs in sorted order. Names are
-// unique in a data folder, so the order matters only for a file that breaks that rule. Pure: the caller reads the files.
+// unique in a data folder, so the order matters only for a file that breaks that rule. Pure: the caller reads the files, and
+// checks that a FigCraft file exists.
 export function resolveCanvas(
   cell        ,
   designsByBacklog                                                      ,
@@ -141,7 +152,10 @@ export function resolveCanvas(
   const others = [...designsByBacklog.keys()].filter((backlog) => backlog !== ownBacklog).sort();
   for (const backlog of [ownBacklog, ...others]) {
     const canvases = designsByBacklog.get(backlog)?.canvases;
-    if (canvases && Object.hasOwn(canvases, value)) return { kind: 'name', name: value, ...canvases[value], backlog };
+    if (!canvases || !Object.hasOwn(canvases, value)) continue;
+    const ref = canvases[value];
+    if (ref.file !== undefined) return { kind: 'file', name: value, file: ref.file, title: ref.title, backlog };
+    return { kind: 'old', name: value, url: ref.url, title: ref.title, backlog };
   }
   return { kind: 'unresolved', name: value };
 }

@@ -3,6 +3,9 @@
 //   node <skill folder>/connect.mjs --folder <dir>           shows the entry it would add and changes nothing
 //   node <skill folder>/connect.mjs --folder <dir> --write   adds the entry to the user's own Claude Code settings
 //   node <skill folder>/connect.mjs --folder <dir> --check   starts the server, lists its tools and changes nothing
+//   node <skill folder>/connect.mjs --where                  prints the folder for the designs of the project in the current
+//                                                            folder, from the entry that exists; it creates nothing and
+//                                                            needs no installed FigCraft
 // <dir> is the folder FigCraft may read and write: one that holds designs only, kept beside the projects
 // folder, because FigCraft needs no access to code. An entry that exists is never replaced.
 // FIGCRAFT_CLI names the figcraft-cli to use and FIGCRAFT_CLAUDE the claude command, when the usual ones are not wanted.
@@ -14,10 +17,11 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { addArguments, addEntry, CLAUDE_VARIABLE, ENTRY_NAME, findClaude, isSameEntry, readEntry, serverEntry } from './figcraft/claude-entry.mjs';
 import { findFigcraft, readVersion, versionWarning } from './figcraft/cli.mjs';
+import { designsFolderFor, mainCheckout, writeRoot } from './figcraft/designs-folder.mjs';
 import { listTools } from './figcraft/mcp-tools.mjs';
 
 const EXIT = { done: 0, failed: 1, usage: 2, difference: 3 };
-const USAGE = 'Usage: node connect.mjs --folder <dir> [--write | --check]';
+const USAGE = 'Usage: node connect.mjs --folder <dir> [--write | --check]\n       node connect.mjs --where';
 const NEEDED_TOOLS = [
   'open_file',
   'save_file',
@@ -62,11 +66,26 @@ async function check(entry, version, folder) {
   return EXIT.done;
 }
 
+function requireClaude() {
+  const claude = findClaude();
+  if (!claude) throw new Error(`the claude command was not found; put it on the PATH or set ${CLAUDE_VARIABLE}`);
+  return claude;
+}
+
+// Prints only the folder, so that a caller can take the output as the path.
+async function where() {
+  const found = await readEntry(requireClaude());
+  if (!found) throw new Error(`there is no "${ENTRY_NAME}" entry, so FigCraft is not connected. Connect it first: node connect.mjs --folder <dir> --write`);
+  const designs = writeRoot(found.args);
+  if (!designs) throw new Error(`the "${ENTRY_NAME}" entry has no folder limit, so there is no designs folder. Remove it with claude mcp remove ${ENTRY_NAME}, then connect again with --folder <dir> --write`);
+  console.log(designsFolderFor(path.resolve(designs), mainCheckout(fs.realpathSync.native(process.cwd()))));
+  return EXIT.done;
+}
+
 async function connect(entry, write) {
   console.log(`entry "${ENTRY_NAME}" for all projects (scope user):`);
   console.log(`  ${shown(['claude', ...addArguments(entry)])}`);
-  const claude = findClaude();
-  if (!claude) throw new Error(`the claude command was not found; put it on the PATH or set ${CLAUDE_VARIABLE}`);
+  const claude = requireClaude();
   const found = await readEntry(claude);
   if (found && isSameEntry(found, entry)) {
     console.log('this entry is already there; nothing changed.');
@@ -87,10 +106,12 @@ async function connect(entry, write) {
 }
 
 function readArguments(args) {
-  const options = { folder: { type: 'string' }, write: { type: 'boolean' }, check: { type: 'boolean' } };
+  const options = { folder: { type: 'string' }, write: { type: 'boolean' }, check: { type: 'boolean' }, where: { type: 'boolean' } };
   try {
     const { values } = parseArgs({ args, options });
-    return values.folder && !(values.write && values.check) ? values : null;
+    const isWhereAlone = values.where && !values.folder && !values.write && !values.check;
+    const isFolderCall = !values.where && values.folder && !(values.write && values.check);
+    return isWhereAlone || isFolderCall ? values : null;
   } catch (error) {
     console.error(error.message);
     return null;
@@ -103,6 +124,7 @@ async function main(args) {
     console.error(USAGE);
     return EXIT.usage;
   }
+  if (request.where) return where();
   const folder = allowedFolder(request.folder);
   const cli = findFigcraft();
   const version = await readVersion(cli);

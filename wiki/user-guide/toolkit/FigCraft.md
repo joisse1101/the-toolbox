@@ -5,6 +5,8 @@ This page says what the toolkit uses FigCraft for and how to connect Claude Code
 | I want to | Do this |
 | --- | --- |
 | Connect Claude Code to FigCraft | [Connect once](#connect-once) |
+| Design screens in a FigCraft file | [Design in FigCraft](#design-in-figcraft) |
+| Find the folder for a project's designs | [Find a project's designs folder](#find-a-projects-designs-folder) |
 | Turn a claude.ai canvas into a FigCraft file | [Convert a canvas](#convert-a-canvas) |
 | Know what Claude may read and write | [The folder limit](#the-folder-limit) |
 | Test the connection | [Check the connection](#check-the-connection) |
@@ -12,7 +14,11 @@ This page says what the toolkit uses FigCraft for and how to connect Claude Code
 
 ## What it is for
 
-A claude.ai canvas holds at most 512 files, and FigCraft states no limit on pages or frames. The toolkit's converter turns a claude.ai canvas into a FigCraft file, and the `jois-figcraft-convert` skill runs it for you: ask Claude to convert your canvas to FigCraft. No design skill uses FigCraft yet.
+The design skills `jois-design` and `jois-story-design` draw and review screens in a FigCraft file, so they need the [connection](#connect-once). A claude.ai canvas holds at most 512 files, and FigCraft states no limit on pages or frames.
+
+A canvas you already have on claude.ai is converted first. The toolkit's converter turns it into a FigCraft file, and the `jois-figcraft-convert` skill runs it for you: ask Claude to convert your canvas to FigCraft. The design skills never draw on claude.ai.
+
+In these skills a **canvas** is the FigCraft file, a canvas page is a page of it, an **artboard** (one screen in one state at one size) is a top-level frame with the artboard's name, and to publish is to save the file.
 
 ## What you need
 
@@ -50,6 +56,36 @@ Keep the designs folder beside your projects folder, with the same subfolders:
 
 Name the `Designs` folder in the setup, not one project's subfolder, so one connection serves every project. FigCraft needs no access to code, because Claude reads the code itself. A design file kept inside a repo cannot be opened through the connection.
 
+### Find a project's designs folder
+
+Run this from the project to print the folder for its designs. It changes nothing. Here `<jois-figcraft-convert folder>` is where the skill is installed, which for a global install is the `skills` folder of your Claude Code settings.
+
+```
+node <jois-figcraft-convert folder>/connect.mjs --where
+```
+
+The folder lies inside the designs folder of the connection, under the subfolders the project has in the projects folder beside it. With designs in `<parent>/Designs`, the project `<parent>/Repos/team/app` gets `<parent>/Designs/team/app`. Every worktree of a project gets the same folder, so they share one design file, and a project that lies elsewhere gets a folder with its own name. Without a `figcraft` entry the command says how to connect and prints no folder.
+
+## Design in FigCraft
+
+Ask for a design, in the words of the request or of your accepted stories, and answer one question the first time: which FigCraft file to use, one from the project's designs folder or a new one there. A project that still records only a claude.ai canvas is told to [convert it](#convert-a-canvas) first. The skill then records the file in `designs.json`, which git ignores, and does not ask again.
+
+The designer agent draws and saves, and the run stops for you to look at the drawing in the FigCraft app. Correct it in any of three ways:
+
+- Type the change in the chat.
+- Comment in the file, save it in FigCraft, then type "check comments".
+- Edit the file by hand and save it.
+
+Type "go to review" when you are done. Two reviewer agents then look at a rendered picture and the layers of each screen for up to 3 rounds, the skill asks whether to delete screens that are no longer needed, and it reports what it added and changed. Nothing running is checked, such as hover, focus or real data.
+
+The designs folder lies outside your project. When your Claude Code settings block reads outside the working folders, the skill asks you to run `/add-dir` with the designs folder first, because it copies the file and checks whether it changed.
+
+Run one design at a time on a file. FigCraft refuses a save over a change made by someone else, so two runs on one file would keep refusing each other.
+
+The skill never commits the design file. Before a run changes an existing file, it copies it to `.scratch/design-undo/`, and to go back you put that copy back in place of the file.
+
+Limit: `jois-story-plan` and `/jois-git:write-issue` still read claude.ai canvas exports, so a design drawn in FigCraft cannot yet be planned with its screens or turned into an issue from the file.
+
 ## Convert a canvas
 
 The converter builds one FigCraft file from a canvas export: one page for each canvas page, one frame for each screen at its place, the canvas's titles and notes, with text, boxes, images and drawings as layers you can edit, and links between screens as prototype links. It uses no model and contacts no outside address.
@@ -66,6 +102,8 @@ The converter reads screens with Playwright's headless shell, a small browser wi
    ```
 
 3. Read `mock.report.md` beside the file, then open the file in FigCraft.
+
+To design on the converted file, keep it in the [project's designs folder](#find-a-projects-designs-folder) and choose it when the design skill asks. The skill records it under the canvas name the project already uses, so the story index needs no new rows.
 
 To bring the design system too, add `--design-system <its zip or folder>`; its zip comes from the same Share, then Export menu, on the design system. It gets a page named `Design system` with its components, rules and, as variables and styles, its tokens, and the screens are linked to it (see [What stays linked](#what-stays-linked)). Leave the canvas zip out to convert the design system alone; one whose previews use React needs the canvas zip, which carries React.
 
@@ -175,4 +213,6 @@ The check starts its own server, so it does not show that the entry was added. `
 
 Known: `--check` passes on Windows with FigCraft 0.21.0, and `--write` added the entry there with the real `claude` command. The tests use a stand-in for that command.
 
-Unchecked: opening a converted file in the FigCraft app's own window, and any run on macOS or Linux.
+Known: on a made-up request, a live run drew five screens, applied a comment, kept a hand edit, and ran two review rounds in which both reviewers read every screen. The designer used 29 of its 80 turns. Tests with an installed FigCraft show that a save is refused after another process changed the file, and that comments can be read, answered and resolved with no window.
+
+Unchecked: opening a converted file in the FigCraft app's own window, a design run with a person looking at the drawing in the app, a design run on a file with hundreds of screens, and any run on macOS or Linux.
