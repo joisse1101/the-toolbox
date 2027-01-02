@@ -1,21 +1,15 @@
 Review: run
-Date: 2026-11-12
-Reviewed commit: c06e6f6d1f3f81c051c57d124b5669680454c1f4
-Fix rounds: 3
+Date: 2027-01-02
+Reviewed commit: 1b1abad75f9c31d2b19ed7242f920cce2b20dad4
+Fix rounds: 0
 
-Static check: run (three passes; the last pass came before the final round, which fixed its two label findings and was not reviewed again)
-Behavioural check: run once, before the fixes, at commit 1729358 (7 of 7 claims met). It was not repeated after the fixes, so validation.md is out of date.
+Static check: run. Skills were off, so one `jois-worker` agent read the slice's diff (`9256870..HEAD`) and reported correctness bugs and breaches of `CLAUDE.md`, in place of the built-in code review.
+Behavioural check: not run. Validate was not part of this review; it runs on its own after apply.
 
 ## Known, not fixed
 
-Reason for all lines: the review stopped after two full fix rounds, and the recommended option was taken because no one could be asked. That option fixes crashes and regressions from earlier rounds and records the rest.
-
-- The best-streak cache is never read by the display. The slice's decision D4 requires the cache, so it stays.
-- Habits that share an id both load and show the first habit's streaks.
-- Check-offs saved under the old UTC day are not migrated, because the old time zone is unknown. The wiki records it as a limit.
-- A tab left open past midnight keeps showing the old day until the next reload.
-- The 1000-day timing test asserts a wall-clock limit of 100 ms on the best of 5 runs, so a loaded machine can still fail it.
+none
 
 ## Not fixed by design
 
-- Efficiency note: the best streak is computed twice per habit on each render (optional cleanup).
+- Uncertain: commit `1b1abad` holds both the streak line and the button and placeholder recolour (`app/src/main.ts`), which may breach the one-concern commit rule. The two tasks share a file, so apply merges them into one concern.

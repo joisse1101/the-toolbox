@@ -243,21 +243,19 @@ A required section you give nothing for is drafted from your words, the conversa
 - Feature: Alternatives Considered, Design / Visuals and Technical Considerations / Security.
 - Task: Testing & Verification, Dependencies / Blockers and Design / Visuals.
 
-When the conversation holds a design made on a claude.ai design canvas, a feature or task issue gets a design block in its Design / Visuals section (a bug never does). Limit: the block is built from a claude.ai canvas export, so a design that `jois-design` or `jois-story-design` drew in a FigCraft file cannot yet be turned into one from the file. A claude.ai artifact link is private and the canvas needs a sign-in, so the issue carries the design as files instead. The command takes the canvas link, the page names, the artboard labels (one artboard is one screen on the canvas), the file names and the changed elements from your words and the conversation only. It opens the linked canvas only to list its files. When a name or the link is missing it asks for it in its numbered list, with a proposed value where the conversation gives one, and it never writes a link into the issue. If the conversation held a link, the confirmation says it was left out.
+When the conversation holds a design in a FigCraft file, a feature or task issue gets a design block in its Design / Visuals section (a bug never does). The design lies in a file on your disk that the issue's reader does not have, so the issue carries the screens as files instead. The command takes the FigCraft file, the page names, the artboard names (one artboard is one screen, a top-level frame of the file) and the changed elements from your words and the conversation only. A `designs.json` may name the file, and a file that neither names is never opened. When a name or the file is missing it asks for it in its numbered list, with a proposed value where the conversation gives one. A design that is only on a claude.ai canvas makes it name [`jois-figcraft-convert`](../../user-guide/toolkit/FigCraft.md#convert-a-canvas) and end its turn with no draft. It never writes a claude.ai link or the file's path into the issue, because a link is private and a path holds your user name.
 
-The design files come from your own "Entire project" export of the canvas, packed by [the canvas export script](#the-canvas-export-script) of the installed `jois-story-plan` skill, so an issue holds the same screens that planning uses. The command cannot run that export, because no tool offers it, and it never claims to. Before it writes anything it checks that git ignores `.scratch/`, because the files must never reach a commit. It also checks that the installed script exists and can zip. When the script is missing or older, it says so, names `Install-Toolkit.ps1 -Skill jois-story-plan` and ends its turn.
+The command packs the screens with the [FigCraft pack script](#the-figcraft-pack-script) of the installed `jois-figcraft-convert` skill and zips them with [the canvas export script](#the-canvas-export-script) of the installed `jois-story-plan` skill, so you export nothing. Before it writes anything it checks that git ignores `.scratch/`, because the files must never reach a commit. It also checks that both scripts exist and that the second one can zip. When one is missing or older, it says which, names `Install-Toolkit.ps1` and ends its turn.
 
-The export folder is `.scratch/canvas-exports/<canvas>/`, the one planning uses. `<canvas>` is the name a `designs.json` gives the canvas link, otherwise a slug of the canvas's title, or `canvas`, and no part of the link goes into a path. A zip that is already there is reused, with no question, when the script's `status` command says the named screens have not changed since it was accepted. A session that cannot list the canvas's files asks you instead whether the canvas changed since that zip. When no current zip is held, the command gives you the canvas link, the steps (reload the canvas, then Share > Export > Entire project) and the full path of the folder to save the zip in, shows no draft and ends its turn. Reload first, because an old browser tab exports what it had. You can also reply with the full path of a zip that lies elsewhere, and the command reads it where it is. A file that does not exist, is not a zip or is another kind of export is asked for again.
+Each run packs only the screens you named into a new folder, `.scratch/<name>-design/`, so no file of an earlier run is scanned or zipped again. `<name>` is a lowercase slug of the issue's scope or subject, with a number (`-2`, then `-3`) when an earlier run used it. A change request in the same run, such as one more board, packs all the named screens again into the same folder. The zip script then writes `.scratch/<name>-design.zip`, because the zip command of Windows PowerShell 5.1 writes paths that other systems misread. An issue with screens from more than one FigCraft file gets one pack and one zip for each, `<name>-design-<canvas>.zip`.
 
-Each run packs only the screens you named into a new folder, `.scratch/<name>-design/`, so no file of an earlier run is scanned or zipped again. `<name>` is a lowercase slug of the issue's scope or subject, with a number (`-2`, then `-3`) when an earlier run used it. A change request in the same run, such as one more board, packs all the named screens again into the same folder. The script then writes `.scratch/<name>-design.zip` itself, with the folders kept, because the zip command of Windows PowerShell 5.1 writes paths that other systems misread. An issue with screens from more than one canvas gets one pack and one zip for each, `<name>-design-<canvas>.zip`.
+A screen that is incomplete, such as one with a font that is not installed, or that was not compared with its picture is named with its problem, and you choose between fixing it first and continuing with these files. The choice covers only the problems it named, so a new one is asked about again, and it is not the confirmation word that creates the issue. A screen refused because it holds a claude.ai address stops the draft: you remove the address in FigCraft. A screen that is not in the file, is hidden or fits two frames stops it too. When you continue with an incomplete screen, the design block has a line that says in plain words what is missing, and that screen's criterion leaves the missing part out. A `mailto:` link or a link such as `/settings` stops nothing.
 
-A screen that is incomplete, such as one whose buttons do not draw, or that was not checked in a browser is named with its problem, and you choose between a new export and continuing with these files. The choice covers only the problems it named, so a new one is asked about again, and it is not the confirmation word that creates the issue. A screen refused because it holds a claude.ai link stops the draft: the command names the file and line, and you remove the link on the canvas and export again. A screen missing from the export stops it too. When you continue with an incomplete screen, the design block has a line that says in plain words what the file misses, and that screen's criterion leaves the missing part out. A web font, a `mailto:` link or a link such as `/settings` stops nothing.
+The zip becomes an attachment that anyone who can read the issue can download, so the command scans every text file of the pack (`.html`, `.json`, `.svg` and `pack.json`) for secrets as it scans the body. A secret names the file and the line and blocks the draft. A picture cannot be searched, so the command looks at each `.png` once for private content. At confirmation it gives the zip's full path and the files in it. Attaching the zip is your step: after the issue is created you drag the zip into it, because the host's CLI cannot attach a file and the command never edits an issue. If the repository's own template has no design section, the command adds a Design / Visuals section at the end and says so.
 
-The zip becomes an attachment that anyone who can read the issue can download, so the command scans the text of every file in the pack, the runtime and `pack.json` included, for secrets as it scans the body. It judges each hit, because a word such as `password` in the runtime's code is not a secret by itself. A secret names the file and the line and blocks the draft. At confirmation it gives the zip's full path and the files in it. Attaching the zip is your step: after the issue is created you drag the zip into it, because the host's CLI cannot attach a file and the command never edits an issue. If the repository's own template has no design section, the command adds a Design / Visuals section at the end and says so.
+The design block names the zip and the date the issue is written, then lists for each screen its page, its files in the zip and the element that changed on it. It tells the reader to download the zip from the issue and unzip it into `.scratch/<name>-design/` before writing code, keeping the files together. The `.png` shows the look and the `.json` holds the exact texts, sizes, variables and components. The `.html` opens from disk, and it shows the design and is not code to copy, because its positions are fixed. The block tells the reader to build with the codebase's own components. The files are the source of truth for the look: where the issue text and a file differ, the file wins and the difference is reported, and a screen that cannot be built as drawn is built the nearest buildable way with the deviation recorded. The block ends with a line that tells the next session to run the `ui-reviewer` agent against the files in that folder before it calls the change done (see [Toolkit Guide](../../user-guide/toolkit/Toolkit-Guide.md)), then a line to delete the folder once the change is merged, because the code is then the source of truth. The download is the reader's own step, so a session never fetches the zip by itself.
 
-The design block names the zip and the date the issue is written, then lists each file with its page and the element that changed on it. It tells the reader to download the zip from the issue and unzip it into `.scratch/<name>-design/` before writing code, keeping the files in their folders. A screen fills in only when it is opened through a local web server, so the block gives `npx --yes http-server . -a 127.0.0.1` to run in that folder and says that any local web server works; it installs nothing in the reader's project. The block tells the reader to build from the files by reusing their markup where it fits the codebase or translating it into the codebase's own components. The files are the source of truth for the look: where the issue text and a file differ, the file wins and the difference is reported, and a file that cannot be built as drawn is built the nearest buildable way with the deviation recorded. The block ends with a line that tells the next session to run the `ui-reviewer` agent against the files in that folder before it calls the change done (see [Toolkit Guide](../../user-guide/toolkit/Toolkit-Guide.md)), then a line to delete the folder once the change is merged, because the code is then the source of truth. The download is the reader's own step, so a session never fetches the zip by itself.
-
-The design changes the rest of the issue in two ways. The acceptance criteria (or the Definition of Done of a task) get one criterion per exported file, which says the page matches it at its width, 1440 px for a desktop artboard and 390 x 844 for a phone artboard, in each state you named, and one criterion for the interactions the files show. The Proposed Solution (or Scope) describes behaviour and where the change goes in the code, and leaves layout, look and wording to the files, so the issue and the design never become two sources of truth.
+The design changes the rest of the issue in two ways. The acceptance criteria (or the Definition of Done of a task) get one criterion per screen, which says the page matches its picture at its width, 1440 px for a desktop screen and 390 x 844 for a phone screen, in each state you named, and one criterion for the interactions you named. The Proposed Solution (or Scope) describes behaviour and where the change goes in the code, and leaves layout, look and wording to the files, so the issue and the design never become two sources of truth.
 
 It titles the issue like a commit (`fix:`, `feat(scope):`, `chore:`, at most 70 characters) and scans the draft for secrets. It prints the whole issue and creates it only when you type its confirmation word, passing the body from a file, and then reports the issue as a link. It only creates: no labels, assignees, milestones, closing or comments.
 
@@ -480,40 +478,37 @@ To refine minutes, reference an earlier minutes file together with new notes. It
 
 ## The canvas export script
 
-`toolkit/skills/jois-story-plan/canvas-export.mjs` turns the zip of a claude.ai canvas export (Share > Export > Entire project) into a folder of screens that open without claude.ai. Running that export is your step, because no tool offers it. The `jois-story-plan` skill calls it, as [How plan uses it](#how-plan-uses-it) says, and so does [`/jois-git:write-issue`](#jois-gitwrite-issue). Its helper modules are in `toolkit/skills/jois-story-plan/canvas-export/`.
+`toolkit/skills/jois-story-plan/canvas-export.mjs` turns the zip of a claude.ai canvas export (Share > Export > Entire project) into a folder of screens that open without claude.ai, and zips a pack folder. [`/jois-git:write-issue`](#jois-gitwrite-issue) calls its `zip` command on a folder that the [FigCraft pack script](#the-figcraft-pack-script) wrote. No skill calls `pack` today: it stays so that the form of older packs has its writer. The [FigCraft converter](#the-figcraft-converter) and the FigCraft pack script reuse its helper modules, which are in `toolkit/skills/jois-story-plan/canvas-export/`.
 
 | Command | What it does |
 | --- | --- |
 | `pack <zip> --boards <stem>... --out <folder>` | Copies each named screen with every file it loads, byte for byte, checks each screen and writes the record `pack.json` |
-| `accept <export folder> --list <file>` | Records the canvas's version and file fingerprints in `accepted.json`, beside the newest zip of the folder, and prints that zip's path |
-| `status <export folder> --list <file> --boards <stem>...` | Prints `current: <zip>`, `changed: ...` or `needed: <reason>` |
 | `zip <pack folder> <zip file> [--replace]` | Writes the files that `pack.json` lists, and `pack.json`, into a zip that keeps their folders; it replaces an existing zip only with `--replace` |
 
-A stem is the screen's path without `.dc.html`, with every character other than a letter, digit, `_` or `-` turned into `-`. The `--list` file is a saved reply of `mcp__claude-artifacts__list_files`. Run `accept` right after you save the zip, because it records the canvas as it is at that moment and not as it was when the zip was made. Reload the canvas before you export, because the export holds what the browser tab had and the script cannot tell that a tab was old.
+A stem is the screen's path without `.dc.html`, with every character other than a letter, digit, `_` or `-` turned into `-`.
 
 | Exit code | Meaning |
 | --- | --- |
-| 0 | Done and complete, or current |
+| 0 | Done and complete |
 | 1 | The input cannot be used, and nothing is written |
 | 2 | Wrong usage |
-| 3 | Packed with a problem, a missing screen or a refused screen, or the export is out of date or a new one is needed |
+| 3 | Packed with a problem, a missing screen or a refused screen |
 | 4 | Packed and not checked |
 
 `pack` refuses a screen that holds, itself or in a file it loads, a claude.ai address or a `/_blob/` reference to a file the export lacks. A new pack removes the files that the older record lists and the new one does not hold, and keeps every other file.
 
 The check opens each screen in a browser through `playwright-cli`, served by a web server on `127.0.0.1` that blocks every outside address. Without `playwright-cli`, or when the browser gives no result in time, each screen is recorded as "not checked" and never as complete. Setting the environment variable `CANVAS_EXPORT_NO_BROWSER` to any value also skips the browser. A component that exists but draws nothing is not caught, unless the whole screen is empty. Known gap: a hostile canvas script could still send the packed screens to an outside address by steering the check page itself, which is accepted because the server serves only the pack, the browser session holds no sign-in and the zip comes from your own canvas.
 
-### How plan uses it
+### How plan packs screens
+
+Plan takes its screens from the FigCraft file with the [FigCraft pack script](#the-figcraft-pack-script) and asks for no export.
 
 | Step of the plan | What runs |
 | --- | --- |
-| Find the design | `status` on a saved file list. When a new zip is needed, plan asks you to reload the canvas, choose Share > Export > Entire project and save the zip in `.scratch/canvas-exports/<canvas>/`, then runs `accept` |
-| Before the reader | `pack` of every artboard of the scope into the working folder |
-| After your yes | `pack` of the artboards the `Design:` lines name, from the same zip, into `designs/<canvas>/` with `--replace-older` |
+| Before the reader | a copy of the FigCraft file into the working folder, then `pack.mjs` of every artboard of the scope from that copy |
+| After your yes | `pack.mjs` of the artboards the `Design:` lines name, from the same copy, into `designs/<canvas>/` with `--replace-older` |
 
-`/jois-git:write-issue` runs the same `status`, `accept` and `pack` on the same export folder, so one saved zip serves a slice and an issue, and then runs `zip`.
-
-Plan asks again only when `status` says the zip is not current. It commits every file that `pack.json` lists, and `pack.json`, incomplete screens included. An older `.gitignore` block's line ending in `/designs/*.dc.html` does not reach these canvas folders, so no change is needed for it. When `git check-ignore` does report a packed file, plan commits no copy and prints the one line to change. A slice planned earlier keeps its copies until a redraw.
+It commits every file that `pack.json` lists, and `pack.json`, incomplete screens included. An older `.gitignore` block's line ending in `/designs/*.dc.html` does not reach these canvas folders, so no change is needed for it. When `git check-ignore` does report a packed file, plan commits no copy and prints the one line to change. A slice planned earlier keeps its copies until a redraw.
 
 ### What a real export holds
 
@@ -536,7 +531,7 @@ No claude.ai link was found in the files packed for that test.
 The tests in `toolkit/tests/story/canvas-export-*.test.mjs` run the script on made-up exports, whose runtime only imitates the real one, and the browser test is skipped when `playwright-cli` is not installed.
 
 - Unchecked: a run of this script on a real export.
-- Unchecked: a run of `/jois-git:write-issue` with this script on a real canvas.
+- Unchecked: a run of `/jois-git:write-issue` with the FigCraft pack and this zip command on a real design.
 - Unchecked: a screen that mounts live components, because the 11 tested screens linked the design system's stylesheet and not its `bundle.js`.
 - Unchecked: where the zip puts an uploaded image or font that a screen names as `/_blob/<id>`.
 - Unchecked: a screen whose path has a folder.
@@ -603,6 +598,32 @@ Each `.figcraft` save that holds text takes seconds, so the converter keeps the 
 The design skills keep a design file outside the project, in the folder FigCraft is limited to, so that FigCraft needs no access to code and nothing large or private is committed by mistake. `connect.mjs --where` prints the folder for the current project and changes nothing. The logic is in `toolkit/skills/jois-figcraft-convert/figcraft/designs-folder.mjs`.
 
 It reads the limit from the `figcraft` entry and takes the project's main checkout, which git lists first also from a worktree, so all worktrees share one folder. With designs in `<parent>/Designs`, a project at `<parent>/Repos/team/app` drops the first part of its path below `<parent>` and gets `<parent>/Designs/team/app`. A project directly in `<parent>`, or not below it, gets a folder with its own name. It fails when no entry exists or the entry has no folder limit.
+
+## The FigCraft pack script
+
+`toolkit/skills/jois-figcraft-convert/pack.mjs` takes named screens out of a `.figcraft` file into a folder that needs no FigCraft. Its arguments and exit codes are in its header comment, and the exit codes are those of the export script. It writes the record `pack.json` in the same form, so `canvas-export.mjs zip` accepts the folder, and it reuses the export script's record, replace rules, claude.ai check, server and browser call.
+
+| Module in `pack/` | Part |
+| --- | --- |
+| `make.mjs` | the steps, the record and moving the pack into place |
+| `read.mjs` | the temporary copy of the file and the `figcraft-cli run` calls |
+| `structure.mjs` | the structure, the link check and what the page is checked against |
+| `page.mjs`, `images.mjs` | the page around FigCraft's code, and images without metadata |
+| `compare-pages.mjs` | the comparison of each page with its picture |
+
+The script runs FigCraft three times: `page.list` to read the document, then `inspect.code`, `inspect.designContext` and `file.export` for each screen, then `image.data`. The structure keeps chosen fields only, which is how comments, hidden layers and component notes stay out. A text property of a component is written only as a layer that shows has it.
+
+FigCraft's page code needs changes before a browser draws it like the picture.
+
+| FigCraft's code | The page |
+| --- | --- |
+| Names every picture `image.png` | Gets a file for each, named by its content, in the order of the layers |
+| Holds drawings as data in the page | Gets an `.svg` file for each |
+| Sets no margins or box sizes | Gets a few base styles |
+| Lets a text take the size of the browser's font | Gets the width and line height of the layer |
+| Names one font | Falls back to `sans-serif` |
+
+The comparison checks texts and pixels apart, because FigCraft and a browser smooth edges differently and the browser may lack a font. Each text has to be there, on as many lines, within 3 px of its place. Its area is then left out of the pixel comparison, where a pixel differs when no pixel within 2 px in the other picture is within 32 in each colour channel. More than 60 differing pixels make the page incomplete. On made-up screens, matching pages had at most 14, and a 16 px star drawn as a box had 175. The comparison does not see a text drawn in another colour.
 
 ## The jois-design-ui-principles skill
 

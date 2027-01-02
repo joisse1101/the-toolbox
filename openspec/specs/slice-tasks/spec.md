@@ -161,11 +161,15 @@ Every link in a `Design` line SHALL be built as `<Canvas>#artboard-<stem>` from 
 - **THEN** a `Design` line naming `<Canvas>#artboard-signup-name-taken-interaction` passes
 
 ### Requirement: Each design link maps to one saved copy
-Each link `<Canvas>#artboard-<stem>` in a `Design` line SHALL map to one saved copy: the file of that stem in `<slice folder>/designs/<Canvas>/`, or, for a slice planned earlier, `<stem>.html` or `<stem>.dc.html` directly in `designs/`. A shared file is no artboard's copy. The `Design` line SHALL keep its link form, so the canvas stays named as the copy's origin, and the writer SHALL NOT require a copy to accept the line.
+Each link `<Canvas>#artboard-<stem>` in a `Design` line SHALL map to one saved copy in `<slice folder>/designs/<Canvas>/`: `<stem>.html` with its picture and structure, or `<stem>.dc.html` from a claude.ai export. For a slice planned earlier it is `<stem>.html` or `<stem>.dc.html` directly in `designs/`. A shared file is no artboard's copy. The `Design` line SHALL keep its link form, and the writer SHALL NOT require a copy to accept the line.
 
 #### Scenario: Link and copy
-- **WHEN** a task's `Design` line names `mock-pages#artboard-mock-settings`
-- **THEN** its copy is `designs/mock-pages/mock-settings.dc.html` of the slice
+- **WHEN** a task's `Design` line names `mock-pages#artboard-mock-settings` and the slice was packed from FigCraft
+- **THEN** its copy is `designs/mock-pages/mock-settings.html` of the slice
+
+#### Scenario: Copy from a claude.ai export
+- **WHEN** the canvas folder holds `mock-settings.dc.html` and no `mock-settings.html`
+- **THEN** that file is the copy
 
 #### Scenario: Slice planned earlier
 - **WHEN** a slice holds `designs/mock-settings.html` and no folder for the canvas

@@ -74,6 +74,16 @@ test('apply, validate, archive and run stop on a `format:` line and name the mis
   }
 });
 
+test('write-issue packs the screens, scans and zips them, and asks for no export', () => {
+  const text = fs.readFileSync(path.join(TOOLKIT, 'commands', 'jois-git', 'write-issue.md'), 'utf8').replace(/\r\n/g, '\n');
+  assert.match(text, /node <pack> "<file>\.figcraft" --screens [^\n]*--out \.scratch\/<name>-design/);
+  assert.match(text, /node <zipper> zip \.scratch\/<name>-design \.scratch\/<name>-design\.zip/);
+  assert.match(text, /scan every text file of the pack with Grep/);
+  assert.match(text, /look at each `\.png` once with `Read`/);
+  assert.doesNotMatch(text, /Share > Export|Entire project|reload the canvas|export folder/i);
+  assert.doesNotMatch(text, /<export>|mcp__/);
+});
+
 test('the old command folder is gone', () => {
   assert.equal(fs.existsSync(path.join(TOOLKIT, '..', '.claude', 'commands', 'story')), false);
 });

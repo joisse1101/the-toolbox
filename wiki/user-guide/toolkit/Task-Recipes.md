@@ -168,18 +168,18 @@ When a push or a creation fails, nothing above that branch is opened. Fix the ca
 
 The command lists similar open issues first, then shows the whole draft, and creates it only when you type its confirmation word. It changes no file in the repo.
 
-### Write an issue for a UI change designed on a canvas
+### Write an issue for a UI change designed in FigCraft
 
-A design on a claude.ai design canvas cannot be linked from an issue, because the link is private. The issue carries the screens as files instead.
+A design in a [FigCraft](FigCraft.md#design-in-figcraft) file lies on your disk, so the issue carries its screens as files. You need the `jois-figcraft-convert` and `jois-story-plan` skills installed, and FigCraft on your machine.
 
-Limit: `jois-design` now draws in a [FigCraft](FigCraft.md#design-in-figcraft) file, and `/jois-git:write-issue` still reads claude.ai canvas exports only. A design drawn in FigCraft therefore cannot yet be turned into an issue's design block from the file. The steps below are for screens that are on a claude.ai canvas.
-
-1. In the repo the change is for, name the canvas link, its page names and its artboard labels in the conversation. The order matters, because the command reads those names from the conversation and opens the canvas only to list its files.
-2. In the same session, run `/jois-git:write-issue <what you want>`. The conversation holds the canvas link and board names, so the command knows which screens to take. It asks you to export the canvas (reload it, then Share > Export > Entire project) and to save the zip in the folder it names, unless a saved export is still current. It then packs the named screens, tells you about any that are incomplete, and zips them in `.scratch/`. It asks for any name it cannot find.
-3. Drag the zip into the issue after it is created. The canvas is then free to change, because the issue carries its own copy of the design.
-4. In a new session, download the zip from the issue and unzip it into the `.scratch/` folder its design block names, by hand or by asking Claude. Open the screens through a local web server, as the block says, because they fill in only then.
+1. In the repo the change is for, name the FigCraft file, its page names and its artboard names in the conversation. The command may take the file from `designs.json`, and it takes the names from the conversation only.
+2. In the same session, run `/jois-git:write-issue <what you want>`. It packs the named screens, tells you about any that are incomplete, and zips them in `.scratch/`. It asks for any name it cannot find.
+3. Drag the zip into the issue after it is created. The design is then free to change, because the issue carries its own copy.
+4. In a new session, download the zip from the issue and unzip it into the `.scratch/` folder its design block names, by hand or by asking Claude. For each screen, the picture shows the look and the `.json` file holds the exact texts and sizes.
 5. Build the change from those files, following them over the issue text where they differ.
-6. Run the `ui-reviewer` agent on the files before you call the change done, and delete the folder after the merge. This is the one step that needs the agent installed (`-Agent ui-reviewer.md`), and the `jois-code` commands (`-Command jois-code`), which carry the file that picks its browser (see [Install](Install.md)). Without it, compare the running page with the boards by hand.
+6. Run the `ui-reviewer` agent on the files before you call the change done, and delete the folder after the merge. This is the one step that needs the agent installed (`-Agent ui-reviewer.md`), and the `jois-code` commands (`-Command jois-code`), which carry the file that picks its browser (see [Install](Install.md)). Without it, compare the running page with the pictures by hand.
+
+A design that is still on a claude.ai canvas has to be [converted to a FigCraft file](FigCraft.md#convert-a-canvas) first.
 
 ## Take minutes
 

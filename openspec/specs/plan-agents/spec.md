@@ -25,19 +25,19 @@ The toolkit SHALL ship the agents `slice-reader`, `slice-drafter` and `slice-ver
 - **THEN** the report names it with the reason, and the brief marks its facts as missing and guesses none
 
 ### Requirement: The reader reads artboards with either tool set
-`slice-reader` SHALL read each design board from the pack its dispatch names, with `Read`. For a board with no pack it SHALL read the board with the `Artifact` tool or the `mcp__claude-artifacts__*` read tools, and SHALL keep each file it read under `.scratch/artifacts/`.
+`slice-reader` SHALL read each design board from the pack its dispatch names, with `Read`: the picture for the layout, and the structure for texts, sizes and components. It SHALL open no canvas and no FigCraft file.
 
 #### Scenario: Pack given
 - **WHEN** the dispatch names a pack that holds every board of the scope
-- **THEN** the reader reads the boards and the record from it, opens no canvas, and names in its report each problem the record holds
+- **THEN** the reader reads the boards and the record from it, and names in its report each problem the record holds
 
 #### Scenario: Replacement tools only
-- **WHEN** a board has no pack, and the session has the `mcp__claude-artifacts__*` tools and no `Artifact` tool
-- **THEN** the reader reads the boards with them and saves each as `.scratch/artifacts/<stem>.dc.html` without the wrapper tag
+- **WHEN** the dispatch names a pack made earlier from a claude.ai export
+- **THEN** the reader reads each `<stem>.dc.html` of it as before
 
 #### Scenario: The agent has neither tool
-- **WHEN** a board has no pack and neither tool set reaches the agent
-- **THEN** it lists the boards it needs as unread, so the main session can download them and resume it
+- **WHEN** a board has no pack
+- **THEN** the reader lists it as unread with the reason, and guesses nothing of it
 
 ### Requirement: The drafter writes a draft that passes the check
 `slice-drafter` SHALL write the document and `tasks.md` in the working folder from the brief, the decision notes and the plan skill's drafting rules, and SHALL run the slice writer with `--check` until it passes. It SHALL return the file paths, the check result, a short summary and what the tasks leave out, and SHALL NOT return the text of the draft.

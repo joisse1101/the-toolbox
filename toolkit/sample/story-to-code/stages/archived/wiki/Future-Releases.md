@@ -11,4 +11,6 @@ Ideas for features that are not built yet. Each one is a starting point to explo
 
 ## Released
 
-- **Streaks.** A count of consecutive days a habit was checked off, and the best such run. See [Streaks](Streaks.md).
+A feature moves here from Ideas when its slice is archived.
+
+- **[Streaks](Streaks.md).** The current and best streak of each habit.

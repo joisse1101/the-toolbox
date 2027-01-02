@@ -447,3 +447,12 @@ def test_command_lists_changed_test_files_against_the_target_branch_on_gitlab():
 
 def test_report_uses_gitlab_words_on_gitlab():
     assert 'PR form on GitLab: say "merge request" and `!<n>`' in _step(7, 8)
+
+
+def test_claims_name_both_kinds_of_packed_screen_and_no_figcraft_path():
+    text = _text()
+    assert "`designs/<canvas>/<stem>.html` with its picture and structure (from FigCraft)" in text
+    assert "`designs/<canvas>/<stem>.dc.html` (from a canvas export)" in text
+    assert "is compared by its picture at the same width" in text
+    assert "its HTML positions are no difference" in text
+    assert "never put the file path in a claim" in text

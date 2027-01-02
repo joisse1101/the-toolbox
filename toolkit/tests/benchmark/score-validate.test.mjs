@@ -11,10 +11,10 @@ import { fixture, scratchDir } from './helpers.mjs';
 const caseDef = loadCases(['validate'])[0];
 const score = (name, options) => scoreValidate(parseValidation(fixture('validations', `${name}.md`)), caseDef.expected, options);
 
-test('the case expects all three verdicts, and two browser claims', () => {
+test('the case expects all three verdicts, and five browser claims', () => {
   const verdicts = new Set(caseDef.expected.map((e) => e.verdict));
   assert.deepEqual([...verdicts].sort(), ['could not test', 'met', 'not met']);
-  assert.equal(caseDef.expected.filter((e) => e.browser).length, 2);
+  assert.equal(caseDef.expected.filter((e) => e.browser).length, 5);
 });
 
 test('claims numbered in another order still match by Source', () => {
@@ -29,15 +29,15 @@ test('claims numbered in another order still match by Source', () => {
 test('a missing claim counts as wrong', () => {
   const r = score('missing');
   assert.deepEqual(r.missing, ['H1-HT-0002 AC1']);
-  assert.equal(r.right, 6);
-  assert.equal(r.quality, 6 / 7);
+  assert.equal(r.right, 7);
+  assert.equal(r.quality, 7 / 8);
 });
 
 test('an extra claim lowers the score by the weight of one wrong claim', () => {
   const r = score('extra');
   assert.deepEqual(r.extra, ['T-streaks-mock-extra']);
-  assert.equal(r.right, 7);
-  assert.equal(r.quality, 6 / 7);
+  assert.equal(r.right, 8);
+  assert.equal(r.quality, 7 / 8);
 });
 
 test('a wrong verdict and the floor at 0', () => {
@@ -49,13 +49,14 @@ test('a wrong verdict and the floor at 0', () => {
 
 test('backend-only scoring leaves out the claims that need a browser and does not count them as extra', () => {
   const r = score('missing', { backendOnly: true });
-  assert.equal(r.expected, 5);
+  assert.equal(r.expected, 3);
   assert.equal(r.quality, 1);
   const claims = parseValidation(fixture('validations', 'exact.md'));
-  const withoutBrowser = claims.filter((c) => !/^H1-HT/.test(c.source));
+  const browser = caseDef.expected.filter((e) => e.browser).map((e) => e.source);
+  const withoutBrowser = claims.filter((c) => !browser.includes(c.source));
   assert.equal(scoreValidate(withoutBrowser, caseDef.expected, { backendOnly: true }).quality, 1);
   assert.equal(scoreValidate(claims, caseDef.expected, { backendOnly: true }).extra.length, 0);
-  assert.equal(scoreValidate(withoutBrowser, caseDef.expected).quality, 5 / 7);
+  assert.equal(scoreValidate(withoutBrowser, caseDef.expected).quality, 3 / 8);
 });
 
 test('the seeded defect patch applies cleanly to the validated stage', () => {
@@ -84,8 +85,8 @@ test('the seeded defect patch applies cleanly to the validated stage', () => {
 
 test('Sources with the criterion in parentheses match their expected Source, and the notes after the table are not claims', () => {
   const claims = parseValidation(fixture('validations', 'annotated.md'));
-  assert.equal(claims.length, 7);
-  assert.equal(claims[0].source, 'T-streaks-count-current (AC-streaks-current-streak)');
+  assert.equal(claims.length, 8);
+  assert.equal(claims[0].source, 'T-streaks-count-current (AC-streaks-current)');
   const r = score('annotated');
   assert.equal(r.quality, 1);
   assert.deepEqual([r.wrong, r.missing, r.extra], [[], [], []]);

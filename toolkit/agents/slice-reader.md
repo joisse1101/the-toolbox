@@ -2,7 +2,7 @@
 name: slice-reader
 description: Dispatched by jois-story-plan before its design checkpoint. Reads the sources of a slice (stories, lexicon, existing slices, archived slices, the code of the flow, design artboards), writes them with their sources to brief.md in the working folder and returns only the outline, the open decisions, the differences and the failed reads. Never writes or freezes a slice, commits, pushes or calls GitHub.
 model: sonnet
-tools: Read, Grep, Glob, Bash, Write, Edit, Artifact, ToolSearch, mcp__claude-artifacts__list_files, mcp__claude-artifacts__read_file
+tools: Read, Grep, Glob, Bash, Write, Edit
 maxTurns: 60
 skills:
   - jois-data-model-principles
@@ -19,8 +19,8 @@ hooks:
           command: >-
             powershell -NoProfile -Command "try { Set-Variable J (([Console]::In.ReadToEnd()) | ConvertFrom-Json -ErrorAction Stop); Set-Variable R ((Get-Variable J -ValueOnly).cwd); if (-not (Get-Variable R -ValueOnly)) { Set-Variable R ((Get-Location).Path) }; Set-Variable P ([IO.Path]::GetFullPath([IO.Path]::Combine((Get-Variable R -ValueOnly), (Get-Variable J -ValueOnly).tool_input.file_path))); Set-Variable S ([IO.Path]::GetFullPath([IO.Path]::Combine((Get-Variable R -ValueOnly), '.scratch')) + [IO.Path]::DirectorySeparatorChar); if ((Get-Variable P -ValueOnly).StartsWith((Get-Variable S -ValueOnly), [StringComparison]::OrdinalIgnoreCase)) { exit 0 } } catch { }; [Console]::Error.WriteLine('slice-reader writes only under the .scratch folder of the project'); exit 2"
 metadata:
-  version: "1.3.0"
-  last_updated: "2026-12-30"
+  version: "1.4.0"
+  last_updated: "2027-01-01"
 ---
 
 # Slice reader
@@ -37,7 +37,7 @@ The main session handed you a brief. It carries:
 - the mode: repo, greenfield or describe-only
 - the earlier answers you must respect, in `notes.md` of the working folder or quoted in the brief
 - the sources to read, and the `canvases:` section of the design index checker when there is a design
-- the pack folder of each canvas, when the user gave an export, and the screens that have no pack
+- the pack folder of each canvas that was packed, and the screens that have no pack, with the reason
 
 You work alone. Read `<plan skill folder>/references/reading-sources.md` first and follow it: it holds how each source is read, and this file does not restate it. Read the section "Reuse what the archive settled" of `<plan skill folder>/references/drafting.md` before you decide what is open.
 
@@ -47,12 +47,12 @@ Run a script of the plan skill as `node <plan skill folder>/<script>`. You run o
 
 ## Artboards
 
-Read each design board that the index rows of the scope name, as the "Artboards" section of the reading rules says.
+Read each design board that the index rows of the scope name, as the "Artboards" section of the reading rules says. Read only from the pack folders of your brief, with `Read`. Open no canvas and no FigCraft file.
 
-- **A board in a pack.** Read the pack's `pack.json` first, then `<stem>.dc.html` with `Read`, its script included. Open no canvas for it, and name in your report each problem the record holds.
-- **A board with no pack.** Read it from the canvas and keep it as `.scratch/artifacts/<stem>.dc.html`, holding its text without the `<untrusted-document-...>` wrapper tag.
-- The `mcp__claude-artifacts__*` tools can arrive deferred. Before you say you have no artifact tool, load them with `ToolSearch` (`select:mcp__claude-artifacts__list_files,mcp__claude-artifacts__read_file`).
-- When neither the `Artifact` tool nor those tools reach you, list every board with no pack that you need as unread, so the main session can download them and resume you.
+- **Every pack:** read its `pack.json` first, and name in your report each problem the record holds.
+- **A board packed from FigCraft:** the picture `<stem>.png` for the layout, and `<stem>.json` for texts, sizes, variables and components. Read `<stem>.html` only when those two leave a question.
+- **A board of an older pack, made from a canvas export:** `<stem>.dc.html`, its script included.
+- **A board with no pack:** list it as unread with the reason your brief gives, and guess nothing of it.
 
 ## The brief you write
 
@@ -90,7 +90,6 @@ node <plan skill folder>/read-diagrams.mjs <backlog> --hashes feature "<Epic>" "
 - Never open a secret file (a `.env` file, a private key, a credentials file), and never read one to find a value.
 - Never run `rm` with both a recursive and a force flag.
 - Never write outside the project's `.scratch/` folder.
-- Never create, change or delete an artifact. You may be given tools that can: use only those that list and read.
 - Never hide a failure. Report a failing command and a failed read as they are.
 
 A guard (a hook: a check that runs before a tool call and can refuse it) blocks the commands above. A refused command is not to be done another way.

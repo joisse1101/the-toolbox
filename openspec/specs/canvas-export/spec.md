@@ -95,25 +95,6 @@ When the output folder already holds a pack, the script SHALL remove the files t
 - **WHEN** a folder holds a pack of two screens and the script packs only one of them again
 - **THEN** the other screen is gone, and a file `notes.md` that the user put there is still there
 
-### Requirement: The script knows whether an export is still current
-The script SHALL record the canvas's version and the fingerprint of each of its files when an export is accepted, and SHALL answer later, from a new file list of the canvas, whether the named screens and the files they load are unchanged. It SHALL answer "changed" when a needed file has no recorded fingerprint.
-
-#### Scenario: Nothing changed
-- **WHEN** the canvas has the same version as recorded
-- **THEN** the script answers that the export is current
-
-#### Scenario: Another screen changed
-- **WHEN** the canvas has a newer version and only a screen that is not named has another fingerprint
-- **THEN** the script answers that the export is current
-
-#### Scenario: Shared stylesheet changed
-- **WHEN** `app/tokens.css`, which a named screen loads, has another fingerprint
-- **THEN** the script answers that the export is out of date and names the file
-
-#### Scenario: No export yet
-- **WHEN** the export folder holds no zip or no record
-- **THEN** the script answers that a new export is needed
-
 ### Requirement: Agents read the record of a pack
 An agent that builds from a packed screen, or checks a page against one, SHALL read the pack's record first. It SHALL NOT take a part that the record names as missing for the design: a builder reports that part as unknown, and a checker gives no "not met" or "differs" verdict because of it.
 

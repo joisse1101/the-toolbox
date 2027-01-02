@@ -1,4 +1,12 @@
 {
+  "canvases": {
+    "habits-pages": {
+      "title": "Habits Pages",
+      "file": "designs/mock-app/habits-pages.figcraft",
+      "designSystem": false
+    }
+  },
+  "pages": "habits-pages",
   "designs": [
     {
       "scope": {
@@ -6,7 +14,7 @@
         "epic": "Habit tracking",
         "feature": "Streaks"
       },
-      "url": "https://claude.ai/artifact/mockhabits0001"
+      "canvas": "habits-pages"
     }
   ]
 }

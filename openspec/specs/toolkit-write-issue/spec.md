@@ -326,11 +326,11 @@ by a one-line summary of its title.
 - **THEN** the command SHALL report `[#N](url)` and a one-line summary of the title
 
 ### Requirement: Design block names the artifact, page and artboard
-When the conversation holds a design on a claude.ai design canvas, the command SHALL write a design block in the Design / Visuals section of a feature or task issue. The block SHALL name the zip and carry the date the issue is written, then list for each artboard its page, its exported file name and the element that changed on it. It SHALL NOT name the canvas as the place to read the design.
+When the conversation holds a design in a FigCraft file, the command SHALL write a design block in the Design / Visuals section of a feature or task issue. The block SHALL name the zip and carry the date the issue is written, then list for each artboard its page, its file names in the zip and the element that changed on it. It SHALL NOT name the FigCraft file as the place to read the design.
 
 #### Scenario: Boards edited in place
-- **WHEN** the design added a card to two existing boards of one artifact
-- **THEN** the block SHALL name the zip once and list each board with its page, its file name and the card that is new on it
+- **WHEN** the design added a card to two existing boards of one file
+- **THEN** the block SHALL name the zip once and list each board with its page, its file names and the card that is new on it
 
 #### Scenario: No design
 - **WHEN** the conversation holds no design
@@ -348,22 +348,22 @@ The design block SHALL tell the reader to download the zip and unzip it into `.s
 - **THEN** it SHALL contain the download-and-unzip step with the folder, the build-from-the-files statement, and both the "report the difference" and the "record the deviation" parts
 
 ### Requirement: Design names come from the conversation only
-The command SHALL take the canvas link, page names, artboard labels, file names and changed elements from the user's words and the conversation, and SHALL NOT invent a name or open a canvas the conversation does not link. It SHALL open the linked canvas only to export the named artboards. When a design is mentioned and any of these is missing, it SHALL ask for the missing items in its one numbered list, with a proposed value where the conversation supports one, and end its turn.
+The command SHALL take the FigCraft file, page names, artboard names and changed elements from the user's words and the conversation, and SHALL NOT invent a name or open a file the conversation does not name. It SHALL open the file only to pack the named artboards. When a design is mentioned and any of these is missing, it SHALL ask for the missing items in its one numbered list, with a proposed value where the conversation supports one, and end its turn.
 
 #### Scenario: Names in the conversation
-- **WHEN** the conversation holds the canvas link, the pages and the board file names
-- **THEN** the command SHALL export those boards, use the names in the block and ask nothing about the design
+- **WHEN** the conversation holds the file, the pages and the artboard names
+- **THEN** the command SHALL pack those artboards, use the names in the block and ask nothing about the design
 
 #### Scenario: A file name is missing
-- **WHEN** the user mentions a design and the conversation gives a board's label but not its file name
-- **THEN** the command SHALL ask for the file name in its numbered list and create nothing
+- **WHEN** the user mentions a design and the conversation gives a board's label but not its name
+- **THEN** the command SHALL ask for the name in its numbered list and create nothing
 
 #### Scenario: No canvas link
-- **WHEN** the conversation names a design but holds no link to its canvas
-- **THEN** the command SHALL ask for the link in its numbered list and export nothing
+- **WHEN** the conversation names a design but not its FigCraft file, and `designs.json` names none
+- **THEN** the command SHALL ask for the file in its numbered list and pack nothing
 
 #### Scenario: Nothing is invented
-- **WHEN** the conversation names the artifact but no page
+- **WHEN** the conversation names the file but no page
 - **THEN** the block SHALL NOT contain a page name the conversation did not give
 
 ### Requirement: No artifact link in the issue
@@ -435,11 +435,11 @@ Before presenting a draft with a design block, the command SHALL scan the text o
 Each run of the command that packs a design SHALL write into a folder that did not exist before the run. It SHALL NOT scan or zip a file of an earlier run, and SHALL NOT delete or overwrite one.
 
 #### Scenario: Stylesheet changed on the canvas
-- **WHEN** an earlier run packed `app/tokens.css` and the canvas now holds another version of it
-- **THEN** a new run for the same subject SHALL ask for a new export and pack the new version
+- **WHEN** an earlier run packed a screen and the FigCraft file now holds another version of it
+- **THEN** a new run for the same subject SHALL pack the new version
 
 #### Scenario: Earlier run with another board
-- **WHEN** an earlier run for the same subject exported a board that this issue does not name
+- **WHEN** an earlier run for the same subject packed a board that this issue does not name
 - **THEN** the new zip SHALL NOT hold that board
 
 #### Scenario: Change request in the same run
@@ -447,56 +447,37 @@ Each run of the command that packs a design SHALL write into a folder that did n
 - **THEN** the command SHALL go on in the folder of this run
 
 ### Requirement: The design files of an issue come from the canvas export
-For a feature or task issue whose conversation holds a design, the command SHALL pack the named artboards from the canvas's "Entire project" export into `.scratch/<name>-design/` with the plan skill's export script. It SHALL NOT claim that it can run the claude.ai export itself.
+For a feature or task issue whose conversation holds a design, the command SHALL pack the named artboards from the FigCraft file into `.scratch/<name>-design/` with the screen pack script. It SHALL ask the user for no export.
 
 #### Scenario: Two artboards
-- **WHEN** the conversation names a desktop and a phone artboard of one canvas and the export is held
-- **THEN** `.scratch/<name>-design/` SHALL hold the two screens, the files they load, the runtime and the record, and no other screen of the canvas
+- **WHEN** the conversation names a desktop and a phone artboard of one file
+- **THEN** `.scratch/<name>-design/` SHALL hold the picture, page and structure of the two, the images they use and the record, and no other screen
 
 #### Scenario: Plan skill not installed or too old
-- **WHEN** the export script is in neither the user's nor the project's skills folder
-- **THEN** the command SHALL say that the plan skill is missing or older, name the installer, write no design file, and end its turn
+- **WHEN** the pack script is in neither the user's nor the project's skills folder
+- **THEN** the command SHALL say that the skill is missing or older, name the installer, write no design file, and end its turn
 
 #### Scenario: Scratch folder not ignored
 - **WHEN** git does not ignore `.scratch/` in the repository
 - **THEN** the command SHALL write no design file, SHALL say that `.scratch/` must be git-ignored first, and SHALL end its turn
 
-### Requirement: The command asks for an export only when it needs one
-When no current export of the canvas is held, the command SHALL give the canvas link, the steps (reload the canvas, then Share > Export > Entire project) and the full path of the folder under `.scratch/` to save it in, present no draft and end its turn. It SHALL reuse a held export when the export script says that the named artboards are unchanged.
-
-#### Scenario: No export held
-- **WHEN** the design's canvas has no zip in its export folder
-- **THEN** the command SHALL make the folder, give the link, the steps and the path, and end its turn
-
-#### Scenario: The user gives another path
-- **WHEN** the user replies with the full path of a zip that lies elsewhere
-- **THEN** the command SHALL read that zip where it is
-
-#### Scenario: Not a usable zip
-- **WHEN** the file does not exist, is not a zip, or is another kind of export
-- **THEN** the command SHALL say so, write nothing, and ask again
-
-#### Scenario: Export still current
-- **WHEN** planning saved an export of the same canvas in this worktree and the named artboards are unchanged
-- **THEN** the command SHALL use it and ask for nothing
-
-#### Scenario: No tool that lists the canvas's files
-- **WHEN** the session cannot list the canvas's files and an export is held
-- **THEN** the command SHALL ask whether the canvas changed since that export
+#### Scenario: Design still on claude.ai
+- **WHEN** the conversation holds only a claude.ai canvas
+- **THEN** the command SHALL name `jois-figcraft-convert`, present no draft and end its turn
 
 ### Requirement: A problem of a screen is shown before the draft
-When the script reports a screen as incomplete or not checked, the command SHALL name the screen and the problem in plain words, SHALL ask the user to choose between a new export and continuing, and SHALL end its turn. A screen refused for a private link, or not in the export, SHALL stop the draft without the choice to continue.
+When the script reports a screen as incomplete or not checked, the command SHALL name the screen and the problem in plain words, SHALL ask the user to choose between fixing it first and continuing, and SHALL end its turn. A screen left out for a private link, or not in the file, SHALL stop the draft without the choice to continue.
 
 #### Scenario: Component does not draw
-- **WHEN** `mock-list.dc.html` is recorded as not drawing `Mock.Button`
-- **THEN** the command SHALL name the file and its buttons, and offer the two choices
+- **WHEN** `mock-list` is recorded as incomplete because of a missing font
+- **THEN** the command SHALL name the screen and the font, and offer the two choices
 
 #### Scenario: Private link
-- **WHEN** a named artboard was refused because it holds a claude.ai link
-- **THEN** the command SHALL name the artboard, say that the link must be removed on the canvas and a new export made, and present no draft
+- **WHEN** a named artboard was left out because it holds a claude.ai address
+- **THEN** the command SHALL name the artboard, say that the address must be removed in the FigCraft file, and present no draft
 
 #### Scenario: Harmless references
-- **WHEN** the screens hold a web font, a `mailto:` link and a link to `/settings`, and each screen is complete
+- **WHEN** the screens hold a `mailto:` link and a link to `/settings`, and each screen is complete
 - **THEN** the command SHALL go on to the zip and the draft
 
 ### Requirement: The issue names its incomplete screens

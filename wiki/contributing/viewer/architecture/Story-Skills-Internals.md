@@ -91,7 +91,7 @@ The plan skill's main session asks every question and runs the write, the freeze
 
 | Agent | Dispatched | Writes |
 | --- | --- | --- |
-| `slice-reader` | before the design checkpoint | `brief.md`, and the artboards under `.scratch/artifacts/` |
+| `slice-reader` | before the design checkpoint | `brief.md` |
 | `slice-drafter` | after the checkpoint, and resumed for changes and corrections | `UC-<slice>.md`, `tasks.md`, `slice.json` |
 | `slice-verifier` | after the write, always a new agent | nothing |
 
@@ -100,6 +100,10 @@ Their tool grant and guard hook are on [the Toolkit Guide](../../../user-guide/t
 The working files are in `.scratch/plan/<backlog>/<scope>/`, not in the data folder, so they need no writer script, no file-table row and no `.gitignore` rule of their own. `notes.md` is the main session's list of the user's decisions, with a `Status:` line that is `open` or `finished`. It is the only way a decision reaches an agent, and the verifier compares the slice with it. A resumed run reads the notes, checks the story hashes and the commit that the reader recorded at the top of `brief.md`, and goes on from the last file written.
 
 `write-diagram.mjs <backlog> --draft <folder> [--check] [--repo]` builds the writer input from `slice.json` and the two draft files. Standard input still works, and `jois-story-verify` uses it. `read-diagrams.mjs <backlog> --slice <slice> --compare <folder>` prints `compare: match` or `compare: differs` with each file and section, then the canvases, copies and task count, and no document text. It exits 0 on a match, 1 on a difference and 2 on wrong arguments. Both refuse a folder outside the current folder. `read-diagrams.mjs <backlog> --hashes <epic|feature|story> <Epic> [<Feature> [<Title>]]` prints the hash, id and Title of each story of a scope, which the reader records in `brief.md` and a resumed run compares.
+
+Plan packs the screens of a design with `toolkit/skills/jois-figcraft-convert/pack.mjs`, which it finds beside its own folder. The main session first copies the FigCraft file to `design-source/<canvas>.figcraft` in the working folder and packs from that copy into `designs/<canvas>/` there, for the reader. After your yes it packs only the stems the `Design` lines name from the same copy into `<slice folder>/designs/<canvas>/`, so the saved screens are the ones the agents read. A resumed run compares the FigCraft file with the copy and runs the reader again when they differ. The agents hold no canvas tool: they read a pack with `Read`, and a board with no pack is listed as unread.
+
+`read-diagrams.mjs --slice` lists one copy for each `Design` artboard. It looks first in `designs/<canvas>/`, at the path that `pack.json` gives the screen, which is `<stem>.html` for a pack from FigCraft and `<stem>.dc.html` for one from a claude.ai export. When the record cannot be read it tries `<stem>.html` and then `<stem>.dc.html`. Last, it looks directly in `designs/`, where a slice planned earlier keeps its copies.
 
 ### The writer
 

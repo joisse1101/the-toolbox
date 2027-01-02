@@ -20,8 +20,9 @@
 // A slice with no Design line gets no section.
 // It then prints a copies section: one line per distinct artboard (canvas and the stem after #artboard-), `<stem> -> <absolute path>`
 // or `<stem> -> no copy`. When two canvases hold the same stem, each of its lines starts `<canvas>#artboard-<stem>` instead. The copy
-// is looked up in the canvas's own folder designs/<canvas>/ first (the screen's path in pack.json, or <stem>.dc.html when the record
-// cannot be read), then as designs/<stem>.dc.html or designs/<stem>.html, the form of a slice planned earlier. The folder of an old
+// is looked up in the canvas's own folder designs/<canvas>/ first (the screen's path in pack.json, which is <stem>.html for a
+// FigCraft pack and <stem>.dc.html for a claude.ai export; when the record cannot be read, <stem>.html, then <stem>.dc.html), then
+// as designs/<stem>.dc.html or designs/<stem>.html, the form of a slice planned earlier. The folder of an old
 // full link is canvas-<n> (see canvasFolders), so no part of a link reaches a path. It writes no file.
 // The data folder is the .plans folder in the current folder (see lib/skill-support/resolve-data-dir.mjs).
 
@@ -210,17 +211,18 @@ export function canvasFolders({ tasksText, dataDir, backlog }) {
   return new Map(designLinks(tasksText).filter((l) => l.canvas).map((l) => [l.canvas, folderOf(l.canvas)]));
 }
 
-// The file of a stem in a canvas's folder: the path the pack's record gives the screen, or <stem>.dc.html without a readable record.
-function packedCopy(folder, stem) {
+// The files that may be a stem's copy in a canvas's folder: the path the pack's record gives the screen, or without a readable
+// record <stem>.html (packed from FigCraft), then <stem>.dc.html (from a claude.ai export).
+function packedCopies(folder, stem) {
   let screens;
   try {
     ({ screens } = JSON.parse(fs.readFileSync(path.join(folder, RECORD_NAME), 'utf8')));
   } catch {
     // answered by the name below
   }
-  if (!Array.isArray(screens)) return path.join(folder, `${stem}.dc.html`);
+  if (!Array.isArray(screens)) return [path.join(folder, `${stem}.html`), path.join(folder, `${stem}.dc.html`)];
   const found = screens.find((s) => s?.screen === stem);
-  return typeof found?.path === 'string' && isSafePath(found.path) ? path.join(folder, found.path) : null;
+  return typeof found?.path === 'string' && isSafePath(found.path) ? [path.join(folder, found.path)] : [];
 }
 
 // The copy of each artboard in <sliceDir>/designs/: [{ stem, canvas?, path | null }], in order of first use. `canvas` is set only when
@@ -233,8 +235,8 @@ export function designCopies({ tasksText, sliceDir, dataDir, backlog }) {
   const all = [...artboards.values()];
   return all.map(({ canvas, stem }) => {
     const folder = folders.get(canvas);
-    const candidates = [folder ? packedCopy(path.join(designs, folder), stem) : null, path.join(designs, `${stem}.dc.html`), path.join(designs, `${stem}.html`)];
-    const file = candidates.find((c) => c && fs.statSync(c, { throwIfNoEntry: false })?.isFile());
+    const candidates = [...(folder ? packedCopies(path.join(designs, folder), stem) : []), path.join(designs, `${stem}.dc.html`), path.join(designs, `${stem}.html`)];
+    const file = candidates.find((c) => fs.statSync(c, { throwIfNoEntry: false })?.isFile());
     const found = { stem, path: file ? path.resolve(file) : null };
     // A link is never printed: the canvas is named by its name or its folder.
     if (all.some((other) => other.stem === stem && other.canvas !== canvas)) found.canvas = folder ?? 'unnumbered-link';

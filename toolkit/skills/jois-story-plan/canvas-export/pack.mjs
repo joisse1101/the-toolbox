@@ -47,7 +47,7 @@ function chooseScreens(entries, boards) {
 
 // What the check says of each screen. A screen it gives no answer for is not checked, never complete, and a problem found by reading
 // makes a screen incomplete whatever the check says.
-async function judge(check, dir, screens) {
+export async function judge(check, dir, screens) {
   let answers = [];
   let failure = 'the check gave no result for this screen';
   try {
@@ -64,11 +64,11 @@ async function judge(check, dir, screens) {
   });
 }
 
-const screenLine = ({ screen, result, problems, reason }) => `${screen}: ${result}${problems ? `: ${problems.join('; ')}` : ''}${reason ? `: ${reason}` : ''}`;
+export const screenLine = ({ screen, result, problems, reason }) => `${screen}: ${result}${problems ? `: ${problems.join('; ')}` : ''}${reason ? `: ${reason}` : ''}`;
 
 // The older copies in `folder` itself, not in its subfolders: <stem>.html and <stem>.dc.html of each packed screen, then every
 // design-system.* file once no .html copy of any screen is left. -> the lines that say what was removed and what could not be.
-function removeOlderCopies(folder, shownFolder, stems) {
+export function removeOlderCopies(folder, shownFolder, stems) {
   if (!fs.existsSync(folder)) return { lines: [], failed: false };
   const removed = [];
   const failures = [];

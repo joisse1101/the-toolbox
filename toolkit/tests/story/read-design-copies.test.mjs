@@ -7,7 +7,7 @@ import { tempProject } from './helpers/temp-project.mjs';
 import { planSkillCopy } from './helpers/plan-skill.mjs';
 
 // read-diagrams --slice prints a copies section: one line per distinct Design stem, the absolute path of its copy in the slice's
-// designs/ folder (<stem>.dc.html or <stem>.html) or `no copy`. It writes nothing.
+// designs/ folder (<canvas>/<stem>.html or <canvas>/<stem>.dc.html, or either form directly in designs/) or `no copy`. It writes nothing.
 const plan = planSkillCopy();
 const { readDiagrams, formatDiagrams } = await plan.load('read-diagrams.mjs');
 
@@ -99,6 +99,31 @@ test('copies: a shared file is no copy, and a canvas folder without the stem rep
   assert.ok(readSlice(root).includes(`  ${LIST} -> no copy\n`), readSlice(root));
 });
 
+test('copies: a screen packed from FigCraft is found by the path its record gives, ahead of one directly in designs/', () => {
+  const root = designedSlice([`mock-pages#artboard-${LIST}`]);
+  put(root, `${LIST}.dc.html`, 'older');
+  const packed = put(root, `mock-pages/${LIST}.html`);
+  put(root, `mock-pages/${LIST}.png`, 'mock picture');
+  put(root, 'mock-pages/pack.json', JSON.stringify({ screens: [{ screen: LIST, path: `${LIST}.html`, result: 'complete' }], files: [`${LIST}.html`, `${LIST}.png`] }));
+  assert.ok(readSlice(root).includes(`copies:\n  ${LIST} -> ${packed}\n`), readSlice(root));
+});
+
+test('copies: a FigCraft copy and an export copy of one stem on two canvases each come from their own folder', () => {
+  const root = designedSlice([`mock-a#artboard-${LIST}`, `mock-b#artboard-${LIST}`]);
+  const first = put(root, `mock-a/${LIST}.html`);
+  const second = put(root, `mock-b/${LIST}.dc.html`);
+  const text = readSlice(root);
+  assert.ok(text.includes(`copies:\n  mock-a#artboard-${LIST} -> ${first}\n  mock-b#artboard-${LIST} -> ${second}\n`), text);
+});
+
+test('copies: with a record that cannot be read, <stem>.html is tried before <stem>.dc.html', () => {
+  const root = designedSlice([`mock-pages#artboard-${LIST}`]);
+  put(root, 'mock-pages/pack.json', '<<<<<<< mock');
+  put(root, `mock-pages/${LIST}.dc.html`);
+  const packed = put(root, `mock-pages/${LIST}.html`);
+  assert.ok(readSlice(root).includes(`  ${LIST} -> ${packed}\n`), readSlice(root));
+});
+
 test('copies: two canvases with the same stem give one line each, named by canvas, from its own folder', () => {
   const root = designedSlice([`mock-a#artboard-${LIST}`, `mock-b#artboard-${LIST}, mock-b#artboard-${BEST}`]);
   const first = put(root, `mock-a/${LIST}.dc.html`);
@@ -107,7 +132,7 @@ test('copies: two canvases with the same stem give one line each, named by canva
   assert.ok(text.includes(`copies:\n  mock-a#artboard-${LIST} -> ${first}\n  mock-b#artboard-${LIST} -> ${second}\n  ${BEST} -> no copy\n`), text);
 });
 
-test("copies: the screen's path in pack.json is used, and <stem>.dc.html when the record cannot be read", () => {
+test("copies: the screen's path in pack.json is used, and <stem>.dc.html when the record cannot be read and there is no <stem>.html", () => {
   const root = designedSlice([`mock-pages#artboard-${LIST}`]);
   const nested = put(root, `mock-pages/pages/Mock List.dc.html`);
   const record = (text) => put(root, 'mock-pages/pack.json', text);
