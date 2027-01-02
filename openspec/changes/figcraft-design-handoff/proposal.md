@@ -36,6 +36,7 @@ Planning, issues, building and review read screens from a zip that the user expo
 - `toolkit/skills/jois-story-plan/`, `toolkit/commands/jois-git/write-issue.md`, `toolkit/commands/jois-code/apply.md` and `validate.md`.
 - `toolkit/agents/slice-reader.md`, `task-applier.md`, `code-validator.md` and `ui-reviewer.md`.
 - `toolkit/sample/story-to-code/stages/`. The live run uses the user's Claude usage, which the user approved.
+- `toolkit/benchmark/cases/` and its tests, because the held-out tests, the seeded defect and the expected verdicts name the functions and tasks of the saved slice.
 - The installed copies under `~/.claude` change only when the user reinstalls the toolkit.
 
 Wiki pages:
@@ -44,6 +45,9 @@ Wiki pages:
 - modified wiki/user-guide/toolkit/FigCraft.md
 - modified wiki/user-guide/toolkit/Task-Recipes.md
 - modified wiki/user-guide/viewer/Story-Skills.md
+- modified wiki/user-guide/toolkit/Toolkit-Guide.md
+- modified wiki/contributing/toolkit/Benchmark.md
 - modified wiki/contributing/toolkit/Command-Details.md
 - modified wiki/contributing/toolkit/Task-Agent.md
+- modified wiki/contributing/viewer/architecture/Data-Folder.md
 - modified wiki/contributing/viewer/architecture/Story-Skills-Internals.md
