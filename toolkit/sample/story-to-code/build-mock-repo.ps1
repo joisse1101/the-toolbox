@@ -11,7 +11,7 @@ Everything it writes is under the target folder, which must lie inside <repo>\.s
 and it starts no model session.
 
 .PARAMETER Stage
-One of: baseline, proposed, accepted, planned, built, validated, archived. Default: baseline.
+One of: baseline, proposed, accepted, designed, planned, built, validated, archived. Default: baseline.
 
 .PARAMETER Scope
 Only 'project' is accepted. The mock repo never gets a global install.
@@ -96,8 +96,8 @@ New-Item -ItemType Directory -Path (Join-Path $Mock 'scripts') | Out-Null
 foreach ($name in @('check_docs.py', 'build_wiki.py')) {
     Copy-Item -LiteralPath (Join-Path $RepoRoot "toolkit\skills\jois-init-docs-templates\scripts\$name") -Destination (Join-Path $Mock 'scripts')
 }
-# The data folder and the installed toolkit are local to this machine, so git ignores them.
-Set-Content -LiteralPath (Join-Path $Mock '.gitignore') -Value @('.claude/', '.plans/', '.scratch/', 'node_modules/', '__pycache__/') -Encoding ascii
+# The data folder, the designs folder, the FigCraft entry and the installed toolkit are local to this machine, so git ignores them.
+Set-Content -LiteralPath (Join-Path $Mock '.gitignore') -Value @('.claude/', '.plans/', '.scratch/', '/designs/', '/.mcp.json', 'node_modules/', '__pycache__/') -Encoding ascii
 
 Push-Location $Mock
 try {
@@ -123,21 +123,16 @@ try {
         if (Test-Path -LiteralPath $patch) {
             Invoke-Native 'git am' { git am --quiet $patch }
         }
-        Get-ChildItem -LiteralPath $dir -Force | Where-Object { $_.Name -ne 'built.patch' } |
-            ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $Mock -Recurse -Force }
-        # The patch adds wiki/Streaks.md and a Home link but no sidebar line, and the docs checker fails a page the sidebar does not list.
-        # The archived stage lists it in the same form, so add that line here, in a commit of its own, to keep the working tree clean.
-        if ($name -eq 'built') {
-            $sidebar = Join-Path (Join-Path $Mock 'wiki') '_Sidebar.md'
-            $sidebarText = [System.IO.File]::ReadAllText($sidebar)
-            if ($sidebarText -notmatch 'Streaks\.md') {
-                $eol = if ($sidebarText.Contains("`r`n")) { "`r`n" } else { "`n" }
-                $sidebarText = $sidebarText.Replace('- [Future Releases](Future-Releases.md)', "- [Streaks](Streaks.md)$eol- [Future Releases](Future-Releases.md)")
-                [System.IO.File]::WriteAllText($sidebar, $sidebarText, (New-Object System.Text.UTF8Encoding($false)))
-                Invoke-Native 'git add' { git add wiki/_Sidebar.md }
-                Invoke-Native 'git commit' { git commit -q -m 'docs(wiki): list the Streaks page in the sidebar' }
+        # Archive deletes the slice's working files and design copies and keeps its record in slices/archived/, so the earlier stages' slice folder goes.
+        if ($name -eq 'archived') {
+            Get-ChildItem -Path (Join-Path $dir '.plans\*\slices\archived\*') -Directory | ForEach-Object {
+                $backlog = $_.Parent.Parent.Parent.Name
+                $working = Join-Path $Mock ".plans\$backlog\slices\$($_.Name)"
+                if (Test-Path -LiteralPath $working) { Remove-Item -LiteralPath $working -Recurse -Force }
             }
         }
+        Get-ChildItem -LiteralPath $dir -Force | Where-Object { $_.Name -ne 'built.patch' } |
+            ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $Mock -Recurse -Force }
         # Rebuilding with git am gives the commits new ids, so the commit the saved review and validation name is in no rebuilt repo.
         # Point both at HEAD, which is the code they describe: .plans/ is git-ignored, and the archive stage adds only a wiki commit.
         foreach ($record in @(@{ File = 'review.md'; Label = 'Reviewed commit' }, @{ File = 'validation.md'; Label = 'Tested commit' })) {

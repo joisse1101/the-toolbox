@@ -22,6 +22,8 @@ This record names the model chosen for each toolkit agent and each orchestrator 
 
 ## Results of 2026-12-08
 
+These results were measured on the sample slice as it was before it was recorded again on 2027-01-02. They still explain the choices above, but a later row is not comparable with them, so a new comparison measures its own baseline first.
+
 All rows are in `results.csv` at commit `013a435`, five runs per arm. The apply row at `484bc90` is a test run and is not counted.
 
 | Case | Arm | Valid runs | Quality median (lowest) | Cost median (range) | Decision |

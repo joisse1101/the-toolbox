@@ -1,0 +1,39 @@
+{
+  "screens": [
+    {
+      "screen": "streaks-list-best-desktop",
+      "path": "streaks-list-best-desktop.html",
+      "result": "complete"
+    },
+    {
+      "screen": "streaks-list-best-mobile",
+      "path": "streaks-list-best-mobile.html",
+      "result": "complete"
+    },
+    {
+      "screen": "streaks-list-default-desktop",
+      "path": "streaks-list-default-desktop.html",
+      "result": "complete"
+    },
+    {
+      "screen": "streaks-list-default-mobile",
+      "path": "streaks-list-default-mobile.html",
+      "result": "complete"
+    }
+  ],
+  "files": [
+    "img-fb1df2444f8ee133.svg",
+    "streaks-list-best-desktop.html",
+    "streaks-list-best-desktop.json",
+    "streaks-list-best-desktop.png",
+    "streaks-list-best-mobile.html",
+    "streaks-list-best-mobile.json",
+    "streaks-list-best-mobile.png",
+    "streaks-list-default-desktop.html",
+    "streaks-list-default-desktop.json",
+    "streaks-list-default-desktop.png",
+    "streaks-list-default-mobile.html",
+    "streaks-list-default-mobile.json",
+    "streaks-list-default-mobile.png"
+  ]
+}

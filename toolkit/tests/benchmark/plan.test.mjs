@@ -13,8 +13,9 @@ const row = (c, cost) => ({ case: c, cost_usd: String(cost) });
 
 test('the README cost table gives a figure per stage, summing a row with two amounts', () => {
   const costs = loadReadmeCosts(path.join(SAMPLE_DIR, 'README.md'));
-  assert.equal(costs.apply, 3.14);
-  assert.equal(costs.validate, 1.2);
+  assert.equal(costs.apply, 1.56);
+  assert.equal(costs.validate, 0.87);
+  assert.equal(costs.design, 4.11);
   assert.deepEqual(readmeCostTable('| Plan | $0.58 | x |\n| Free | none | y |'), { plan: 0.58 });
 });
 
@@ -67,7 +68,7 @@ test('without --yes and without a limit the plan, the estimate and the note are 
   assert.equal(exec.calls.length, 0);
   assert.equal(runOneCalls, 0);
   assert.match(text, /Plan: 1 case\(s\) x 1 arm x 3 run\(s\)/);
-  assert.match(text, /Estimate: about \$3\.60/);
+  assert.match(text, /Estimate: about \$2\.61/);
   assert.match(text, /from the sample README's cost table/);
   assert.match(text, /A run with --yes needs --max-cost-usd/);
 });

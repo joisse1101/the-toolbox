@@ -1,0 +1,965 @@
+{
+  "screen": "streaks-list-default-desktop",
+  "frame": "streaks-list-default-desktop",
+  "page": "streaks",
+  "width": 1440,
+  "height": 454,
+  "variables": {},
+  "layers": {
+    "name": "streaks-list-default-desktop",
+    "type": "frame",
+    "x": 0,
+    "y": 0,
+    "width": 1440,
+    "height": 454,
+    "fill": [
+      "#F8FAFC"
+    ],
+    "layout": {
+      "columnTracks": [],
+      "contentAlign": "auto",
+      "crossAlign": "min",
+      "crossGap": 10,
+      "gap": 16,
+      "gridColumns": 2,
+      "gridRows": 2,
+      "mainAlign": "min",
+      "mode": "vertical",
+      "padding": [
+        16,
+        448,
+        16,
+        448
+      ],
+      "reverseZ": false,
+      "rowTracks": [],
+      "strokesIncluded": true,
+      "wrap": false
+    },
+    "sizing": {
+      "horizontal": "fixed",
+      "vertical": "hug"
+    },
+    "children": [
+      {
+        "name": "h1",
+        "type": "text",
+        "width": 544,
+        "height": 32,
+        "text": "Habit and focus tracker",
+        "font": {
+          "family": "Segoe UI",
+          "style": "Bold",
+          "size": 24,
+          "lineHeight": "32"
+        },
+        "fill": [
+          "#0F172B"
+        ],
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        }
+      },
+      {
+        "name": "sections",
+        "type": "frame",
+        "width": 544,
+        "height": 374,
+        "layout": {
+          "columnTracks": [],
+          "contentAlign": "auto",
+          "crossAlign": "min",
+          "crossGap": 10,
+          "gap": 24,
+          "gridColumns": 2,
+          "gridRows": 2,
+          "mainAlign": "min",
+          "mode": "vertical",
+          "padding": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "reverseZ": false,
+          "rowTracks": [],
+          "strokesIncluded": true,
+          "wrap": false
+        },
+        "sizing": {
+          "horizontal": "fill",
+          "vertical": "hug"
+        },
+        "children": [
+          {
+            "name": "habits card",
+            "type": "frame",
+            "width": 544,
+            "height": 154,
+            "fill": [
+              "#FFFFFF"
+            ],
+            "layout": {
+              "columnTracks": [],
+              "contentAlign": "auto",
+              "crossAlign": "min",
+              "crossGap": 10,
+              "gap": 12,
+              "gridColumns": 2,
+              "gridRows": 2,
+              "mainAlign": "min",
+              "mode": "vertical",
+              "padding": [
+                16,
+                16,
+                16,
+                16
+              ],
+              "reverseZ": false,
+              "rowTracks": [],
+              "strokesIncluded": true,
+              "wrap": false
+            },
+            "cornerRadius": 4,
+            "effects": [
+              {
+                "blend": "normal",
+                "color": {
+                  "a": 0.10196078568696976,
+                  "b": 0,
+                  "g": 0,
+                  "r": 0
+                },
+                "offset": [
+                  0,
+                  1
+                ],
+                "radius": 3,
+                "showBehind": false,
+                "spread": 0,
+                "type": "dropShadow",
+                "visible": true
+              }
+            ],
+            "sizing": {
+              "horizontal": "fill",
+              "vertical": "hug"
+            },
+            "children": [
+              {
+                "name": "heading and list",
+                "type": "frame",
+                "width": 512,
+                "height": 76,
+                "layout": {
+                  "columnTracks": [],
+                  "contentAlign": "auto",
+                  "crossAlign": "min",
+                  "crossGap": 10,
+                  "gap": 8,
+                  "gridColumns": 2,
+                  "gridRows": 2,
+                  "mainAlign": "min",
+                  "mode": "vertical",
+                  "padding": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "reverseZ": false,
+                  "rowTracks": [],
+                  "strokesIncluded": true,
+                  "wrap": false
+                },
+                "sizing": {
+                  "horizontal": "fill",
+                  "vertical": "hug"
+                },
+                "children": [
+                  {
+                    "name": "h2",
+                    "type": "text",
+                    "width": 47,
+                    "height": 24,
+                    "text": "Habits",
+                    "font": {
+                      "family": "Segoe UI",
+                      "style": "Semibold",
+                      "size": 16,
+                      "lineHeight": "24"
+                    },
+                    "fill": [
+                      "#0F172B"
+                    ],
+                    "sizing": {
+                      "horizontal": "hug",
+                      "vertical": "hug"
+                    }
+                  },
+                  {
+                    "name": "habit row",
+                    "type": "frame",
+                    "width": 512,
+                    "height": 44,
+                    "layout": {
+                      "columnTracks": [],
+                      "contentAlign": "auto",
+                      "crossAlign": "min",
+                      "crossGap": 10,
+                      "gap": 0,
+                      "gridColumns": 2,
+                      "gridRows": 2,
+                      "mainAlign": "min",
+                      "mode": "vertical",
+                      "padding": [
+                        0,
+                        0,
+                        0,
+                        0
+                      ],
+                      "reverseZ": false,
+                      "rowTracks": [],
+                      "strokesIncluded": true,
+                      "wrap": false
+                    },
+                    "sizing": {
+                      "horizontal": "fill",
+                      "vertical": "hug"
+                    },
+                    "children": [
+                      {
+                        "name": "label",
+                        "type": "frame",
+                        "width": 512,
+                        "height": 24,
+                        "layout": {
+                          "columnTracks": [],
+                          "contentAlign": "auto",
+                          "crossAlign": "center",
+                          "crossGap": 10,
+                          "gap": 8,
+                          "gridColumns": 2,
+                          "gridRows": 2,
+                          "mainAlign": "min",
+                          "mode": "horizontal",
+                          "padding": [
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          "reverseZ": false,
+                          "rowTracks": [],
+                          "strokesIncluded": true,
+                          "wrap": false
+                        },
+                        "sizing": {
+                          "horizontal": "fill",
+                          "vertical": "hug"
+                        },
+                        "children": [
+                          {
+                            "name": "checkbox checked",
+                            "type": "frame",
+                            "width": 13,
+                            "height": 13,
+                            "fill": [
+                              "#0075FF"
+                            ],
+                            "cornerRadius": 2,
+                            "sizing": {
+                              "horizontal": "fixed",
+                              "vertical": "fixed"
+                            },
+                            "children": [
+                              {
+                                "name": "tick",
+                                "type": "vector",
+                                "x": 2.5,
+                                "y": 3.5,
+                                "width": 8,
+                                "height": 6,
+                                "stroke": [
+                                  "#FFFFFF"
+                                ],
+                                "strokeWeight": 2,
+                                "strokeAlign": "center"
+                              }
+                            ]
+                          },
+                          {
+                            "name": "habit name",
+                            "type": "text",
+                            "width": 104,
+                            "height": 24,
+                            "text": "Read 20 pages",
+                            "font": {
+                              "family": "Segoe UI",
+                              "style": "Regular",
+                              "size": 16,
+                              "lineHeight": "24"
+                            },
+                            "fill": [
+                              "#0F172B"
+                            ],
+                            "sizing": {
+                              "horizontal": "hug",
+                              "vertical": "hug"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "name": "streaks",
+                        "type": "frame",
+                        "width": 512,
+                        "height": 20,
+                        "layout": {
+                          "columnTracks": [],
+                          "contentAlign": "auto",
+                          "crossAlign": "min",
+                          "crossGap": 10,
+                          "gap": 4,
+                          "gridColumns": 2,
+                          "gridRows": 2,
+                          "mainAlign": "min",
+                          "mode": "horizontal",
+                          "padding": [
+                            0,
+                            0,
+                            0,
+                            21
+                          ],
+                          "reverseZ": false,
+                          "rowTracks": [],
+                          "strokesIncluded": true,
+                          "wrap": false
+                        },
+                        "sizing": {
+                          "horizontal": "fill",
+                          "vertical": "hug"
+                        },
+                        "children": [
+                          {
+                            "name": "current streak",
+                            "type": "text",
+                            "width": 85,
+                            "height": 20,
+                            "text": "Streak: 3 days",
+                            "font": {
+                              "family": "Segoe UI",
+                              "style": "Regular",
+                              "size": 14,
+                              "lineHeight": "20"
+                            },
+                            "fill": [
+                              "#0F172B"
+                            ],
+                            "sizing": {
+                              "horizontal": "hug",
+                              "vertical": "hug"
+                            }
+                          },
+                          {
+                            "name": "best streak",
+                            "type": "text",
+                            "width": 121,
+                            "height": 20,
+                            "text": "· Best streak: 3 days",
+                            "font": {
+                              "family": "Segoe UI",
+                              "style": "Regular",
+                              "size": 14,
+                              "lineHeight": "20"
+                            },
+                            "fill": [
+                              "#62748E"
+                            ],
+                            "sizing": {
+                              "horizontal": "hug",
+                              "vertical": "hug"
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "add form",
+                "type": "frame",
+                "width": 512,
+                "height": 34,
+                "layout": {
+                  "columnTracks": [],
+                  "contentAlign": "auto",
+                  "crossAlign": "min",
+                  "crossGap": 10,
+                  "gap": 8,
+                  "gridColumns": 2,
+                  "gridRows": 2,
+                  "mainAlign": "min",
+                  "mode": "horizontal",
+                  "padding": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "reverseZ": false,
+                  "rowTracks": [],
+                  "strokesIncluded": true,
+                  "wrap": false
+                },
+                "sizing": {
+                  "horizontal": "fill",
+                  "vertical": "hug"
+                },
+                "children": [
+                  {
+                    "name": "new habit input",
+                    "type": "frame",
+                    "width": 450,
+                    "height": 34,
+                    "fill": [
+                      "#FFFFFF"
+                    ],
+                    "stroke": [
+                      "#0F172B"
+                    ],
+                    "layout": {
+                      "columnTracks": [],
+                      "contentAlign": "auto",
+                      "crossAlign": "min",
+                      "crossGap": 10,
+                      "gap": 0,
+                      "gridColumns": 2,
+                      "gridRows": 2,
+                      "mainAlign": "min",
+                      "mode": "horizontal",
+                      "padding": [
+                        5,
+                        9,
+                        5,
+                        9
+                      ],
+                      "reverseZ": false,
+                      "rowTracks": [],
+                      "strokesIncluded": true,
+                      "wrap": false
+                    },
+                    "cornerRadius": 4,
+                    "strokeWeight": 1,
+                    "strokeAlign": "inside",
+                    "sizing": {
+                      "horizontal": "fill",
+                      "vertical": "fixed"
+                    },
+                    "children": [
+                      {
+                        "name": "New habit",
+                        "type": "text",
+                        "width": 73,
+                        "height": 24,
+                        "text": "New habit",
+                        "font": {
+                          "family": "Segoe UI",
+                          "style": "Regular",
+                          "size": 16,
+                          "lineHeight": "24"
+                        },
+                        "fill": [
+                          "#62748E"
+                        ],
+                        "sizing": {
+                          "horizontal": "hug",
+                          "vertical": "hug"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "add button",
+                    "type": "frame",
+                    "width": 54,
+                    "height": 34,
+                    "fill": [
+                      "#CAD5E2"
+                    ],
+                    "layout": {
+                      "columnTracks": [],
+                      "contentAlign": "auto",
+                      "crossAlign": "min",
+                      "crossGap": 10,
+                      "gap": 0,
+                      "gridColumns": 2,
+                      "gridRows": 2,
+                      "mainAlign": "min",
+                      "mode": "horizontal",
+                      "padding": [
+                        5,
+                        12,
+                        5,
+                        12
+                      ],
+                      "reverseZ": false,
+                      "rowTracks": [],
+                      "strokesIncluded": true,
+                      "wrap": false
+                    },
+                    "cornerRadius": 4,
+                    "sizing": {
+                      "horizontal": "hug",
+                      "vertical": "fixed"
+                    },
+                    "children": [
+                      {
+                        "name": "Add",
+                        "type": "text",
+                        "width": 30,
+                        "height": 24,
+                        "text": "Add",
+                        "font": {
+                          "family": "Segoe UI",
+                          "style": "Regular",
+                          "size": 16,
+                          "lineHeight": "24"
+                        },
+                        "fill": [
+                          "#0F172B"
+                        ],
+                        "sizing": {
+                          "horizontal": "hug",
+                          "vertical": "hug"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "focus card",
+            "type": "frame",
+            "width": 544,
+            "height": 196,
+            "fill": [
+              "#FFFFFF"
+            ],
+            "layout": {
+              "columnTracks": [],
+              "contentAlign": "auto",
+              "crossAlign": "min",
+              "crossGap": 10,
+              "gap": 12,
+              "gridColumns": 2,
+              "gridRows": 2,
+              "mainAlign": "min",
+              "mode": "vertical",
+              "padding": [
+                16,
+                16,
+                16,
+                16
+              ],
+              "reverseZ": false,
+              "rowTracks": [],
+              "strokesIncluded": true,
+              "wrap": false
+            },
+            "cornerRadius": 4,
+            "effects": [
+              {
+                "blend": "normal",
+                "color": {
+                  "a": 0.10196078568696976,
+                  "b": 0,
+                  "g": 0,
+                  "r": 0
+                },
+                "offset": [
+                  0,
+                  1
+                ],
+                "radius": 3,
+                "showBehind": false,
+                "spread": 0,
+                "type": "dropShadow",
+                "visible": true
+              }
+            ],
+            "sizing": {
+              "horizontal": "fill",
+              "vertical": "hug"
+            },
+            "children": [
+              {
+                "name": "heading and category",
+                "type": "frame",
+                "width": 512,
+                "height": 68,
+                "layout": {
+                  "columnTracks": [],
+                  "contentAlign": "auto",
+                  "crossAlign": "min",
+                  "crossGap": 10,
+                  "gap": 8,
+                  "gridColumns": 2,
+                  "gridRows": 2,
+                  "mainAlign": "min",
+                  "mode": "vertical",
+                  "padding": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "reverseZ": false,
+                  "rowTracks": [],
+                  "strokesIncluded": true,
+                  "wrap": false
+                },
+                "sizing": {
+                  "horizontal": "fill",
+                  "vertical": "hug"
+                },
+                "children": [
+                  {
+                    "name": "h2",
+                    "type": "text",
+                    "width": 42,
+                    "height": 24,
+                    "text": "Focus",
+                    "font": {
+                      "family": "Segoe UI",
+                      "style": "Semibold",
+                      "size": 16,
+                      "lineHeight": "24"
+                    },
+                    "fill": [
+                      "#0F172B"
+                    ],
+                    "sizing": {
+                      "horizontal": "hug",
+                      "vertical": "hug"
+                    }
+                  },
+                  {
+                    "name": "category select",
+                    "type": "frame",
+                    "width": 94,
+                    "height": 36,
+                    "fill": [
+                      "#FFFFFF"
+                    ],
+                    "stroke": [
+                      "#0F172B"
+                    ],
+                    "layout": {
+                      "columnTracks": [],
+                      "contentAlign": "auto",
+                      "crossAlign": "min",
+                      "crossGap": 10,
+                      "gap": 16,
+                      "gridColumns": 2,
+                      "gridRows": 2,
+                      "mainAlign": "min",
+                      "mode": "horizontal",
+                      "padding": [
+                        5,
+                        9,
+                        5,
+                        9
+                      ],
+                      "reverseZ": false,
+                      "rowTracks": [],
+                      "strokesIncluded": true,
+                      "wrap": false
+                    },
+                    "cornerRadius": 4,
+                    "strokeWeight": 1,
+                    "strokeAlign": "inside",
+                    "sizing": {
+                      "horizontal": "hug",
+                      "vertical": "hug"
+                    },
+                    "children": [
+                      {
+                        "name": "category",
+                        "type": "text",
+                        "width": 49,
+                        "height": 24,
+                        "text": "coding",
+                        "font": {
+                          "family": "Segoe UI",
+                          "style": "Regular",
+                          "size": 16,
+                          "lineHeight": "24"
+                        },
+                        "fill": [
+                          "#0F172B"
+                        ],
+                        "sizing": {
+                          "horizontal": "hug",
+                          "vertical": "hug"
+                        }
+                      },
+                      {
+                        "name": "▾",
+                        "type": "text",
+                        "width": 9,
+                        "height": 24,
+                        "text": "▾",
+                        "font": {
+                          "family": "Segoe UI",
+                          "style": "Regular",
+                          "size": 16,
+                          "lineHeight": "24"
+                        },
+                        "fill": [
+                          "#0F172B"
+                        ],
+                        "sizing": {
+                          "horizontal": "hug",
+                          "vertical": "hug"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "clock",
+                "type": "text",
+                "width": 86,
+                "height": 40,
+                "text": "25:00",
+                "font": {
+                  "family": "Segoe UI",
+                  "style": "Regular",
+                  "size": 36,
+                  "lineHeight": "40"
+                },
+                "fill": [
+                  "#0F172B"
+                ],
+                "sizing": {
+                  "horizontal": "hug",
+                  "vertical": "hug"
+                }
+              },
+              {
+                "name": "timer buttons",
+                "type": "frame",
+                "width": 512,
+                "height": 32,
+                "layout": {
+                  "columnTracks": [],
+                  "contentAlign": "auto",
+                  "crossAlign": "min",
+                  "crossGap": 10,
+                  "gap": 8,
+                  "gridColumns": 2,
+                  "gridRows": 2,
+                  "mainAlign": "min",
+                  "mode": "horizontal",
+                  "padding": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "reverseZ": false,
+                  "rowTracks": [],
+                  "strokesIncluded": true,
+                  "wrap": false
+                },
+                "sizing": {
+                  "horizontal": "fill",
+                  "vertical": "hug"
+                },
+                "children": [
+                  {
+                    "name": "start",
+                    "type": "frame",
+                    "width": 57,
+                    "height": 32,
+                    "fill": [
+                      "#007A55"
+                    ],
+                    "layout": {
+                      "columnTracks": [],
+                      "contentAlign": "auto",
+                      "crossAlign": "min",
+                      "crossGap": 10,
+                      "gap": 0,
+                      "gridColumns": 2,
+                      "gridRows": 2,
+                      "mainAlign": "min",
+                      "mode": "horizontal",
+                      "padding": [
+                        4,
+                        12,
+                        4,
+                        12
+                      ],
+                      "reverseZ": false,
+                      "rowTracks": [],
+                      "strokesIncluded": true,
+                      "wrap": false
+                    },
+                    "cornerRadius": 4,
+                    "sizing": {
+                      "horizontal": "hug",
+                      "vertical": "hug"
+                    },
+                    "children": [
+                      {
+                        "name": "Start",
+                        "type": "text",
+                        "width": 33,
+                        "height": 24,
+                        "text": "Start",
+                        "font": {
+                          "family": "Segoe UI",
+                          "style": "Regular",
+                          "size": 16,
+                          "lineHeight": "24"
+                        },
+                        "fill": [
+                          "#FFFFFF"
+                        ],
+                        "sizing": {
+                          "horizontal": "hug",
+                          "vertical": "hug"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "pause",
+                    "type": "frame",
+                    "width": 65,
+                    "height": 32,
+                    "fill": [
+                      "#CAD5E2"
+                    ],
+                    "layout": {
+                      "columnTracks": [],
+                      "contentAlign": "auto",
+                      "crossAlign": "min",
+                      "crossGap": 10,
+                      "gap": 0,
+                      "gridColumns": 2,
+                      "gridRows": 2,
+                      "mainAlign": "min",
+                      "mode": "horizontal",
+                      "padding": [
+                        4,
+                        12,
+                        4,
+                        12
+                      ],
+                      "reverseZ": false,
+                      "rowTracks": [],
+                      "strokesIncluded": true,
+                      "wrap": false
+                    },
+                    "cornerRadius": 4,
+                    "sizing": {
+                      "horizontal": "hug",
+                      "vertical": "hug"
+                    },
+                    "children": [
+                      {
+                        "name": "Pause",
+                        "type": "text",
+                        "width": 41,
+                        "height": 24,
+                        "text": "Pause",
+                        "font": {
+                          "family": "Segoe UI",
+                          "style": "Regular",
+                          "size": 16,
+                          "lineHeight": "24"
+                        },
+                        "fill": [
+                          "#0F172B"
+                        ],
+                        "sizing": {
+                          "horizontal": "hug",
+                          "vertical": "hug"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "name": "reset",
+                    "type": "frame",
+                    "width": 63,
+                    "height": 32,
+                    "fill": [
+                      "#CAD5E2"
+                    ],
+                    "layout": {
+                      "columnTracks": [],
+                      "contentAlign": "auto",
+                      "crossAlign": "min",
+                      "crossGap": 10,
+                      "gap": 0,
+                      "gridColumns": 2,
+                      "gridRows": 2,
+                      "mainAlign": "min",
+                      "mode": "horizontal",
+                      "padding": [
+                        4,
+                        12,
+                        4,
+                        12
+                      ],
+                      "reverseZ": false,
+                      "rowTracks": [],
+                      "strokesIncluded": true,
+                      "wrap": false
+                    },
+                    "cornerRadius": 4,
+                    "sizing": {
+                      "horizontal": "hug",
+                      "vertical": "hug"
+                    },
+                    "children": [
+                      {
+                        "name": "Reset",
+                        "type": "text",
+                        "width": 39,
+                        "height": 24,
+                        "text": "Reset",
+                        "font": {
+                          "family": "Segoe UI",
+                          "style": "Regular",
+                          "size": 16,
+                          "lineHeight": "24"
+                        },
+                        "fill": [
+                          "#0F172B"
+                        ],
+                        "sizing": {
+                          "horizontal": "hug",
+                          "vertical": "hug"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

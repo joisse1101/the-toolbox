@@ -30,14 +30,13 @@ const npmStub = (dir) => stubExec(({ args, cwd }) => {
 
 test('the held-out text is the committed curated file and holds only tests of names the slice states', () => {
   assert.equal(caseDef.heldOut.file, 'cases/apply-heldout.test.ts');
-  assert.match(caseDef.heldOut.why, /names the slice states/);
-  assert.match(heldOut, /from '.\/storage'/);
-  assert.match(heldOut, /describe\('currentStreak'/);
-  assert.match(heldOut, /describe\('bestStreak'/);
-  assert.match(heldOut, /HABIT_NOT_FOUND/);
-  // The reference build's own helpers and their tests are left out. The reference build has no saveBestStreak: its writer is saveBestStreaks.
+  assert.match(caseDef.heldOut.why, /Interface contracts table and its tasks state/);
+  // The slice states one function, so the file imports nothing else of the app, and the reference build's own helpers stay out of it.
+  assert.deepEqual([...heldOut.matchAll(/^import .* from '(\..*)';$/gm)].map((m) => m[0]), ["import { streaks } from './streak';"]);
+  assert.match(heldOut, /describe\('current streak'/);
+  assert.match(heldOut, /describe\('best streak'/);
   const code = heldOut.replace(/^\/\/.*$/gm, '');
-  assert.doesNotMatch(code, /bestStreaksByHabit|saveBestStreaks|loadBestStreaks|countBestStreak/);
+  assert.doesNotMatch(code, /countCurrent|countBest|previousDay|streakLine/);
 });
 
 test('the case check rejects a held-out file that is missing or not named', () => {

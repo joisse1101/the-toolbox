@@ -4,6 +4,9 @@ viewer/test/sample-data/** text eol=lf
 # The story tests match fixture text with \n, and the story-to-code sample is read the same way, so keep LF in both.
 toolkit/tests/story/fixtures/** text eol=lf
 toolkit/sample/story-to-code/** text eol=lf
+# The sample's pictures and FigCraft file are binary, so the rule above must not touch their bytes.
+toolkit/sample/story-to-code/**/*.png -text
+toolkit/sample/story-to-code/**/*.figcraft -text
 
 # The git hooks run with sh, so they need LF endings even in a CRLF checkout.
 toolkit/protect/hooks/* text eol=lf

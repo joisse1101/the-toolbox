@@ -1,32 +1,44 @@
 # Streaks
 
-The habit list shows two numbers next to each habit: the current streak (consecutive days checked off) and the best streak (the longest such run the habit ever had).
+The habit list shows two counts under each habit's name: `Streak: N days · Best streak: M days`. Both are worked out from the stored check-off days each time the list is drawn (`app/src/streak.ts`), so nothing new is stored.
 
-## How a streak is counted
+## Current streak
 
-Days are the person's local calendar days, so a check-off at 23:30 counts for that evening. A run that ends yesterday still counts, so a day is not lost before the person checks in. A habit holds each day at most once: saved duplicates collapse when the state is read. Saved data is read as data: an entry in the habit list that is not a habit is skipped, a habit without a list of check-offs gets an empty one, and a check-off that is not a real YYYY-MM-DD day is ignored, so one bad entry never blanks the page or drops the other habits.
+The current streak is the number of days in a row the habit was checked off, counting back from today. An open day does not break it: when today is not checked off, the count starts from yesterday.
 
-## Best streak cache
+## Best streak
 
-The check-offs are the single source of truth. The best streak of every habit is recomputed from them and kept in local storage (`habit-focus-tracker-best-streaks`) when the app starts and when a check-off changes, never while the list is drawn. The cache holds one entry per existing habit. A full local storage does not block the shown best streak: the write failure is logged.
+The best streak is the longest run of days in a row in the habit's whole history.
 
-## Known limits
+## Days are UTC days
 
-Check-offs saved before the day moved from UTC to local time were stored under the UTC date. The app cannot tell which time zone the person was in then, so it does not convert them. For a person away from UTC this can leave a gap or a one-day shift in an old run. This is the open question "how check-offs already saved under UTC days are treated" of the streaks slice; it is not blocking and stays open until the owner decides.
+A day is the UTC day, the same one the check-off stores. Near midnight it can differ from your local day.
 
-## Calls between app parts
+## Function
 
-The app is a browser app, so these are calls between parts of the app, with no HTTP and no server. Counting 1000 check-offs takes under 100 ms.
+The counting is the function `streaks(checks, day)`, which returns `{ current, best }`. `checks` are a [habit](Glossary.md#habit)'s check-off days as `YYYY-MM-DD` in any order, and `day` is today in the same form.
 
-| Call | Takes | Returns |
+## Current design
+
+<!-- Current design: edit this section for any change to the design. Keep each row's key at the start of its Source cell, and never delete a row: rewrite it as "Superseded by ...". The archive blocks below are history; only /jois-code:archive writes them. -->
+
+| Decision | Why | Source |
 |---|---|---|
-| `StreakService.currentStreak` | habit id, today (local day, YYYY-MM-DD) | Streak (days) |
-| `StreakService.bestStreak` | habit id | Streak (days) |
-| `HabitRepository.findById` | habit id | The habit with its checked days |
-| `HabitRepository.saveBestStreak` | habit id, days | Saved, or a logged write failure |
+| The current Streak counts back from today, and from yesterday when today is not checked off. An unchecked Habit with a Streak needs no screen of its own. | An open day does not break a Streak | habits/streaks D1 |
+| The Best streak is the longest run of days in a row in the Habit's whole history. | It is the longest run the Habit has had | habits/streaks D2 |
+| A Habit with no check-off shows 0 and 0, as "0 days". | No artboard is needed for this state | habits/streaks D3 |
+| A count of one reads "1 day". | Correct wording; no artboard is needed | habits/streaks D4 |
+| "Today" is the UTC day from `storage.ts::today`. Near midnight it can differ from the Person's local day. | It matches the stored check-off days | habits/streaks D5 |
+| The calculation is a new pure function `streaks(checks, day)` in `app/src/streak.ts`, tested in `app/src/streak.test.ts`. | It stays apart from storage | habits/streaks D6 |
+| Nothing new is stored. Both numbers are worked out from the stored check-off days. | No change of stored data is wanted | habits/streaks D7 |
+| One line under the name: "Streak: N days" in dark text, then "· Best streak: M days" in muted text (`text-slate-500`), the same at desktop and mobile. | Artboards habits-pages#artboard-streaks-list-default-desktop, habits-pages#artboard-streaks-list-best-mobile | habits/streaks D8 |
+| The line is 14px text (`text-sm`) with a 4px gap (`gap-1`) and 21px left padding, directly under the label. | It lines up with the name, as in habits-pages#artboard-streaks-list-best-desktop | habits/streaks D9 |
+| In `main.ts`: Start becomes `bg-emerald-700`; Add and Pause become `bg-slate-300` without `text-white`; the "New habit" input gets `placeholder:text-slate-500`. Reset does not change. | The page matches habits-pages#artboard-streaks-list-default-desktop | habits/streaks D10 |
+| A day is held at most once in a Habit's checks. | `toggleCheck` adds a day or removes it | habits/streaks D11 |
+| Habit names stay unescaped in `innerHTML` and stored checks stay unvalidated in this slice. | Left out of this slice | habits/streaks D12 |
 
 <!-- archive:habits/streaks:start -->
-## Feature "Habit tracking > Streaks"
+## Feature "Streaks" of the Epic "Habit tracking"
 
 ### Behaviour
 
@@ -34,169 +46,132 @@ The app is a browser app, so these are calls between parts of the app, with no H
 
 | Situation | Result | AC id |
 |---|---|---|
-| A habit was checked off on each of the last 3 days and I open the habit list | It shows a streak of 3 | AC-streaks-current-streak |
-| The run ends yesterday and not today | The streak still counts | none |
-| The check-off was made at 23:30 local time | It counts for that local day | none |
-| The habit id is not in the saved state | The error "habit not found" is shown | none |
-| The saved state does not parse | The state is empty and the page still draws | none |
+| A habit was checked off on each of the last 3 days, and the habit list is opened | It shows a [streak](Glossary.md#streak) of 3 | AC-streaks-current |
+| Today is not checked off | The current streak counts back from yesterday | none |
+| A habit has no check-off | Both counts read "0 days" | none |
+| A count is one | It reads "1 day" | none |
+| It is near midnight | The day counted is the UTC day, which can differ from the local day | none |
+| The list is drawn | Nothing new is stored | none |
 
 #### See the best streak
 
 | Situation | Result | AC id |
 |---|---|---|
-| A habit's longest run was 5 days, its current streak is 2, and I open the habit list | It shows a best streak of 5 | AC-streaks-best-streak |
-| A habit has no checked days | The best streak is 0 | none |
-| The habit id is not in the saved state | The same error "habit not found" is shown | none |
-| Local storage is full when the best streak is kept | The best streak is still shown | none |
-| Local storage is full when the best streak is kept | The write failure is logged | none |
+| A habit's longest run was 5 days and its current streak is 2, and the habit list is opened | It shows a [best streak](Glossary.md#best-streak) of 5 | AC-streaks-best |
 
 ### How it fits together
 
 ```mermaid
 classDiagram
-  class HabitListView {
-    <<boundary>>
-    +showStreaks()
-  }
-  class StreakService {
-    <<service>>
-    +currentStreak(habitId, today)
-    +bestStreak(habitId)
-  }
-  class HabitRepository {
-    <<repository>>
-    +findById(habitId)
-    +saveBestStreak(habitId, days)
-  }
-  class LocalStorage {
-    <<infra>>
-    +getItem(key)
-    +setItem(key, value)
-  }
-  class Streak {
-    <<value object>>
-    +days
-  }
-  namespace HabitAggregate {
-    class Habit {
-      <<root entity>>
-      +id
-      +name
-      +checkedDays()
+    class HabitList {
+        <<boundary>>
+        render()
     }
-    class CheckedDay {
-      <<value object>>
-      +day
+    class StreakCalculator {
+        <<service>>
+        streaks(checks, day) Streak
     }
-  }
-  note for Habit "Rule: a habit holds each day at most once"
-  HabitListView --> StreakService : asks for streaks
-  StreakService --> HabitRepository : finds the habit
-  StreakService --> Habit : reads checked days
-  StreakService --> Streak : returns
-  HabitRepository --> Habit : loads
-  HabitRepository --> LocalStorage : reads and writes
-  Habit *-- CheckedDay : holds
+    class HabitStore {
+        <<repository>>
+        loadState(store) State
+        saveState(store, state)
+        toggleCheck(state, habitId, day) State
+    }
+    class LocalStorage {
+        <<infra>>
+        getItem(key)
+        setItem(key, value)
+    }
+    namespace HabitAggregate {
+        class Habit {
+            <<root entity>>
+            id
+            name
+            checks
+        }
+    }
+    note for Habit "Rule: a day is checked off at most once for a Habit"
+    class Streak {
+        <<value object>>
+        current
+    }
+    class BestStreak {
+        <<value object>>
+        days
+    }
+    Streak *-- BestStreak
+    HabitList ..> HabitStore
+    HabitList ..> StreakCalculator
+    HabitList ..> Habit
+    StreakCalculator ..> Streak
+    HabitStore ..> Habit
+    HabitStore ..> LocalStorage
 ```
 
-#### current-streak
+#### view-habit-list
 
 ```mermaid
 %%{init: {'themeVariables': {'signalTextColor':'#1f2328','labelTextColor':'#1f2328','loopTextColor':'#1f2328','signalColor':'#444','labelBoxBkgColor':'#dde3ea','labelBoxBorderColor':'#444'}}}%%
 sequenceDiagram
-  actor P as Person
-  participant V as «boundary»<br/>HabitListView
-  participant S as «service»<br/>StreakService
-  participant R as «repository»<br/>HabitRepository
-  participant H as «root entity»<br/>Habit
-  participant L as «infra»<br/>LocalStorage
-  rect rgb(235, 242, 250)
-    Note over P,L: Phase 1 - Look up the habit
-    P->>V: 1.1 Open the habit list
-    V->>S: 1.2 currentStreak(habitId, today)
-    S->>R: 1.3 findById(habitId)
-    R->>L: 1.4 getItem(habit-focus-tracker)
-    L-->>R: 1.5 Saved state as JSON text
-    R-->>S: 1.6 Habit, or nothing when the habit is unknown
-  end
-  alt habit found
-    rect rgb(235, 242, 250)
-      Note over P,L: Phase 2 - Count the streak
-      S->>H: 2.1 checkedDays()
-      H-->>S: 2.2 Set of checked days
-      S->>S: 2.3 Count consecutive local days back from today, a run ending yesterday still counts
-      S-->>V: 2.4 Streak(days)
-      V-->>P: 2.5 Show the streak next to the habit
-    end
-  else habit not found
-    rect rgb(235, 242, 250)
-      Note over P,L: Phase 3 - Report the failure
-      S-->>V: 3.1 Error habit not found
-      V-->>P: 3.2 Show the habit not found message
-    end
-  end
-```
+    actor Person
+    participant List as «boundary»<br/>HabitList (main.ts render)
+    participant Calc as «service»<br/>StreakCalculator (streak.ts)
+    participant Repo as «repository»<br/>HabitStore (storage.ts)
+    participant Disk as «infra»<br/>LocalStorage
 
-#### best-streak
+    rect rgb(235, 242, 250)
+    Note over Person,Disk: Phase 1 - Load
+    Person->>List: 1.1 open the habit list
+    List->>Repo: 1.2 loadState(localStorage)
+    Repo->>Disk: 1.3 getItem("habit-focus-tracker")
+    Disk-->>Repo: 1.4 stored JSON or nothing
+    Repo-->>List: 1.5 State with habits and their checks
+    end
 
-```mermaid
-%%{init: {'themeVariables': {'signalTextColor':'#1f2328','labelTextColor':'#1f2328','loopTextColor':'#1f2328','signalColor':'#444','labelBoxBkgColor':'#dde3ea','labelBoxBorderColor':'#444'}}}%%
-sequenceDiagram
-  actor P as Person
-  participant V as «boundary»<br/>HabitListView
-  participant S as «service»<br/>StreakService
-  participant R as «repository»<br/>HabitRepository
-  participant H as «root entity»<br/>Habit
-  participant L as «infra»<br/>LocalStorage
-  rect rgb(235, 242, 250)
-    Note over P,L: Phase 1 - Look up the habit
-    P->>V: 1.1 Open the habit list
-    V->>S: 1.2 bestStreak(habitId)
-    S->>R: 1.3 findById(habitId)
-    R->>L: 1.4 getItem(habit-focus-tracker)
-    L-->>R: 1.5 Saved state as JSON text
-    R-->>S: 1.6 Habit, or nothing when the habit is unknown
-  end
-  alt habit found
     rect rgb(235, 242, 250)
-      Note over P,L: Phase 2 - Find and keep the best streak
-      S->>H: 2.1 checkedDays()
-      H-->>S: 2.2 Set of checked days
-      S->>S: 2.3 Find the longest run of consecutive local days
-      S->>R: 2.4 saveBestStreak(habitId, days)
-      R->>L: 2.5 setItem(best streak cache)
-      alt local storage accepts the write
-        L-->>R: 2.6 Saved
-      else local storage is full
-        L-->>R: 2.6' Quota exceeded error
-        R-->>S: 2.7' Write failed, failure logged, best streak still returned
-      end
-      S-->>V: 2.8 Streak(days)
-      V-->>P: 2.9 Show the best streak next to the habit
+    Note over Person,Calc: Phase 2 - Count and show
+    loop each Habit
+        List->>Calc: 2.1 streaks(checks, today())
+        alt today is in checks
+            Calc->>Calc: 2.2 count days in a row back from today
+        else today is not in checks
+            Calc->>Calc: 2.2' count days in a row back from yesterday
+        end
+        Calc->>Calc: 2.3 take the longest run of days in a row in all checks
+        Calc-->>List: 2.4 current and best
     end
-  else habit not found
+    List-->>Person: 2.5 show "Streak: N days · Best streak: M days" under each name
+    end
+
     rect rgb(235, 242, 250)
-      Note over P,L: Phase 3 - Report the failure
-      S-->>V: 3.1 Error habit not found
-      V-->>P: 3.2 Show the habit not found message
+    Note over Person,Disk: Phase 3 - Check off
+    Person->>List: 3.1 tick or clear a habit's checkbox
+    List->>Repo: 3.2 toggleCheck then saveState
+    Repo->>Disk: 3.3 setItem("habit-focus-tracker", JSON)
+    List-->>Person: 3.4 redraw the list, repeating 2.1 to 2.5
     end
-  end
 ```
 
 ### Decisions
 
 | Decision | Why | Who chose |
 |---|---|---|
-| A streak counts consecutive calendar days in the person's local time zone | A check-off at 23:30 must count for that evening | user-confirmed |
-| A streak that ends yesterday still counts | The day is not lost before the person checks in, and one missed morning does not erase a run | user-confirmed |
-| An unknown habit gets the same "habit not found" error for the current and the best streak | One error for one cause | user-confirmed |
-| The best streak is recomputed from the check-offs and kept in local storage as a cache | The check-offs stay the single source of truth | user-confirmed |
-| The Habit aggregate owns the set of checked days and protects "a habit holds each day at most once" | The root guards its own rule | user-confirmed |
-| A full local storage does not block the best streak: it is shown and the failure is logged | The person still sees the best streak | user-confirmed |
+| The current Streak counts back from today, and from yesterday when today is not checked off. An unchecked Habit with a Streak needs no screen of its own. | An open day does not break a Streak | user-confirmed |
+| The Best streak is the longest run of days in a row in the Habit's whole history. | It is the longest run the Habit has had | user-confirmed |
+| A Habit with no check-off shows 0 and 0, as "0 days". | No artboard is needed for this state | user-confirmed |
+| A count of one reads "1 day". | Correct wording; no artboard is needed | user-confirmed |
+| "Today" is the UTC day from `storage.ts::today`. Near midnight it can differ from the Person's local day. | It matches the stored check-off days | user-confirmed |
+| The calculation is a new pure function `streaks(checks, day)` in `app/src/streak.ts`, tested in `app/src/streak.test.ts`. | It stays apart from storage | user-confirmed |
+| Nothing new is stored. Both numbers are worked out from the stored check-off days. | No change of stored data is wanted | user-confirmed |
+| One line under the name: "Streak: N days" in dark text, then "· Best streak: M days" in muted text (`text-slate-500`), the same at desktop and mobile. | Artboards habits-pages#artboard-streaks-list-default-desktop, habits-pages#artboard-streaks-list-best-mobile | user-confirmed |
+| The line is 14px text (`text-sm`) with a 4px gap (`gap-1`) and 21px left padding, directly under the label. | It lines up with the name, as in habits-pages#artboard-streaks-list-best-desktop | user-confirmed |
+| In `main.ts`: Start becomes `bg-emerald-700`; Add and Pause become `bg-slate-300` without `text-white`; the "New habit" input gets `placeholder:text-slate-500`. Reset does not change. | The page matches habits-pages#artboard-streaks-list-default-desktop | user-confirmed |
+| A day is held at most once in a Habit's checks. | `toggleCheck` adds a day or removes it | repo |
+| Habit names stay unescaped in `innerHTML` and stored checks stay unvalidated in this slice. | Left out of this slice | user-confirmed |
 <!-- archive:habits/streaks:end -->
 
 ## Sources
 
 | Slice | Scope | Date | Review | Stories | Commit |
 |---|---|---|---|---|---|
-| habits/streaks | Feature "Habit tracking > Streaks" | 2026-11-12 | review: run | See the current streak (afb3d4cdba1b); See the best streak (3cbcd75e0d93) | 05c0b725dc5f69a487c7b2db702c74aa7b990814 |
+| habits/streaks | Feature "Streaks" of the Epic "Habit tracking" | 2027-01-02 | review: run | See the current streak (afb3d4cdba1b); See the best streak (3cbcd75e0d93) | 1b1abad75f9c31d2b19ed7242f920cce2b20dad4 |

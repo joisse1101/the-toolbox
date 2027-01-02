@@ -4,13 +4,13 @@ A small app that tracks daily habits and runs a Pomodoro focus timer. It keeps i
 
 ## What it does today
 
-- A habit list with a daily check-off.
-- A current streak and a best streak next to each habit ([Streaks](Streaks.md)).
+- A habit list with a daily check-off, and a current and best streak for each habit.
 - A Pomodoro timer (25 minutes), with no sound.
 - A task category picker (coding, writing, reading).
 - Saving to browser local storage (`app/src/storage.ts`).
 
 ## Pages
 
-- [Streaks](Streaks.md): how streaks are counted, the best streak cache and known limits.
+- [Streaks](Streaks.md): the current and best streak of a habit.
 - [Future Releases](Future-Releases.md): features not built yet, and the ones already released.
+- [Glossary](Glossary.md): plain-English meanings of the terms used in these pages.

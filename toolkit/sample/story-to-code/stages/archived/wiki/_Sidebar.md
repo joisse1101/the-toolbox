@@ -4,3 +4,4 @@
 
 - [Streaks](Streaks.md)
 - [Future Releases](Future-Releases.md)
+- [Glossary](Glossary.md)
