@@ -1,0 +1,9 @@
+- take-it-away: what happens to a run that starts with uncommitted edits | keep the stop, or go on | go on | the update needs no checkout, and a watch would otherwise stop whenever the user is working
+- take-it-away: may land still force-push with a lease | keep it as a fallback, or block it | block it | a merge never needs it, and builds on top of a branch stay valid
+- take-it-away: should update-pr also switch to merging | both commands, or land only | land only | the plan is about land, and update-pr always waits for the word anyway
+- take-it-away: how are own changes compared | commit pairs, full diffs, or changed lines only | changed lines only, whitespace kept | a neighbouring edit on main would otherwise ask for the word
+- run: the mock stack showed that the start cannot be built when main was merged into each branch separately | narrow the spec, stop the run, a plain merge compared with the merged request's last head, or start from the merged request's own merge of main | start from the merged request's own merge of main | it keeps the promised behaviour, and the plain merge silently undid a review fix in a test
+- take-it-away: how many requests are listed | the host's default page, or 100 | 100 | in the session that led to this plan the default page hid an open request
+- run: the merge half of the hook never matches when bash runs it, also on main, in all PR commands | fix it here, or leave it and report it | leave it and report it | it predates this change and sits in 14 files, so it needs its own change
+- archive: which change | ask or take the argument | land-merge-update | run mode names the change
+- archive: sync the delta specs into the main specs | sync or skip | sync | run mode syncs without asking

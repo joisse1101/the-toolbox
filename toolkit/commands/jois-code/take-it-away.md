@@ -1,18 +1,22 @@
 ---
 name: "JOIS: Take It Away"
-description: "Turn the plan agreed in the conversation into OpenSpec changes and run them to committed branches: list the changes and open decisions once, write every change's artifacts with the openspec tool, then start /jois-code:run changes. With the first word `slices`, hand planned slices to /jois-code:run-slices instead. Never pushes or opens a PR"
+description: "Turn the plan agreed in the conversation into OpenSpec changes and build each in its own session. Plans that already exist are built without a new proposal. With the first word `slices` or `changes`, build planned ones. Never pushes or opens a PR"
 disable-model-invocation: true
 allowed-tools: Skill, Read, Glob, Grep, Write(**/openspec/changes/**), Edit(**/openspec/changes/**), Bash(openspec new change:*), Bash(openspec status:*), Bash(openspec instructions:*), Bash(openspec validate:*), Bash(openspec list:*), Bash(git status:*), Bash(git branch --show-current:*), Bash(git branch --list:*), Bash(git worktree list:*), AskUserQuestion
 metadata:
-  version: "1.1.0"
-  last_updated: "2026-12-23"
+  version: "1.2.0"
+  last_updated: "2026-12-31"
 ---
 
-Hand an agreed plan over: propose each change of the plan and run them all, so the user types this once after exploring the work with you.
+Hand an agreed plan over: propose each change of the plan and have each one built in its own session, so the user types this once after exploring the work with you.
 
 ## The word `slices`
 
 When the first word after the command is `slices`, the text is no plan: it names planned slices to build. Write nothing, and run no other section of this command. Start `jois-code:run-slices` with the Skill tool, in this session, with the rest of the text as its argument, which may be empty. When the session's list of available skills does not name it, say to reinstall with `Install-Toolkit.ps1 -Command jois-code` and stop.
+
+## The word `changes`
+
+When the first word after the command is `changes`, the text is no plan: it names proposed changes to build. Write nothing, and run no other section of this command. Start `jois-code:run-changes` with the Skill tool, in this session, with the rest of the text as its argument, which may be empty or `status`. When the session's list of available skills does not name it, say to reinstall with `Install-Toolkit.ps1 -Command jois-code` and stop.
 
 ## The plan
 
@@ -20,10 +24,22 @@ The plan is what the user and you agreed in this conversation, plus any text aft
 
 ## Rules
 
-- You write only under `openspec/changes/`. Never edit the project's code, commit, push or open a PR. The run you start at the end does the building and the commits.
+- You write only under `openspec/changes/`. Never edit the project's code, commit, push or open a PR. The run you start at the end does the building and the commits, each change or slice in its own session.
 - Run each `openspec` and `git` command as its own call, with no loop, pipe or `&&`, so that the pre-approved tools match it.
 - Create changes with the `openspec` command-line tool. Do not start the propose skill or `/opsx:propose`, because it ends by stopping to wait for the user.
-- There is at most one stop for questions, "The check message". After it, ask nothing about the content of a change.
+- About the content of a change there is at most one stop for questions, "The check message". After it, ask nothing about the content of a change.
+
+## Plans that already exist
+
+Look at this before the project checks. A slice exists when its folder `<backlog>/slices/<slice>/` holds `tasks.md`. A change exists when `openspec status --change "<name>" --json` reports every artifact of it done or skipped. A change that lacks an artifact, or that this command was still writing when it was interrupted, goes the normal way below, which writes only what is missing.
+
+When this conversation planned slices or OpenSpec changes that exist, and no new work, write no proposal and run no section below:
+
+1. Show the list.
+2. Print as text the line that resumes it: `/jois-code:take-it-away slices <backlog>/<slice> ...` or `/jois-code:take-it-away changes <name> ...`.
+3. Start `jois-code:run-slices` with the argument `<backlog>/<slice> ...`, or `jois-code:run-changes` with the argument `<name> ...`, with the Skill tool, in this session. When the session's list of available skills does not name it, say to reinstall with `Install-Toolkit.ps1 -Command jois-code` and stop.
+
+When the conversation holds both kinds, or an existing plan and new work, ask which to build with AskUserQuestion, and start nothing before the answer.
 
 ## Project checks
 
@@ -31,8 +47,10 @@ Run these before you write anything. Stop and name the reason when any of these 
 
 1. `openspec list --json` shows no root (`"root": null`): say the project has no OpenSpec set up.
 2. A stage is missing from the session's list of available skills. For each of apply, verify and archive the list must name `openspec-<stage>-change` or `opsx:<stage>`.
-3. The list does not name `jois-code:run`: say to reinstall with `Install-Toolkit.ps1 -Command jois-code`.
-4. `git status --porcelain --untracked-files=all` shows an edit or an untracked file outside `openspec/changes/`: name each file.
+3. The list does not name `jois-code:run` or `jois-code:run-changes`: say to reinstall with `Install-Toolkit.ps1 -Command jois-code`.
+4. The list does not name the skill `jois-story-plan`, whose scripts the run uses: say to install it with `Install-Toolkit.ps1 -Skill jois-story-plan`.
+
+An edit or an untracked file outside `openspec/changes/`, as `git status --porcelain --untracked-files=all` shows it, does not stop you. Name each in the check message, because the build does not contain it.
 
 ## The check message
 
@@ -43,6 +61,8 @@ As soon as the project checks pass, your next output is this message, written as
 ```
 Changes, in run order:
 1. <name>: <scope in one sentence>. Needs: <names or none>
+
+Not part of the build: <none, or each uncommitted file outside openspec/changes/>
 
 Open decisions: <none, or each with your recommended answer>
 ```
@@ -78,7 +98,7 @@ Take the changes in run order, and for each one:
 
 ## Dependencies
 
-The run stops before it starts when it cannot stack a change, so fix the `Depends on:` lines first:
+The run stops before it starts when no one branch holds all that a change needs, and it only warns about two independent changes to one capability. Fix the `Depends on:` lines first:
 
 - When two changes that do not depend on each other change the same capability (a delta spec under `specs/<capability>/`), make the later one depend on the earlier one.
 - The dependencies of each change must depend on one another in a chain, so that one branch holds them all. Where two do not, add a dependency between them.
@@ -93,10 +113,13 @@ A change that still fails is left out of the run, and so is every change that de
 
 ## Handing over
 
+Do this for any number of changes, also when there is only one change, because each is built in its own session.
+
 1. Say which changes are left out, if any.
-2. Before you start the run, print as text the line that resumes it: `/jois-code:run changes <names>`, in run order.
-3. Start `jois-code:run` with the Skill tool, in this session, with the argument `changes --approved <names>`, in run order. Never hand it to a subagent.
-4. After the run's summary, name the changes left out again.
+2. Say in one line that the proposals are not committed here: the run commits each on its branch and removes the copy from this checkout.
+3. Before you start the run, print as text the line that resumes it: `/jois-code:take-it-away changes <names>`, in run order.
+4. Start `jois-code:run-changes` with the Skill tool, in this session, with the argument `<names>`, in run order. Never hand it to a subagent. The run shows its own check message, so ask nothing about its order or branches yourself.
+5. After the run's ready list, name the changes left out again.
 
 ## Decision log
 
@@ -106,9 +129,9 @@ For each choice you make after the check message, append one bullet to that chan
 - take-it-away: <question> | <options> | <choice> | <reason>
 ```
 
-Read the old text first and write it back with the bullet added. Create the file only for a first bullet. The run appends its own bullets to the same file and prints them in its summary.
+Read the old text first and write it back with the bullet added. Create the file only for a first bullet. Each change session appends its own bullets to the same file, and the run's ready list shows them.
 
 ## Resuming
 
-- Before the run starts, run `/jois-code:take-it-away` again. It lists the existing folders in the check message and writes only what is missing.
-- After the run started, run the printed `/jois-code:run changes <names>` line.
+- Before the run starts, run `/jois-code:take-it-away` again. A change that lacks an artifact is shown in the check message and only what is missing is written. Changes that are complete are handed over as "Plans that already exist" says.
+- After the run started, run the printed `/jois-code:take-it-away changes <names>` line.

@@ -1,0 +1,7 @@
+- take-it-away: is the watch the default | default, or only with an argument | default, with `once` for a single run | the user wants to start land one time and not after each merge
+- take-it-away: how often is the host polled | 30 seconds, 60 seconds or 5 minutes | 60 seconds | the next request is ready soon after a merge, and the rate limits are far away
+- take-it-away: what happens when the system stops the wait | restart it, or report it | report it | Claude Code stops it when memory is short, and restarting could add to that
+- take-it-away: when does an unreachable host end the watch | never, or after 30 failed polls | after 30 | a silent watch would look like nothing merged
+- run: how the GitLab wait reads the open numbers | every iid in the reply, or the link of each merge request | the link | a milestone has an iid too and could hide a merge
+- archive: which change | ask or take the argument | land-watch | run mode names the change
+- archive: sync the delta specs into the main specs | sync or skip | sync | run mode syncs without asking

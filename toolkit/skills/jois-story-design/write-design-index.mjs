@@ -12,12 +12,14 @@
 // It REPLACES the rows of the named stories and leaves every other story's rows as they are: a full design run names every story of
 // the scope, update mode names only the changed ones. A story with an empty criteria list has its rows removed. A criterion's
 // "viewports" is optional and defaults to the request's. "artboards" may be empty (update mode writes a row that still has no
-// artboard; the checker reports it). The Story column is the story's Title in the backlog. A column the file holds that this script
+// artboard; the checker reports it). A criterion of kind "no-screen" has nothing to draw: it names no artboard, and the checker
+// reports no gap for it. The Story column is the story's Title in the backlog. A column the file holds that this script
 // does not know is kept on the rows that stay, and on a row whose story and criterion text are written again.
 // A story ID that is no longer in the backlog is accepted only with an empty criteria list and only when the file holds rows for it:
 // that drops the rows of a deleted story and the summary says the story is gone.
 // Refused, with nothing written and the problem named: a story ID that is not in the backlog or is named twice, a criterion that
-// is empty or repeats within its story, a Kind that is not main or failure, a viewport that is not desktop or mobile, an artboard
+// is empty or repeats within its story, a Kind that is not main, failure or no-screen, a no-screen criterion that names an
+// artboard, a viewport that is not desktop or mobile, an artboard
 // stem that is not lowercase kebab-case ending in one of its row's viewports or in -interaction, a canvas that is a link or a name that
 // designs.json does not define, and
 // an existing file that cannot be read. --check runs the same preparation and writes nothing. The write is atomic and the file is
@@ -37,7 +39,7 @@ import { ARTIFACT_LINK_PATTERN, CANVAS_NAME_PATTERN, parseDesigns } from './lib/
 
 export const DESIGN_INDEX_FILE = 'design-index.csv';
 const STEM = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const KINDS = ['main', 'failure'];
+const KINDS = ['main', 'failure', 'no-screen'];
 const VIEWPORTS = ['desktop', 'mobile'];
 const INTERACTION_SUFFIX = '-interaction';
 const isRecord = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -69,7 +71,7 @@ function storyRows({ entry, story, canvas, defaults, keepExtra }) {
     if (!text) errors.push(`${where}: "text" must not be empty`);
     else if (seen.has(text)) errors.push(`${where}: repeats a criterion of ${entry.storyId}: ${text}`);
     seen.add(text);
-    if (!KINDS.includes(c.kind)) errors.push(`${where}: "kind" must be "main" or "failure" (found ${JSON.stringify(c.kind)})`);
+    if (!KINDS.includes(c.kind)) errors.push(`${where}: "kind" must be "main", "failure" or "no-screen" (found ${JSON.stringify(c.kind)})`);
     let viewports = defaults;
     if (c.viewports !== undefined) {
       const checked = checkViewports(c.viewports, `${where}: "viewports"`);
@@ -81,6 +83,7 @@ function storyRows({ entry, story, canvas, defaults, keepExtra }) {
       errors.push(`${where}: "artboards" must be a list of file stems`);
       return;
     }
+    if (c.kind === 'no-screen' && artboards.length > 0) errors.push(`${where}: a "no-screen" criterion has nothing to draw, so "artboards" must be empty: ${text}`);
     for (const stem of artboards) {
       if (typeof stem !== 'string' || !STEM.test(stem)) errors.push(`${where}: artboard ${JSON.stringify(stem)} must be a lowercase kebab-case file stem`);
       else if (!stem.endsWith(INTERACTION_SUFFIX) && !viewports.some((v) => stem.endsWith(`-${v}`))) errors.push(`${where}: artboard ${stem} must end in one of the row's viewports (${viewports.join(', ')}) or in ${INTERACTION_SUFFIX}`);

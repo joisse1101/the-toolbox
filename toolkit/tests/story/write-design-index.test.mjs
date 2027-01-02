@@ -9,6 +9,7 @@ import { sampleTree, backlogPath } from './helpers/backlog-tree.mjs';
 import { tempProject } from './helpers/temp-project.mjs';
 import { writeDesignIndex, checkDesignIndexWrite } from '../../skills/jois-story-design/write-design-index.mjs';
 import { parseDesignIndexCsv } from '../../skills/jois-story-design/lib/design/design-index-csv.mjs';
+import { loadBacklog, serializeBacklog } from '../../skills/jois-story-design/lib/backlog/model.mjs';
 
 const SCRIPT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../skills/jois-story-design/write-design-index.mjs');
 const CANVAS = 'habits-pages';
@@ -69,6 +70,29 @@ test('a new story is written to a new file, in the CSV shape, and read back', ()
   assert.match(text, /streaks-list-default-desktop;streaks-list-default-mobile,desktop;mobile,/);
   assert.deepEqual(rowsOf(root).map((x) => [x.storyId, x.story, x.criterion, x.canvas]), [['H1-HT-0001', 'See the current streak', AC_1, CANVAS]]);
   assert.deepEqual(fs.readdirSync(backlogPath(root, 'sample')).filter((f) => f.includes('.tmp')), []);
+});
+
+test('a no-screen criterion is written as a row with that Kind and no artboard', () => {
+  const root = temp(false);
+  const r = write(root, request([{ storyId: 'H1-HT-0001', criteria: [criterion(AC_1, { kind: 'no-screen', artboards: [] })] }]));
+  assert.deepEqual([r.ok, r.changed], [true, true]);
+  assert.match(fs.readFileSync(indexPath(root), 'utf8'), /,no-screen,,desktop;mobile,habits-pages/);
+  assert.deepEqual(rowsOf(root).map((x) => [x.kind, x.artboards]), [['no-screen', []]]);
+});
+
+test('the Kind of a frozen story can change while the backlog stays the same', () => {
+  const root = temp();
+  const csv = path.join(backlogPath(root, 'sample'), 'user-stories.csv');
+  const backlog = loadBacklog(fs.readFileSync(csv, 'utf8'), { initials: 'H1' });
+  backlog.stories.find((s) => s.code === 'H1-HT-0001').frozen = true;
+  fs.writeFileSync(csv, serializeBacklog(backlog));
+  const before = fs.readFileSync(csv);
+  const other = rowsOf(root)[1];
+  const r = write(root, request([{ storyId: 'H1-HT-0001', criteria: [criterion(AC_1, { kind: 'no-screen', artboards: [] })] }]));
+  assert.deepEqual([r.ok, r.changed], [true, true]);
+  assert.deepEqual([rowsOf(root)[0].kind, rowsOf(root)[0].artboards], ['no-screen', []]);
+  assert.deepEqual(rowsOf(root)[1], other);
+  assert.deepEqual(fs.readFileSync(csv), before);
 });
 
 test('a new story is added after the rows that stay', () => {
@@ -149,7 +173,8 @@ test('a request that breaks a rule is refused, names the problem and leaves the 
     ['an unknown story ID', request([{ storyId: 'H1-HT-9999', criteria: ok }]), /story H1-HT-9999 is not in the backlog sample/],
     ['a story named twice', request([{ storyId: 'H1-HT-0001', criteria: ok }, { storyId: 'H1-HT-0001', criteria: ok }]), /story H1-HT-0001 is named twice/],
     ['a duplicate criterion', request([{ storyId: 'H1-HT-0001', criteria: [criterion(AC_1), criterion(` ${AC_1} `)] }]), /criterion 2: repeats a criterion of H1-HT-0001/],
-    ['a bad Kind', request([{ storyId: 'H1-HT-0001', criteria: [criterion(AC_1, { kind: 'happy' })] }]), /"kind" must be "main" or "failure"/],
+    ['a bad Kind', request([{ storyId: 'H1-HT-0001', criteria: [criterion(AC_1, { kind: 'happy' })] }]), /"kind" must be "main", "failure" or "no-screen"/],
+    ['a no-screen criterion with an artboard', request([{ storyId: 'H1-HT-0001', criteria: [criterion(AC_1, { kind: 'no-screen' })] }]), /criterion 1: a "no-screen" criterion has nothing to draw, so "artboards" must be empty: Given a habit checked off/],
     ['an empty criterion', request([{ storyId: 'H1-HT-0001', criteria: [criterion('  ')] }]), /"text" must not be empty/],
     ['a stem with the wrong viewport', request([{ storyId: 'H1-HT-0001', criteria: [criterion(AC_1, { artboards: ['streaks-list-default-mobile'] })] }], { viewports: ['desktop'] }), /streaks-list-default-mobile must end in one of the row's viewports \(desktop\) or in -interaction/],
     ['a stem that is not kebab-case', request([{ storyId: 'H1-HT-0001', criteria: [criterion(AC_1, { artboards: ['Streaks_List-desktop'] })] }]), /lowercase kebab-case/],

@@ -6,6 +6,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as bp from '../../../skills/jois-story-review/lib/storage/backlog-paths.mjs';
+import { loadBacklog } from '../../../skills/jois-story-plan/lib/backlog/model.mjs';
+import { serializeDesignIndex } from '../../../skills/jois-story-plan/lib/design/design-index-csv.mjs';
+import { criterionTexts } from '../../../skills/jois-story-plan/lib/skill-support/design-index.mjs';
 
 // A new empty data folder (the tests use no other).
 export const tempData = (prefix = 'backlog-tree-') => fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -59,3 +62,26 @@ export function sampleTree({ withSlice = false, withMap = false, withDesign = fa
 }
 export const slicesPath = (dataDir, name) => bp.slicesDir(dataDir, name);
 export const backlogPath = (dataDir, name) => bp.backlogDir(dataDir, name);
+
+// Index rows that give every story of a backlog's text that has an ID a finished design: one row per criterion, each with a
+// made-up artboard. A test changes the rows to make a gap.
+export function finishedDesignRows(csv, initials = 'H1') {
+  return loadBacklog(csv, { initials }).stories.filter((s) => s.code).flatMap((s) => criterionTexts(s).map((criterion) => ({
+    storyId: s.code,
+    story: s.title,
+    criterion,
+    kind: 'main',
+    artboards: ['mock-list-default-desktop'],
+    viewports: ['desktop'],
+    canvas: 'mock-pages',
+    extra: {},
+  })));
+}
+
+// Writes the rows as the backlog's design-index.csv and returns its path.
+export function putDesignRows(dataDir, name, rows) {
+  const target = path.join(bp.backlogDir(dataDir, name), 'design-index.csv');
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, serializeDesignIndex(rows));
+  return target;
+}

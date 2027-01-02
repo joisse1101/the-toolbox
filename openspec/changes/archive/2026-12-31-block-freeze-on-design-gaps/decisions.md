@@ -1,0 +1,7 @@
+- take-it-away: Does a Built story with gaps also show the warning? | Planned and Built or Planned only | Planned only | the agreed plan keeps such stories at Planned with a warning, and a Built story has no next step
+- take-it-away: Does a frozen story with no design rows show the warning? | yes or no | no | stories without screens were planned before this rule and would all be flagged
+- take-it-away: Does a stale design of a frozen story still stop plan? | stop or warn | stop | the slice writer refuses a stale index anyway, so a warning would only delay the failure
+- take-it-away: Does an open clarification stop plan when the story also has no design? | stop or leave the story out | leave it out | design leaves such a story out on purpose, so its missing design is expected
+- take-it-away: Does jois-story-verify get a check for gaps? | add a check or rely on the freeze writer | rely on the writer | the writer is the backstop of the agreed plan, and verify runs after the slice is written
+- take-it-away: Is jois-session-status changed to count only finished designs? | change it here or leave it | leave it, as a follow-up | it is outside the agreed plan, and plan stops with the reason when its suggestion is wrong
+- archive: Sync the delta specs into the main specs? | sync now, archive without syncing or cancel | sync now | run mode answers yes

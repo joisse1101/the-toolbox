@@ -202,6 +202,7 @@ async function loadPlanSkill() {
     'lib/storage/backlog-paths.mjs': ['listBacklogs', 'backlogFile', 'PLANS_DIR'],
     'lib/skill-support/backlog-initials.mjs': ['initialsOf'],
     'lib/design/design-index-csv.mjs': ['parseDesignIndexCsv'],
+    'lib/skill-support/design-index.mjs': ['designStates'],
   };
   try {
     const plan = {};
@@ -268,6 +269,9 @@ function sliceRows(plan, repo, queue, ages) {
   return { slices, canPickSlice, defaultBranch: queue.defaultBranch };
 }
 
+// The design states that let a story be planned, as the plan skill's freeze writer decides it.
+const PLANNABLE = new Set(['complete', 'no-design-needed']);
+
 function readFeatures(plan) {
   const dataDir = path.join(cwd, plan.PLANS_DIR);
   return plan.listBacklogs(dataDir).flatMap((backlog) => {
@@ -279,10 +283,10 @@ function readFeatures(plan) {
       notes.push(`the backlog ${backlog} could not be read: ${reasonOf(err)}`);
       return [];
     }
-    let designed = null;
+    let designs = null;
     try {
       const index = readText(plan.backlogFile(dataDir, backlog, 'design-index'));
-      designed = new Set(plan.parseDesignIndexCsv(index ?? '').map((row) => row.storyId));
+      designs = plan.designStates(plan.parseDesignIndexCsv(index ?? ''), stories);
     } catch (err) {
       notes.push(`the design index of ${backlog} could not be read: ${reasonOf(err)}`);
     }
@@ -290,8 +294,8 @@ function readFeatures(plan) {
       backlog,
       epic: epic.epic,
       feature: f.feature,
-      designKnown: designed !== null,
-      stories: f.stories.map((s) => ({ frozen: s.frozen, designed: s.noDesign || !!designed?.has(s.code) })),
+      designKnown: designs !== null,
+      stories: f.stories.map((s) => ({ frozen: s.frozen, designed: PLANNABLE.has(designs?.get(s.id)?.state) })),
     })));
   });
 }

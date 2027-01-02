@@ -18,9 +18,9 @@ const flat = text.replace(/\s+/g, ' ');
 const front = /^---\n([\s\S]*?)\n---\n/.exec(text)[1];
 const tools = /^allowed-tools: (.*)$/m.exec(front)[1].split(/,\s*/);
 
-test('the frontmatter carries the new major version and the date of the change', () => {
-  assert.match(front, /version: "4\.0\.0"/);
-  assert.match(front, /last_updated: "2027-01-01"/);
+test('the frontmatter carries the new version and the date of the change', () => {
+  assert.match(front, /version: "4\.1\.0"/);
+  assert.match(front, /last_updated: "2027-01-02"/);
 });
 
 test('the connection is checked before any question, and a run with no FigCraft or no user draws nothing', () => {
@@ -189,4 +189,67 @@ test('rows that hold the link are renamed before and after the file is recorded 
   assert.equal(project.record().ok, true);
   fs.writeFileSync(project.index, linked);
   assert.equal(rename().ok, true);
+});
+
+// The text of one section, from its heading to the next second-level heading, with its white space collapsed.
+const section = (heading) => {
+  const start = text.indexOf(`\n## ${heading}\n`);
+  assert.notEqual(start, -1, heading);
+  const end = text.indexOf('\n## ', start + 1);
+  return text.slice(start, end === -1 ? undefined : end).replace(/\s+/g, ' ');
+};
+
+test('a full design run proposes the no-screen mark with the reason when the criteria are listed, and the user confirms it', () => {
+  const marks = section('Criteria with nothing to draw');
+  assert.match(marks, /Propose the mark, with the reason/);
+  assert.match(marks, /with the scope question above, where you list each story's criteria/);
+  assert.match(marks, /never because a screen is missing or hard to draw/);
+  assert.match(marks, /The user confirms each mark\*\* before it is saved and before anything is drawn/);
+  assert.match(marks, /needs a screen goes to the designer like any other/);
+  assert.match(marks, /name the "No design needed" box of the portal's Editor instead: write no row and draw nothing/);
+});
+
+test('the answer is saved to the notes and an unchanged mark is kept without asking', () => {
+  const marks = section('Criteria with nothing to draw');
+  assert.match(marks, /Save the answer to the notes/);
+  assert.match(marks, /An unchanged mark is kept without asking/);
+  assert.match(marks, /show the old and the new text and ask the user to confirm the mark again/);
+});
+
+test('a marked criterion is left out of the designer keys and of the round check, and gets its row in the index', () => {
+  assert.match(flat, /left out of the criterion keys and named as one the designer draws nothing for/);
+  assert.match(flat, /The other keys keep their positions/);
+  assert.match(flat, /except a criterion marked `no-screen`, and send them/);
+  assert.match(flat, /A marked criterion has no key, so it is not one/);
+  assert.match(flat, /add a row for each criterion with a confirmed mark yourself, in the story's criterion order, with `"kind": "no-screen"` and an empty `artboards` list/);
+  assert.match(flat, /a `kind` other than `main`, `failure` or `no-screen`, a `no-screen` criterion with an artboard/);
+});
+
+test('update mode takes the gaps as candidates and shows each mark under its one question', () => {
+  const mode = section('Update-index mode');
+  assert.match(mode, /The checker's gaps are candidates too\*\*, also when no story changed/);
+  assert.match(mode, /Show in the same list each mark you would set, keep on a reworded criterion or remove/);
+  assert.match(mode, /The one question covers the marks too/);
+  assert.equal(mode.split('"Update the story index?"').length - 1, 1);
+});
+
+test('update mode asks again for a reworded marked criterion and treats a removed mark as a gap', () => {
+  const mode = section('Update-index mode');
+  assert.match(mode, /A paired `no-screen` row is a reworded marked criterion, so its mark is asked about again/);
+  assert.match(mode, /A removed mark leaves the row `main` or `failure` with no artboards, a gap that a full design run must draw/);
+});
+
+test('a full design run draws the missing artboards of a frozen story, changes no cell and says to run plan again', () => {
+  const changes = section('Changes to stories go through propose');
+  assert.match(changes, /draws the missing artboards of a frozen story whose title and criteria match its rows, or that has no rows, writes its rows and changes no cell of the story/);
+  assert.match(changes, /lacks a criterion, offer a superseding story and draw nothing for that criterion/);
+  assert.match(changes, /the slice gets the new `Design` lines only when `jois-story-plan` is run on it again/);
+});
+
+test('update mode marks a frozen story only when its text matches, and sends all rows of each story, one canvas per call', () => {
+  const mode = section('Update-index mode');
+  assert.match(mode, /A frozen story is not rewritten/);
+  assert.match(mode, /on a frozen story whose text matches its rows you may set or remove it/);
+  assert.match(mode, /Send \*\*all rows of each named story\*\*/);
+  assert.match(mode, /stories on different canvases go in separate calls/);
 });

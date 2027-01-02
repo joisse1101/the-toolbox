@@ -1,0 +1,5 @@
+- take-it-away: which hooks to change | all 14 files with x22, or the four that bash alters | the four | only those four hold text that bash changes; the new test covers every hook
+- take-it-away: how to test in CI, which has no powershell | skip there, or check what bash hands over | both layers | the check with a stand-in for powershell runs everywhere and catches this mistake
+- take-it-away: where the rule for hooks is specified | toolkit-skills or a new capability | toolkit-skills | it already owns the merge-blocking hook
+- archive: which change to archive | the active changes | fix-merge-block-hook | the run named it
+- archive: sync the delta specs into the main specs | sync or archive without | sync | the default of run mode

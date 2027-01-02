@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { loadBacklog } from '#shared/backlog/model.ts';
 import { parseDesignIndexCsv, retargetDesignRows, serializeDesignIndex } from '#shared/design/design-index-csv.ts';
 import type { DesignIndexRow } from '#shared/design/design-index-csv.ts';
-import { buildDesignIndex, checkCoverage, compareIndex, IndexError, parseDesigns, parseDesignsText, resolveCanvas } from '#shared/skill-support/design-index.ts';
+import { buildDesignIndex, checkCoverage, compareIndex, designStates, IndexError, parseDesigns, parseDesignsText, resolveCanvas } from '#shared/skill-support/design-index.ts';
 import type { DesignEntry, DesignIndex, ParsedDesigns } from '#shared/skill-support/design-index.ts';
 
 const AC_STREAK = 'Given a habit checked off on each of the last 3 days, when I open the habit list, then it shows a streak of 3.';
@@ -142,6 +142,21 @@ test('a failure criterion whose artboards show no error state is reported', () =
   const coverage = checkCoverage(buildDesignIndex(broken));
   assert.deepEqual(coverage.noErrorArtboard, [{ storyId: 'H1-H-0001', story: 'See my streak', criterion: AC_DUPLICATE }]);
   assert.deepEqual(coverage.noArtboard, []);
+});
+
+test('a story whose only row without artboards is no-screen has full coverage', () => {
+  const marked = rows();
+  marked[1] = { ...marked[1], kind: 'no-screen', artboards: [] };
+  const coverage = checkCoverage(buildDesignIndex(marked));
+  assert.deepEqual(coverage, { noArtboard: [], noErrorArtboard: [], ok: true });
+});
+
+test('a reworded no-screen criterion still reports its story as changed', () => {
+  const marked = rows();
+  marked[1] = { ...marked[1], kind: 'no-screen', artboards: [] };
+  const reworded = AC_DUPLICATE.replace('it says the name is taken', 'an audit record is saved');
+  const result = compareIndex(buildDesignIndex(marked), backlog(CSV.replace(AC_DUPLICATE, reworded)), designs);
+  assert.deepEqual(result.changed.map((c) => [c.storyId, c.removed, c.added]), [['H1-H-0001', [AC_DUPLICATE], [reworded]]]);
 });
 
 test('rows written and read back build the same index', () => {
@@ -297,4 +312,53 @@ test('checkCoverage skips the rows of a marked story and still reports an unmark
   const result = checkCoverage(gappy, markedBacklog(['H1-H-0001']));
   assert.deepEqual(result.noArtboard.map((p) => p.storyId), ['H1-H-0002']);
   assert.equal(checkCoverage(gappy, markedBacklog(['H1-H-0001', 'H1-H-0002'])).ok, true);
+});
+
+// The design state of each story of the backlog, in backlog order.
+const statesOf = (list: DesignIndexRow[], stories = backlog()) => {
+  const states = designStates(list, stories);
+  return stories.map((s) => states.get(s.id));
+};
+
+test('a story whose rows match and have artboards is complete, and one without rows has no rows', () => {
+  assert.deepEqual(statesOf(rows()), [{ state: 'complete' }, { state: 'complete' }, { state: 'no-rows' }]);
+});
+
+test('a marked story needs no design, whatever its rows hold', () => {
+  const gappy = rows().map((r) => ({ ...r, artboards: [] }));
+  assert.deepEqual(statesOf(gappy, markedBacklog(['H1-H-0001', 'H1-H-0003']))[0], { state: 'no-design-needed' });
+  assert.deepEqual(statesOf(gappy, markedBacklog(['H1-H-0001', 'H1-H-0003']))[2], { state: 'no-design-needed' });
+});
+
+test('a story with no ID has no rows, even beside rows with an empty ID', () => {
+  const stories = backlog().map((s) => ({ ...s, code: '' }));
+  assert.deepEqual(statesOf([row({ storyId: '' })], stories)[0], { state: 'no-rows' });
+});
+
+test('a story with gaps names each criterion and what it lacks', () => {
+  const broken = rows();
+  broken[0].artboards = [];
+  broken[1].artboards = [];
+  assert.deepEqual(statesOf(broken)[0], {
+    state: 'gaps',
+    gaps: [
+      { criterion: AC_STREAK, reason: 'no-artboard' },
+      { criterion: AC_DUPLICATE, reason: 'no-artboard' },
+      { criterion: AC_DUPLICATE, reason: 'no-error-artboard' },
+    ],
+  });
+});
+
+test('a no-screen criterion without artboards leaves the design complete', () => {
+  const marked = rows();
+  marked[1] = { ...marked[1], kind: 'no-screen', artboards: [] };
+  assert.deepEqual(statesOf(marked)[0], { state: 'complete' });
+});
+
+test('a changed story that also has gaps carries both', () => {
+  const broken = rows();
+  broken[2].artboards = [];
+  assert.deepEqual(statesOf(broken, backlog(CSV.replace('See my best streak', 'See my longest streak')))[1], {
+    state: 'changed', oldTitle: 'See my best streak', removed: [], added: [], gaps: [{ criterion: AC_BEST, reason: 'no-artboard' }],
+  });
 });

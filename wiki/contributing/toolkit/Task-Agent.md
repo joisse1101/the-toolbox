@@ -116,13 +116,37 @@ A failure is explained only when the `Failures` part gives the command, the exac
 - A second round ends with a failure still unexplained.
 - The same failure, with the same command and output line, comes back after a round meant to fix it.
 
+## The browser of code-validator and ui-reviewer
+
+Both agents open every page in `chromium-headless-shell`, Playwright's small browser without a window (the headless shell). `playwright-cli` starts the installed Chrome by default, and on Windows each start of Chrome or Edge with a new profile can cause a failed sign-in, and enough of them lock the account.
+
+The choice is in one settings file, `toolkit/commands/jois-code/headless-shell.json`, which the installer copies with `-Command jois-code`. An agent passes it as `playwright-cli open --config <path> <url>`, in the `npx --no -- playwright-cli` form too. It tries the file in the user's installed commands first and in the project's installed commands second, because an `open` with a missing file fails and starts no browser.
+
+The Bash hook of both agents refuses these, so the choice does not rest on the agent's instructions alone:
+
+- an `open` without `--config` and a path ending in `headless-shell.json` directly after it
+- `attach`, which drives a browser that is already running
+- `--browser`, `--headed`, `--extension` and `--cdp`, because an option on the command line wins over the file
+- a `PLAYWRIGHT_MCP_` variable set in the command, for the same reason
+
+The hook reads only the text of the command. A `PLAYWRIGHT_MCP_BROWSER` or `PLAYWRIGHT_MCP_EXECUTABLE_PATH` variable that is already set in the user's environment also wins over the file, and the hook cannot see it. Nothing in the toolkit sets one.
+
+Two failures of `open` stop the browser checks, which `code-validator` reports as `could not test` and `ui-reviewer` as `could not check`:
+
+| Reason | Hint the agent gives |
+| --- | --- |
+| `headless shell not installed` | `playwright-cli install-browser chromium-headless-shell`, through `npx --no --` when the agent uses that form |
+| `browser settings file not found` | `Install-Toolkit.ps1 -Command jois-code` |
+
+Neither agent installs anything or tries another browser.
+
 ## Validating
 
 `/jois-code:validate` checks the other half of a build: a green test suite does not show that each requirement is met, so it tests the requirements themselves. A requirement it tests is a claim. In the slice form a claim is a task's `Satisfies:` row or a story's acceptance criterion, in the change form it is a scenario of an OpenSpec change's spec deltas (or a removed requirement), and in the PR form it comes from the PR description or its linked issue. The PR form also covers a GitLab merge request, where the claims come from its description and the issues it closes. Install the agent with `.\Install-Toolkit.ps1 -Agent code-validator.md`.
 
 The command orchestrates and the `code-validator` agent tests. The agent has `Read`, `Grep`, `Glob` and `Bash`, a 40-turn limit and a hook that blocks `git commit`, `git push`, `gh`, `glab` (also by its full path or as `glab.exe`) and a recursive and forced `rm`. It has no edit tools, so a test run cannot change the code it judges. The command groups claims by kind (user interface, backend, end to end), runs one agent per group in the background with the stall watch that apply uses, and runs `test-runner` for suites. A user-interface group of more than 7 claims is split into parts of at most 7, one agent each, because driving a page costs many turns and an agent that reaches its limit leaves the rest untested. At most 3 agents run at a time, counting the test runner, because each starts an app and a browser and many at once slow the machine until commands time out. Each agent that starts the app gets its own port, so the project's default port stays free for a suite that checks it. The command cleans up only after every agent's completion notice, because removing the checkout cuts short an agent that is still testing. A user-interface claim is driven with `playwright-cli`, and test commands come only from the project's own instructions. In the PR form a test file the PR adds or changes also counts, when it fits the runner form those instructions document, and the report marks its evidence as coming from the PR, because a test the author wrote shows what the author expects and is not independent proof.
 
-A claim can carry artboards, taken from the task's `Design` line. For each artboard that has a copy, the claim carries the copy's path, and it carries a link only for an artboard with no copy. Plan commits the copies, so the path is the file inside the throwaway checkout. A copy the tested commit does not track, for example in a project that still ignores `.dc.html` copies, is given by its absolute path in the main checkout's slice folder. `code-validator` (version 1.10.0, called by `/jois-code:validate` version 1.9.0) reads a copy with `Read`, opens no link when every artboard has a copy, and judges a user-interface claim against its artboard at the artboard's own width: 1440 for desktop and 390 by 844 for mobile. An older bundled `.html` copy can be opened with `playwright-cli` for a visual comparison, served from its folder over a local http server because `playwright-cli` blocks `file:` URLs. It tests an interaction artboard as behaviour, never layout, and it never copies an artboard, and validate never changes `designs/`. A canvas name that does not resolve, a copy that cannot be read, a link that fails to open, or an artboard with no copy in a session with neither the `Artifact` tool nor `mcp__claude-artifacts__read_file` (headless `claude -p` has neither), makes that claim `could not test`.
+A claim can carry artboards, taken from the task's `Design` line. For each artboard that has a copy, the claim carries the copy's path, and it carries a link only for an artboard with no copy. Plan commits the copies, so the path is the file inside the throwaway checkout. A copy the tested commit does not track, for example in a project that still ignores `.dc.html` copies, is given by its absolute path in the main checkout's slice folder. `code-validator` (version 1.11.0, called by `/jois-code:validate` version 1.9.0) reads a copy with `Read`, opens no link when every artboard has a copy, and judges a user-interface claim against its artboard at the artboard's own width: 1440 for desktop and 390 by 844 for mobile. An older bundled `.html` copy can be opened with `playwright-cli` for a visual comparison, served from its folder over a local http server because `playwright-cli` blocks `file:` URLs. It tests an interaction artboard as behaviour, never layout, and it never copies an artboard, and validate never changes `designs/`. A canvas name that does not resolve, a copy that cannot be read, a link that fails to open, or an artboard with no copy in a session with neither the `Artifact` tool nor `mcp__claude-artifacts__read_file` (headless `claude -p` has neither), makes that claim `could not test`.
 
 Each claim gets one verdict: `met`, `not met` or `could not test`. A suite verdict comes from exit codes only, never from wording. A claim is never `met` without evidence: the command and its exit code, or the page text the agent quoted. A claim no check reached, such as one that needs a real external system, is `could not test` with the reason.
 
