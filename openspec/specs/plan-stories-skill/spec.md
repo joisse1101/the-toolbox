@@ -453,7 +453,7 @@ Plan SHALL run the design checker on the story index before the design checkpoin
 - **THEN** plan names the story, points to `jois-story-design`, and writes nothing
 
 ### Requirement: Plan uses the artboards as a source
-Plan SHALL treat the artboards a criterion points to as a source for the slice, next to the stories, the lexicon and the code. It SHALL open an artboard through the link the design checker resolves for the row's canvas name. A decision an artboard settles, such as an error message's text or a field's order, SHALL NOT be asked again at the design checkpoint, and its decision row SHALL cite the artboard as `<canvas name>#artboard-<stem>`, never a link.
+Plan SHALL treat the artboards a criterion points to as a source for the slice, next to the stories, the lexicon and the code. It SHALL read them from the pack. A decision an artboard settles, such as an error message's text or a field's order, SHALL NOT be asked again at the design checkpoint, and its decision row SHALL cite the artboard as `<canvas name>#artboard-<stem>`, never a link.
 
 #### Scenario: Error text shown on an artboard
 - **WHEN** an error-state artboard shows the message for a taken name
@@ -780,76 +780,31 @@ The slice's tasks SHALL refer to columns as `` `table.column` `` and SHALL NOT r
 - **WHEN** a slice without the line is redrawn for another reason
 - **THEN** the redrawn document has the line
 
-### Requirement: Plan asks for the canvas export at the start
-When the rows of the scope name artboards of a resolved canvas and no current export is held, plan SHALL ask for one before it dispatches the reader. It SHALL give the canvas link, the steps (reload the canvas, then Share > Export > Entire project) and the full path of a git-ignored folder under `.scratch/` that it has made, and SHALL wait for the answer.
-
-#### Scenario: First slice of a canvas
-- **WHEN** a scope has artboards on canvas `mock-pages` and `.scratch/canvas-exports/mock-pages/` holds no zip
-- **THEN** plan makes that folder, gives the link, the steps and the folder's full path, asks whether the zip is saved, and dispatches no agent yet
-
-#### Scenario: Zip saved
-- **WHEN** the user answers that the zip is saved
-- **THEN** plan takes the newest zip of that folder, records the canvas's fingerprints and packs the scope's artboards
-
-#### Scenario: Zip not found or not usable
-- **WHEN** the folder holds no zip, or one that is not an "Entire project" export
-- **THEN** plan says what it found and asks again
-
-#### Scenario: Two canvases
-- **WHEN** the rows of the scope name artboards of two canvases
-- **THEN** plan asks for both exports in one message, each with its own link and folder
-
-#### Scenario: No design
-- **WHEN** the scope has no design rows
-- **THEN** plan asks for no export
-
-### Requirement: Plan reuses an export whose screens have not changed
-Plan SHALL ask the export script whether the held export is current for the scope's artboards, from a new file list of the canvas, and SHALL ask the user for a new export only when it is not. When the session has no tool that lists the canvas's files, plan SHALL ask the user whether the canvas changed since the export.
-
-#### Scenario: Second slice of the same canvas
-- **WHEN** a second slice is planned from the same canvas and its screens and their shared files are unchanged
-- **THEN** plan uses the held zip and asks for nothing
-
-#### Scenario: Screen changed
-- **WHEN** a screen of the scope changed after the export
-- **THEN** plan names the changed file and asks for a new export
-
-### Requirement: Plan can go on without an export
-When the user chooses to plan without an export, plan SHALL go on, SHALL save no design copy, and SHALL say before the yes and in the final report that the slice has none and that a build elsewhere needs the canvas.
-
-#### Scenario: User has no zip
-- **WHEN** the user picks "Plan without saved screens"
-- **THEN** the reader reads the artboards from the canvas, the tasks keep their `Design` lines, and the commit holds no `designs/` file
-
-#### Scenario: Canvas unresolved on this machine
-- **WHEN** a `Design` line names a canvas that is unresolved on this machine
-- **THEN** plan asks for no export of it, says once which artboards have no copy and that apply and validate will need the canvas, and carries on
-
 ### Requirement: Plan saves the packed screens as the design copies
-After a confirmed slice is written and read back, and before verify runs, plan SHALL save the artboards that the `Design` lines name into `<slice folder>/designs/<canvas>/`, packed from the same zip the agents read. The copies SHALL be the design that apply and validate build and check against. Plan SHALL save nothing there before the yes.
+After a confirmed slice is written and read back, and before verify runs, plan SHALL save the artboards that the `Design` lines name into `<slice folder>/designs/<canvas>/`, from the same pack the agents read. The copies SHALL be the design that apply and validate build and check against. Plan SHALL save nothing there before the yes.
 
 #### Scenario: Copies saved after the write
 - **WHEN** the user confirms a slice whose tasks name four artboards of canvas `mock-pages`
-- **THEN** `designs/mock-pages/` holds the four `<stem>.dc.html` files, the files they load, the runtime and the record
+- **THEN** `designs/mock-pages/` holds the picture, page and structure of each of the four, the images they use and the record
 
 #### Scenario: Old full link
 - **WHEN** a `Design` line holds an old full link in place of a canvas name
-- **THEN** the folder has a neutral name such as `canvas-1`, and no path holds a part of the link
+- **THEN** plan saves no copy for it, says why, and no path holds a part of the link
 
 #### Scenario: Slice redrawn
-- **WHEN** plan rewrites a slice whose `designs/` folder holds copies of screens that no `Design` line names any more, or copies in the older form
+- **WHEN** plan rewrites a slice whose `designs/` folder holds copies of screens that no `Design` line names any more, or copies in an older form
 - **THEN** those copies and the shared files only they used are removed, and every file that plan did not save is kept
 
 ### Requirement: Plan names a problem of a screen before the yes
-Plan SHALL check the packed screens before the design checkpoint, and SHALL name in the checkpoint reply and in the reply that asks the yes/no each screen that is incomplete, was not checked or was refused, with the reason in plain words. The yes SHALL cover committing the incomplete ones as they are.
+Plan SHALL check the packed screens before the design checkpoint, and SHALL name in the checkpoint reply and in the reply that asks the yes/no each screen that is incomplete, was not checked or was left out, with the reason in plain words. The yes SHALL cover committing the incomplete ones as they are.
 
 #### Scenario: Component does not draw
-- **WHEN** the check reports that `Mock.NavBar` does not draw in two screens
-- **THEN** both replies name the two screens and the missing navigation bar, and offer a new export
+- **WHEN** the record says that two screens use a font that is not installed
+- **THEN** both replies name the two screens and the font
 
 #### Scenario: Private link
-- **WHEN** a screen was refused because it links to claude.ai
-- **THEN** both replies say that this screen will have no copy, name the link's place without the link, and say how to fix it on the canvas
+- **WHEN** a screen was left out because it holds a claude.ai address
+- **THEN** both replies say that this screen will have no copy, name the place without the link, and say to remove it in the FigCraft file
 
 ### Requirement: Plan commits the packed design copies
 When plan commits, it SHALL stage by explicit path every file of the slice's packs, those with recorded problems included, and the deletion of a copy that a re-plan removed and git tracks. When git ignores any of these files, it SHALL stage no design copy, SHALL name the ignore line that covers them and the line to change, and SHALL commit the three plan files.
@@ -865,3 +820,18 @@ When plan commits, it SHALL stage by explicit path every file of the slice's pac
 #### Scenario: Removed copy
 - **WHEN** a re-plan removed a copy that an earlier commit tracked
 - **THEN** the commit also stages the deletion of that copy
+
+### Requirement: Plan packs the screens from the FigCraft file
+When the rows of the scope name artboards of a canvas whose FigCraft file is on this machine, plan SHALL pack them with the screen pack script before it dispatches the reader, and SHALL ask the user for nothing. When the file is not on this machine or FigCraft is not installed, plan SHALL say once which artboards have no copy and carry on without them.
+
+#### Scenario: Designed Feature
+- **WHEN** the user plans a Feature with four artboards in a FigCraft file
+- **THEN** plan packs the four into its working folder, asks for no export, and dispatches the reader with the folder
+
+#### Scenario: Old claude.ai canvas
+- **WHEN** `designs.json` maps the canvas to a claude.ai link
+- **THEN** plan names `jois-figcraft-convert`, says that the slice will have no design copies when the user goes on, and waits for the answer
+
+#### Scenario: No design
+- **WHEN** the scope has no design rows
+- **THEN** plan packs nothing and says nothing about a pack

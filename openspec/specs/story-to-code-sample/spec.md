@@ -57,7 +57,7 @@ The script SHALL accept a stage name and build the mock repo as it stands at tha
 - **THEN** the mock repo holds the baseline code, the accepted backlog and `designs.json` pointing at the sample canvas, and no slice
 
 ### Requirement: Saved stage results
-`stages/` SHALL hold one folder per stage with what that stage of the flow writes: the proposals and the data folder's lexicon, the accepted backlog, the design pointer `designs.json`, the planned slice (`UC-<slice>.md`, `tasks.md`, `source.json`), the built code as a patch against the baseline app with the ticked `tasks.md` and `review.md`, `validation.md`, and the archived wiki pages with `ARCHIVED.md`. The results SHALL come from one real run of the flow and SHALL contain no content from a real backlog or repo. The `.plans/lexicon.csv` of the `proposed` stage, directly in the data folder because every backlog shares it, is the one exception: it is written by hand, because the recorded run wrote no lexicon, and it SHALL pass the lexicon rules. The `archived` stage predates the glossary and holds no `Glossary.md`.
+`stages/` SHALL hold one folder per stage with what that stage writes: the proposals and lexicon, the accepted backlog, the design pointer with its FigCraft file, the planned slice with its design copies, the built code as a patch against the baseline app with the ticked `tasks.md` and `review.md`, `validation.md`, and the archived wiki pages with `ARCHIVED.md`. The results SHALL come from real runs of the flow, where every stage from `designed` on comes from one run apart from the context map, which is kept from an earlier run, and SHALL contain no content from a real backlog or repo.
 
 #### Scenario: Built stage holds a patch
 - **WHEN** a person opens the `built` stage
@@ -65,7 +65,7 @@ The script SHALL accept a stage name and build the mock repo as it stands at tha
 
 #### Scenario: Designed stage holds only a pointer
 - **WHEN** a person opens the `designed` stage
-- **THEN** it holds `designs.json` and no artboard content
+- **THEN** it holds `designs.json`, `design-index.csv` and the made-up FigCraft file they name, and no claude.ai link
 
 #### Scenario: Proposed stage holds a lexicon
 - **WHEN** a person opens the `proposed` stage
@@ -101,15 +101,15 @@ Recording the stage results SHALL be a documented step that a person starts on p
 - **THEN** the files under `toolkit/tests/story/fixtures/` and `toolkit/sample/story-to-code/` still read with LF
 
 ### Requirement: The sample canvas is created once and then only read
-The sample SHALL use one private Claude Design canvas for its designed feature. It SHALL be created only during a recording, with the user's explicit approval. The build script, the staleness check, the test suites and a live test of a later stage SHALL only read it and SHALL NOT publish to it.
+The sample SHALL use one FigCraft file for its designed feature, saved in the `designed` stage. It SHALL be created only during a recording, with the user's explicit approval. The build script, the staleness check and the test suites SHALL only read it. A live test SHALL change only the copy in the mock repo.
 
 #### Scenario: Live test of apply
 - **WHEN** a person builds the mock repo at `planned` and runs apply with subagents
-- **THEN** the agents open the sample canvas's artboards, and nothing is published
+- **THEN** the agents read the slice's design copies, and the saved FigCraft file is unchanged
 
 #### Scenario: Canvas cannot be opened
-- **WHEN** the sample canvas is deleted or not shared with the person running the test
-- **THEN** the README says the `designed` stage and later stages need the canvas recorded again, which needs the user's approval
+- **WHEN** FigCraft is not installed on the machine running the test
+- **THEN** the README says that a live test of design and plan needs it, and that the later stages do not
 
 ### Requirement: A built mock repo passes its own checks
 A mock repo built at the `built` stage or any later stage SHALL pass `scripts/check_docs.py`, and a mock repo built at the `validated` stage SHALL be accepted by the archive command's currency check, with no hand fix. The script SHALL reach this by correcting what the rebuild changes, and SHALL NOT edit the saved stage files or `built.patch` in the sample folder.
@@ -140,3 +140,10 @@ Every saved stage that holds a slice SHALL carry a `## Data model` section in th
 #### Scenario: No recording needed
 - **WHEN** the format change lands
 - **THEN** the saved stages pass without a new recording, because only the `## Data model` section was added
+
+### Requirement: The sample's lexicon is written by hand
+The `.plans/lexicon.csv` of the `proposed` stage, directly in the data folder because every backlog shares it, SHALL be the one result that is written by hand and not recorded, and it SHALL pass the lexicon rules.
+
+#### Scenario: Terms of the slice
+- **WHEN** the sample's checks read the lexicon
+- **THEN** it holds at least one term the streaks slice's stories use and one they do not

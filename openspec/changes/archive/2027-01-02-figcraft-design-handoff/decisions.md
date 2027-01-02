@@ -3,3 +3,5 @@
 - take-it-away: Are older design folders converted? | yes, no | no, they are still read | a planned slice stays buildable without new work
 - take-it-away: Is there a cost limit for the live test? | none, a limit | stop above $12 | the recorded walk cost about $6.45, so twice that points to a fault
 - run: The new recording breaks the benchmark's two cases, which name the old slice's functions and tasks | update the cases, keep the old stages for the benchmark, stop | update the cases, their tests and docs | the skill-benchmark spec takes its held-out tests from the saved build, so they must follow it; the docs say that earlier rows are not comparable
+- archive: which change? | figcraft-design-handoff | figcraft-design-handoff | named by the run
+- archive: sync the delta specs into the main specs? | sync now, archive without syncing, cancel | sync now | run mode syncs without asking
