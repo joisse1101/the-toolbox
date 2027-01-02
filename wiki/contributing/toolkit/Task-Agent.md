@@ -127,6 +127,30 @@ A failure is explained only when the `Failures` part gives the command, the exac
 - A second round ends with a failure still unexplained.
 - The same failure, with the same command and output line, comes back after a round meant to fix it.
 
+## The browser of code-validator and ui-reviewer
+
+Both agents open every page in `chromium-headless-shell`, Playwright's small browser without a window (the headless shell). `playwright-cli` starts the installed Chrome by default, and on Windows each start of Chrome or Edge with a new profile can cause a failed sign-in, and enough of them lock the account.
+
+The choice is in one settings file, `toolkit/commands/jois-code/headless-shell.json`, which the installer copies with `-Command jois-code`. An agent passes it as `playwright-cli open --config <path> <url>`, in the `npx --no -- playwright-cli` form too. It tries the file in the user's installed commands first and in the project's installed commands second, because an `open` with a missing file fails and starts no browser.
+
+The Bash hook of both agents refuses these, so the choice does not rest on the agent's instructions alone:
+
+- an `open` without `--config` and a path ending in `headless-shell.json` directly after it
+- `attach`, which drives a browser that is already running
+- `--browser`, `--headed`, `--extension` and `--cdp`, because an option on the command line wins over the file
+- a `PLAYWRIGHT_MCP_` variable set in the command, for the same reason
+
+The hook reads only the text of the command. A `PLAYWRIGHT_MCP_BROWSER` or `PLAYWRIGHT_MCP_EXECUTABLE_PATH` variable that is already set in the user's environment also wins over the file, and the hook cannot see it. Nothing in the toolkit sets one.
+
+Two failures of `open` stop the browser checks, which `code-validator` reports as `could not test` and `ui-reviewer` as `could not check`:
+
+| Reason | Hint the agent gives |
+| --- | --- |
+| `headless shell not installed` | `playwright-cli install-browser chromium-headless-shell`, through `npx --no --` when the agent uses that form |
+| `browser settings file not found` | `Install-Toolkit.ps1 -Command jois-code` |
+
+Neither agent installs anything or tries another browser.
+
 ## Validating
 
 `/jois-code:validate` checks the other half of a build: a green test suite does not show that each requirement is met, so it tests the requirements themselves. A requirement it tests is a claim. In the slice form a claim is a task's `Satisfies:` row or a story's acceptance criterion, in the change form it is a scenario of an OpenSpec change's spec deltas (or a removed requirement), and in the PR form it comes from the PR description or its linked issue. The PR form also covers a GitLab merge request, where the claims come from its description and the issues it closes. Install the agent with `.\Install-Toolkit.ps1 -Agent code-validator.md`.

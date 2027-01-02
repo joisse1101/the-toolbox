@@ -32,6 +32,10 @@ A story that is neither frozen nor marked SHALL read Design in progress when its
 - **WHEN** a story's title and criteria match its rows, every row names an artboard and each failure criterion names one whose name holds `error`
 - **THEN** its Status cell reads "Design complete"
 
+#### Scenario: Criterion with nothing to draw
+- **WHEN** a story's rows match, one row is of kind `no-screen` with an empty Artboards cell and every other row names its artboards
+- **THEN** its Status cell reads "Design complete"
+
 #### Scenario: Criterion reworded in the Editor
 - **WHEN** the user rewords a criterion of a designed story in the Editor tab and switches to the Stories tab
 - **THEN** its Status cell reads "Design in progress", before the backlog is saved
@@ -41,7 +45,7 @@ A story that is neither frozen nor marked SHALL read Design in progress when its
 - **THEN** its Status cell reads "Design in progress"
 
 #### Scenario: Criterion without an artboard
-- **WHEN** a story's rows match its criteria and one row has an empty Artboards cell
+- **WHEN** a story's rows match its criteria and one `main` or `failure` row has an empty Artboards cell
 - **THEN** its Status cell reads "Design in progress"
 
 #### Scenario: Failure criterion without an error screen
@@ -99,7 +103,11 @@ The server SHALL answer which stories the finished slices of one backlog list, a
 - **THEN** the request is refused and no file changes
 
 ### Requirement: Status tooltip
-A Status cell that is not blank SHALL have a tooltip that says what the status means and names the next step: design with `jois-story-design` or plan with `jois-story-plan` for Not started, `jois-story-design` for Design in progress, `jois-story-plan` for Design complete and No design needed, `/jois-code:apply` for Planned, and nothing left to do for Built. It SHALL show on hover and on keyboard focus, and SHALL stay inside the window.
+A Status cell that is not blank SHALL have a tooltip that says what the status means and names the next step: design with `jois-story-design` or tick "No design needed" when it has no screens for Not started, `jois-story-design` for Design in progress, `jois-story-plan` for Design complete and No design needed, `/jois-code:apply` for Planned, and nothing left to do for Built. It SHALL show on hover and on keyboard focus, and SHALL stay inside the window.
+
+#### Scenario: Story without a design
+- **WHEN** the user hovers a Not started cell
+- **THEN** the tooltip names `jois-story-design` and the "No design needed" tick, and does not offer `jois-story-plan`
 
 #### Scenario: Story changed after design
 - **WHEN** the user hovers a Design in progress cell of a story that was retitled and has one reworded criterion
@@ -214,3 +222,40 @@ When the slices, or the `source.json` of a finished slice, cannot be read, the t
 #### Scenario: Damaged record
 - **WHEN** one of two finished slices has a `source.json` that is not valid JSON
 - **THEN** the stories of the other slice read "Built", those of the damaged one read "Planned", and the message names the damaged slice
+
+### Requirement: A no-screen criterion is not a design gap
+A row of kind `no-screen` SHALL NOT count as missing an artboard or an error-state artboard, in the status and in its tooltip.
+
+#### Scenario: Only the no-screen row has no artboard
+- **WHEN** a story has one gap in a `main` row and one `no-screen` row with an empty Artboards cell
+- **THEN** the tooltip lists the `main` criterion only
+
+### Requirement: A Planned story with design gaps carries a warning
+A Planned story whose design rows hold a gap SHALL keep the status Planned and SHALL show a warning beside it, as an icon with a text for screen readers, so that colour is not its only sign. A Built story, a story marked as needing no design and a story with no design rows SHALL show no warning. The warning SHALL NOT change the Status filter or the sort order.
+
+#### Scenario: Frozen with a gap
+- **WHEN** a frozen story whose slice is not archived has a criterion with no artboard
+- **THEN** its Status cell reads "Planned" with the warning
+
+#### Scenario: Built story with a gap
+- **WHEN** the slice of that story is archived
+- **THEN** its Status cell reads "Built" with no warning
+
+#### Scenario: Frozen story with no rows
+- **WHEN** a frozen story has no row in the design index
+- **THEN** its Status cell reads "Planned" with no warning
+
+#### Scenario: Filter by Planned
+- **WHEN** the user ticks only Planned in the Status filter
+- **THEN** Planned stories with and without the warning are shown
+
+#### Scenario: Design index cannot be read
+- **WHEN** `design-index.csv` cannot be read
+- **THEN** a Planned story shows no warning, beside the message that names the file
+
+### Requirement: The warning's tooltip lists the gaps
+The tooltip of a Planned story with the warning SHALL list the criteria without an artboard and the failure criteria without an error-state artboard, as the Design in progress tooltip does. Its next step SHALL name `jois-story-design` to fill the gaps before `/jois-code:apply`.
+
+#### Scenario: Hover on the warning
+- **WHEN** the user hovers a Planned cell with the warning
+- **THEN** the tooltip says the story is planned and frozen, lists the criteria with a gap, and names `jois-story-design` and `/jois-code:apply`

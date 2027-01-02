@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { loadBacklog } from '#shared/backlog/model.ts';
 import { parseDesignIndexCsv } from '#shared/design/design-index-csv.ts';
 import {
-  DESIGN_INDEX_STATUSES, STORY_STATUSES, statusIcon, statusLabel, statusSortValue, statusTooltip, storyStatuses,
+  DESIGN_INDEX_STATUSES, hasGapWarning, STORY_STATUSES, statusIcon, statusLabel, statusSortValue, statusTooltip, storyStatuses,
 } from '#frontend/src/tools/backlog/features/stories/story-status.ts';
 import type { Story } from '#shared/types.ts';
 
@@ -88,6 +88,23 @@ test('a story whose index matches and whose criteria all have artboards is Desig
   assert.deepEqual(run().map((e) => e?.status), ['complete', 'complete']);
 });
 
+test('a story whose only criterion without an artboard is no-screen is Design complete, and its tooltip holds for it', () => {
+  const lines = DESIGNED.map((line, i): IndexLine => (i === 1 ? [line[0], line[1], line[2], 'no-screen', ''] : line));
+  assert.equal(run({ lines })[0]?.status, 'complete');
+  assert.deepEqual(tipOf({ lines }), {
+    summary: 'The design matches the story and no artboard is missing.', sections: [], next: 'Next: plan it with jois-story-plan.',
+  });
+});
+
+test('the tooltip of a story with a gap and a no-screen row lists the gap only', () => {
+  const lines: IndexLine[] = [
+    ['H1-H-0001', 'See my streak', AC_STREAK, 'main', ''],
+    ['H1-H-0001', 'See my streak', AC_DUPLICATE, 'no-screen', ''],
+    DESIGNED[2]!,
+  ];
+  assert.deepEqual(tipOf({ lines }).sections, [{ heading: 'Criteria without an artboard:', items: [AC_STREAK] }]);
+});
+
 test('a reworded criterion makes the story Design in progress and lists what was removed and added', () => {
   const [entry] = run({ list: stories(BACKLOG.replace('then it shows a streak of 3.', 'then it shows a streak of 3 days.')) });
   assert.equal(entry?.status, 'inProgress');
@@ -154,11 +171,11 @@ test('with the design index unreadable, only Built, Planned and No design needed
   assert.deepEqual(statuses, ['built', 'planned', 'noDesign', undefined]);
 });
 
-test('the Not started tooltip names both next steps', () => {
+test('the Not started tooltip names designing the story or ticking No design needed, and not planning', () => {
   assert.deepEqual(tipOf({ lines: [] }), {
     summary: 'The story has no design and is not frozen.',
     sections: [],
-    next: 'Next: design it with jois-story-design, or plan it with jois-story-plan.',
+    next: 'Next: design it with jois-story-design, or tick "No design needed" in the Editor tab when it has no screens.',
   });
 });
 
@@ -196,7 +213,7 @@ test('the tooltip of a changed story that also has gaps says what changed and li
 
 test('the Design complete and No design needed tooltips name jois-story-plan', () => {
   assert.deepEqual(tipOf({}), {
-    summary: 'Every criterion has artboards and matches the story.', sections: [], next: 'Next: plan it with jois-story-plan.',
+    summary: 'The design matches the story and no artboard is missing.', sections: [], next: 'Next: plan it with jois-story-plan.',
   });
   assert.deepEqual(tipOf({ list: withFields({ noDesign: true }) }), {
     summary: 'This story is marked as needing no design.', sections: [], next: 'Next: plan it with jois-story-plan.',
@@ -212,5 +229,71 @@ test('the Planned tooltip says the story is planned and frozen and names /jois-c
 test('the Built tooltip says the slice is archived and there is nothing left to do', () => {
   assert.deepEqual(tipOf({ list: withFields({ frozen: true }), built: BUILT }), {
     summary: 'The story is frozen and its slice is archived.', sections: [], next: 'Next: nothing left to do.',
+  });
+});
+
+// "A Planned story with design gaps carries a warning" and "The warning's tooltip lists the gaps" of the story-status spec.
+const frozen = () => withFields({ frozen: true });
+
+test('a frozen story with a criterion without an artboard is Planned with the warning', () => {
+  const [entry] = run({ list: frozen(), lines: withLine(0, '') });
+  assert.ok(entry);
+  assert.equal(entry.status, 'planned');
+  assert.equal(entry.changed, false);
+  assert.deepEqual(entry.gaps, [{ criterion: AC_STREAK, reason: 'no-artboard' }]);
+  assert.equal(hasGapWarning(entry), true);
+});
+
+test('a planned story that changed after its design still shows its gaps', () => {
+  const list = withFields({ frozen: true }, BACKLOG.replace('See my streak', 'See my daily streak'));
+  const [entry] = run({ list, lines: withLine(0, '') });
+  assert.ok(entry);
+  assert.equal(entry.changed, false);
+  assert.equal(hasGapWarning(entry), true);
+});
+
+test('a Built story with a gap has no warning', () => {
+  const [entry] = run({ list: frozen(), lines: withLine(0, ''), built: BUILT });
+  assert.ok(entry);
+  assert.equal(entry.status, 'built');
+  assert.equal(hasGapWarning(entry), false);
+});
+
+test('a frozen story with no rows is Planned with no warning', () => {
+  const [entry] = run({ list: frozen(), lines: [] });
+  assert.ok(entry);
+  assert.equal(entry.status, 'planned');
+  assert.equal(hasGapWarning(entry), false);
+});
+
+test('a frozen story that needs no design has no warning, whatever its rows hold', () => {
+  const [entry] = run({ list: withFields({ frozen: true, noDesign: true }), lines: withLine(0, '') });
+  assert.ok(entry);
+  assert.equal(hasGapWarning(entry), false);
+});
+
+test('with the design index unreadable, a planned story has no warning', () => {
+  const [entry] = run({ list: frozen(), lines: withLine(0, ''), designReadable: false });
+  assert.ok(entry);
+  assert.equal(entry.status, 'planned');
+  assert.equal(hasGapWarning(entry), false);
+});
+
+test('a planned story with the warning keeps the status and sort value of Planned', () => {
+  const [gapped] = run({ list: frozen(), lines: withLine(0, '') });
+  const [clean] = run({ list: frozen() });
+  assert.equal(statusSortValue(gapped), statusSortValue(clean));
+});
+
+test('the tooltip of a planned story with gaps lists them and names jois-story-design and /jois-code:apply', () => {
+  const lines = withLine(1, 'streaks-card-default-desktop');
+  lines[0] = [lines[0]![0], lines[0]![1], lines[0]![2], lines[0]![3], ''];
+  assert.deepEqual(tipOf({ list: frozen(), lines }), {
+    summary: 'The story is frozen: it is planned.',
+    sections: [
+      { heading: 'Criteria without an artboard:', items: [AC_STREAK] },
+      { heading: 'Failure criteria without an error-state artboard:', items: [AC_DUPLICATE] },
+    ],
+    next: 'Next: fill the gaps with jois-story-design, then build its slice with /jois-code:apply.',
   });
 });

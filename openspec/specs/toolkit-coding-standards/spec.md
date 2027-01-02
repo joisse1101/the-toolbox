@@ -132,7 +132,7 @@ Claude SHALL commit a finished concern without asking for a confirmation word on
 - **THEN** it SHALL still keep one concern per commit, never use `git add .`, `git add -A` or `git commit -a`, and write a `type(scope): subject` message
 
 #### Scenario: Blocked change keeps its work
-- **WHEN** `/jois-code:run changes` finds a change blocked with uncommitted edits and failing checks
+- **WHEN** `/jois-code:run-changes` finds a change blocked with uncommitted edits and failing checks
 - **THEN** it SHALL commit them on `feat/<name>` with a subject that starts with `wip`, and SHALL NOT push
 
 ### Requirement: Commits never rewrite pushed history
@@ -362,15 +362,15 @@ The toolkit SHALL provide a `jois-env-stay-in-repo` rule at `toolkit/rules/jois-
 - **WHEN** the installer copies the toolkit's rules
 - **THEN** `jois-env-stay-in-repo.md` SHALL be installed alongside the other rules without any installer change
 
-### Requirement: A push needs the word except an unchanged restack
-The `jois-git-commit-hygiene` rule SHALL keep requiring the user's confirmation word for every push, in every flow, with one exception: `/jois-git:land` MAY push a restacked branch without the word only when `git range-diff` shows every commit unchanged and the push uses `--force-with-lease` with the expected old head. The rule SHALL name only that command and SHALL NOT restate the command's other conditions.
+### Requirement: A push needs the word except an unchanged update by land
+The `jois-git-commit-hygiene` rule SHALL keep requiring the user's confirmation word for every push, in every flow, with one exception: `/jois-git:land` MAY push without the word only when its check shows the request's own changes unchanged and the push is not a force-push. The rule SHALL name only that command and SHALL NOT restate the command's other conditions.
 
 #### Scenario: Unchanged restack pushed
-- **WHEN** `/jois-git:land` has rebased a branch and the range-diff shows every commit as `=`
-- **THEN** it MAY push with `--force-with-lease` and the old head without a confirmation word
+- **WHEN** `/jois-git:land` has merged the default branch into a request's branch and the request's own changes are unchanged
+- **THEN** it MAY push with a plain `git push` without a confirmation word
 
 #### Scenario: Changed restack still needs the word
-- **WHEN** the range-diff shows a changed commit
+- **WHEN** the check shows that the request's own changes differ
 - **THEN** the push SHALL wait for the user's confirmation word
 
 #### Scenario: No other push shares the exception
@@ -385,14 +385,14 @@ The jois-git-commit-hygiene rule SHALL require staging files by explicit path, S
 - **THEN** it SHALL name each path and SHALL NOT use `git add .`, `git add -A` or `git commit -a`
 
 ### Requirement: Commits wait for passing checks
-The jois-git-commit-hygiene rule SHALL forbid committing while the project's build, type-check or tests fail, unless the commit is the fix. The one other exception SHALL be the work-in-progress commit that `/jois-code:run changes` makes for a blocked change, or `/jois-code:run-slices` for a blocked slice, on that change's or slice's own branch.
+The jois-git-commit-hygiene rule SHALL forbid committing while the project's build, type-check or tests fail, unless the commit is the fix. The one other exception SHALL be the work-in-progress commit that `/jois-code:run-changes` makes for a blocked change, or `/jois-code:run-slices` for a blocked slice, on that change's or slice's own branch.
 
 #### Scenario: Red build blocks a commit
 - **WHEN** the project's build or tests fail
-- **THEN** Claude SHALL NOT propose or make a commit until they pass, unless the commit is the fix itself or the work-in-progress commit of a blocked change in `/jois-code:run changes` or of a blocked slice in `/jois-code:run-slices`
+- **THEN** Claude SHALL NOT propose or make a commit until they pass, unless the commit is the fix itself or the work-in-progress commit of a blocked change in `/jois-code:run-changes` or of a blocked slice in `/jois-code:run-slices`
 
 #### Scenario: Blocked change keeps its work
-- **WHEN** `/jois-code:run changes` finds a change blocked with uncommitted edits and failing checks
+- **WHEN** `/jois-code:run-changes` finds a change blocked with uncommitted edits and failing checks
 - **THEN** it SHALL commit them on `feat/<name>` with a subject that starts with `wip`, and SHALL NOT push
 
 #### Scenario: Blocked slice keeps its work
@@ -405,3 +405,43 @@ The jois-git-commit-hygiene rule SHALL require the message format `type(scope): 
 #### Scenario: Message format
 - **WHEN** Claude writes a commit message for a CSS-only tweak to the widget
 - **THEN** the subject SHALL read like `style(widget): trim sparkline segment`, lowercase, imperative and without a trailing period
+
+### Requirement: The push exception covers a resolved docs conflict
+The `jois-git-commit-hygiene` rule SHALL let `/jois-git:land` push without the word also when it resolved a conflict in docs pages only and the request's own changes in every other file are unchanged. The rule SHALL say that a conflict in any other file needs the word.
+
+#### Scenario: Docs conflict resolved
+- **WHEN** `/jois-git:land` resolved a conflict in a wiki page and nothing else of the request changed
+- **THEN** it MAY push with a plain `git push` without a confirmation word
+
+#### Scenario: Code conflict resolved
+- **WHEN** a conflict touched a file that is not a docs page
+- **THEN** the push SHALL wait for the user's confirmation word
+
+### Requirement: Headless browser rule loads in every session
+The toolkit SHALL provide a rule `jois-test-headless-browser` at `toolkit/rules/jois-test-headless-browser.md`, with `metadata.version` and `metadata.last_updated` and no `paths:` frontmatter, because a one-off browser check often touches no code file. The toolkit check SHALL list it among the unscoped rules.
+
+#### Scenario: Rule loads without touching code
+- **WHEN** a session opens a page from an inline command and has touched no file
+- **THEN** the rule SHALL already be loaded
+
+#### Scenario: Rule gains paths
+- **WHEN** `check_toolkit.py` runs and the rule has `paths:` frontmatter
+- **THEN** it SHALL fail and name the file
+
+### Requirement: One-off browser checks use the headless shell
+The rule SHALL tell Claude to open pages in `chromium-headless-shell` by default, in any one-off script or command. When the headless shell is missing, Claude SHALL say so, give the install hint and not fall back to full Chrome or Edge. The rule SHALL give the reason: each new Chrome or Edge profile can cause a failed Windows sign-in, and enough of them lock the account.
+
+#### Scenario: One-off script
+- **WHEN** Claude writes a script that takes a screenshot of a page
+- **THEN** the script SHALL start `chromium-headless-shell`
+
+#### Scenario: Headless shell missing
+- **WHEN** the headless shell is not installed
+- **THEN** Claude SHALL report the check as not done with the install hint, and SHALL NOT start full Chrome or Edge in its place
+
+### Requirement: Full Chrome is started once and reused
+The rule SHALL allow full Chrome or Edge only when the check needs something the headless shell does not have. Claude SHALL then start it once, reuse that one browser for every page of the check, and never start it in a loop or once per test.
+
+#### Scenario: Check needs full Chrome
+- **WHEN** a check of a browser extension needs full Chrome on five pages
+- **THEN** Claude SHALL start Chrome once and open the five pages in it

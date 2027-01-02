@@ -715,7 +715,7 @@ Every command file under `toolkit/commands/` SHALL declare `disable-model-invoca
 - **THEN** it SHALL fail if the flag is missing, because triage is not in the exception list
 
 ### Requirement: Commands that another command starts omit the flag
-The Skill tool refuses a command with the flag, so these SHALL NOT need it: `jois-code:validate`, `jois-code:review`, `jois-code:apply`, `jois-code:archive`, `jois-code:run`, `jois-code:run-slices`, `jois-git:write-pr` and `jois-git:update-pr`. The docs check SHALL hold that list in one place.
+The Skill tool refuses a command with the flag, so these SHALL NOT need it: `jois-code:validate`, `jois-code:review`, `jois-code:apply`, `jois-code:archive`, `jois-code:run`, `jois-code:run-slices`, `jois-code:run-changes`, `jois-git:write-pr` and `jois-git:update-pr`. The docs check SHALL hold that list in one place.
 
 #### Scenario: Stage commands of the run
 - **WHEN** the docs check reads `apply.md`, `archive.md`, `write-pr.md` and `update-pr.md`
@@ -727,6 +727,10 @@ The Skill tool refuses a command with the flag, so these SHALL NOT need it: `joi
 
 #### Scenario: Slice queue started by take-it-away
 - **WHEN** the docs check reads `run-slices.md`
+- **THEN** it SHALL NOT require the flag on it
+
+#### Scenario: Change queue started by take-it-away
+- **WHEN** the docs check reads `run-changes.md`
 - **THEN** it SHALL NOT require the flag on it
 
 ### Requirement: Installer works with no skills
@@ -1763,3 +1767,37 @@ The description of `jois-git:write-pr`, `jois-git:update-pr` and `jois-git:land`
 #### Scenario: A host is dropped
 - **WHEN** an edit removes GitHub or GitLab from one of the three descriptions
 - **THEN** the toolkit's tests fail
+
+### Requirement: Guard hooks work when bash runs them
+Claude Code runs a hook's command in bash. The hook of every toolkit command and agent SHALL reach PowerShell exactly as its file writes it, so that it blocks and allows the same calls as its pattern does. A hook SHALL hold no text that bash changes inside double quotes.
+
+#### Scenario: Merge call through bash
+- **WHEN** bash runs the hook of `write-pr`, `update-pr` or `land` with a tool call whose command is `gh pr merge 5`
+- **THEN** the hook SHALL exit with code 2 and print its message
+
+#### Scenario: Quoted full path through bash
+- **WHEN** bash runs one of those hooks with the command `"C:\Program Files\glab\glab.exe" mr merge 5`
+- **THEN** the hook SHALL exit with code 2
+
+#### Scenario: Release deletion through bash
+- **WHEN** bash runs the hook of `write-release` with the command `gh release delete v1.2.0`
+- **THEN** the hook SHALL exit with code 2
+
+#### Scenario: Ordinary call through bash
+- **WHEN** bash runs one of those hooks with the command `gh pr view 5`
+- **THEN** the hook SHALL exit with code 0
+
+### Requirement: Every guard hook is tested through bash
+The toolkit's tests SHALL find the hooks of all commands and agents by themselves and SHALL fail for a hook that bash would change, on every platform. Where PowerShell is installed they SHALL also run each hook through bash with at least one call it blocks and one it allows. The tests SHALL send only made-up tool calls and SHALL NOT run the commands named in them.
+
+#### Scenario: New hook with a double backslash
+- **WHEN** a contributor adds a hook whose pattern holds two backslashes in a row
+- **THEN** a test SHALL fail and name the file
+
+#### Scenario: New hook without test calls
+- **WHEN** a contributor adds a command or agent with a hook and gives it no blocked and allowed call
+- **THEN** a test SHALL fail and name the file
+
+#### Scenario: No PowerShell on the machine
+- **WHEN** the tests run where PowerShell is not installed
+- **THEN** the runs through PowerShell SHALL be skipped with a reason, and the check of what bash hands over SHALL still run

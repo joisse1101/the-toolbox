@@ -199,6 +199,19 @@ def test_unscoped_env_subagents_rule_must_not_have_paths(tmp_path):
     assert "rules/jois-env-subagents.md: unscoped rule must not have `paths:` frontmatter" in problems
 
 
+def test_unscoped_headless_browser_rule_is_accepted_without_paths(tmp_path):
+    _toolkit_tree(tmp_path)
+    _write(tmp_path, "rules/jois-test-headless-browser.md", f"---\n{VERSION}\n---\n# Headless browser\n")
+    assert _problems(tmp_path) == []
+
+
+def test_unscoped_headless_browser_rule_must_not_have_paths(tmp_path):
+    _toolkit_tree(tmp_path)
+    _write(tmp_path, "rules/jois-test-headless-browser.md", _scoped("py"))
+    problems = _problems(tmp_path)
+    assert "rules/jois-test-headless-browser.md: unscoped rule must not have `paths:` frontmatter" in problems
+
+
 def _item(version='"1.0.0"',last_updated='"2026-10-14"', extra=""):
     lines = ["---"]
     if version is not None or last_updated is not None:
@@ -311,6 +324,12 @@ def test_run_slices_may_omit_the_flag_so_take_it_away_can_start_it(tmp_path):
     _toolkit_tree(tmp_path)
     _write(tmp_path, "commands/jois-code/run-slices.md", f"---\nname: q\n{VERSION}\n---\nbody\n")
     assert not any("run-slices.md" in p for p in _problems(tmp_path))
+
+
+def test_run_changes_may_omit_the_flag_so_take_it_away_can_start_it(tmp_path):
+    _toolkit_tree(tmp_path)
+    _write(tmp_path, "commands/jois-code/run-changes.md", f"---\nname: q\n{VERSION}\n---\nbody\n")
+    assert not any("run-changes.md" in p for p in _problems(tmp_path))
 
 
 def test_update_pr_may_omit_the_flag_but_triage_needs_it(tmp_path):

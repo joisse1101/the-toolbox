@@ -132,7 +132,32 @@ describe('read-status.mjs', { concurrency: 4 }, () => {
   test('the planning table comes from the backlog and its design index', async () => {
     const text = await everyCase();
 
-    assert.match(text, row('habits/Lists', 'next', '1 of 2 stories; 1 of 1 open stories have or need no design'));
+    assert.match(text, row('habits/Lists', 'next', '1 of 2 stories; 1 of 1 open stories have a finished design or need none'));
+  });
+
+  test('only a finished design counts: a story with a gap, a changed one and one without a design do not', async () => {
+    const root = repo();
+    const story = (n, feature, title) => `B1-M-000${n},Mock,${feature},${title},"AC1: Given a, when b, then c\nAC2: Given d, when e, then f"\n`;
+    const drawn = (n, title, second, artboard) => [
+      `B1-M-000${n},${title},"Given a, when b, then c",main,${title.toLowerCase()}-main,desktop,mock-canvas\n`,
+      `B1-M-000${n},${title},"${second}",main,${artboard},desktop,mock-canvas\n`,
+    ].join('');
+    write(root, '.plans/habits/user-stories.csv', [
+      'ID,Epic,Feature,Title,User Acceptance Criteria\n',
+      story(1, 'Lists', 'Finished'), story(2, 'Lists', 'Gapped'), story(3, 'Lists', 'Changed'), story(4, 'Lists', 'Bare'), story(5, 'Search', 'Ready'),
+    ].join(''));
+    write(root, '.plans/habits/design-index.csv', [
+      'Story ID,Story,Criterion,Kind,Artboards,Viewports,Canvas\n',
+      drawn(1, 'Finished', 'Given d, when e, then f', 'finished-more'),
+      drawn(2, 'Gapped', 'Given d, when e, then f', ''),
+      drawn(3, 'Changed', 'Given d, when e, then old', 'changed-more'),
+      drawn(5, 'Ready', 'Given d, when e, then f', 'ready-more'),
+    ].join(''));
+
+    const text = await report(root);
+
+    assert.match(text, row('habits/Lists', 'not planned', '1 of 4 open stories have a finished design or need none'));
+    assert.match(text, row('habits/Search', 'next', '1 of 1 open stories have a finished design or need none'));
   });
 
   test('Plan skill is not installed: the report names it and still shows the changes', async () => {
