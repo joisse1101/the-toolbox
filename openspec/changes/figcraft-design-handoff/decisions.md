@@ -2,3 +2,4 @@
 - take-it-away: What does a packed screen hold? | HTML only, a picture only, picture with page and structure | picture, page and structure | the HTML has fixed positions that must not be copied into code, and a picture alone loses exact texts
 - take-it-away: Are older design folders converted? | yes, no | no, they are still read | a planned slice stays buildable without new work
 - take-it-away: Is there a cost limit for the live test? | none, a limit | stop above $12 | the recorded walk cost about $6.45, so twice that points to a fault
+- run: The new recording breaks the benchmark's two cases, which name the old slice's functions and tasks | update the cases, keep the old stages for the benchmark, stop | update the cases, their tests and docs | the skill-benchmark spec takes its held-out tests from the saved build, so they must follow it; the docs say that earlier rows are not comparable

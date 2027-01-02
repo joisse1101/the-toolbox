@@ -23,11 +23,11 @@
 
 ## 4. Live test in the mock repo
 
-- [ ] 4.1 Build the mock repo at `accepted` in `.scratch/mock-app/` and run design live as design D5 says. Verify: the FigCraft file holds the screens of the streaks stories, `design-index.csv` passes its checker, and the cost is noted.
-- [ ] 4.2 Run plan, apply and validate live in the same repo. Verify: the slice holds a pack, the app's tests pass, and each user-interface claim has a verdict against its picture. Fix a fault in the skills and run that stage again; stop as blocked above $12 in total.
-- [ ] 4.3 Run `/jois-git:write-issue` live up to its draft, and never create the issue. Verify: the draft names the zip, and the zip holds the named screens.
-- [ ] 4.4 Run archive, then replace the saved stages from `designed` on with the new results and update the sample's README and build script. Verify: `node --test toolkit/tests/story/sample-stages.test.mjs` passes and no stage holds a claude.ai link or a machine path.
+- [x] 4.1 Build the mock repo at `accepted` in `.scratch/mock-app/` and run design live as design D5 says. Verify: the FigCraft file holds the screens of the streaks stories, `design-index.csv` passes its checker, and the cost is noted. (result: two calls, at most $4.11; `Main` and four `streaks-list-*` screens; the index checker reports no findings)
+- [x] 4.2 Run plan, apply and validate live in the same repo. Verify: the slice holds a pack, the app's tests pass, and each user-interface claim has a verdict against its picture. Fix a fault in the skills and run that stage again; stop as blocked above $12 in total. (result: plan $1.84 with all four screens complete, apply $1.56 with 10 tests passed, validate $0.87 with 8 of 8 claims met, each page claim against its named picture; no skill fault found)
+- [x] 4.3 Run `/jois-git:write-issue` live up to its draft, and never create the issue. Verify: the draft names the zip, and the zip holds the named screens. (result: $0.34; the draft names `streaks-design.zip`, which holds the picture, page and structure of all four screens; no issue was created)
+- [x] 4.4 Run archive, then replace the saved stages from `designed` on with the new results and update the sample's README and build script. Verify: `node --test toolkit/tests/story/sample-stages.test.mjs` passes and no stage holds a claude.ai link or a machine path. (result: archive $0.66, the live test $9.38 in total; 15 tests passed, one of them a new check for private links and paths; the benchmark's cases were updated to the new slice too)
 
 ## 5. Whole-change tests
 
-- [ ] 5.1 Run the project's tests and fix what fails. Verify: `cd toolkit; python check_toolkit.py; python -m pytest`, `node --test` over `toolkit/tests/story/*.test.mjs` and `toolkit/tests/protect/*.test.mjs`, and in `viewer/` `npm test`, `npm run lint` and `npm run typecheck` pass.
+- [x] 5.1 Run the project's tests and fix what fails. Verify: `cd toolkit; python check_toolkit.py; python -m pytest`, `node --test` over `toolkit/tests/story/*.test.mjs` and `toolkit/tests/protect/*.test.mjs`, and in `viewer/` `npm test`, `npm run lint` and `npm run typecheck` pass. (result: all pass; six tests, five of them in the story suite and one in the viewer's, failed while packages were being installed on the same PC, and passed when their three files were run again alone)

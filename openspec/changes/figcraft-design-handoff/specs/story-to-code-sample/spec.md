@@ -12,7 +12,7 @@ The `.plans/lexicon.csv` of the `proposed` stage, directly in the data folder be
 ## MODIFIED Requirements
 
 ### Requirement: Saved stage results
-`stages/` SHALL hold one folder per stage with what that stage writes: the proposals and lexicon, the accepted backlog, the design pointer with its FigCraft file, the planned slice with its design copies, the built code as a patch against the baseline app with the ticked `tasks.md` and `review.md`, `validation.md`, and the archived wiki pages with `ARCHIVED.md`. The results SHALL come from one real run of the flow and SHALL contain no content from a real backlog or repo.
+`stages/` SHALL hold one folder per stage with what that stage writes: the proposals and lexicon, the accepted backlog, the design pointer with its FigCraft file, the planned slice with its design copies, the built code as a patch against the baseline app with the ticked `tasks.md` and `review.md`, `validation.md`, and the archived wiki pages with `ARCHIVED.md`. The results SHALL come from real runs of the flow, where every stage from `designed` on comes from one run, and SHALL contain no content from a real backlog or repo.
 
 #### Scenario: Built stage holds a patch
 - **WHEN** a person opens the `built` stage
